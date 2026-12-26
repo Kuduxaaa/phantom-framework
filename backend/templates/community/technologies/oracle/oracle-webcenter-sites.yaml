@@ -1,0 +1,27 @@
+id: oracle-webcenter-sites
+name: Oracle WebCenter Sites
+author: leovalcante
+severity: info
+tags:
+- tech
+- oracle
+- webcenter
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /welcome_webcenter.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - FOR ORACLE
+    - WebCenter Framework
+  - type: status
+    status:
+    - 200

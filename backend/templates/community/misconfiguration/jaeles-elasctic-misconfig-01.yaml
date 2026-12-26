@@ -1,0 +1,43 @@
+id: jaeles-elasctic-misconfig-01
+name: Elasctic Search Misconfiguration
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "\"cluster_name\"") || contains(body, "\"cluster_name\""))
+  - type: dsl
+    dsl:
+    - '(contains(header, "Content-Type: application/json") || contains(body, "Content-Type: application/json"))'
+- method: GET
+  path:
+  - /_search?q=*
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "took") || contains(body, "took"))
+  - type: dsl
+    dsl:
+    - '(contains(header, "Content-Type: application/json") || contains(body, "Content-Type: application/json"))'

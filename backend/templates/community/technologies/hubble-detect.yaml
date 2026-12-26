@@ -1,0 +1,28 @@
+id: hubble-detect
+name: Hubble - Detect
+author: righettod
+severity: info
+description: Hubble products was detected.
+tags:
+- tech
+- hubble
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/cilium/hubble
+- https://docs.cilium.io/en/stable/observability/hubble/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>hubble ui enterprise", "<title>hubble ui")

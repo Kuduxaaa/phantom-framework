@@ -1,0 +1,37 @@
+id: torrent-magnet-detect
+name: Torrent Magnet - Detect
+author: rxerium
+severity: info
+description: Detects magnet links present on a website, which are commonly used for torrenting.
+tags:
+- torrent
+- website
+- detect
+- piracy
+- osint
+- vuln
+- nuclei
+references:
+- https://www.zdnet.com/article/what-is-torrenting-and-how-does-it-work/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 1
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'magnet:?xt=urn:btih:'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: magnet-link
+    group: 0
+    regex:
+    - (?-ms:magnet:\?xt=urn:btih:[a-zA-Z0-9]*[^"'\s<]*)

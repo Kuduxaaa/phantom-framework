@@ -1,0 +1,29 @@
+id: glpi-installer
+name: GLPI Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed GLPI Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- glpi
+- vuln
+- nuclei
+references:
+- https://glpi-project.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Setup GLPI
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: focalboard-detect
+name: Focalboard - Detect
+author: rxerium
+severity: info
+description: Focalboard is an open-source, self-hosted project management application.
+tags:
+- focalboard
+- mattermost
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/mattermost-community/focalboard
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Focalboard</title>
+    - class="focalboard-body"
+    - id="focalboard-app"
+  - type: status
+    status:
+    - 200

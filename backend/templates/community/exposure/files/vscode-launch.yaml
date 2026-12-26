@@ -1,0 +1,34 @@
+id: vscode-launch
+name: Visual Studio Code launch.json Exposure
+author: DhiyaneshDK
+severity: low
+description: The .vscode/launch.json file, used by Visual Studio Code for debugging configurations, is publicly accessible. This file often contains sensitive information such as local file paths, runtime arguments, environment variables, and sometimes hardcoded credentials or access tokens.
+tags:
+- vscode
+- files
+- debug
+- exposure
+- vuln
+- nuclei
+references:
+- https://code.visualstudio.com/docs/editor/debugging
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.vscode/launch.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"version":'
+    - '"configurations":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

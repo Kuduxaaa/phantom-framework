@@ -1,0 +1,27 @@
+id: postrest-api-exposure
+name: PostgREST API Server  - Exposure
+author: DhiyaneshDk
+severity: high
+description: PostgREST API Server was detected and appeared to be accessible without authentication.
+tags:
+- postgrest
+- misconfig
+- unauth
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "PostgREST API","pgrst.object")
+    - status_code == 200

@@ -1,0 +1,36 @@
+id: joomla-file-listing
+name: Joomla! Database File List
+author: iampritam
+severity: medium
+description: A Joomla! database directory /libraries/joomla/database/ was found exposed and has directory indexing enabled.
+tags:
+- exposure
+- joomla
+- listing
+- database
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6377
+info:
+  cwe-id: CWE-548
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  remediation: Disable directory indexing on the /libraries/joomla/database/ directory or remove the content from the web root. If the databases can be download, rotate any credentials contained in the databases.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /libraries/joomla/database/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Index of /libraries/joomla/database
+    - Parent Directory
+  - type: status
+    status:
+    - 200

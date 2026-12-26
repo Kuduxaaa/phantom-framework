@@ -1,0 +1,28 @@
+id: wildix-collaboration-panel
+name: Wildix Collaboration Panel - Detect
+author: rxerium
+severity: info
+description: Wildix Collaboration login panel was detected.
+tags:
+- panel
+- login
+- wildix
+- detect
+- discovery
+- nuclei
+references:
+- https://www.wildix.com/product/collaboration-ucc-platform/#
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(server, "wildix")

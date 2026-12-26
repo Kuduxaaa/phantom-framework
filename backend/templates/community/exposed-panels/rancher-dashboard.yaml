@@ -1,0 +1,36 @@
+id: rancher-dashboard
+name: Rancher Dashboard Panel - Detect
+author: ritikchaddha,righettod
+severity: info
+description: Rancher Dashboard was detected.
+tags:
+- panel
+- rancher
+- dashboard
+- login
+- discovery
+- nuclei
+references:
+- https://rancher.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /dashboard/auth/login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="Rancher Dashboard
+    - 'rancherEnv:'
+    - <title>Rancher
+  - type: status
+    status:
+    - 200

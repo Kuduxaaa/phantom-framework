@@ -1,0 +1,31 @@
+id: cyberpanel-panel
+name: Cyberpanel Login Panel - Detect
+author: mailler
+severity: info
+description: Cyberpanel login panel was detected.
+tags:
+- cyberpanel
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://cyberpanel.net/KnowledgeBase/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>(.*)CyberPanel(.*)</title>)
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: pingfederate-login-panel
+name: PingFederate - Login Panel
+author: rxerium
+severity: info
+description: PingFederate is an enterprise federation server for single sign-on and identity management. The administrative login panel was detected.
+tags:
+- panel
+- pingfederate
+- identity
+- nuclei
+references:
+- https://docs.pingidentity.com/pingfederate/latest/getting_started_with_pingfederate/pf_get_started_w_pf.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /pingfederate/dist/styles.css
+    - /pingfederate/dist/index-bundle.js
+  - type: status
+    status:
+    - 200

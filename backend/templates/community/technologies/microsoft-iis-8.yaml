@@ -1,0 +1,25 @@
+id: microsoft-iis-8
+name: Microsoft Internet Information Services 8
+author: dhiyaneshDK
+severity: info
+tags:
+- tech
+- iis
+- microsoft
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>Microsoft Internet Information Services 8</title>

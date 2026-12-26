@@ -1,0 +1,43 @@
+id: dolibarr-panel
+name: Dolibarr Login Panel - Detect
+author: pikpikcu,daffainfo,righettod
+severity: info
+description: Dolibarr login panel was detected.
+tags:
+- panel
+- dolibarr
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: DOLSESSID_'
+    case-insensitive: true
+  - type: word
+    words:
+    - <meta name="author" content="Dolibarr Development Team">
+    - authentication mode = dolibarr
+    - Includes JS of Dolibarr
+    - <div class="login_table_title center" title="Dolibarr
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<td align="center">Dolibarr ([0-9.]+)<\/td>)
+    - (?-ms:<td class="center">Dolibarr ([0-9.]+)<\/td>)
+    - (?-ms:<div id="infoVersion">Dolibarr ([0-9.]+)<\/div>)
+    - (?-ms:amp;version=([0-9.]+))

@@ -1,0 +1,31 @@
+id: cypress-web-config
+name: Cypress Oxygen Configuration Page - Detect
+author: tess
+severity: info
+description: Cypress Oxygen configuration page was detected.
+tags:
+- exposure
+- cypress
+- pendinginstallvzw
+- config
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - PendingInstallVZW - Web Page Configuration
+    - alt="Cypress Oxygen-3
+  - type: status
+    status:
+    - 200

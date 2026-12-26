@@ -1,0 +1,29 @@
+id: adobe-connect-version
+name: Adobe Connect Central Version
+author: dhiyaneshDk
+severity: info
+tags:
+- adobe
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /version.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - package=
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

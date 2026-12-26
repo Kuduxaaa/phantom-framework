@@ -1,0 +1,32 @@
+id: jaeles-nexus-repository-unauthentication
+name: Nexus Repository Unauthentication
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /service/extdirect/poll/rapture_State_get
+  - /repository/service/extdirect/poll/rapture_State_get
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4271.0 Safari/537.36
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - anonymousUsername
+  - type: word
+    words:
+    - rebuildingRepositories
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

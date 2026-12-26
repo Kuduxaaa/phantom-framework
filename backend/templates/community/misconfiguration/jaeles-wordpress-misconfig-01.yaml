@@ -1,0 +1,33 @@
+id: jaeles-wordpress-misconfig-01
+name: Wordpress Sensitive path
+severity: medium
+tags:
+- common
+- wordpress
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - '{{infos}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    infos:
+    - /_wpeprivate/config.json
+    - /wp-content/debug.log
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && !((contains(header, "Not Found") || contains(body, "Not Found"))) && (contains(header, "wpengine_apikey") || contains(body, "wpengine_apikey")))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (regex(".*Content-Type:.*octet-stream", header) || regex("text/plain", header)) && (content_length - content_length_1 > 2000 || content_length_1 - content_length > 2000))

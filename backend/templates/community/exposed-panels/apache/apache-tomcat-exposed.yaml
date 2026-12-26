@@ -1,0 +1,38 @@
+id: apache-tomcat-exposed
+name: Tomcat Exposed - Detect
+author: Podalirius,righettod,Ahmed Sherif,geeknik,sinKettu
+severity: info
+description: An Apache Tomcat instance was detected.
+tags:
+- panel
+- tomcat
+- apache
+- discovery
+- login
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /host-manager/html
+  - /manager/status
+  - /manager/html
+  - /docs/
+  - /examples/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 401
+    - contains_any(to_lower(body), "apache tomcat", "tomcat-users.xml")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Version\s+([0-9.]+),)
+    - (?i-ms:/lib/([a-z0-9.]+)/webapps)
+    - (?i-ms:<h3>Apache\s+Tomcat/([0-9.]+))

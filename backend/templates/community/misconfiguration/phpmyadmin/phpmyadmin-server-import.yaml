@@ -1,0 +1,45 @@
+id: pma-server-import
+name: PhpMyAdmin Server Import Page - Detect
+author: Cristi vlad (@cristivlad25)
+severity: high
+description: Multiple phpMyAdmin server import pages were detected.
+tags:
+- phpmyadmin
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - pma/server_import.php
+    - phpmyadmin/server_import.php
+    - db/server_import.php
+    - server_import.php
+    - PMA/server_import.php
+    - admin/server_import.php
+    - admin/pma/server_import.php
+    - phpMyAdmin/server_import.php
+    - admin/phpMyAdmin/server_import.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - File to import
+  - type: word
+    words:
+    - Location of the text file
+    - Browse your computer
+  - type: status
+    status:
+    - 200

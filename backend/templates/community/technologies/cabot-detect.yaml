@@ -1,0 +1,31 @@
+id: cabot-detect
+name: Cabot - Detect
+author: rxerium
+severity: info
+description: Cabot, an open-source monitoring and alerting service, was detected.
+tags:
+- tech
+- cabot
+- monitoring
+- detect
+- nuclei
+references:
+- https://github.com/arachnys/cabot
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Cabot by Arachnys</title>
+    - /static/arachnys/img/icon_48x48.
+  - type: status
+    status:
+    - 200

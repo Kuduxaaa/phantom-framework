@@ -1,0 +1,38 @@
+id: kiteworks-pcn-panel
+name: Kiteworks PCN Panel - Detect
+author: righettod
+severity: info
+description: Kiteworks PCN Login Panel was detected.
+tags:
+- panel
+- kiteworks
+- login
+- detect
+- accellion
+- discovery
+- nuclei
+references:
+- https://www.kiteworks.com/platform/private-content-network/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/locales/login_en.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Secured by Kiteworks
+    - Return to sign in
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - application/octet-stream
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

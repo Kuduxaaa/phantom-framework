@@ -1,0 +1,35 @@
+id: suse-manager-panel
+name: SUSE Manager Server - Panel
+author: darses
+severity: info
+description: SUSE Manager login panel detected.
+tags:
+- panel
+- detect
+- suse
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 1
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SUSE Manager - Sign In</title>
+    - <title>SUSE Multi-Linux Manager - Sign In</title>
+    - <title>Uyuni - Sign In</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:webVersion:\s+'([\d\.\s\w]+)',)

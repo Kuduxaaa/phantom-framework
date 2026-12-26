@@ -1,0 +1,31 @@
+id: dlink-unauth-cgi-script
+name: D-Link DNS Series  CGI Script - Unauthenticated
+author: pussycat0x
+severity: low
+description: A vulnerability has been identified in the D-Link DNS series network storage devices, allowing for the exposure of sensitive device information to unauthorized actors. This vulnerability is due to an unauthenticated access flaw in the info.cgi script, which can be exploited via a simple HTTP GET request, affecting over 920,000 devices on the Internet.
+tags:
+- unauth
+- dlink
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/netsecfish/info_cgi
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/info.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Product=
+    - Version=
+    - Model=
+  - type: status
+    status:
+    - 200

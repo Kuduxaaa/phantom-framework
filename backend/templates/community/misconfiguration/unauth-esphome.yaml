@@ -1,0 +1,28 @@
+id: unauth-esphome
+name: ESPHome Web Server access - Unauthenticated Access
+author: pussycat0x
+severity: high
+description: ESPHome is a powerful smart home devices with simple YAML configuration.
+tags:
+- esphome
+- iot
+- unauth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://esphome.io/components/web_server/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>Dashboard - ESPHome")

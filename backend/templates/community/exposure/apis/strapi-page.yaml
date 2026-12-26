@@ -1,0 +1,28 @@
+id: strapi-page
+name: Strapi API - Detect
+author: dhiyaneshDk
+severity: info
+description: Strapi API was detected.
+tags:
+- api
+- strapi
+- exposure
+- discovery
+- nuclei
+references:
+- https://strapi.io/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Welcome to your Strapi app</title>

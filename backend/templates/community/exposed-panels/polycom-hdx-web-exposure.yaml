@@ -1,0 +1,33 @@
+id: polycom-hdx-web-exposure
+name: Polycom HDX - Web Interface Exposure
+author: 0x_Akoko
+severity: low
+description: Detecetd Polycom HDX video conferencing system web interface, potentially allowing unauthorized access to device configuration and video calls.
+tags:
+- polycom
+- hdx
+- iot
+- exposure
+- video-conferencing
+- discovery
+- nuclei
+references:
+- https://www.polycom.com/products-services/hd-telepresence-video-conferencing.html
+- https://support.polycom.com/content/support/north-america/usa/en/support/video.html
+info:
+  cwe-id: CWE-200
+  cvss-score: 6.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "Polycom", "u_keepalive.htm", "u_status.xml")

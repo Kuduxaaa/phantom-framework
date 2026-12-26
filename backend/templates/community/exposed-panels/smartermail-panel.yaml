@@ -1,0 +1,39 @@
+id: smartermail-panel
+name: SmarterMail Login Panel - Detect
+author: rxerium
+severity: info
+description: SmarterMail login panel was detected.
+tags:
+- panel
+- smartermail
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.smartertools.com/smartermail/business-email-server
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Login.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Login to SmarterMail
+    - SmarterTools Inc.
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:SmarterMail\s+(?:Enterprise|Professional)\s+([0-9.]+))

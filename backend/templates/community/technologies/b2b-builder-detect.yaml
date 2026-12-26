@@ -1,0 +1,26 @@
+id: b2b-builder-detect
+name: B2BBuilder Detect
+author: ffffffff0x
+severity: info
+tags:
+- b2bbuilder
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="B2Bbuilder"
+    - translateButtonId = "B2Bbuilder"
+  - type: status
+    status:
+    - 200

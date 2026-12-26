@@ -1,0 +1,45 @@
+id: meilisearch-unauth
+name: Meilisearch - Unauthenticated Index Exposure
+author: HaroonArshad-53
+severity: medium
+description: 'Meilisearch ships without a master key by default. Instances deployed without one expose the index API to any network-reachable client: an unauthenticated GET /indexes returns the full index listing, and the same unauthenticated access allows searching the documents inside those indexes.'
+tags:
+- meilisearch
+- exposure
+- misconfig
+- unauth
+- search
+- nuclei
+references:
+- https://www.meilisearch.com/docs/reference/api/overview
+- https://www.meilisearch.com/docs/learn/security/master_key
+info:
+  cwe-id: CWE-306
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  remediation: 'Set a master key via the MEILI_MASTER_KEY environment variable (or the --master-key flag) to enforce API-key authentication, and restrict network access to the Meilisearch instance.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /indexes
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"results":'
+    - '"offset":'
+    - '"limit":'
+    - '"total":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

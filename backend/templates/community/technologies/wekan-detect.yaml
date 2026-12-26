@@ -1,0 +1,32 @@
+id: wekan-detect
+name: Wekan - Detect
+author: rxerium
+severity: info
+description: Wekan, an open-source Kanban board application, was detected.
+tags:
+- tech
+- wekan
+- detect
+- discovery
+- nuclei
+references:
+- https://wekan.fi/
+- https://github.com/wekan/wekan
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Wekan</title>
+    - /packages/wekan-
+  - type: status
+    status:
+    - 200

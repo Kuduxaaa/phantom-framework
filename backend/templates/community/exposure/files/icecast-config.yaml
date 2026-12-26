@@ -1,0 +1,29 @@
+id: icecast-config
+name: Icecast Config - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Icecast Config file is exposed.
+tags:
+- exposure
+- icecast
+- config
+- files
+- vuln
+- nuclei
+references:
+- https://icecast.org/docs/icecast-trunk/config_file/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /icecast.xml
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/xml")
+    - contains_all(body, "<hostname>","<fileserve>")

@@ -1,0 +1,27 @@
+id: piwigo-installer
+name: Piwigo Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Piwigo is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- exposure
+- install
+- piwigo
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:Piwigo ([0-9.]+) \- Installation)
+  - type: status
+    status:
+    - 200

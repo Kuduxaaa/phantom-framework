@@ -1,0 +1,32 @@
+id: lenovo-fp-panel
+name: Lenovo Fan Power Controller Login Panel - Detect
+author: megamansec
+severity: info
+description: Lenovo Fan Power Controller login panel was detected.
+tags:
+- panel
+- lenovo
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login.html
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Avocent Corporation and its affiliates
+    - FPC Login
+    - Fan and Power Controller
+  - type: status
+    status:
+    - 200

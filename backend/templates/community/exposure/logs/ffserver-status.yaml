@@ -1,0 +1,30 @@
+id: ffserver-status
+name: FFserver Status Detect
+author: notnotnotveg,tess
+severity: low
+description: FFserver status panel exposed.
+tags:
+- exposure
+- exposures
+- logs
+- ffserver
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ffserver Status
+    - Available Streams
+    - Connection Status
+  - type: status
+    status:
+    - 200

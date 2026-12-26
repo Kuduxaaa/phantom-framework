@@ -1,0 +1,29 @@
+id: wp-mailchimp-for-wp-fpd
+name: WordPress Mailchimp for WordPress Plugin - Full Path Disclosure
+author: 0x_Akoko
+severity: info
+description: 'WordPress plugin MC4WP: Mailchimp for WordPress internal file system path is exposed.'
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- mailchimp
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/mailchimp-for-wp/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/mailchimp-for-wp/integrations/bootstrap.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "Call to undefined function", "mailchimp-for-wp/integrations/bootstrap.php")

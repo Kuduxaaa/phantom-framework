@@ -1,0 +1,33 @@
+id: mysql-config-exposure
+name: MySQL Conifg - Exposure
+author: theamanrawat
+severity: high
+description: Detects exposure of MySQL credentials, configuration, and command history via HTTP. Exposure of files such as .my.cnf and .mysql_history may lead to leakage of database passwords or SQL history, enabling attackers to compromise databases.
+tags:
+- exposure
+- config
+- mysql
+- database
+- vuln
+- nuclei
+references:
+- https://dev.mysql.com/doc/refman/8.0/en/option-files.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.my.cnf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    name: my-cnf-creds
+    regex:
+    - (?-ms:password\s*=\s*["']?[^"'\s]+["']?)
+  - type: word
+    words:
+    - '[client]'
+  - type: status
+    status:
+    - 200

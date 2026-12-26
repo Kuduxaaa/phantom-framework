@@ -1,0 +1,31 @@
+id: theia-ide-panel
+name: Eclipse Theia IDE Panel - Detect
+author: 0x_Akoko
+severity: info
+description: Detected Eclipse Theia IDE panel was exposed. Theia is an extensible platform for multi-language Cloud and Desktop IDEs. Exposed panels may have allowed unauthenticated access to development environments and terminal.
+tags:
+- theia
+- ide
+- panel
+- detect
+- tech
+- discovery
+- nuclei
+references:
+- https://github.com/eclipse-theia/theia
+- https://theia-ide.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Theia IDE</title>", "<title>Eclipse Theia</title>")
+    - contains(body, "theia-preload")

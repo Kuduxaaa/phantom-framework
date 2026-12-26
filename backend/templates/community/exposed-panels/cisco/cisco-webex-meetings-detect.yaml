@@ -1,0 +1,33 @@
+id: cisco-webex-meetings-panel
+name: Cisco Webex Meetings - Panel
+author: Eyonn
+severity: info
+description: Detects Cisco Webex Meetings panel by requesting the modern Webex dashboard and matching unique Webex HTML markers.
+tags:
+- panel
+- cisco
+- webex
+- detect
+- discovery
+- login
+- nuclei
+references:
+- https://www.webex.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cisco Webex Meetings
+    - content="Cisco Webex Site
+    - 'webexTimezoneId":'
+    - 'webexClientId":'
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,27 @@
+id: ymhome-detect
+name: Ymhome-detect
+author: ffffffff0x
+severity: info
+tags:
+- ymhome
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - yimioa.apk
+    - 'isSavePwd:'
+  - type: status
+    status:
+    - 200

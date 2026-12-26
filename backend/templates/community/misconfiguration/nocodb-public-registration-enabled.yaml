@@ -1,0 +1,40 @@
+id: nocodb-public-registration-enabled
+name: NocoDB Public Registration Enabled
+author: pussycat0x
+severity: medium
+description: Detected NocoDB instances that allow public user registration without requiring an invitation. This misconfiguration allows anyone to create an account on the NocoDB instance, potentially leading to unauthorized access to databases and sensitive information.
+tags:
+- nocodb
+- misconfig
+- exposure
+- intrusive
+- vuln
+- nuclei
+references:
+- https://docs.nocodb.com/getting-started/self-hosted/environment-variables/
+- https://nocodb.com/docs/product-docs/account-settings/oss-specific-details
+info:
+  imported-from: nuclei
+variables:
+  randstr: JSUlPUmN9JnoNXo3
+  email: JSUlPUmN9JnoNXo3@b6lpg.com
+  password: tRCBgxsB
+requests:
+- raw:
+  - 'POST /api/v1/auth/user/signup HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"email":"JSUlPUmN9JnoNXo3@b6lpg.com","password":"tRCBgxsB"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "token\":\"ey")
+    - contains(header, 'application/json')
+    - status_code == 200

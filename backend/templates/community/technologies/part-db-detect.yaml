@@ -1,0 +1,33 @@
+id: part-db-detect
+name: Part-DB - Detect
+author: rxerium
+severity: info
+description: Part-DB is an open-source inventory management system for electronic components and parts.
+tags:
+- tech
+- part-db
+- inventory
+- detect
+- nuclei
+references:
+- https://docs.part-db.de/
+- https://github.com/Part-DB/Part-DB-server
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Part-DB</title>
+    - content="Part-DB"
+    - https://github.com/Part-DB/Part-DB-server
+  - type: status
+    status:
+    - 200

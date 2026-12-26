@@ -1,0 +1,37 @@
+id: hexstrike-ai-config
+name: HexStrike AI MCP Agents - Config
+author: icarot
+severity: info
+description: HexStrike AI MCP Agents server config page exposure.
+tags:
+- config
+- exposure
+- hexstrike-ai
+- nuclei
+references:
+- https://github.com/0x4m4/hexstrike-ai
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /health
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - HexStrike
+    - telemetry
+    - tools_status
+    - uptime
+    - version
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    name: version
+    json:
+    - version

@@ -1,0 +1,72 @@
+id: exposed-mcp-server
+name: Exposed MCP JSON-RPC 2.0 API Detection
+author: ivan_wallarm
+severity: info
+description: 'Detects exposed Machine Control Protocol (MCP) servers through JSON-RPC 2.0 API endpoints.
+
+  MCP servers often provide administrative access to AI tools, LLM systems, or other automation infrastructure.
+
+  Exposed MCP interfaces can lead to unauthorized access, information disclosure, and potential system compromise.
+
+  This template tests multiple detection methods including tools/list, rpc.discover, resources/list, and prompts/list.'
+tags:
+- mcp
+- jsonrpc
+- devtools
+- exposure
+- api
+- ai
+- llm
+- discovery
+- nuclei
+references:
+- https://jsonrpc.org/specification
+- https://github.com/anthropics/anthropic-tools/tree/main/mcp
+- https://lab.wallarm.com/wallarm-research-nuclei-template-counter-threats-targeting-llm-apps/
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /
+  - /mcp/
+  headers:
+    Accept: application/json, text/event-stream
+    Content-Type: application/json
+  body: "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"{{method}}\",\n  \"params\": {},\n  \"id\": 1\n}\n"
+  attack: pitchfork
+  payloads:
+    method:
+    - rpc.discover
+    - rpc.describe
+    - rpc.listTools
+    - tools/list
+    - resources/list
+    - prompts/list
+    - tool.status
+    - tool.help
+    - tool.version
+    - tool.list
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - jsonrpc
+    - result
+  - type: regex
+    regex:
+    - (?-ms:"available_tools"\s*:\s*\[)
+    - (?-ms:"name"\s*:\s*"get_tools")
+    - (?-ms:"server_status"\s*:\s*\{)
+    - (?-ms:"observatories_by_type")
+    - (?-ms:"parameters"\s*:\s*\{)
+    - (?-ms:"tools"\s*:\s*\[.*?\])
+    - (?-ms:"resources"\s*:\s*\[.*?\])
+    - (?-ms:"prompts"\s*:\s*\[.*?\])
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:"name"\s*:\s*"([^"]+)")

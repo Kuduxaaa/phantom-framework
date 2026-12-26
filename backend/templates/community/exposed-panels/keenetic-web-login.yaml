@@ -1,0 +1,30 @@
+id: keenetic-web-login
+name: Keenetic Web Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Keenetic Web login panel was detected.
+tags:
+- panel
+- keenetic
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6817
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login#goto=%2Fdashboard
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title ng-bind="$root.title">Keenetic Web</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,43 @@
+id: tplink-r470t-default-login
+name: TP-LINK Router R470T - Default-Login
+author: ritikchaddha
+severity: high
+tags:
+- tp-link
+- r470t
+- default-login
+- misconfig
+- vuln
+- nuclei
+references:
+- http://cdn.cnetcontent.com/73/f6/73f6abc0-ef95-48d8-a55f-5ea3f5816332.pdf
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'GET /userRpm/MenuRpm.htm HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YWRtaW46YWRtaW4=
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: all
+    words:
+    - SystemStatisticRpm
+    - DiagnosticRpm
+    - R470T
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

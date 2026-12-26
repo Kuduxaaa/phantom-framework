@@ -1,0 +1,35 @@
+id: gcloud-config-default
+name: Google Cloud Default Config - Detect
+author: DhiyaneshDK
+severity: info
+description: Google Cloud default configuration was detected.
+tags:
+- google
+- cloud
+- devops
+- exposure
+- vuln
+- nuclei
+references:
+- https://cloud.google.com
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /configurations/config_default
+  - /.config/gcloud/configurations/config_default
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[core]'
+    - account
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,36 @@
+id: opentsdb-status
+name: OpenTSDB - Detect
+author: pussycat0x
+severity: low
+description: OpenTSDB stats exposed which is commonly used in monitoring and observability scenarios where tracking and analyzing the performance of systems, applications, and infrastructure over time is essential.
+tags:
+- opentsdb
+- exposure
+- logs
+- vuln
+- nuclei
+references:
+- http://opentsdb.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /stats?json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - tsd.connectionmgr.connections
+    - tsd.http
+    - host
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

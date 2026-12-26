@@ -1,0 +1,27 @@
+id: indegy-sensor-installer
+name: Indegy Sensor Setup - Installer
+author: ritikchaddha
+severity: high
+description: Indegy Sensor is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- indegy
+- sensor
+- installer
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /settings
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Setup Wizard</title>
+  - type: status
+    status:
+    - 200

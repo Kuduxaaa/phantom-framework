@@ -1,0 +1,31 @@
+id: mixpanel-detect
+name: Mixpanel Analytics - Detect
+author: Shivam Kamboj
+severity: info
+description: Detected the presence of Mixpanel, a business analytics service.
+tags:
+- tech
+- discovery
+- mixpanel
+- nuclei
+references:
+- https://mixpanel.com/
+- https://developer.mixpanel.com/docs/javascript-quickstart
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - cdn.mxpnl.com
+    - window.mixpanel
+    - mixpanel-2-latest.min.js
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: claris-filemaker-panel
+name: Claris FileMaker Server Admin Console - Detect
+author: s4e-io
+severity: info
+description: Claris FileMaker Server Admin Console panel was detected.
+tags:
+- panel
+- filemaker
+- claris
+- detect
+- nuclei
+references:
+- https://www.claris.com/filemaker/server/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin-console/signin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Claris FileMaker Server Admin Console</title>
+  - type: status
+    status:
+    - 200

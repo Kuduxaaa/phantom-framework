@@ -1,0 +1,36 @@
+id: lvmeng-uts-disclosure
+name: Lvmeng - UTS Disclosure
+author: pikpikcu
+severity: high
+description: Lvmeng UTS was discovered.
+tags:
+- config
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webapi/v1/system/accountmanage/account
+  headers:
+    Content-Type: application/json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - password
+    - nsfocus_uts
+    - MANAGER_IP

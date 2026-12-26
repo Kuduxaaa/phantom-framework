@@ -1,0 +1,33 @@
+id: openmetadata-detect
+name: OpenMetadata - Detect
+author: icarot
+severity: info
+description: Detects a OpenMetadata server, a unified metadata platform for data discovery, data observability, and data governance powered by a central metadata repository, in-depth column level lineage, and seamless team collaboration.
+tags:
+- tech
+- openmetadata
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/open-metadata/OpenMetadata
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenMetadata
+    - content="OpenMetadata
+    - /openmetadata.bundle
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+    - 404

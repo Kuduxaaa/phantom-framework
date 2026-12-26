@@ -1,0 +1,25 @@
+id: honeywell-building-control
+name: Honeywell Building Control
+author: dhiyaneshDK
+severity: info
+description: Honeywell Building control panel was detected.
+tags:
+- panel
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Honeywell Building Control</title>
+  - type: status
+    status:
+    - 200

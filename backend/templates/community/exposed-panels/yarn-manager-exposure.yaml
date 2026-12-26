@@ -1,0 +1,27 @@
+id: yarn-manager-exposure
+name: Apache YARN ResourceManager Panel - Detect
+author: pdteam
+severity: low
+description: Apache YARN ResourceManager panel was detected.
+tags:
+- panel
+- apache
+- yarn
+- exposure
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cluster/cluster
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - hadoop
+    - resourcemanager
+    - 'logged in as: dr.who'

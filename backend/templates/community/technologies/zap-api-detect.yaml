@@ -1,0 +1,27 @@
+id: zap-rest-api-detect
+name: ZAP Rest API Server Running
+author: hahwul
+severity: info
+tags:
+- zap
+- tech
+- discovery
+- nuclei
+references:
+- https://www.zaproxy.org/docs/api/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: all
+    words:
+    - <title>ZAP API UI</title>
+    - Welcome to the OWASP Zed Attack Proxy (ZAP)
+    - 'Access-Control-Allow-Headers: ZAP-Header'
+    case-insensitive: true

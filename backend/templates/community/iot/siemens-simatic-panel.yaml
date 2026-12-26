@@ -1,0 +1,30 @@
+id: siemens-simatic-panel
+name: Siemens SIMATIC HMI Miniweb - Login Panel
+author: biero-el-corridor
+severity: info
+description: Siemens SIMATIC HMI Miniweb Login Panel was discovered.
+tags:
+- ics
+- siemens
+- login
+- panel
+- miniweb
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /start.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Miniweb Start Page
+    - HMI_Panel
+  - type: status
+    status:
+    - 200

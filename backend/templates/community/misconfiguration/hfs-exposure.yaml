@@ -1,0 +1,43 @@
+id: hfs-exposure
+name: HFS Panel - Exposure
+author: tess,darses
+severity: info
+tags:
+- misconfig
+- hfs
+- exposure
+- panel
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - HFS =
+    - 'Build-time:'
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: server-info
+    group: 1
+    regex:
+    - (?-ms:>HttpFileServer\s+([\d\w\.\s]+)\s*(随波汉化版)?</a>)
+  - type: kval
+    name: server-header
+    kval:
+    - Server

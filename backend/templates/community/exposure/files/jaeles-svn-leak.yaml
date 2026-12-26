@@ -1,0 +1,31 @@
+id: jaeles-svn-leak
+name: SVN Leak Source
+severity: medium
+tags:
+- sensitive
+- rce
+- jaeles
+info:
+  imported-from: jaeles
+  confidence: certain
+requests:
+- method: GET
+  path:
+  - /{{svnfile}}
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+  attack: batteringram
+  payloads:
+    svnfile:
+    - .svn/entries
+    - .svn/all-wcprops
+    - CVS/Entries
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (regex(".*Content-Type:.*octet-stream", header) || regex("text/plain", header)) && contains(body, "END") && contains(body, "svn:"))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (regex(".*Content-Type:.*octet-stream", header) || regex("text/plain", header)) && contains(body, "dir") && contains(body, "file"))

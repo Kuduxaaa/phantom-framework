@@ -1,0 +1,30 @@
+id: aveva-edge-panel
+name: AVEVA Edge SCADA - Login Panel
+author: rxerium
+severity: info
+description: AVEVA Edge SCADA web interface panel has been detected.
+tags:
+- panel
+- aveva
+- edge
+- scada
+- ics
+- discovery
+- nuclei
+references:
+- https://www.aveva.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "ISSymbol1.ProductName = \"AVEVA Edge\"", "GENERATOR\" content=\"AVEVA Edge")

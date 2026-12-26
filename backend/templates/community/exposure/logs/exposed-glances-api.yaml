@@ -1,0 +1,30 @@
+id: exposed-glances-api
+name: Exposed Glances API
+author: princechaddha
+severity: low
+description: Glances is a cross-platform system monitoring tool written in Python.
+tags:
+- glances
+- exposure
+- vuln
+- nuclei
+references:
+- https://nicolargo.github.io/glances/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - title">Glances</title>
+    - glances.config
+    - <glances></glances>

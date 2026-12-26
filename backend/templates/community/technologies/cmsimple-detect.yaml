@@ -1,0 +1,35 @@
+id: cmsimple-detect
+name: CMSimple - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects the presence of CMSimple, a simple content management system that requires no database (flat-file).
+tags:
+- tech
+- cmsimple
+- discovery
+- nuclei
+references:
+- https://www.cmsimple.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:content=["']CMSimple(?:["'\s>]))
+  - type: word
+    words:
+    - cmsimpleLocatorElement
+    - Welcome_to_CMSimple
+    - templates/__cmsimple_
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:content=["']CMSimple ([0-9.]+))

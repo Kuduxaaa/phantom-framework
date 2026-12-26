@@ -1,0 +1,57 @@
+id: minio-default-login
+name: Minio - Default Login
+author: pikpikcu
+severity: high
+description: Minio default admin credentials were discovered.
+tags:
+- default-login
+- minio
+- vuln
+- nuclei
+references:
+- https://docs.min.io/docs/minio-quickstart-guide.html#
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/v1/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"accessKey":"{{username}}","secretKey":"{{password}}"}'
+  - 'POST /minio/webrpc HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"id":1,"jsonrpc":"2.0","params":{"username":"{{username}}","password":"{{password}}"},"method":"Web.Login"}'
+  - 'POST /minio/webrpc HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"id":1,"jsonrpc":"2.0","params":{"username":"{{username}}","password":"{{password}}"},"method":"web.Login"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - minioadmin
+    password:
+    - minioadmin
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains_all(body, "uiVersion", "token") && contains(content_type, "application/json") && status_code == 200
+    - 'contains(header, "Set-Cookie: token=") && status_code == 204'

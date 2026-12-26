@@ -1,0 +1,27 @@
+id: campaignmonitor-takeover
+name: CampaignMonitor Takeover Detection
+author: pdteam
+severity: high
+description: CampaignMonitor takeover was detected.
+tags:
+- takeover
+- campaignmonitor
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/275
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 1
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Email Newsletter Software
+    - css.createsend1.com

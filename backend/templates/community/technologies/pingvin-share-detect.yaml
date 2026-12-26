@@ -1,0 +1,30 @@
+id: pingvin-share-detect
+name: Pingvin Share - Detect
+author: rxerium
+severity: info
+description: Pingvin Share is an open-source, self-hosted file-sharing platform.
+tags:
+- tech
+- detect
+- pingvin-share
+- nuclei
+references:
+- https://github.com/stonith404/pingvin-share
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>[^<]*Pingvin Share[^<]*</title>)
+  - type: word
+    words:
+    - content="An open-source and self-hosted sharing platform."
+  - type: status
+    status:
+    - 200

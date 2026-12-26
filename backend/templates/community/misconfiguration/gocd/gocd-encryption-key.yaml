@@ -1,0 +1,41 @@
+id: gocd-encryption-key
+name: GoCd Encryption Key
+author: dhiyaneshDk
+severity: low
+description: GoCd Encryption Key is exposed.
+tags:
+- go
+- gocd
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://attackerkb.com/assessments/9101a539-4c6e-4638-a2ec-12080b7e3b50
+- https://blog.sonarsource.com/gocd-pre-auth-pipeline-takeover
+- https://twitter.com/wvuuuuuuuuuuuuu/status/1456316586831323140
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /go/add-on/business-continuity/api/cipher.aes
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?-ms:([a-z0-9]){32})
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:([a-z0-9]){32})

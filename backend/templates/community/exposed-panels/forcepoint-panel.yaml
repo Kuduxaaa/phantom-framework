@@ -1,0 +1,34 @@
+id: forcepoint-login-panel
+name: Forcepoint Login Panel - Detect
+author: husain
+severity: info
+tags:
+- forcepoint
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://www.forcepoint.com/product/email-security
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pem/login/pages/login.jsf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Forcepoint Email Security
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:Version&[a-zA-Z][a-zA-Z][a-zA-Z][a-zA-Z];[0-9]+\.[0-9])

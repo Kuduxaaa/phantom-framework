@@ -1,0 +1,27 @@
+id: opcache-control-panel
+name: Opcache control Panel - Unauthenticated Access
+author: pussycat0x
+severity: medium
+description: Opcache control Panel is exposed.
+tags:
+- misconfig
+- opcache
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /ocp.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Opcache Control Panel", "Reset", "Files")

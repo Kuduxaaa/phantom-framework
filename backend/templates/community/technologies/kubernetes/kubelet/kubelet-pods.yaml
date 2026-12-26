@@ -1,0 +1,31 @@
+id: kubelet-pods
+name: Kubelet Scan
+author: sharath
+severity: info
+description: Scans for kubelet pods
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- kubelet
+- pods
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pods
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"PodList":'
+    - '"items":'

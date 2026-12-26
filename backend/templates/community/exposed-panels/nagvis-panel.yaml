@@ -1,0 +1,31 @@
+id: nagvis-panel
+name: NagVis Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: NagVis login panel was detected.
+tags:
+- panel
+- nagvis
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /nagvis/frontend/nagvis-js/index.php
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /nagvis/userfiles
+    - <title>NagVis
+  - type: status
+    status:
+    - 200

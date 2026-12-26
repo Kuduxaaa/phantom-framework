@@ -1,0 +1,31 @@
+id: x-recruiting-header
+name: X-Recruiting Header
+author: geeknik
+severity: info
+description: Websites that advertise jobs via HTTP headers
+tags:
+- miscellaneous
+- misc
+- hiring
+- jobs
+- employment
+- generic
+- vuln
+- nuclei
+references:
+- https://webtechsurvey.com/response-header/x-recruiting
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'X-Recruiting:'
+    case-insensitive: true

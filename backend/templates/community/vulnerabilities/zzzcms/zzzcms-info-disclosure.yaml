@@ -1,0 +1,39 @@
+id: zzzcms-info-disclosure
+name: Zzzcms 1.75 - Information Disclosure
+author: ritikchaddha
+severity: low
+description: There is a rather strange file that directly echoes some content belonging to the inaccessible zzz_config.php. The information leakage file is located in plugins\webuploader\js\webconfig.php, and the management path name of the management background can be obtained directly. No need to blast admin and add 3 digits anymore
+tags:
+- zzzcms
+- info
+- disclosure
+- vuln
+- nuclei
+references:
+- https://xz.aliyun.com/t/7414
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /plugins/webuploader/js/webconfig.php HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - var adminpath
+    - var imageMaxSize=
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: mobotix-guest-camera
+name: MOBOTIX Guest Camera Live View - Detect
+author: dhiyaneshDK
+severity: info
+description: MOBOTIX Guest Camera live view was detected.
+tags:
+- iot
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6848
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/guestimage.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - MOBOTIX
+  - type: status
+    status:
+    - 200

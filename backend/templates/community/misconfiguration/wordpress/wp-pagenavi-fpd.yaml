@@ -1,0 +1,33 @@
+id: wp-pagenavi-fpd
+name: WordPress WP-PageNavi - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress WP-PageNavi plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wp
+- wp-plugin
+- wordpress
+- fpd
+- vuln
+- wp-pagenavi
+- nuclei
+references:
+- https://wordpress.org/plugins/wp-pagenavi/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wp-pagenavi/admin.php
+  - /wp-content/plugins/wp-pagenavi/wp-pagenavi.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "/plugins/wp-pagenavi/")
+    - contains_all(body, "Fatal error", "Uncaught Error:")

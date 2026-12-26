@@ -1,0 +1,30 @@
+id: wp-beaver-builder-lite-version-fpd
+name: Beaver Builder Page Builder - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: Beaver Builder Page Builder WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- beaver-builder-lite-version
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/beaver-builder-lite-version/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/beaver-builder-lite-version/fl-builder.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "Uncaught Error", "beaver-builder-lite-version")

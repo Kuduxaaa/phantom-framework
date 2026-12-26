@@ -1,0 +1,38 @@
+id: chainlit-panel
+name: Chainlit Panel - Detect
+author: rxerium
+severity: info
+description: Chainlit panel was detected. Chainlit is an open-source framework for building production-ready conversational AI applications.
+tags:
+- panel
+- chainlit
+- llm
+- ai
+- chatbot
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/Chainlit/chainlit
+- https://chainlit.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - chainlit
+    - Assistant
+  - type: word
+    words:
+    - og:url" content="https://github.com/Chainlit/chainlit
+  - type: status
+    status:
+    - 200

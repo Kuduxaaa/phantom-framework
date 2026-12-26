@@ -1,0 +1,31 @@
+id: npm-cli-metrics-json
+name: NPM Anonymous CLI Metrics Json
+author: DhiyaneshDK
+severity: low
+description: anonymous-cli-metrics.json internal file in NPM is exposed.
+tags:
+- npm
+- devops
+- exposure
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /anonymous-cli-metrics.json
+  - /.npm/anonymous-cli-metrics.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"metricId"'
+    - '"metrics"'
+  - type: status
+    status:
+    - 200

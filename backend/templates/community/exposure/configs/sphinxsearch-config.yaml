@@ -1,0 +1,39 @@
+id: sphinxsearch-config
+name: Sphinx Search Config - Exposure
+author: gtrrnr
+severity: high
+description: sphinx.conf file contains SQL credentials and is publicly accessible.
+tags:
+- sphinx
+- sphinxsearch
+- exposure
+- config
+- vuln
+- nuclei
+references:
+- https://github.com/manticorp/SphinxSearch/blob/master/sphinx.conf.example
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config/development.sphinx.conf
+  - /config/production.sphinx.conf
+  - /configs/sphinx.conf
+  - /search/configs/sphinx.conf
+  - /sphinx.conf
+  - /sphinx/sphinx.conf
+  - /sphinxsearch/sphinx.conf
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - sql_user
+    - sql_pass
+    - indexer
+  - type: status
+    status:
+    - 200

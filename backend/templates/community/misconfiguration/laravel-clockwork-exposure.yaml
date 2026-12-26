@@ -1,0 +1,37 @@
+id: laravel-clockwork-exposure
+name: Laravel Clockwork - Sensitive Information Exposure
+author: moamenbasel
+severity: medium
+description: Laravel Clockwork (itsgoingd/clockwork) was detected as enabled and publicly accessible. When left active in production, it exposes SQL queries, request data, session variables, mail logs, and application internals to any visitor.
+tags:
+- laravel
+- clockwork
+- misconfig
+- exposure
+- nuclei
+references:
+- https://github.com/itsgoingd/clockwork
+- https://underground.works/clockwork/
+info:
+  remediation: 'Disable Clockwork in production by setting CLOCKWORK_ENABLE=false in the .env file or removing the package from production dependencies.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /__clockwork
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"__meta":'
+    - '"toolbar":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

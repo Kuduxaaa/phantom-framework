@@ -1,0 +1,27 @@
+id: attu-detect
+name: Attu - Detect
+author: s4e-io
+severity: info
+description: Attu was detected.
+tags:
+- tech
+- vector-database
+- attu
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/zilliztech/attu
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Attu</title>
+    - content="Attu

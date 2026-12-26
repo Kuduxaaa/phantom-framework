@@ -1,0 +1,35 @@
+id: pinpoint-unauth
+name: PinPoint Unauth
+author: dhiyaneshDk
+severity: high
+description: PinPoint is exposed.
+tags:
+- pippoint
+- unauth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/pinpoint-apm/pinpoint
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /applications.pinpoint
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - applicationName
+    - serviceType
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: oracle-access-manager-detect
+name: Oracle Access Manager Detect
+author: tess
+severity: info
+tags:
+- tech
+- oracle
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /oamfed/idp/soap
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - processing the SOAP Request
+  - type: word
+    part: header
+    words:
+    - text/xml
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

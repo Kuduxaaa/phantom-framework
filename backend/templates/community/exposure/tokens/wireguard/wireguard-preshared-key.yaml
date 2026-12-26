@@ -1,0 +1,31 @@
+id: wireguard-preshared-key
+name: WireGuard Preshared Key
+author: DhiyaneshDK
+severity: info
+tags:
+- wireguard
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/wireguard.yml
+- https://www.wireguard.com/quickstart/
+- https://manpages.debian.org/testing/wireguard-tools/wg.8.en.html
+- https://gist.github.com/lanceliao/5d2977f417f34dda0e3d63ac7e217fd
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:PresharedKey\s*=\s*([A-Za-z0-9+/]{43}=))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

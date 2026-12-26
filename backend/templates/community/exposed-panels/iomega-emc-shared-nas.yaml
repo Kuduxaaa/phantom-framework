@@ -1,0 +1,32 @@
+id: iomega-emc-shared-nas
+name: Iomega LenovoEMC NAS Login Panel - Detect
+author: e_schultze_
+severity: info
+description: Iomega LenovoEMC NAS login panel was detected.
+tags:
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cp/Shares?user=&protocol=webaccess&v=2.3
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - '"access":"read"'
+    - '"access":"readwrite"'
+  - type: word
+    part: header
+    words:
+    - iomega
+    case-insensitive: true

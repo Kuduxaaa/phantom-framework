@@ -1,0 +1,55 @@
+id: drupal-directory-listing
+name: Drupal Directory Listing
+author: ritikchaddha
+severity: low
+description: Detects enabled directory listing on Drupal installations that may expose sensitive files and directory structures.
+tags:
+- drupal
+- directory-listing
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.drupal.org/
+- https://www.drupal.org/docs/security-in-drupal
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- method: GET
+  path:
+  - /sites/
+  - /modules/
+  - /themes/
+  - /profiles/
+  - /includes/
+  - /misc/
+  - /scripts/
+  - /core/
+  - /vendor/
+  - /libraries/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Index of /
+    - Last modified
+    - Parent Directory
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    condition: and
+    dsl:
+    - '!contains_all(body_1, "Index of /", "PARENTDIR")'

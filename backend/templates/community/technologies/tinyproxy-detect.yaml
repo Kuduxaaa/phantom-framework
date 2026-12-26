@@ -1,0 +1,31 @@
+id: tinyproxy-detect
+name: Tinyproxy - Detect
+author: bhutch
+severity: info
+description: Lightweight HTTP/HTTPS proxy daemon for POSIX operating systems
+tags:
+- tech
+- proxy
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/tinyproxy/tinyproxy
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'server: tinyproxy'
+    case-insensitive: true
+  extractors:
+  - type: kval
+    kval:
+    - server

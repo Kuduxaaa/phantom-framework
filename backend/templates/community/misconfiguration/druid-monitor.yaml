@@ -1,0 +1,27 @@
+id: druid-monitor
+name: Alibaba Druid Monitor Unauthorized Access
+author: ohlinge
+severity: high
+description: Alibaba Druid Monitor is exposed.
+tags:
+- druid
+- alibaba
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /druid/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Druid Stat Index</title>
+  - type: status
+    status:
+    - 200

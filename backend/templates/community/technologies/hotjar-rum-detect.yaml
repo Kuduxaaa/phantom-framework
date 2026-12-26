@@ -1,0 +1,35 @@
+id: hotjar-rum-detect
+name: Hotjar RUM - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects Hotjar Web Analytics & Session Recording artifacts.
+tags:
+- tech
+- discovery
+- rum
+- hotjar
+- nuclei
+references:
+- https://www.hotjar.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 400
+  - type: regex
+    regex:
+    - (?-ms:h\._hjSettings\s*=\s*\{\s*hjid\s*:)
+    - (?-ms:_hjSettings\s*=\s*\{\s*hjid\s*:)
+    - (?-ms:<script[^>]*src=['"][^'"]*static\.hotjar\.com[^'"]*['"])
+    - (?-ms:<script[^>]*src=['"][^'"]*script\.hotjar\.com[^'"]*['"])
+    - (?-ms:window\.hj\s*=\s*window\.hj\s*\|\|)
+    - (?-ms:\(function\s*\([^)]*\)\s*\{[^}]*hotjar[^}]*hjid)

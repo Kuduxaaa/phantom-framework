@@ -1,0 +1,29 @@
+id: cortex-xsoar-login
+name: Cortex XSOAR Login Panel - Detect
+author: dhiyaneshDK,r3dg33k
+severity: info
+description: Cortex XSOAR login panel was detected.
+tags:
+- panel
+- soar
+- login
+- paloaltonetworks
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Cortex XSOAR</title>", "content=\"Cortex XSOAR\">")

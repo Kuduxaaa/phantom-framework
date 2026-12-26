@@ -1,0 +1,36 @@
+id: oracle-access-management
+name: Oracle Access Management Login Panel - Detect
+author: righettod
+severity: info
+description: Oracle Access Management login panel was detected.
+tags:
+- panel
+- oracle
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.oracle.com/security/identity-management/access-management/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /oam/pages/login.jsp
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login - Oracle Access Management
+    - /oam/pages/images
+    - /oam/server/
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Login\s+-\s+Oracle\s+Access\s+Management\s+([a-z0-9]+)</title>)

@@ -1,0 +1,31 @@
+id: topaccess-panel
+name: Toshiba TopAccess Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- topaccess
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://business.toshiba.com/downloads/KB/f1Ulds/11646/KH-1020_TAG_EN_0002.pdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="TopAccess
+    - locale_TopAccess_Messages
+    - <title>TopAccess
+  - type: status
+    status:
+    - 200

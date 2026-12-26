@@ -1,0 +1,31 @@
+id: vaadin-detect
+name: Vaadin Framework - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects Vaadin web framework used for building Java/TypeScript web applications.
+tags:
+- tech
+- discovery
+- vaadin
+- framework
+- nuclei
+references:
+- https://vaadin.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains_any(tolower(body), "/vaadin/", "v-generated-body", "v-app-loading", "vaadinbootstrap", "vaadin.", "vaadindirect")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:vaadinBootstrap\.js\?v=([0-9.]+))
+    - (?-ms:"vaadinVersion":"([0-9.]+)")

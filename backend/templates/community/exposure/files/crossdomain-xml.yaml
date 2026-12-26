@@ -1,0 +1,27 @@
+id: insecure-crossdomain
+name: Insecure cross-domain.xml file
+author: Borna Nematzadeh,nadino
+severity: info
+tags:
+- exposure
+- generic
+- files
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/insecure-crossdomain-xml-file
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /crossdomain.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <allow-access-from domain="*"/>

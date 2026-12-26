@@ -1,0 +1,27 @@
+id: xml-schema-detect
+name: XML Schema Detection
+author: alph4byt3
+severity: info
+tags:
+- miscellaneous
+- misc
+- generic
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /schema
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - .xsd
+    - Schemas
+  - type: status
+    status:
+    - 200

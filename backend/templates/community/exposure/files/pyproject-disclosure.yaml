@@ -1,0 +1,28 @@
+id: pyproject-disclosure
+name: Pyproject Disclosure
+author: dhiyaneshDk
+severity: info
+tags:
+- exposure
+- files
+- vuln
+- nuclei
+references:
+- https://github.com/detectify/ugly-duckling/blob/master/modules/crowdsourced/pyproject-disclosure.json
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pyproject.toml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[build-system]'
+    - '[tool.poetry]'
+  - type: status
+    status:
+    - 200

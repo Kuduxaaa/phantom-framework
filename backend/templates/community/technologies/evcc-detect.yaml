@@ -1,0 +1,35 @@
+id: evcc-detect
+name: EVCC - Detect
+author: rxerium
+severity: info
+description: EVCC is an open-source solar-aware electric vehicle charging controller.
+tags:
+- evcc
+- tech
+- iot
+- ev
+- energy
+- detect
+- nuclei
+references:
+- https://github.com/evcc-io/evcc
+- https://evcc.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>evcc</title>
+    - content="evcc - Sonne tanken
+    - name="application-name" content="evcc"
+  - type: status
+    status:
+    - 200

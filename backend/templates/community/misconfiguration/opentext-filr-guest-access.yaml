@@ -1,0 +1,39 @@
+id: opentext-filr-guest-access
+name: OpenText Filr - Guest Access Enabled
+author: pussycat0x
+severity: medium
+description: 'OpenText Filr (formerly Micro Focus/Novell Filr) had guest access enabled, allowing unauthenticated users to access the system as a Guest, exposing GuestUser: ''true'' and an "Enter as Guest" option on the SSF login page.'
+tags:
+- misconfig
+- opentext
+- filr
+- exposure
+- nuclei
+references:
+- https://www.microfocus.com/documentation/filr/filr-23.2/filr-admin/access.html
+- https://www.microfocus.com/documentation/filr/filr-23.2/filr-inst/bjm9tb7.html
+- https://opentext.com/products/filr
+info:
+  cwe-id: CWE-284
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  remediation: 'Disable guest access via Admin Console (Port 8443) > System > Web Application > uncheck "Allow Guest access".
+
+    Ensure Filr instances exposed to the internet do not have guest access enabled.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ssf/a/do?p_name=ss_forum&p_action=1&action=__login
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, 'GuestUser','true')
+    - contains_any(body, 'Filr', 'filr', 'Vibe')
+    - status_code == 200

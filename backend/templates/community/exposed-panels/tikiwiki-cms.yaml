@@ -1,0 +1,29 @@
+id: tikiwiki-cms
+name: Tiki Wiki CMS Groupware Login Panel - Detect
+author: chron0x
+severity: info
+description: Tiki Wiki CMS Groupware login panel was detected.
+tags:
+- panel
+- tikiwiki
+- tiki
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /tiki-login_scr.php
+  - /tiki-login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Tiki Wiki CMS Groupware

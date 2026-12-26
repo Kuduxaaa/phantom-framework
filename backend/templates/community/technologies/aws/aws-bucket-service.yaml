@@ -1,0 +1,29 @@
+id: aws-bucket-service
+name: Detect websites using AWS bucket storage
+author: pdteam
+severity: info
+tags:
+- aws
+- tech
+- bucket
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(tolower(header), 'x-amz-bucket')
+    - contains(tolower(header), 'x-amz-request')
+    - contains(tolower(header), 'x-amz-id')
+    - contains(tolower(header), 'amazons3')
+  - type: dsl
+    negative: true
+    dsl:
+    - contains(tolower(header), 'x-guploader-uploadid')

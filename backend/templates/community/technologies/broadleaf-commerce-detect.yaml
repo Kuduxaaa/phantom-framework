@@ -1,0 +1,34 @@
+id: broadleaf-commerce-detect
+name: Broadleaf Commerce - Detect
+author: rxerium
+severity: info
+description: Broadleaf Commerce storefront or administration interface was detected.
+tags:
+- tech
+- broadleaf
+- commerce
+- detect
+- nuclei
+references:
+- https://www.broadleafcommerce.com/
+- https://github.com/BroadleafCommerce/BroadleafCommerce
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Broadleaf Commerce
+  - type: word
+    words:
+    - Broadleaf admin application
+    - /img/broadleaf-seal.png
+  - type: status
+    status:
+    - 200

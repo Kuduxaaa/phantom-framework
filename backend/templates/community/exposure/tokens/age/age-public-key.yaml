@@ -1,0 +1,31 @@
+id: age-public-key
+name: Age Recipient (X25519 public key)
+author: DhiyaneshDK
+severity: info
+tags:
+- age-encryption
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/age.yml
+- https://github.com/FiloSottile/age/blob/main/doc/age.1.html
+- https://github.com/C2SP/C2SP/blob/8b6a842e0360d35111c46be2a8019b2276295914/age.md#the-x25519-recipient-type
+- https://age-encryption.org
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\bage1[0-9a-z]{58}\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

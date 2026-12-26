@@ -1,0 +1,36 @@
+id: autoset-detect
+name: AutoSet Page - Detect
+author: MaStErCho
+severity: info
+tags:
+- tech
+- php
+- autoset
+- apache
+- panel
+- discovery
+- nuclei
+references:
+- http://autoset.net/xe/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AutoSet
+    - alt">AutoSet
+    - logo-map logo-autoset
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<title>AutoSet (\d+(\.\d+)+)\b)

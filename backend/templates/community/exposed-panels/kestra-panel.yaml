@@ -1,0 +1,30 @@
+id: kestra-panel
+name: Kestra Login - Panel Detect
+author: Th3l0newolf
+severity: info
+description: Kestra login interface was discovered.
+tags:
+- panel
+- login
+- kestra
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/login?from=/dashboards
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Kestra</title>
+    - window.KESTRA_UI_PATH = "/ui/";
+  - type: status
+    status:
+    - 200

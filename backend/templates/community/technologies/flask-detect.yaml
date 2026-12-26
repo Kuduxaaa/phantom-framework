@@ -1,0 +1,50 @@
+id: flask-detect
+name: Flask Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Flask is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- flask
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /favicon.ico
+  - /index.php
+  - /static/
+  - /flask/
+  - /health/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Powered by Flask
+    - flask.palletsprojects.com
+    - X-Powered-By-Flask
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Flask ([0-9.]+))
+    - (?-ms:Powered by Flask ([0-9.]+))
+  - type: regex
+    name: flask_id
+    group: 0
+    regex:
+    - (?-ms:flask-site-id=([a-z0-9]+))
+    - (?-ms:flask\.palletsprojects\.com/([^/]+))

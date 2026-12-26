@@ -1,0 +1,48 @@
+id: aem-misc-admin
+name: Adobe AEM Misc Admin Dashboard Exposure
+author: dhiyaneshDk
+severity: high
+description: Adobe AEM Misc Admin Dashboard is exposed.
+tags:
+- misconfig
+- aem
+- adobe
+- exposure
+- vuln
+- nuclei
+references:
+- https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/Web-Content/aem2.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - miscadmin
+    - mcmadmin#/content/dashboard
+    - miscadmin#/etc/mobile
+    - miscadmin#/etc/segmentation
+    - miscadmin#/etc/blueprints
+    - miscadmin#/etc/designs
+    - miscadmin#/etc/importers
+    - miscadmin#/etc/reports
+    - miscadmin#/etc/msm/rolloutconfigs
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AEM Tools</title>
+    - <title>AEM MCM</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

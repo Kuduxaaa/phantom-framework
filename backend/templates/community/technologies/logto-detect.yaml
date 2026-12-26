@@ -1,0 +1,31 @@
+id: logto-detect
+name: Logto - Detect
+author: rxerium
+severity: info
+description: Logto is an open-source identity and access management platform for applications.
+tags:
+- tech
+- detect
+- logto
+- iam
+- nuclei
+references:
+- https://logto.io/
+- https://github.com/logto-io/logto
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(body, 'window.logtoSsr') || contains(tolower(header), 'logto-core-request-id:')
+  - type: status
+    status:
+    - 200
+    - 302

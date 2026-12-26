@@ -1,0 +1,33 @@
+id: privatebin-detect
+name: PrivateBin - Detect
+author: righettod
+severity: info
+description: PrivateBin was detected.
+tags:
+- tech
+- privatebin
+- detect
+- discovery
+- nuclei
+references:
+- https://privatebin.info/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "privatebin.js", "privatebin</title>", "content=\"privatebin")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:privatebin\.[a-z]{2,3}\?([0-9.]+))

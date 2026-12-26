@@ -1,0 +1,31 @@
+id: jaeles-gogs-install-exposure
+name: Gogs install exposure
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://github.com/gogs/gogs
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /install
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Gogs
+  - type: dsl
+    dsl:
+    - (contains(header, "General Settings") || contains(body, "General Settings"))
+  - type: dsl
+    dsl:
+    - (contains(header, "Database Settings") || contains(body, "Database Settings"))

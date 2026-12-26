@@ -1,0 +1,43 @@
+id: jaeles-spark-unauth-01
+name: spark unauth
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /v1/submissions
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 400
+  - type: dsl
+    dsl:
+    - (contains(header, "Missing an action") || contains(body, "Missing an action"))
+  - type: dsl
+    dsl:
+    - (contains(header, "serverSparkVersion") || contains(body, "serverSparkVersion"))
+- method: GET
+  path:
+  - /
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "<title>Spark") || contains(body, "<title>Spark"))
+  - type: dsl
+    dsl:
+    - (contains(header, "<strong>URL:</strong> spark:") || contains(body, "<strong>URL:</strong> spark:"))

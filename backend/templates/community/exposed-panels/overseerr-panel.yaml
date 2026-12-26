@@ -1,0 +1,29 @@
+id: overseerr-panel
+name: Overseerr Panel - Detect
+author: rxerium
+severity: info
+description: Overseerr is a request management and media discovery tool built to work with your existing Plex ecosystem.
+tags:
+- panel
+- overseerr
+- detect
+- discovery
+- nuclei
+references:
+- https://overseerr.dev/
+- https://github.com/sct/overseerr
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Sign In - Overseerr
+  - type: status
+    status:
+    - 200

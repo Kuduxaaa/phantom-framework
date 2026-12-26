@@ -1,0 +1,34 @@
+id: cryptshare-detect
+name: Pointsharp Cryptshare - Detect
+author: darses
+severity: info
+description: Detects the presence of Pointsharp Cryptshare secure email and file sharing server.
+tags:
+- detect
+- tech
+- cryptshare
+- discovery
+- nuclei
+references:
+- https://www.pointsharp.com/en/products/cryptshare
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Start?0
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - name="generator" content="Cryptshare
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:<span>([\d\.]+)</span>\n<span>licensed for</span>)

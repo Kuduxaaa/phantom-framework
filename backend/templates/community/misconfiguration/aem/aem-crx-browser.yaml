@@ -1,0 +1,33 @@
+id: aem-crx-browser
+name: Adobe AEM CRX Browser Exposure
+author: dhiyaneshDk
+severity: info
+tags:
+- misconfig
+- aem
+- adobe
+- exposure
+- vuln
+- nuclei
+references:
+- https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/Web-Content/aem2.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /crx/explorer/browser/index.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '<title>Content Explorer - UserID: anonymous | Workspace: crx.default</title>'
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

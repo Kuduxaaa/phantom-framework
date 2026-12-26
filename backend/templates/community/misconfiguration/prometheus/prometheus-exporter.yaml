@@ -1,0 +1,31 @@
+id: prometheus-exporter
+name: Prometheus exporter detect
+author: jarijaas
+severity: info
+description: Prometheus exporter detector
+tags:
+- prometheus
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/prometheus/prometheus/wiki/Default-port-allocations
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Exporter
+    - <a href="/metrics">Metrics</a>
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<title>(.*?)</title>)

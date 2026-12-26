@@ -1,0 +1,30 @@
+id: dockge-panel
+name: Dockge Panel - Detect
+author: rxerium
+severity: info
+description: A fancy, easy-to-use and reactive self-hosted docker compose.yaml stack-oriented manager
+tags:
+- panel
+- dockge
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/louislam/dockge
+- https://dockge.kuma.pet/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Dockge</title>
+  - type: status
+    status:
+    - 200

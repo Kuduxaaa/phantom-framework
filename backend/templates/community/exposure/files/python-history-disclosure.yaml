@@ -1,0 +1,30 @@
+id: python-history-disclosure
+name: Python History File Disclosure
+author: pussycat0x
+severity: low
+description: Detected exposed .python_history files on web servers.These files contained Python REPL command history that could have leaked sensitive information such as credentials, API keys, internal paths, database queries, and system commands.
+tags:
+- exposure
+- python
+- config
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-538
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.python_history
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "import ", "from ", "print(", "def ", "class ", ">>>", "exit()", "quit()", "pip install", "python -")
+    - 'contains_all(header, "application/octet-stream", "Server: SimpleHTTP")'

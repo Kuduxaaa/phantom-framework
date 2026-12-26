@@ -1,0 +1,33 @@
+id: growatt-shinelink-panel
+name: Growatt Shinelink - Login Panel
+author: rxerium
+severity: info
+description: Growatt Shinelink is a web-based data logger and monitoring interface for Growatt solar inverters, providing real-time solar energy production data and system configuration.
+tags:
+- panel
+- growatt
+- ics
+- scada
+- solar
+- discovery
+- nuclei
+references:
+- https://www.ginverter.com/en/product/monitor/shinelink-x.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Growatt Shinelink
+    - datalogsta
+    - treeapp.htm
+  - type: status
+    status:
+    - 200

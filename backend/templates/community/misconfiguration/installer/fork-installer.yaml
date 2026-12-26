@@ -1,0 +1,30 @@
+id: fork-installer
+name: Fork CMS - Installer
+author: DhiyaneshDk
+severity: critical
+description: Fork CMS installer page was detected.
+tags:
+- misconfig
+- exposure
+- fork
+- cms
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/2
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Install Fork CMS
+    - Settings
+  - type: status
+    status:
+    - 200

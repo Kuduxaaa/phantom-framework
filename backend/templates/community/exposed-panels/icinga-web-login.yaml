@@ -1,0 +1,27 @@
+id: icinga-web-login
+name: Icinga Web 2 Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Icinga Web 2 login panel was detected.
+tags:
+- panel
+- icinga
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /authentication/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Icinga Web 2 Login</title>
+  - type: status
+    status:
+    - 200

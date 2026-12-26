@@ -1,0 +1,30 @@
+id: flexmls-idx-detect
+name: Flexmls IDX - Detect
+author: rxerium,sorrowx3
+severity: info
+tags:
+- tech
+- detect
+- flexmls
+- idx
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+  limitations: It reports the installed version and does not compare it with the newest one.
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/flexmls-idx/readme.txt
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))
+  extractors:
+  - type: regex
+    name: detected_version
+    group: 1
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))

@@ -1,0 +1,46 @@
+id: huggingface-tei-tgi-detect
+name: HuggingFace TEI & TGI - Detect
+author: insidetrust,hdm
+severity: info
+description: Detected the presence of HuggingFace Text Embeddings Inference (TEI), a toolkit for serving text embedding and re-ranking models, and HuggingFace Text Generation Inference (TGI), a Rust/Python toolkit for serving and deploying large language models.
+tags:
+- tech
+- detect
+- tei
+- tgi
+- llm
+- nuclei
+references:
+- https://github.com/huggingface/text-embeddings-inference
+- https://github.com/huggingface/text-generation-inference
+- https://huggingface.co/docs/text-embeddings-inference/index
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /info
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"model_id"'
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(content_type, "application/json")
+    - status_code == 200
+    - contains(body, "\"model_type\"") && contains(body, "\"embedding\"") || contains(body, "\"text-generation-router\"")
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([0-9][0-9A-Za-z.\-+]*)")
+  - type: regex
+    name: model_id
+    group: 1
+    regex:
+    - (?-ms:"model_id"\s*:\s*"([^"]+)")

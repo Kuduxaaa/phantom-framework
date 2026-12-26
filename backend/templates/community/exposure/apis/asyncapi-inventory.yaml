@@ -1,0 +1,46 @@
+id: asyncapi-inventory
+name: AsyncAPI Spec Inventory
+author: hamzasahin61
+severity: info
+description: Detected publicly accessible AsyncAPI specification files (YAML/JSON), which might have exposed message channels, server endpoints, and security schemes.
+tags:
+- exposure
+- asyncapi
+- api
+- discovery
+- nuclei
+references:
+- https://www.asyncapi.com/docs/reference/specification
+- https://raw.githubusercontent.com/asyncapi/spec/v2.6.0/examples/streetlights-kafka.yml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /asyncapi
+  - /asyncapi.yaml
+  - /asyncapi.yml
+  - /asyncapi.json
+  - /api/asyncapi
+  - /api/docs/asyncapi
+  - /docs/asyncapi
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:\basyncapi\s*:\s*['"]?[0-9.]+)
+    - (?i-ms:"asyncapi"\s*:\s*"([0-9.]+)")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:\basyncapi\s*:\s*['"]?([0-9.]+))
+    - (?i-ms:"asyncapi"\s*:\s*"([0-9.]+)")

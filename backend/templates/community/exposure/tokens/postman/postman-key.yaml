@@ -1,0 +1,33 @@
+id: postman-key
+name: Postman API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- postman
+- keys
+- token
+- api
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/rules/postman.yml
+- https://learning.postman.com/docs/developer/intro-api/
+- https://learning.postman.com/docs/developer/postman-api/authentication/
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(PMAK-[a-zA-Z0-9]{24}-[a-zA-Z0-9]{34})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

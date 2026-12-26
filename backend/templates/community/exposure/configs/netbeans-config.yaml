@@ -1,0 +1,32 @@
+id: netbeans-config
+name: Netbeans Config - Detect
+author: sbani
+severity: info
+description: Netbeans configuration information was detected.
+tags:
+- netbeans
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://netbeans.apache.org/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nbproject/project.properties
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?im-s:^src.dir=)
+    - (?im-s:^build.[a-zA-Z]+=)
+    - (?im-s:^jar.[a-zA-Z]+=)
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,36 @@
+id: black-duck-panel
+name: Black Duck Login Panel - Detect
+author: idealphase,ritikchaddha
+severity: info
+description: Black Duck login panel was detected.
+tags:
+- panel
+- blackduck
+- synopsys
+- discovery
+- nuclei
+references:
+- https://www.blackducksoftware.com/
+- https://www.synopsys.com/software-integrity/security-testing/software-composition-analysis.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:<title>Black Duck(.*)<\/title>)
+  - type: word
+    words:
+    - ProtexLoginPage
+    - CCLoginPage
+  - type: status
+    status:
+    - 200

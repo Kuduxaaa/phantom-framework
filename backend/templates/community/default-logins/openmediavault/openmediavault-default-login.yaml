@@ -1,0 +1,49 @@
+id: openmediavault-default-login
+name: OpenMediaVault - Default Login
+author: DhiyaneshDK
+severity: high
+tags:
+- default-login
+- openmediavault
+- vuln
+- nuclei
+references:
+- https://forum.openmediavault.org/index.php?thread/7784-default-login/
+- https://soltveit.org/openmediavault-default-password/
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /rpc.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"service":"Session","method":"login","params":{"username":"{{username}}","password":"{{password}}"},"options":null}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - openmediavault
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"authenticated":true'
+    - '"permissions":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

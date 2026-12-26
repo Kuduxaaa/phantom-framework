@@ -1,0 +1,33 @@
+id: craftcms-install-exposure
+name: Craft CMS Installation Wizard Exposure
+author: 0x_Akoko
+severity: high
+description: Detected Craft CMS installation wizard was exposed, allowing attackers to complete the installation process and gain administrative access to the CMS.
+tags:
+- craftcms
+- install
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://craftcms.com/docs/4.x/installation.html
+- https://craftcms.com/knowledge-base/securing-craft
+info:
+  cwe-id: CWE-284
+  cvss-score: 9.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/install
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Install Craft", "Create your account", "/cpresources/")
+    - contains(header, "CRAFT_CSRF_TOKEN")

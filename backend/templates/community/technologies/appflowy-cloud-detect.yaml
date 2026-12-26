@@ -1,0 +1,33 @@
+id: appflowy-cloud-detect
+name: AppFlowy Cloud - Detect
+author: rxerium
+severity: info
+description: AppFlowy Cloud provides the self-hosted collaboration services and web interface for AppFlowy.
+tags:
+- tech
+- appflowy
+- appflowy-cloud
+- detect
+- self-hosted
+- nuclei
+references:
+- https://appflowy.com/
+- https://github.com/AppFlowy-IO/AppFlowy-Cloud
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>AppFlowy</title>
+    - APPFLOWY_GOTRUE_BASE_URL
+  - type: status
+    status:
+    - 200

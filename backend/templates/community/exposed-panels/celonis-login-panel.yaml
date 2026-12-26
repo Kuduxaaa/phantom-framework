@@ -1,0 +1,38 @@
+id: celonis-login-panel
+name: Celonis Login - Panel
+author: r3dg33k
+severity: info
+description: Detects Celonis Process Intelligence login panels.
+tags:
+- panel
+- celonis
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.celonis.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /welcome
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Amazing insights. Better results.
+    - draw-celonis-logo
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:Celonis\s([0-9]+\.[0-9]+))

@@ -1,0 +1,30 @@
+id: apache-config
+name: Apache Configuration File - Detect
+author: sheikhrishad
+severity: medium
+description: Apache configuration file was detected.
+tags:
+- config
+- exposure
+- apache
+- vuln
+- nuclei
+references:
+- https://httpd.apache.org/docs/2.4/configuring.html
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  remediation: Remove the configuration file from the web root.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /apache.conf
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(body, '<Directory') && contains(body, '</Directory>') && status_code == 200
+    - contains(body, '<VirtualHost') && contains(body, '</VirtualHost>') && status_code == 200

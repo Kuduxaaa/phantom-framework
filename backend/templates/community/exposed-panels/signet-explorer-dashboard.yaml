@@ -1,0 +1,33 @@
+id: signet-explorer-dashboard
+name: Signet Explorer Dashboard - Detect
+author: ritikchaddha
+severity: info
+description: Signet Explorer Dashboard was detected.
+tags:
+- panel
+- signet
+- bitcoin
+- dashboard
+- discovery
+- nuclei
+references:
+- https://github.com/mempool/mempool
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Signet Explorer</
+    - mempool-summary
+    - mempool-space
+  - type: status
+    status:
+    - 200

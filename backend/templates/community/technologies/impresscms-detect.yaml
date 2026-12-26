@@ -1,0 +1,26 @@
+id: impresscms-detect
+name: ImpressCMS Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- impresscms
+- discovery
+- nuclei
+references:
+- https://github.com/ImpressCMS
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:(ImpressCMS))
+  - type: status
+    status:
+    - 200

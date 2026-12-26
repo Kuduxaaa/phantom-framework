@@ -1,0 +1,24 @@
+id: grandstream-device-configuration
+name: Grandstream Device Configuration
+author: dhiyaneshDK
+severity: info
+description: Exposed Grandstream device configuration page detected.
+tags:
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Grandstream Device Configuration</title>
+  - type: status
+    status:
+    - 200

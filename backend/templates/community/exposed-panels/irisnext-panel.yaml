@@ -1,0 +1,32 @@
+id: irisnext-panel
+name: IRISNext Login Panel - Detect
+author: righettod
+severity: info
+description: IRISNext products was detected.
+tags:
+- panel
+- irisnext
+- login
+- discovery
+- nuclei
+references:
+- https://www.irislink.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dblang.dcw
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>irisnext")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:IRISNext\s+-\s+V([0-9.]+))

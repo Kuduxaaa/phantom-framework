@@ -1,0 +1,30 @@
+id: tectuus-scada-monitor
+name: Tectuus SCADA Monitor Panel - Detect
+author: geeknik
+severity: info
+description: Tectuus SCADA Monitor panel was detected.
+tags:
+- panel
+- tectuus
+- scada
+- discovery
+- nuclei
+references:
+- https://www.tectuus.mx/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>SCADAmonitor</title>

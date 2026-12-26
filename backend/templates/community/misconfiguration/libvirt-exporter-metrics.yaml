@@ -1,0 +1,29 @@
+id: libvirt-exporter-metrics
+name: Libvirt Exporter Metrics
+author: DhiyaneshDk
+severity: low
+description: Libvirt Exporter is leaking metrics.
+tags:
+- libvirt
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '# HELP'
+    - libvirt_
+  - type: status
+    status:
+    - 200

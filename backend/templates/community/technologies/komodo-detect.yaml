@@ -1,0 +1,31 @@
+id: komodo-detect
+name: Komodo - Detect
+author: rxerium
+severity: info
+description: Komodo, a web application for building and deploying software across servers, was detected.
+tags:
+- tech
+- komodo
+- devops
+- detect
+- nuclei
+references:
+- https://github.com/moghtech/komodo
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Komodo</title>
+    - name="apple-mobile-web-app-title" content="Komodo"
+  - type: status
+    status:
+    - 200

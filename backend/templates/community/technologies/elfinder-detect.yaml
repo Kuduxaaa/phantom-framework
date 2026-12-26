@@ -1,0 +1,29 @@
+id: elfinder-detect
+name: elFinder - Install Detection
+author: pikpikcu
+severity: info
+description: An elFinder implementation was discovered.
+tags:
+- tech
+- elfinder
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /elfinder.html
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <!-- Element where elFinder will be created (REQUIRED) -->
+  - type: status
+    status:
+    - 200

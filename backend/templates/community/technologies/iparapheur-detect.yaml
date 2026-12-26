@@ -1,0 +1,31 @@
+id: iparapheur-detect
+name: Iparapheur - Detect
+author: righettod
+severity: info
+description: iparapheur technology was detected.
+tags:
+- iparapheur
+- detect
+- tech
+- discovery
+- nuclei
+references:
+- https://www.libriciel.fr/logiciels/iparapheur/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>iparapheur</title>
+    - Libriciel SCOP
+  - type: status
+    status:
+    - 200

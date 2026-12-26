@@ -1,0 +1,38 @@
+id: wp-yoast-seo-fpd
+name: WordPress Yoast SEO - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress Yoast SEO plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- yoast
+- seo
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/wordpress-seo/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wordpress-seo/src/main.php
+  - /wp-content/plugins/wordpress-seo/admin/class-admin.php
+  - /wp-content/plugins/wordpress-seo/inc/class-wpseo-utils.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - /plugins/wordpress-seo
+    - 'Uncaught TypeError:'
+  - type: status
+    status:
+    - 200

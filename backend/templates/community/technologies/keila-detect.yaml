@@ -1,0 +1,37 @@
+id: keila-detect
+name: Keila - Detect
+author: rxerium
+severity: info
+description: Keila, an open-source email newsletter and campaign platform, was detected.
+tags:
+- tech
+- keila
+- newsletter
+- marketing
+- mail
+- detect
+- nuclei
+references:
+- https://www.keila.io/
+- https://github.com/pentacent/keila
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?is-m:<title>\s*Sign in\s*·\s*Keila\s*</title>)
+  - type: word
+    condition: and
+    words:
+    - content="Open Source Newsletters"
+    - placeholder="you@keila.io"
+  - type: status
+    status:
+    - 200

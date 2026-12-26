@@ -1,0 +1,30 @@
+id: google-client-id
+name: Google Client ID
+author: DhiyaneshDK
+severity: info
+tags:
+- google
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/google.yml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: all
+    regex: &id001
+    - (?i-ms:\b([0-9]+-[a-z0-9_]{32})\.apps\.googleusercontent\.com)
+  extractors:
+  - type: regex
+    part: all
+    group: 0
+    regex: *id001

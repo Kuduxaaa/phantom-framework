@@ -1,0 +1,29 @@
+id: docker-registry-ui-detect
+name: Docker Registry UI - Detect
+author: rxerium
+severity: info
+description: Docker Registry UI is an open-source web interface for browsing Docker registries.
+tags:
+- tech
+- docker-registry-ui
+- detect
+- docker
+- registry
+- nuclei
+references:
+- https://github.com/Joxit/docker-registry-ui
+- https://github.com/jc21/docker-registry-ui
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Docker Registry UI</title>", "property=\"og:site_name\" content=\"Docker Registry UI\"", "docker-registry-ui.js") || contains_all(body, "<title>Docker Registry UI</title>", "github.com/jc21/docker-registry-ui", "/images/favicons/browserconfig.xml")

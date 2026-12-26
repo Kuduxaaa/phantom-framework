@@ -1,0 +1,56 @@
+id: powerdns-monitor-exposure
+name: PowerDNS Authoritative Server Monitor - Unauthenticated Exposure
+author: ritikchaddha
+severity: medium
+description: Exposed PowerDNS Authoritative Server monitor allows unauthenticated access to operational stats, aiding reconnaissance but not zone takeover.
+tags:
+- exposure
+- misconfig
+- powerdns
+- dns
+- monitor
+- unauth
+- panel
+- nuclei
+references:
+- https://docs.powerdns.com/authoritative/http-api/index.html
+- https://doc.powerdns.com/md/common/logging/
+- https://www.powerdns.com/powerdns-authoritative-server
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  remediation: 'Restrict monitor to localhost, use webserver-allow-from, webserver-password, or firewall to block port 8081.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /index.html
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - PowerDNS Authoritative Server Monitor
+    - PowerDNS
+  - type: word
+    words:
+    - Queries/second
+    - Remote server IP addresses
+    - Log Messages
+    - Variables
+    - Cache hitrate
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:PowerDNS\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?))
+    - (?i-ms:Authoritative Server\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?))

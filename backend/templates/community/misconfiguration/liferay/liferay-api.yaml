@@ -1,0 +1,33 @@
+id: liferay-api
+name: Liferay /api/liferay - API Exposed
+author: DhiyaneshDk
+severity: info
+tags:
+- liferay
+- exposure
+- api
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/ilmila/J2EEScan/blob/master/src/main/java/burp/j2ee/issues/impl/LiferayAPI.java
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/liferay
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:.*Internal Server Error.*An error occurred while accessing the requested resource\..*)
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 404

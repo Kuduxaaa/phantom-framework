@@ -1,0 +1,30 @@
+id: atvise-login
+name: Atvise Login Panel
+author: idealphase
+severity: info
+description: An Atvise login panel was discovered. Atvise is a leading visualization and control center solutions based on pure web technology.
+tags:
+- panel
+- atvise
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7837
+- https://www.atvise.com/en
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>atvise - next generation</title>
+  - type: status
+    status:
+    - 200

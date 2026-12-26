@@ -1,0 +1,39 @@
+id: molgenis-panel
+name: Molgenis Panel - Exposure
+author: matejsmycka
+severity: info
+description: Molgenis emx2 data platform is a software that provides a web-based interface for managing and analyzing data. It might contain sensitive information without authentication.
+tags:
+- panel
+- molgenis
+- login
+- emx2
+- discovery
+- nuclei
+references:
+- https://molgenis.org/
+- https://github.com/molgenis/molgenis-emx2
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /api
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - molgenis-
+    - Welcome to MOLGENIS EMX2 POC
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:v([0-9]+\.[0-9]+\.[0-9]+))

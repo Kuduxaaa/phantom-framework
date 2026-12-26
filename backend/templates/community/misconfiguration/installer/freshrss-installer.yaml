@@ -1,0 +1,27 @@
+id: freshrss-installer
+name: FreshRSS - Installation
+author: ritikchaddha
+severity: high
+description: FreshRSS Installation panel has been exposed.
+tags:
+- freshrss
+- misconfig
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /i/?rid
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Installation · FreshRSS
+  - type: status
+    status:
+    - 200

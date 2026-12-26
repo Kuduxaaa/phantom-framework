@@ -1,0 +1,31 @@
+id: arcgis-rest-api
+name: ArcGIS Exposed REST API documentation
+author: Podalirius
+severity: info
+description: ArcGIS REST API documentation was discovered.
+tags:
+- api
+- arcgis
+- cms
+- tech
+- esri
+- discovery
+- nuclei
+references:
+- https://enterprise.arcgis.com/en/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /server/sdk/rest/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ArcGIS REST API
+  - type: status
+    status:
+    - 200

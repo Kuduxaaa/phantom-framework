@@ -1,0 +1,33 @@
+id: easydiffusion-panel
+name: Easy Diffusion Panel - Detect
+author: rxerium
+severity: info
+description: Easy Diffusion (formerly Stable Diffusion UI) was detected. Easy Diffusion is a one-click, self-hosted Stable Diffusion web application focused on accessibility and ease of use for AI image generation. Exposed instances allow unauthenticated access to image generation capabilities and stored outputs.
+tags:
+- panel
+- easydiffusion
+- stable-diffusion
+- ai
+- image-generation
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/easydiffusion/easydiffusion
+- https://easydiffusion.github.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Easy Diffusion</title>
+  - type: status
+    status:
+    - 200

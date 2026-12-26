@@ -1,0 +1,30 @@
+id: vivotex-web-console-detect
+name: VIVOTEK Web Console Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- vivotex
+- console
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>VIVOTEK Web Console</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

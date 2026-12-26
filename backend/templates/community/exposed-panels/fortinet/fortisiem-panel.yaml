@@ -1,0 +1,32 @@
+id: fortisiem-panel
+name: Fortinet FortiSIEM - Panel
+author: pussycat0x,darses
+severity: info
+description: FortiSIEM login panel was discovered.
+tags:
+- panel
+- fortinet
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /phoenix/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Login</title>
+    - loginToFlexDiv
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - last-modified

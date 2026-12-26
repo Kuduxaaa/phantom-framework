@@ -1,0 +1,49 @@
+id: crestron-airmedia-default-login
+name: Crestron Airmedia 2.0 - Default Login
+author: Andrew Lentz
+severity: high
+description: Crestron AirMedia 2.0 devices contain default credentials (admin:admin) that allow unauthorized administrative access to device configuration and control.
+tags:
+- crestron
+- default-login
+- iot
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'GET /userlogin.html HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'POST /userlogin.html HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    login=admin&passwd=admin'
+  - 'GET /webView/Network HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code_3 == 200
+    - contains(body_2, "userloginheader")
+    - contains(body_1, "Device Administration")
+    - contains_all(tolower(body_3), "/webview", "crestron")

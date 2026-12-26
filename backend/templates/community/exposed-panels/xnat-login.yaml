@@ -1,0 +1,32 @@
+id: xnat-login
+name: XNAT Login Panel - Detect
+author: 0x_Akoko
+severity: info
+description: XNAT login panel was detected.
+tags:
+- xnat
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /app/template/Login.vm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>XNAT</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

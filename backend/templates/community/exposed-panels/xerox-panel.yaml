@@ -1,0 +1,30 @@
+id: xerox-panel
+name: Xerox Fuji/VersaLink Login - Panel
+author: DhiyaneshDk
+severity: info
+description: Xerox Fuji / VersaLink Login Panel was discovered
+tags:
+- panel
+- xerox
+- discovery
+- login
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /home/index.html#hashHome
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /XUX-nwave/
+    - xuxInitialize
+  - type: status
+    status:
+    - 200

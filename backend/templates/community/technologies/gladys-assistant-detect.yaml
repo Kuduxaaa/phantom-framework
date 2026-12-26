@@ -1,0 +1,33 @@
+id: gladys-assistant-detect
+name: Gladys Assistant - Detect
+author: rxerium
+severity: info
+description: Gladys Assistant is an open-source privacy-focused home automation platform.
+tags:
+- gladys
+- tech
+- iot
+- home-automation
+- detect
+- nuclei
+references:
+- https://gladysassistant.com/
+- https://github.com/GladysAssistant/Gladys
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Gladys Assistant</title>
+    - /assets/splash/apple-splash-2048-2732.jpg
+  - type: status
+    status:
+    - 200

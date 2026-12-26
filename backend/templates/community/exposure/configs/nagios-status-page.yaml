@@ -1,0 +1,31 @@
+id: nagios-status-page
+name: Nagios Current Status Page - Detect
+author: dhiyaneshDk
+severity: medium
+description: Nagios current status page was detected.
+tags:
+- exposure
+- nagios
+- status
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6918
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nagios/cgi-bin/status.cgi
+  - /cgi-bin/nagios4/status.cgi
+  - /cgi-bin/nagios3/status.cgi
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Current Network Status

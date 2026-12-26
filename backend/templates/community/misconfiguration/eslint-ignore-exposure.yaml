@@ -1,0 +1,30 @@
+id: eslint-ignore-exposure
+name: Eslint Ignore File Exposure
+author: DhiyaneshDk
+severity: low
+description: Eslint Ignore File was exposed.
+tags:
+- eslintignore
+- misconfig
+- vuln
+- nuclei
+references:
+- https://eslint.org/docs/latest/use/configure/ignore
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.eslintignore
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - xtscancodes.js
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/octet-stream")
+  - type: status
+    status:
+    - 200

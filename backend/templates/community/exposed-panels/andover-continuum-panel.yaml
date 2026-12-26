@@ -1,0 +1,33 @@
+id: andover-continuum-panel
+name: Andover Continuum BMS - Login Panel
+author: rxerium
+severity: info
+description: Andover Continuum Building Management System panel has been detected.
+tags:
+- panel
+- andover
+- continuum
+- ics
+- bms
+- discovery
+- nuclei
+references:
+- https://www.carrier.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Andover Continuum
+    - Andover Continuum Embedded WebServer
+  - type: status
+    status:
+    - 200

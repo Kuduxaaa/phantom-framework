@@ -1,0 +1,28 @@
+id: ambari-exposure
+name: Apache Ambari Exposure Admin Login Panel
+author: pdteam
+severity: info
+description: An Apache Ambari panel was discovered.
+tags:
+- panel
+- apache
+- ambari
+- exposure
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-668
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Ambari</title>
+    - href="http://www.apache.org/licenses/LICENSE-2.0"

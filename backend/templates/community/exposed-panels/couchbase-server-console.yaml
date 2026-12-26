@@ -1,0 +1,31 @@
+id: couchbase-server-console
+name: Couchbase Server Console - Detect
+author: Th3l0newolf
+severity: info
+description: Couchbase Server administrative console was discovered.
+tags:
+- panel
+- login
+- couchbase
+- console
+- detect
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/index.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Couchbase Console</title>
+    - /opt/couchbase/lib/
+    - content="Couchbase Server
+  - type: dsl
+    dsl:
+    - contains(server, "Couchbase Server")

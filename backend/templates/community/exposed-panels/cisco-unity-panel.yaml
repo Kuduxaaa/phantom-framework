@@ -1,0 +1,32 @@
+id: cisco-unity-panel
+name: Cisco Unity Connection Panel - Detect
+author: HeeresS
+severity: info
+description: A Cisco Unity Connection instance was detected.
+tags:
+- panel
+- cisco
+- unity
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cuadmin/home.do
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Cisco Unity Connection Administration
+    - '>Cisco Unity Connection</a>'
+  - type: status
+    status:
+    - 200

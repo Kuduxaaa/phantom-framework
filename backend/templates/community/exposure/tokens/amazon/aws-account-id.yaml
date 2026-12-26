@@ -1,0 +1,29 @@
+id: aws-account-id
+name: AWS Account ID
+author: DhiyaneshDK
+severity: info
+tags:
+- aws
+- amazon
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/aws.yml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:aws_?(?:account)_?(?:id)?["'`]?\s{0,30}(?::|=>|=)\s{0,30}["'`]?([0-9]{4}-?[0-9]{4}-?[0-9]{4}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,33 @@
+id: zyxel-router-panel
+name: ZyXel Router Login Panel - Detect
+author: arafatansari
+severity: info
+description: ZyXel Router login panel was detected.
+tags:
+- panel
+- zyxel
+- router
+- iot
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Welcome to the Web-Based Configurator
+    - zyxel
+  - type: status
+    status:
+    - 200

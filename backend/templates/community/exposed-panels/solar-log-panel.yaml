@@ -1,0 +1,39 @@
+id: solar-log-panel
+name: Solar-Log - Monitoring Panel
+author: rxerium
+severity: info
+description: 'Solar-Log is a solar plant monitoring system by Solare Datensysteme GmbH (Germany)
+
+  used for PV system monitoring, yield optimisation, and fault detection. The web
+
+  interface is commonly exposed on port 80, 81, or non-standard ports.'
+tags:
+- panel
+- solar-log
+- solar
+- energy
+- ics
+- monitoring
+- ot
+- discovery
+- nuclei
+references:
+- https://www.solar-log.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Solar-Log
+    - solar-log.com
+    - Solar-Log™
+  - type: status
+    status:
+    - 200

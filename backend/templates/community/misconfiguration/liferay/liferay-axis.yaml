@@ -1,0 +1,33 @@
+id: liferay-axis
+name: Liferay /api/axis - API Exposed
+author: DhiyaneshDk
+severity: info
+tags:
+- misconfig
+- exposure
+- liferay
+- api
+- vuln
+- nuclei
+references:
+- https://github.com/ilmila/J2EEScan/blob/master/src/main/java/burp/j2ee/issues/impl/LiferayAPI.java
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/axis
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:.*<h2>And now\.\.\. Some Services<\/h2>.*)
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

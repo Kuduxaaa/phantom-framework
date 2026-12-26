@@ -1,0 +1,35 @@
+id: kubeflow-katib-panel
+name: Kubeflow Katib Panel - Detect
+author: rxerium
+severity: info
+description: Kubeflow Katib, a Kubernetes-native project for automated machine learning (AutoML) that performs hyperparameter tuning, early stopping, and neural architecture search, was detected. Its web UI is normally served under the /katib/ path behind the Kubeflow Central Dashboard, fronted by an Istio/OIDC auth proxy, so unauthenticated exposure is uncommon but was identified on this instance.
+tags:
+- panel
+- kubeflow-katib
+- ml
+- ai
+- mlops
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/kubeflow/katib
+- https://www.kubeflow.org/docs/components/katib/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /katib/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - base href="/katib/"
+    - /katib/static/
+  - type: status
+    status:
+    - 200

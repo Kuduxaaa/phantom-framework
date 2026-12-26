@@ -1,0 +1,30 @@
+id: tableau-service-manager
+name: Tableau Services Manager Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Tableau Services Manager login panel was detected.
+tags:
+- panel
+- tableau
+- tableausoftware
+- discovery
+- nuclei
+references:
+- https://help.tableau.com/current/server/en-us/sign_in_tsm.htm
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login - Tableau Services Manager</title>
+  - type: status
+    status:
+    - 200

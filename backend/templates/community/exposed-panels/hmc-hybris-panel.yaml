@@ -1,0 +1,25 @@
+id: hmc-hybris-panel
+name: Hybris Management Console Login Panel - Detect
+author: dogasantos
+severity: info
+description: Hybris Management Console login panel was detected.
+tags:
+- panel
+- sap
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /hmc/hybris
+  - /hybris/hmc/hybris
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - hybris Management Console

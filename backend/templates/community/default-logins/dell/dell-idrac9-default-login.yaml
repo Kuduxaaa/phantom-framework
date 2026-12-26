@@ -1,0 +1,45 @@
+id: dell-idrac9-default-login
+name: DELL iDRAC9 - Default Login
+author: kophjager007,milo2012
+severity: high
+description: DELL iDRAC9 default login credentials was discovered.
+tags:
+- dell
+- idrac
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.dell.com/support/kbdoc/en-us/000177787/how-to-change-the-default-login-password-of-the-idrac-9
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /sysmgmt/2015/bmc/session HTTP/1.1
+
+    Host: {{Host}}
+
+    User: "{{username}}"
+
+    Password: "{{password}}"
+
+
+    '
+  attack: pitchfork
+  payloads:
+    username:
+    - root
+    password:
+    - calvin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    name: authresult
+    regex:
+    - (?-ms:"authResult"\s*:\s*0)
+  - type: status
+    status:
+    - 201
+    - 200

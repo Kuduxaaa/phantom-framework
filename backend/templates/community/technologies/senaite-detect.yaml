@@ -1,0 +1,34 @@
+id: senaite-detect
+name: SENAITE - Detect
+author: rxerium
+severity: info
+description: SENAITE open-source laboratory information management system was detected.
+tags:
+- tech
+- senaite
+- lims
+- science
+- detect
+- nuclei
+references:
+- https://www.senaite.com/
+- https://github.com/senaite/senaite.core
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ++plone++senaite.core.static/
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*SENAITE[^<]*</title>)
+  - type: status
+    status:
+    - 200

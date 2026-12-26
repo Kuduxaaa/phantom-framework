@@ -1,0 +1,31 @@
+id: pojun-detect
+name: Pojun - AI Attack Framework Detect
+author: rxerium,shadowserver
+severity: info
+description: AI attack framework template for Pojun detection.
+tags:
+- tech
+- ai
+- pojun
+- ai-attack-framework
+- detect
+- nuclei
+references:
+- https://github.com/chu0119/Pojun
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - realm="pojun
+    case-insensitive: true
+  - type: status
+    status:
+    - 401

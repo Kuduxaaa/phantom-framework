@@ -1,0 +1,29 @@
+id: bitrix-login
+name: Bitrix Login Panel
+author: juicypotato1,malwarework
+severity: info
+description: Bitrix24 is a unified work space that places a complete set of business tools into a single, intuitive interface.
+tags:
+- panel
+- bitrix
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /bitrix/admin/
+  - /bitrix/components/bitrix/map.yandex.view/settings/settings.php
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - USER_LOGIN
+    - /bitrix/js/main/

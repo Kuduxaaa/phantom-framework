@@ -1,0 +1,239 @@
+id: jaeles-open-redirect
+name: Open Redirect
+severity: low
+tags:
+- common
+- redirect
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also puts the payload in form bodies; Phantom does that for JSON bodies seen in traffic.
+requests:
+- method: GET
+  path:
+  - /http://{{payload}}
+  - /{{payload}}
+  - /?id=http://{{payload}}
+  - /?q=http://{{payload}}
+  - /?url=http://{{payload}}
+  - /?page=http://{{payload}}
+  - /?file=http://{{payload}}
+  - /?path=http://{{payload}}
+  - /?search=http://{{payload}}
+  - /?redirect=http://{{payload}}
+  - /?next=http://{{payload}}
+  - /?lang=http://{{payload}}
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '{{Hostname}}.phantom-check.example.com/{{BaseURL}}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^(L|l)ocation: (((http|https):)?(http://)?)?phantom-check.example.com)'
+  - type: regex
+    regex:
+    - (?m-s:<meta http-equiv(.*?)url(\s)?=('|")?(.*?)phantom-check.example.com(.*?)>)
+- method: GET
+  path:
+  - /https://{{payload}}
+  - /{{payload}}
+  - /?id=https://{{payload}}
+  - /?q=https://{{payload}}
+  - /?url=https://{{payload}}
+  - /?page=https://{{payload}}
+  - /?file=https://{{payload}}
+  - /?path=https://{{payload}}
+  - /?search=https://{{payload}}
+  - /?redirect=https://{{payload}}
+  - /?next=https://{{payload}}
+  - /?lang=https://{{payload}}
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '{{Hostname}}.phantom-check.example.com/{{BaseURL}}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^(L|l)ocation: (((http|https):)?(https://)?)?phantom-check.example.com)'
+  - type: regex
+    regex:
+    - (?m-s:<meta http-equiv(.*?)url(\s)?=('|")?(.*?)phantom-check.example.com(.*?)>)
+- method: GET
+  path:
+  - //{{payload}}
+  - /{{payload}}
+  - /?id=/{{payload}}
+  - /?q=/{{payload}}
+  - /?url=/{{payload}}
+  - /?page=/{{payload}}
+  - /?file=/{{payload}}
+  - /?path=/{{payload}}
+  - /?search=/{{payload}}
+  - /?redirect=/{{payload}}
+  - /?next=/{{payload}}
+  - /?lang=/{{payload}}
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '{{Hostname}}.phantom-check.example.com/{{BaseURL}}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^(L|l)ocation: (((http|https):)?(/)?)?phantom-check.example.com)'
+  - type: regex
+    regex:
+    - (?m-s:<meta http-equiv(.*?)url(\s)?=('|")?(.*?)phantom-check.example.com(.*?)>)
+- method: GET
+  path:
+  - ///{{payload}}
+  - /{{payload}}
+  - /?id=//{{payload}}
+  - /?q=//{{payload}}
+  - /?url=//{{payload}}
+  - /?page=//{{payload}}
+  - /?file=//{{payload}}
+  - /?path=//{{payload}}
+  - /?search=//{{payload}}
+  - /?redirect=//{{payload}}
+  - /?next=//{{payload}}
+  - /?lang=//{{payload}}
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '{{Hostname}}.phantom-check.example.com/{{BaseURL}}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^(L|l)ocation: (((http|https):)?(//)?)?phantom-check.example.com)'
+  - type: regex
+    regex:
+    - (?m-s:<meta http-equiv(.*?)url(\s)?=('|")?(.*?)phantom-check.example.com(.*?)>)
+- method: GET
+  path:
+  - ////{{payload}}
+  - /{{payload}}
+  - /?id=///{{payload}}
+  - /?q=///{{payload}}
+  - /?url=///{{payload}}
+  - /?page=///{{payload}}
+  - /?file=///{{payload}}
+  - /?path=///{{payload}}
+  - /?search=///{{payload}}
+  - /?redirect=///{{payload}}
+  - /?next=///{{payload}}
+  - /?lang=///{{payload}}
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '{{Hostname}}.phantom-check.example.com/{{BaseURL}}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^(L|l)ocation: (((http|https):)?(///)?)?phantom-check.example.com)'
+  - type: regex
+    regex:
+    - (?m-s:<meta http-equiv(.*?)url(\s)?=('|")?(.*?)phantom-check.example.com(.*?)>)
+- method: GET
+  path:
+  - ////;@{{payload}}
+  - /{{payload}}
+  - /?id=///;@{{payload}}
+  - /?q=///;@{{payload}}
+  - /?url=///;@{{payload}}
+  - /?page=///;@{{payload}}
+  - /?file=///;@{{payload}}
+  - /?path=///;@{{payload}}
+  - /?search=///;@{{payload}}
+  - /?redirect=///;@{{payload}}
+  - /?next=///;@{{payload}}
+  - /?lang=///;@{{payload}}
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '{{Hostname}}.phantom-check.example.com/{{BaseURL}}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^(L|l)ocation: (((http|https):)?(///;@)?)?phantom-check.example.com)'
+  - type: regex
+    regex:
+    - (?m-s:<meta http-equiv(.*?)url(\s)?=('|")?(.*?)phantom-check.example.com(.*?)>)

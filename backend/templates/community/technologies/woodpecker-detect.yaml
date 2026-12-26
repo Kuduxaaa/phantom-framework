@@ -1,0 +1,33 @@
+id: woodpecker-detect
+name: Woodpecker - Detect
+author: righettod
+severity: info
+description: Woodpecker was detected — a lightweight, powerful CI/CD engine with great extensibility.
+tags:
+- tech
+- woodpecker
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/woodpecker-ci/woodpecker
+- https://woodpecker-ci.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web-config.js
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "window.woodpecker_")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:window.WOODPECKER_VERSION\s*=\s*"([0-9.]+)")

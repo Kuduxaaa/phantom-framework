@@ -1,0 +1,33 @@
+id: readme-md
+name: README.md file disclosure
+author: ambassify
+severity: info
+description: Internal documentation file often used in projects which can contain sensitive information.
+tags:
+- exposure
+- markdown
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /README.md
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '#'
+    - '##'
+  - type: word
+    part: header
+    words:
+    - text/markdown
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

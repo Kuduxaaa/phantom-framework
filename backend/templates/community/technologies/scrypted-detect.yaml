@@ -1,0 +1,33 @@
+id: scrypted-detect
+name: Scrypted - Detect
+author: rxerium
+severity: info
+description: Scrypted is an open-source home video integration and automation platform.
+tags:
+- scrypted
+- tech
+- iot
+- video
+- detect
+- nuclei
+references:
+- https://github.com/koush/scrypted
+- https://www.scrypted.app/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Scrypted Management Console</title>
+    - href="img/icons/favicon-196.png"
+  - type: status
+    status:
+    - 200

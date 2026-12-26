@@ -1,0 +1,28 @@
+id: sonarqube-login
+name: SonarQube Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: SonarQube panel was detected.
+tags:
+- panel
+- sonarqube
+- sonarsource
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sessions/new
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SonarQube
+  - type: status
+    status:
+    - 200

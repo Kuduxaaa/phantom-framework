@@ -1,0 +1,30 @@
+id: wp-popup-maker-fpd
+name: Popup Maker - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: Popup Maker WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- popup-maker
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/popup-maker/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/popup-maker/classes/Activator.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "undefined function", "popup-maker")

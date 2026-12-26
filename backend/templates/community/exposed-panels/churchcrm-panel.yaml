@@ -1,0 +1,29 @@
+id: churchcrm-panel
+name: ChurchCRM Panel - Detect
+author: Kazgangap
+severity: info
+description: ChurchCRM panel was discovered.
+tags:
+- panel
+- login
+- churchcrm
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/ChurchCRM/CRM
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /session/begin
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "<title>ChurchCRM", "Login")
+    - status_code == 200

@@ -1,0 +1,29 @@
+id: wp-twentyfifteen-fpd
+name: WordPress Twenty Fifteen Theme - Full Path Disclosure
+author: 0x_Akoko
+severity: info
+description: WordPress theme twentyfifteen internal file system path of a WordPress installation is exposed or disclosed to unauthorized users.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- twentyfifteen
+- wp-themes
+- nuclei
+references:
+- https://wordpress.org/themes/twentyfifteen/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/themes/twentyfifteen/functions.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Call to undefined function","/themes/twentyfifteen/")

@@ -1,0 +1,35 @@
+id: exposed-bzr
+name: Bazaar Configuration - Detect
+author: daffainfo
+severity: info
+description: Bazaar configuration was detected.
+tags:
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- http://doc.bazaar.canonical.com/beta/en/user-reference/configuration-help.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.bzr/branch/branch.conf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - parent_location
+    - push_location
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true

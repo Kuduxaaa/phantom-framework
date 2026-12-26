@@ -1,0 +1,35 @@
+id: cinny-detect
+name: Cinny - Detect
+author: rxerium
+severity: info
+description: Cinny is an open-source web client for the Matrix protocol.
+tags:
+- cinny
+- matrix
+- chat
+- messaging
+- tech
+- detect
+- nuclei
+references:
+- https://cinny.in/
+- https://github.com/cinnyapp/cinny
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Cinny</title>
+    - A Matrix client where you can enjoy the conversation
+    - name="application-name" content="Cinny"
+  - type: status
+    status:
+    - 200

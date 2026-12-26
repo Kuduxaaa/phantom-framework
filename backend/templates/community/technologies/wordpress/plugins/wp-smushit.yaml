@@ -1,0 +1,33 @@
+id: wordpress-wp-smushit
+name: Smush Image Optimization – Optimize Images | Compress & Lazy Load Images | Convert WebP & AVIF | Image CDN Detection
+author: ricardomaia
+severity: info
+tags:
+- tech
+- wordpress
+- wp-plugin
+- top-100
+- top-200
+- discovery
+- nuclei
+references:
+- https://wordpress.org/plugins/wp-smushit/
+info:
+  imported-from: nuclei
+  limitations: It reports the installed version and does not compare it with the newest one.
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wp-smushit/readme.txt
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))
+  extractors:
+  - type: regex
+    name: detected_version
+    group: 1
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))

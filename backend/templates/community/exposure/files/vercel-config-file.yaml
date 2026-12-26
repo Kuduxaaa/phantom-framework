@@ -1,0 +1,32 @@
+id: vercel-config-file
+name: Vercel Config File - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Vercel Config file is exposed.
+tags:
+- exposure
+- files
+- vercel
+- vuln
+- nuclei
+references:
+- https://vercel.com/docs/project-configuration
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /vercel.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"builds": ['
+    - '"routes": ['
+    - '"use": "@vercel'
+    case-insensitive: true
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")

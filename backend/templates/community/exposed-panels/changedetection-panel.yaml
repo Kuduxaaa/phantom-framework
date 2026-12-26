@@ -1,0 +1,32 @@
+id: changedetection-panel
+name: Changedetection.io Panel - Detect
+author: rxerium
+severity: info
+description: Change Detection is an open-source service which allows you to detect changes on websites
+tags:
+- panel
+- changedetection
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/dgtlmoon/changedetection.io
+- https://changedetection.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - changedetection.io</a>
+    - title="Changedetection.io
+    - <title>Change Detection
+    - Change</strong>Detection.io
+  - type: status
+    status:
+    - 200

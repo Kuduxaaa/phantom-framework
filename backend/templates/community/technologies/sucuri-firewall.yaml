@@ -1,0 +1,25 @@
+id: sucuri-firewall
+name: Sucuri Website Firewall - Not Configured
+author: pussycat0x
+severity: info
+tags:
+- tech
+- sucuri
+- firewall
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sucuri WebSite Firewall - Not Configured</title>
+  - type: status
+    status:
+    - 404

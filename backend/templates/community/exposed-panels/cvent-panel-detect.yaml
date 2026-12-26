@@ -1,0 +1,31 @@
+id: cvent-panel-detect
+name: Cvent Login Panel - Detect
+author: tess
+severity: info
+description: Cvent login panel was detected.
+tags:
+- panel
+- cvent
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /Login.aspx
+  - /manager/login.aspx
+  - /GDSHost/Default.aspx
+  - /events/EventRsvp.aspx
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Cvent Inc
+    - Cvent, Inc.

@@ -1,0 +1,27 @@
+id: dash-panel-detect
+name: Dash Panel Detect
+author: tess
+severity: info
+tags:
+- tech
+- dash
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - _dash-config
+    - DashRenderer
+  - type: status
+    status:
+    - 200

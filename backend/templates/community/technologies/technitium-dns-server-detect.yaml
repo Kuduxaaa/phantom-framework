@@ -1,0 +1,31 @@
+id: technitium-dns-server-detect
+name: Technitium DNS Server - Detect
+author: rxerium
+severity: info
+description: Technitium DNS Server is an open-source authoritative and recursive DNS server with a web management console.
+tags:
+- tech
+- technitium
+- dns
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/TechnitiumSoftware/DnsServer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Technitium DNS Server</title>
+    - js/main.js
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: dragonfly-default-login
+name: Dragonfly - Default Login
+author: DhiyaneshDK
+severity: high
+description: Dragonfly was using the default username, and the password was discovered.
+tags:
+- dragonfly
+- default-login
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  username: root
+  password: dragonfly
+requests:
+- raw:
+  - 'POST /api/v1/users/signin HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json;charset=UTF-8
+
+
+    {"name":"root","password":"dragonfly"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"token":'
+    - '{"expire":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

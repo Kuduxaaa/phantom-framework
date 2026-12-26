@@ -1,0 +1,28 @@
+id: tailon-panel
+name: Tailon Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- tailon
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/gvalkov/tailon
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Tailon
+    - class="tailon-dark
+  - type: status
+    status:
+    - 200

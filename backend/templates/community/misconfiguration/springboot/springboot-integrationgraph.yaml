@@ -1,0 +1,41 @@
+id: springboot-integrationgraph
+name: Springboot Actuator integrationgraph
+author: ELSFA7110
+severity: low
+description: The integrationgraph endpoint exposes a graph containing all Spring Integration components.
+tags:
+- misconfig
+- springboot
+- exposure
+- vuln
+- nuclei
+references:
+- https://docs.spring.io/spring-boot/docs/current/actuator-api/htmlsingle/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /integrationgraph
+  - /actuator/integrationgraph
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - provider
+    - integrationPatternType
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    - application/vnd.spring-boot.actuator.v2+json
+    - application/vnd.spring-boot.actuator.v3+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

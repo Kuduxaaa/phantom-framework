@@ -1,0 +1,35 @@
+id: avantfax-panel
+name: AvantFAX Login Panel
+author: pikpikcu,daffainfo
+severity: info
+description: An AvantFAX login panel was discovered.
+tags:
+- panel
+- avantfax
+- login
+- discovery
+- nuclei
+references:
+- http://www.avantfax.com/
+info:
+  cwe-id: CWE-668
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>- AvantFAX - Login</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<p align="center">([0-9.]+)<\/p>)

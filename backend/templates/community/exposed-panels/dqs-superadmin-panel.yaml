@@ -1,0 +1,28 @@
+id: dqs-superadmin-panel
+name: DQS Superadmin Login Panel - Detect
+author: Hardik-Solanki
+severity: info
+description: DQS Superadmin login panel was detected.
+tags:
+- panel
+- dqs
+- superadmin
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - DQS | Superadmin
+  - type: status
+    status:
+    - 200

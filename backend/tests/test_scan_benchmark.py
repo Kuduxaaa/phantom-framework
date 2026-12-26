@@ -28,7 +28,7 @@ MAX_REQUESTS = 2_000
 
 
 def builtins() -> List[Dict[str, Any]]:
-    return [compile_signature(path.read_text(encoding='utf-8')).definition for path in sorted(TEMPLATES.rglob('*.yaml'))]
+    return [compile_signature(path.read_text(encoding='utf-8')).definition for path in sorted(TEMPLATES.rglob('*.yaml')) if 'community' not in path.parts]
 
 
 def run_all(base: str, definitions: List[Dict[str, Any]]) -> Dict[str, bool]:

@@ -1,0 +1,34 @@
+id: localgpt-panel
+name: LocalGPT Panel - Detect
+author: rxerium
+severity: info
+description: 'LocalGPT is an open-source project that allows users to chat with their documents
+
+  locally using LLMs with no data leaving their device'
+tags:
+- panel
+- localgpt
+- llm
+- ai
+- rag
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/PromtEngineer/localGPT
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - LocalGPT
+  - type: status
+    status:
+    - 200

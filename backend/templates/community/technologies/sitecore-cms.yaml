@@ -1,0 +1,29 @@
+id: sitecore-cms
+name: Sitecore CMS - Detect
+author: RandomDhiraj
+severity: info
+description: Detect Sitecore Content Management System (CMS) websites based on a redirect from the sitecore media handler URL pattern to the notfound.aspx page.
+tags:
+- cms
+- sitecore
+- tech
+- discovery
+- nuclei
+references:
+- https://www.sitecore.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /-/media/doo-doo.ashx
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?i-ms:Location: /sitecore/service/notfound.aspx)'
+  - type: status
+    status:
+    - 302

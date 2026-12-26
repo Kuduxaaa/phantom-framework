@@ -1,0 +1,58 @@
+id: claude-code-agents
+name: Claude Code Subagent Configuration - Exposure
+author: shadowhunter-92
+severity: low
+description: Claude Code subagent configuration files under `.claude/agents/` were detected on the web server. Each `.md` file in this directory defines a specialized AI subagent (name, description, tool allow-list, system prompt) that Claude Code will delegate work to. Exposure of these files can leak custom system prompts (often containing internal API endpoints, business logic, prompt-engineering secrets), tool permission grants, and information about the project's internal automation setup. Directory listings on `.claude/agents/` further expose the full inventory of subagents defined for a project.
+tags:
+- config
+- exposure
+- claude
+- claude-code
+- anthropic
+- ai
+- subagent
+- nuclei
+references:
+- https://docs.claude.com/en/docs/claude-code/sub-agents
+- https://docs.claude.com/en/docs/claude-code/settings
+info:
+  cwe-id: CWE-200
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.claude/agents/
+  - /.claude/agents/index.md
+  - /.claude/agents/README.md
+  - /.claude/agents/code-reviewer.md
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?s-m:^---\s*\n.*?\bname:\s*[A-Za-z0-9_-]+.*?\bdescription:\s*.*?\n---)
+    - (?i-ms:Index of /\.claude/agents)
+    - (?i-ms:Directory listing for /\.claude/agents)
+    - (?-ms:>[a-zA-Z0-9_.-]+\.md<)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: agent_name
+    group: 0
+    regex:
+    - (?-ms:name:\s*["']?([a-zA-Z0-9_-]+))
+  - type: regex
+    name: allowed_tools
+    group: 0
+    regex:
+    - (?-ms:tools:\s*\[?([^\]\n]+))
+  - type: regex
+    name: agent_files
+    group: 0
+    regex:
+    - (?-ms:>([a-zA-Z0-9_.-]+\.md)<)

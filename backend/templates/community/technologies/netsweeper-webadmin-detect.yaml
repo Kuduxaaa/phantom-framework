@@ -1,0 +1,32 @@
+id: netsweeper-webadmin-detect
+name: Netsweeper WebAdmin - Detect
+author: dwisiswant0
+severity: info
+description: Netsweeper WebAdmin was detected.
+tags:
+- tech
+- netsweeper
+- webadmin
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webadmin/start/
+  - /webadmin/tools/systemstatus_remote.php
+  headers:
+    Referer: http://{{Host}}/webadmin/admin/systemstatus_inc_data.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:Powered by netsweeper)
+    - (?-ms:Netsweeper Inc)
+  - type: status
+    status:
+    - 200

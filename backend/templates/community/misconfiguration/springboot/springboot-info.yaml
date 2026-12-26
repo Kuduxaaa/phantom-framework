@@ -1,0 +1,38 @@
+id: springboot-info
+name: Spring Boot Information Panel - Detect
+author: philippedelteil,tess,TheZakMan
+severity: info
+description: Spring Boot information panel displaying app name, version information, and other values was detected.
+tags:
+- springboot
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /info
+  - /actuator/info
+  - /management
+  - /management/info
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(tolower(content_type), 'application/json', 'application/vnd.spring-boot')
+    - contains_all(body, "\"java\"", "\"version\"")
+    - status_code == 200
+  - type: word
+    words:
+    - '"os"'
+    - '"runtime"'
+    - '"jvm"'
+    - '"build"'
+    - '"vendor"'

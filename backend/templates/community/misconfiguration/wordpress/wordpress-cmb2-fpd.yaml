@@ -1,0 +1,37 @@
+id: wordpress-cmb2-fpd
+name: WordPress CMB2 - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress CMB2 plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- cmb2
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/cmb2/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/cmb2/includes/CMB2.php
+  - /wp-content/plugins/cmb2/includes/CMB2_Field.php
+  - /wp-content/plugins/cmb2/includes/helper-functions.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - plugins/cmb2
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

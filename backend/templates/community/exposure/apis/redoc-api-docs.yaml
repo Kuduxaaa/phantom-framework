@@ -1,0 +1,33 @@
+id: redoc-api-docs
+name: ReDoc API Docs - Detect
+author: Hamza Sahin
+severity: info
+description: ReDoc API documentation interface is available without authentication, potentially exposing information about the API endpoints.
+tags:
+- api
+- openapi
+- redoc
+- exposure
+- discovery
+- nuclei
+references:
+- https://redocly.com/docs/redoc
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /redoc
+  - /docs
+  - /api/docs
+  - /openapi
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains_any(body, "__REDOC_EXPORT", "redoc.standalone.js")

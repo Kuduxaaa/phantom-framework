@@ -1,0 +1,45 @@
+id: jaeles-django-debug-toolbar
+name: Django Debug Tool Bar
+severity: medium
+tags:
+- common
+- jaeles
+references:
+- https://github.com/jazzband/django-debug-toolbar
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "djDebugPanelList") || contains(body, "djDebugPanelList"))
+  - type: dsl
+    dsl:
+    - (contains(header, "__debug__/render_panel") || contains(body, "__debug__/render_panel"))
+- method: GET
+  path:
+  - /api/
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "djDebugPanelList") || contains(body, "djDebugPanelList"))
+  - type: dsl
+    dsl:
+    - (contains(header, "__debug__/render_panel") || contains(body, "__debug__/render_panel"))

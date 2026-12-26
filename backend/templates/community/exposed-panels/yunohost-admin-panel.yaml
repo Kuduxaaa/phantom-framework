@@ -1,0 +1,30 @@
+id: yunohost-admin-panel
+name: YunoHost Admin Panel - Detect
+author: s4e-io
+severity: info
+description: YunoHost Admin panel was discovered.
+tags:
+- panel
+- login
+- yunohost
+- detect
+- discovery
+- nuclei
+references:
+- https://yunohost.org/
+- https://github.com/YunoHost/yunohost
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /yunohost/admin
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>YunoHost Admin", "href=\"/yunohost/admin/favicon")
+    - status_code == 200

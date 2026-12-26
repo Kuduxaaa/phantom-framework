@@ -1,0 +1,24 @@
+id: call-break-cms
+name: Call Break CMS Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Call Break CMS panel was detected.
+tags:
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Call Break CMS</title>

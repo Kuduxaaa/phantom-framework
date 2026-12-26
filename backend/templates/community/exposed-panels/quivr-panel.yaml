@@ -1,0 +1,28 @@
+id: quivr-panel
+name: Quivr Panel - Detect
+author: s4e-io
+severity: info
+description: Quivr panel was discovered.
+tags:
+- panel
+- login
+- quivr
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/QuivrHQ/quivr
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>Quivr - Get a Second Brain", "data-sentry-component=\"QuivrLogo\"")
+    - status_code == 200

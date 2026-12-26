@@ -1,0 +1,32 @@
+id: wp-fastest-cache-fpd
+name: WordPress WP Fastest Cache Plugin - Full Path Disclosure
+author: 0x_Akoko
+severity: info
+description: WordPress plugin WP Fastest Cache internal file system path was disclosed through direct access to unprotected PHP files.
+tags:
+- debug
+- wordpress
+- fpd
+- wp-fastest-cache
+- wp-plugin
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/wp-fastest-cache/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wp-fastest-cache/wpFastestCache.php
+  - /wp-content/plugins/wp-fastest-cache/inc/cache.php
+  - /wp-content/plugins/wp-fastest-cache/templates/timeout.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "Uncaught Error", "/plugins/wp-fastest-cache/")

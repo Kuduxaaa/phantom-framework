@@ -1,0 +1,60 @@
+id: apache-mod-negotiation-listing
+name: Apache mod_negotiation - Pseudo Directory Listing
+author: 0x_Akoko
+severity: low
+description: Detected Apache server with mod_negotiation and MultiViews enabled, exposing a pseudo directory listing when invalid Accept headers are sent to extensionless filenames.
+tags:
+- apache
+- misconfig
+- exposure
+- mod-negotiation
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/apache-mod_negotiation-filename-bruteforcing/
+- https://cwe.mitre.org/data/definitions/538.html
+info:
+  cwe-id: CWE-538
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /{{path}} HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: fake/fake
+
+
+    '
+  attack: batteringram
+  payloads:
+    path:
+    - index
+    - test
+    - admin
+    - login
+    - config
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Available variants
+    - href=
+  - type: status
+    status:
+    - 406
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: exposed_files
+    group: 1
+    regex:
+    - (?-ms:<a href="([^"]+)">)

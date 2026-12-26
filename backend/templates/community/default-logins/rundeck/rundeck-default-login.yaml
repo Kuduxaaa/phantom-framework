@@ -1,0 +1,45 @@
+id: rundeck-default-login
+name: Rundeck - Default Login
+author: karkis3c
+severity: high
+description: Rundeck default login was discovered.
+tags:
+- default-login
+- rundeck
+- vuln
+- nuclei
+references:
+- https://raw.githubusercontent.com/karkis3c/bugbounty/main/nuclei-templates/default-login/rundeck-default-login.yaml
+- https://docs.rundeck.com/docs/learning/
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'POST /j_security_check HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+
+    j_username=admin&j_password=admin'
+  - 'GET /menu/home HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_2, "/user/logout")
+    - contains(body_2, "Hi admin")
+  - type: status
+    status:
+    - 200

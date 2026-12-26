@@ -1,0 +1,26 @@
+id: lucee-stack-trace
+name: Lucee Stack Trace Error
+author: dhiyaneshDK
+severity: low
+description: Lucee Stack Trace error exposed.
+tags:
+- lucee
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - lucee.runtime
+  - type: status
+    status:
+    - 500
+    - 200

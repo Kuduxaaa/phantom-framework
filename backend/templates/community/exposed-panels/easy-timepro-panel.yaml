@@ -1,0 +1,25 @@
+id: easy-timepro-panel
+name: easy TimePro Login - Panel
+author: Th3l0newolf
+severity: info
+description: easy TimePro login panel was discovered.
+tags:
+- easy-timepro
+- login
+- panel
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/?next=/
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>easy TimePro</title>", "password_reset_mail_easytimepro/", "easy-time-pro-logo")

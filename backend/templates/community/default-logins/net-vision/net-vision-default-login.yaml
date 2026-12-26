@@ -1,0 +1,41 @@
+id: net-vision-default-login
+name: Net Vision UPS Monitor - Default Login
+author: Th3l0newolf
+severity: high
+description: Net Vision UPS Monitor default credentials were detected.
+tags:
+- socomec
+- net-vision
+- ups
+- default-login
+- nuclei
+info:
+  cwe-id: CWE-798
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /PageAEventlog.asp
+  headers:
+    Authorization: Basic YWRtaW46cHVibGlj
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "USHA Events Log", "Events Log", "Event Level")
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (contains(body_1, "Net Vision UPS Monitor") && contains_any(body_1, ".input_username", "Login</span>"))

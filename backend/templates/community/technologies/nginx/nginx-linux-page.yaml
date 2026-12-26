@@ -1,0 +1,23 @@
+id: nginx-linux-page
+name: Nginx HTTP Server Amazon Linux
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- nginx
+- amazon
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Test Page for the Nginx HTTP Server on Amazon Linux</title>

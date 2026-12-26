@@ -1,0 +1,31 @@
+id: huggingface-user-access-token
+name: HuggingFace User Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- huggingface
+- exposure
+- tokens
+- vuln
+- ai
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/huggingface.yml
+- https://huggingface.co/docs/hub/security-tokens
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(hf_[a-zA-Z]{34})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

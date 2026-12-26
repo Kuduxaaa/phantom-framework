@@ -1,0 +1,27 @@
+id: espocrm-installer
+name: Espocrm Installer
+author: DhiyaneshDk
+severity: high
+description: Espocrm is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- espocrm
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>EspoCRM Installation
+  - type: status
+    status:
+    - 200

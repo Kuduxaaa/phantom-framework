@@ -1,0 +1,35 @@
+id: facefusion-panel
+name: FaceFusion Panel - Detect
+author: rxerium
+severity: info
+description: FaceFusion panel was detected. FaceFusion is a next-generation face swapper and enhancer.
+tags:
+- panel
+- facefusion
+- ai
+- face-swap
+- deepfake
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/facefusion/facefusion
+- https://facefusion.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - FaceFusion
+    - _app.config.js
+  - type: status
+    status:
+    - 200

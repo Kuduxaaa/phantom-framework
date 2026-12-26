@@ -1,0 +1,30 @@
+id: kong-manager-exposure
+name: Kong Manager OSS/Admin - Exposure
+author: Krishna Jaishwal
+severity: medium
+description: Exposed Kong Manager (OSS/Admin) interface accessible without authentication.
+tags:
+- kong
+- manager
+- misconfig
+- exposure
+- discovery
+- nuclei
+references:
+- http://github.com/Kong/kong-manager
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body,'Kong Manager OSS','Kong Admin','kconfig.js')
+    - contains(content_type, "text/html")
+    - status_code == 200

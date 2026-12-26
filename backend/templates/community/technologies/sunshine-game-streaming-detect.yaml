@@ -1,0 +1,32 @@
+id: sunshine-game-streaming-detect
+name: Sunshine Game Streaming - Detect
+author: rxerium
+severity: info
+description: Sunshine is a self-hosted game streaming host for Moonlight clients.
+tags:
+- sunshine
+- tech
+- detect
+- gaming
+- streaming
+- nuclei
+references:
+- https://github.com/LizardByte/Sunshine
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Sunshine</title>
+    - images/sunshine.ico
+  - type: status
+    status:
+    - 200

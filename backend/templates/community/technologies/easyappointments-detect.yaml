@@ -1,0 +1,36 @@
+id: easyappointments-detect
+name: Easy!Appointments - Detect
+author: rxerium
+severity: info
+description: Easy!Appointments is an open-source appointment scheduling application.
+tags:
+- tech
+- easyappointments
+- appointment
+- scheduling
+- detect
+- nuclei
+references:
+- https://easyappointments.org/
+- https://github.com/alextselegidis/easyappointments
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]+\| Easy!Appointments</title>)
+  - type: word
+    condition: and
+    words:
+    - id="book-appointment-wizard"
+    - /assets/css/layouts/booking_layout
+  - type: status
+    status:
+    - 200

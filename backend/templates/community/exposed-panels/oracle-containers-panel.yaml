@@ -1,0 +1,34 @@
+id: oracle-containers-panel
+name: Oracle Containers for J2EE 10g Panel - Detect
+author: dogasantos
+severity: info
+description: Oracle Containers for J2EE 10g panel was detected.
+tags:
+- panel
+- oracle
+- containers
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to Oracle Containers for J2EE 10g
+    - Administration Guide is included
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Oracle Containers for J2EE 10g \((.*)\))

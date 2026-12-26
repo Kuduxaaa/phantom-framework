@@ -1,0 +1,28 @@
+id: selenium-grid
+name: Selenium Grid Panel - Detect
+author: pussycat0x
+severity: info
+description: Selenium Grid panel was detected.
+tags:
+- panel
+- unauth
+- selenium
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Selenium Grid</title>
+  - type: status
+    status:
+    - 200

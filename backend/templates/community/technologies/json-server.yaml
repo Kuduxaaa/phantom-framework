@@ -1,0 +1,27 @@
+id: json-server
+name: Json Server
+author: DhiyaneshDK
+severity: low
+tags:
+- exposure
+- devops
+- tech
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/4550
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>JSON Server</title>
+  - type: status
+    status:
+    - 200

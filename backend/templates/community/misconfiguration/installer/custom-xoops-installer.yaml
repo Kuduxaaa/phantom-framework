@@ -1,0 +1,28 @@
+id: custom-xoops-installer
+name: XOOPS Custom - Installation
+author: DhiyaneshDK
+severity: high
+description: Detects the presence of XOOPS Custom installation page.
+tags:
+- misconfig
+- xoops
+- installer
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/1115
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>XOOPS Custom Installation</title>
+  - type: status
+    status:
+    - 200

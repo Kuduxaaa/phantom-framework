@@ -1,0 +1,34 @@
+id: wp-gtranslate-open-redirect
+name: GTranslate < 2.8.11 - Open Redirect
+author: DhiyaneshDk,ritikchaddha
+severity: medium
+description: The Translate WordPress with GTranslate WordPress plugin was affected by an Unauthenticated Open Redirect security vulnerability.
+tags:
+- wordpress
+- wp
+- wp-plugin
+- gtranslate
+- redirect
+- vuln
+- nuclei
+references:
+- https://wpscan.com/vulnerability/d4da110e-4351-49b8-b7a1-8be24895d2fa/
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  remediation: 'Update GTranslate plugin to the fixed version 2.8.11
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/gtranslate/url_addon/gtranslate.php?glang=en&gurl=/oast.me
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?:\/\/|\/\/|\/\\\\|\/\\)?(?:[a-zA-Z0-9\-_\.@]*)oast\.me\/?(\/|[^.].*)?$)

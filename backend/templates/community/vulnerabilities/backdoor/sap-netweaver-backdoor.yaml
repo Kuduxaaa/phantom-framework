@@ -1,0 +1,31 @@
+id: sap-netweaver-backdoor
+name: SAP NetWeaver - Backdoor Detection
+author: DhiyaneshDk
+severity: critical
+description: Detected a potential backdoor in SAP NetWeaver allowing unauthorized command execution.
+tags:
+- sap
+- netweaver
+- backdoor
+- vuln
+- nuclei
+references:
+- https://www.bleepingcomputer.com/news/security/sap-fixes-suspected-netweaver-zero-day-exploited-in-attacks/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /irj/helper.jsp?cmd=ls
+  - /irj/cache.jsp?cmd=ls
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'Command: ls<BR>'
+    - sap
+  - type: status
+    status:
+    - 200

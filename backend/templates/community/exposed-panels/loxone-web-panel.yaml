@@ -1,0 +1,28 @@
+id: loxone-web-panel
+name: Loxone WebInterface Panel - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- loxone
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Webinterface</title>
+    - loxone
+  - type: status
+    status:
+    - 200

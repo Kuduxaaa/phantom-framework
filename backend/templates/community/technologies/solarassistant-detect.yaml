@@ -1,0 +1,37 @@
+id: solarassistant-detect
+name: SolarAssistant - Detect
+author: rxerium
+severity: info
+description: SolarAssistant provides local monitoring and control for solar inverters and battery systems.
+tags:
+- solarassistant
+- tech
+- iot
+- solar
+- energy
+- detect
+- nuclei
+references:
+- https://solar-assistant.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sign_in
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>SolarAssistant</title>
+    - phx-track-static
+  - type: word
+    part: header
+    words:
+    - _solar_assistant_key=
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

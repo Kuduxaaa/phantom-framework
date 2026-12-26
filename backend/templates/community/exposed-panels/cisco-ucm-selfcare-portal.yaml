@@ -1,0 +1,28 @@
+id: cisco-ucm-selfcare-portal
+name: Cisco Unified Communications Self-Service User Portal - Detection
+author: Morgan Robertson
+severity: info
+description: Detected the presence of the Cisco Unified Communications User Management Panel.
+tags:
+- detect
+- cisco
+- ucm
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ucmuser/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'webAppName: "ucmuser"'
+    - webAppName="ucmuser"
+  - type: status
+    status:
+    - 200

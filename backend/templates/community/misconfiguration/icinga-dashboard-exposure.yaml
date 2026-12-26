@@ -1,0 +1,28 @@
+id: icinga-dashboard-exposure
+name: Icinga Exposed Dashboard
+author: DhiyaneshDk
+severity: medium
+description: Icinga Dashboard was exposed.
+tags:
+- exposure
+- icinga
+- statistics
+- oos
+- vuln
+- nuclei
+references:
+- https://icinga.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /icinga2
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Statistics", "Icinga")

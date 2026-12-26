@@ -1,0 +1,26 @@
+id: android-debug-database-exposed
+name: Android Debug Manager
+author: dhiyaneshDK
+severity: low
+description: Android Debug Manger is exposed.
+tags:
+- unauth
+- android
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Android Debug Database</title>
+  - type: status
+    status:
+    - 200

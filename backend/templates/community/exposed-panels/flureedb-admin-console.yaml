@@ -1,0 +1,29 @@
+id: flureedb-admin-console
+name: FlureeDB Admin Console Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: FlureeDB Admin Console login panel was detected.
+tags:
+- panel
+- flureedb
+- discovery
+- nuclei
+references:
+- https://github.com/fluree/fluree-admin-ui
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FlureeDB Admin Console | Flur.ee</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: gladinet-centrestack-panel
+name: CentreStack Login Panel - Detect
+author: rxerium
+severity: info
+description: Gladinet CentreStack login panel was detected.
+tags:
+- panel
+- centrestack
+- login
+- gladinet
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /portal/loginpage.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - CentreStack - Login
+  - type: status
+    status:
+    - 200

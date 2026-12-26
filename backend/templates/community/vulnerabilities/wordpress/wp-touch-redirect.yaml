@@ -1,0 +1,30 @@
+id: wp-touch-redirect
+name: WordPress WPtouch 3.7.5 - Open Redirect
+author: r3Y3r53
+severity: medium
+description: WordPress WPtouch 3.7.5 is affected by an Open Redirect issue.
+tags:
+- wp-plugin
+- wp
+- packetstorm
+- wptouch
+- unauth
+- redirect
+- wordpress
+- vuln
+- nuclei
+references:
+- https://packetstormsecurity.com/files/170568/WordPress-WPtouch-3.7.5-Open-Redirection.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?wptouch_switch=desktop&redirect=http://interact.sh
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?:\/\/|\/\/|\/\\\\|\/\\)?(?:[a-zA-Z0-9\-_\.@]*)interact\.sh\/?(\/|[^.].*)?$)

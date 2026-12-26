@@ -1,0 +1,30 @@
+id: sap-netweaver-info-leak
+name: SAP NetWeaver ICM Info page leak
+author: randomstr1ng
+severity: medium
+description: Detection of SAP NetWeaver ABAP Webserver /public/info page
+tags:
+- sap
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/sap-icf-sap-public-info-sensitive-information-disclosure/
+- https://github.com/Jean-Francois-C/SAP-Security-Audit
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sap/public/info
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:RFC_SYSTEM_INFO.Response)
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:<RFCDEST>.*</RFCDEST>)

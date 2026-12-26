@@ -1,0 +1,61 @@
+id: xxljob-default-login
+name: XXL-JOB Default Login
+author: pdteam,ritikchaddha
+severity: high
+description: XXL-JOB default admin credentials were discovered.
+tags:
+- default-login
+- xxljob
+- vuln
+- nuclei
+references:
+- https://github.com/xuxueli/xxl-job
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /xxl-job-admin/login HTTP/1.1
+
+    Host:{{Host}}
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+
+    userName={{username}}&password={{password}}'
+  - 'POST /login HTTP/1.1
+
+    Host:{{Host}}
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+
+    userName={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - '123456'
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"code":200'
+    - '"msg"'
+    - '"content"'
+  - type: word
+    condition: and
+    part: header
+    words:
+    - application/json
+    - XXL_JOB_LOGIN_IDENTITY
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

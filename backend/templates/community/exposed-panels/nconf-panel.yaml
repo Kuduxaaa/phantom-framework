@@ -1,0 +1,28 @@
+id: nconf-panel
+name: NConf Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: NConf login panel was detected.
+tags:
+- panel
+- nconf
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - nconf.js
+    - <title>NConf
+  - type: status
+    status:
+    - 200

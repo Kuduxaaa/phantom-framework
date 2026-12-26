@@ -1,0 +1,32 @@
+id: librespeed-panel
+name: LibreSpeed Panel - Detect
+author: ritikchaddha
+severity: info
+description: LibreSpeed is a very lightweight speed test implemented in Javascript, using XMLHttpRequest and Web Workers.
+tags:
+- panel
+- librespeed
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/librespeed/speedtest
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - LibreSpeed
+    - Ping
+    - Jitter
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

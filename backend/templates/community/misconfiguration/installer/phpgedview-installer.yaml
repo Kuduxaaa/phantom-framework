@@ -1,0 +1,30 @@
+id: phpgedview-installer
+name: PhpGedView Installer Exposure
+author: ritikchaddha
+severity: high
+description: PhpGedView is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- phpgedview
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Installation Wizard
+    - phpgedview
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

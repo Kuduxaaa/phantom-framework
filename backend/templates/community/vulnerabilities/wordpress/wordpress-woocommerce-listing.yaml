@@ -1,0 +1,32 @@
+id: wordpress-woocommerce-listing
+name: WordPress WooCommerce - Directory Search
+author: dhiyaneshDK
+severity: info
+description: WordPress WooCommerce plugin sensitive directory searches were conducted.
+tags:
+- edb
+- wordpress
+- listing
+- plugin
+- woocommerce
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6192
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/woocommerce/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Index of
+    - /wp-content/plugins/woocommerce/
+  - type: status
+    status:
+    - 200

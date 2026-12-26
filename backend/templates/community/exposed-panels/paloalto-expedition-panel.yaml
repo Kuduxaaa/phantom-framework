@@ -1,0 +1,29 @@
+id: paloalto-expedition-panel
+name: Palo Alto Expedition Project Login - Detect
+author: johnk3r
+severity: info
+description: Palo Alto Expedition Project login panel was detected.
+tags:
+- panel
+- expedition
+- palo-alto
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Expedition Project</title>
+  - type: status
+    status:
+    - 200

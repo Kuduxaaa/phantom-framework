@@ -1,0 +1,27 @@
+id: mybb-full-path-disclosure
+name: MyBB - Full Path Disclosure
+author: 0x_Akoko
+severity: low
+description: Detected MyBB forum software exposed the server's full filesystem path through PHP fatal errors when files that implemented interfaces were accessed without dependencies.
+tags:
+- mybb
+- misconfig
+- fpd
+- vuln
+- nuclei
+references:
+- https://mybb.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /inc/cachehandlers/disk.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "Uncaught Error")

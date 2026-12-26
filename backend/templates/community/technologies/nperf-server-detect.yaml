@@ -1,0 +1,35 @@
+id: nperf-server-detect
+name: nPerf Server - Detect
+author: rxerium
+severity: info
+description: A nperf panel was detected.
+tags:
+- tech
+- nperf
+- detect
+- discovery
+- nuclei
+references:
+- https://www.nperf.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>nPerfServer</title>
+  - type: word
+    part: header
+    words:
+    - Nperfserver-Remote-Endpoint
+    - nPerf/
+    case-insensitive: true
+  extractors:
+  - type: kval
+    kval:
+    - Server

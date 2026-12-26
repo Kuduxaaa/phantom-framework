@@ -1,0 +1,28 @@
+id: carel-plantvisor-panel
+name: CAREL Pl@ntVisor Panel
+author: Hardik-Solanki
+severity: info
+description: Carel plantvisor panel was detected.
+tags:
+- panels
+- scada
+- iot
+- carel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - CAREL Pl@ntVisor
+    - alt="CAREL
+  - type: status
+    status:
+    - 200

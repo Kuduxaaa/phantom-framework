@@ -1,0 +1,31 @@
+id: aws-ec2-autoscale
+name: AWS EC2 Auto Scaling Lab
+author: DhiyaneshDk
+severity: info
+tags:
+- exposure
+- ec2
+- aws
+- amazon
+- panel
+- discovery
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=620605120110011&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - AWS EC2 Auto Scaling Lab
+    - EC2 Instance Metadata
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,43 @@
+id: iceflow-vpn-disclosure
+name: ICEFlow VPN Disclosure
+author: pikpikcu
+severity: low
+description: ICEFlow VPN internal log file is exposed.
+tags:
+- exposure
+- files
+- iceflow
+- logs
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /log/system.log
+  - /log/vpn.log
+  - /log/access.log
+  - /log/warn.log
+  - /log/error.log
+  - /log/debug.log
+  - /log/mobile.log
+  - /log/firewall.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'ICEFLOW VPN:'
+    - ICEFLOW SYSTEM
+    - ICEFLOW
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    part: header
+    words:
+    - text/plain
+    - ICEFLOW
+    case-insensitive: true

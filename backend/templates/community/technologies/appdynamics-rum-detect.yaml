@@ -1,0 +1,31 @@
+id: appdynamics-rum-detect
+name: AppDynamics (Cisco) RUM - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects AppDynamics (Cisco) End User Monitoring (EUM) artifacts.
+tags:
+- tech
+- discovery
+- rum
+- appdynamics
+- nuclei
+references:
+- https://docs.appdynamics.com/appd/24.x/latest/en/end-user-monitoring/browser-monitoring/browser-real-user-monitoring
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - adrum-config
+    - adrum-start-time
+    - adrumExtUrlHttp
+    - adrumExtUrlHttps
+  - type: status
+    status:
+    - 200

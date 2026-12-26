@@ -1,0 +1,32 @@
+id: umbraco-installer
+name: Umbraco Install - Exposure
+author: DhiyaneshDk,stvnhrlnd
+severity: high
+description: Umbraco is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- umbraco
+- install
+- oss
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install
+  - /umbraco/management/api/v1/server/status
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains_all(body, "Install Umbraco", "umbracoInstallPageBody")
+    - contains_all(body, "serverStatus", "Install")
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(header, "text/html", "application/json")
+    - status_code == 200 || status_code == 503

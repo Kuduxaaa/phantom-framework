@@ -1,0 +1,29 @@
+id: riello-netman204-panel
+name: Riello UPS NetMan 204 Panel - Detect
+author: s4e-io
+severity: info
+description: Riello UPS NetMan 204 login panel was detected.
+tags:
+- netman
+- panel
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://www.riello-ups.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body,"Netman 204")
+    - status_code == 200

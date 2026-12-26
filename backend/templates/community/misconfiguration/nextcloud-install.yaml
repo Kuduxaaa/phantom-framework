@@ -1,0 +1,32 @@
+id: nextcloud-install
+name: Nextcloud Exposed Installation
+author: skeltavik
+severity: high
+description: Nextcloud installation is exposed.
+tags:
+- tech
+- nextcloud
+- storage
+- misconfig
+- vuln
+- nuclei
+references:
+- https://docs.nextcloud.com/server/latest/admin_manual/installation/installation_wizard.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <fieldset id="adminaccount"><legend>Create an <strong>admin account</strong></legend>
+    - <legend><a id="showAdvanced" tabindex="0" href="#">Storage &amp; database
+  - type: status
+    status:
+    - 200

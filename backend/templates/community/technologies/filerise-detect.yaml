@@ -1,0 +1,33 @@
+id: filerise-detect
+name: FileRise - Detect
+author: rxerium
+severity: info
+description: FileRise is a self-hosted web file manager with file sharing and storage management features.
+tags:
+- tech
+- filerise
+- file-sharing
+- storage
+- detect
+- nuclei
+references:
+- https://filerise.net/
+- https://github.com/error311/FileRise
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>FileRise</title>
+    - assets/logo.svg
+    - js/main.js
+  - type: status
+    status:
+    - 200

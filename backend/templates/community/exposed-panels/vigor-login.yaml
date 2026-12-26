@@ -1,0 +1,30 @@
+id: vigor-login
+name: Vigor Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Vigor login panel was detected.
+tags:
+- panel
+- login
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6610
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /weblogin.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Vigor Login Page</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: unauth-mulesoft-dataweave
+name: MuleSoft DataWeave Interactive Learning Environment - Unauthenticated Access
+author: Th3l0newolf
+severity: high
+description: The MuleSoft DataWeave Interactive Learning Environment is publicly accessible without authentication
+tags:
+- panel
+- mulesoft
+- dataweave
+- rce
+- critical
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-94
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "DataWeave Interactive Learning Environment")
+    - contains_all(body, "dw-monaco-version", "MuleSoft Developers")
+    - contains(header, "data-weave")

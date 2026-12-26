@@ -1,0 +1,41 @@
+id: verdaccio-detect
+name: Verdaccio - Detect
+author: nfcm788
+severity: info
+description: Detects Verdaccio, a lightweight private npm proxy registry, through the web UI options object exposed by its frontend, and extracts the running version.
+tags:
+- tech
+- verdaccio
+- npm
+- registry
+- detect
+- nuclei
+references:
+- https://verdaccio.org/
+- https://github.com/verdaccio/verdaccio
+- https://verdaccio.org/docs/webui/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /-/static/ui-options.js
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - window.__VERDACCIO_BASENAME_UI_OPTIONS
+    - '"basename"'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version":"([^"]+)")

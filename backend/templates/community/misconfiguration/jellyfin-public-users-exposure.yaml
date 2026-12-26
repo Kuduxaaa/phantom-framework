@@ -1,0 +1,44 @@
+id: jellyfin-public-users-exposure
+name: Jellyfin Public Users - Exposure
+author: theamanrawat
+severity: medium
+description: The Jellyfin media server exposed user information via the public users API endpoint. This endpoint could have leaked sensitive data including usernames, user IDs, server IDs, administrator status, password configuration, login activity, and user policies without authentication.
+tags:
+- misconfig
+- jellyfin
+- exposure
+- api
+- disclosure
+- vuln
+- nuclei
+references:
+- https://github.com/jellyfin/jellyfin/issues/880
+- https://jellyfin.org/docs/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Users/Public
+  - /jellyfin/Users/Public
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"Name"'
+    - '"ServerId"'
+    - '"Id"'
+    - '"Policy"'
+    - '"Configuration"'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

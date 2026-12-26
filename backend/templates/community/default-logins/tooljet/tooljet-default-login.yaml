@@ -1,0 +1,49 @@
+id: tooljet-default-login
+name: ToolJet - Default Login
+author: random-robbie
+severity: high
+description: ToolJet contains a default login vulnerability. An attacker can obtain access to user accounts and access sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- default-login
+- tooljet
+- vuln
+- nuclei
+references:
+- https://docs.tooljet.com/docs/contributing-guide/setup/docker/
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/authenticate HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"email":"{{username}}","password":"{{password}}"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - dev@tooljet.io
+    password:
+    - password
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"auth_token":'
+    - '"organization_id":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 201

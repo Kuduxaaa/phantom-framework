@@ -1,0 +1,28 @@
+id: netgate-pfsenseplus-panel
+name: Netgate pfSense Plus - Login Panel
+author: rxerium
+severity: info
+description: Netgate pfSense Plus firewall login panel detected.
+tags:
+- panel
+- netgate
+- pfsense
+- firewall
+- nuclei
+references:
+- https://www.netgate.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Netgate pfSense Plus
+  - type: status
+    status:
+    - 200

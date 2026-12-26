@@ -1,0 +1,27 @@
+id: m-bus-panel
+name: M-Bus Converter Web Interface - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- m-bus
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>JC-e converter webinterface</title>
+  - type: status
+    status:
+    - 200

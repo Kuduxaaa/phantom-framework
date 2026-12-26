@@ -1,0 +1,28 @@
+id: froxlor-installer
+name: Froxlor Server Management - Installer
+author: DhiyaneshDK
+severity: high
+description: Detects the Froxlor Server Management Panel installation page.
+tags:
+- misconfig
+- froxlor
+- installer
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/8397
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Froxlor Server Management Panel - Installation
+  - type: status
+    status:
+    - 200

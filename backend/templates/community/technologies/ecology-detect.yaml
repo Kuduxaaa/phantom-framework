@@ -1,0 +1,26 @@
+id: ecology-detect
+name: Ecology Detection
+author: ritikchaddha
+severity: info
+tags:
+- ecology
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - ecology_JSessionid
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

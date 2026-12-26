@@ -1,0 +1,28 @@
+id: eclipse-project-exposure
+name: Eclipse .project Configuration - Exposure
+author: 0x_Akoko
+severity: info
+description: Detected Eclipse .project configuration file, which may reveal project structure and paths.
+tags:
+- exposure
+- config
+- eclipse
+- files
+- vuln
+- nuclei
+references:
+- https://help.eclipse.org/latest/index.jsp
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.project
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<projectDescription>", "<buildSpec>", "<natures>", "org.eclipse")

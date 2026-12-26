@@ -1,0 +1,24 @@
+id: chirpstack-login
+name: ChirpStack LoRaWAN Detection
+author: ProjectDiscoveryAI
+severity: info
+description: Detects the presence of ChirpStack LoRaWAN Network-Server by identifying unique page characteristics in the HTML response.
+tags:
+- panel
+- chirpstack
+- discovery
+- nuclei
+references:
+- https://www.chirpstack.io/docs/chirpstack/use/login.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - ChirpStack LoRaWAN

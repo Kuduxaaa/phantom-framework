@@ -1,0 +1,35 @@
+id: mailu-detect
+name: Mailu - Detect
+author: rxerium
+severity: info
+description: Mailu, an open-source mail server suite, was detected.
+tags:
+- tech
+- mailu
+- mail
+- detect
+- nuclei
+references:
+- https://mailu.io/
+- https://github.com/Mailu/Mailu
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>Mailu-Admin\s*\|[^<]+</title>)
+  - type: word
+    condition: and
+    words:
+    - data-static="/static/"
+    - href="/static/vendor.css"
+  - type: status
+    status:
+    - 200

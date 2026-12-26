@@ -1,0 +1,30 @@
+id: flowci-panel
+name: FlowCI Panel - Detect
+author: Adam Crosser
+severity: info
+description: FlowCI panel was detected.
+tags:
+- panel
+- flowci
+- discovery
+- nuclei
+references:
+- https://github.com/FlowCI/flow-web-x
+- https://flowci.github.io/#/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>flow-web-x</title>
+  - type: status
+    status:
+    - 200

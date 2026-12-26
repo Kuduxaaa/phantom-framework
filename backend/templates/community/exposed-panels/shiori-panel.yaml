@@ -1,0 +1,33 @@
+id: shiori-panel
+name: Shiori Bookmark Manager - Detect
+author: johnk3r
+severity: info
+description: Detected A Shiori bookmark manager panel.
+tags:
+- panel
+- shiori
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/go-shiori/shiori
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Shiori - Bookmarks Manager</title>", "<title>Login - Shiori</title>")
+    - contains_any(body, "shiori-token", "shiori-account")

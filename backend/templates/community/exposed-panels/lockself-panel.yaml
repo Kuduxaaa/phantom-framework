@@ -1,0 +1,28 @@
+id: lockself-panel
+name: LockSelf Login Panel - Detect
+author: righettod
+severity: info
+description: LockSelf login panel was detected.
+tags:
+- panel
+- lockself
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.lockself.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /application/index.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>LockSelf","content=\"LockSelf", "name=\"LockSelf")

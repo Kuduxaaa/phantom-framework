@@ -1,0 +1,39 @@
+id: docker-cloud
+name: Docker Cloud Yaml - File Disclosure
+author: DhiyaneshDK
+severity: medium
+description: Docker cloud internal yaml file is exposed.
+tags:
+- exposure
+- cloud
+- devops
+- docker
+- files
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7959
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /docker-cloud.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?m-s:^  image:)
+    - (?m-s:^  ports:)
+  - type: word
+    negative: true
+    part: header
+    words:
+    - application/json
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

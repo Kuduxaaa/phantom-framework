@@ -1,0 +1,31 @@
+id: burp-rest-api-detect
+name: Burp Rest API Server Running
+author: joanbono
+severity: info
+tags:
+- burp
+- tech
+- discovery
+- nuclei
+references:
+- https://portswigger.net/burp/documentation/enterprise/api-reference
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v0.1/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Burp API</title>
+  - type: word
+    part: header
+    words:
+    - X-Burp-Version
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

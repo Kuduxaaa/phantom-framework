@@ -1,0 +1,33 @@
+id: grandstream-grp-panel
+name: Grandstream GRP Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Detected the presence of a Grandstream GRP web management login panel. The React-based SPA loads characteristic JavaScript modules including tl.account.ucm.js and webpack chunks for UCM modules.
+tags:
+- panel
+- grandstream
+- grp
+- iot
+- detect
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - tl.account.ucm.js
+    - tl.phoneSettings.js
+  - type: word
+    words:
+    - tl.maintenance.js
+    - tl.sysSettings.js
+  - type: status
+    status:
+    - 200

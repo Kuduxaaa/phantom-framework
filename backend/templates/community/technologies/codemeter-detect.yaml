@@ -1,0 +1,42 @@
+id: codemeter-detect
+name: Wibu-Systems CodeMeter WebAdmin - Version Detection
+author: mr-pmillz
+severity: info
+description: Detects Wibu-Systems CodeMeter WebAdmin and extracts the CodeMeter version displayed by its web interface.
+tags:
+- tech
+- detect
+- wibu
+- codemeter
+- webadmin
+- version
+- discovery
+- nuclei
+references:
+- https://www.wibu.com/products/codemeter/runtime.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard.html
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - CodeMeter
+    - WebAdmin
+  - type: regex
+    regex:
+    - (?-ms:Version [0-9]+\.[0-9]+[a-z]?\b)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Version ([0-9]+\.[0-9]+[a-z]?)\b)

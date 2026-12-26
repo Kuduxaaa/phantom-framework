@@ -1,0 +1,45 @@
+id: discord-invite-detect
+name: Discord Invites for Users, Bots & Servers - Detect
+author: rxerium
+severity: info
+description: Detect Discord Invites for users, bots and servers
+tags:
+- discord
+- info
+- osint
+- misc
+- vuln
+- nuclei
+references:
+- https://discord.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:https?:\/\/(?:www\.)?discord\.gg\/([a-zA-Z0-9-]+))
+  - type: regex
+    regex: &id002
+    - (?-ms:https?:\/\/discord\.com\/users\/([0-9]+))
+  - type: regex
+    regex: &id003
+    - (?-ms:https?:\/\/discord\.com\/oauth2\/authorize\?client_id=([0-9]+)[^\s"']*)
+  extractors:
+  - type: regex
+    name: discord-server-invite
+    group: 0
+    regex: *id001
+  - type: regex
+    name: discord-user-invite
+    group: 0
+    regex: *id002
+  - type: regex
+    name: discord-bot-invite
+    group: 0
+    regex: *id003

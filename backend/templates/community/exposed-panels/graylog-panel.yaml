@@ -1,0 +1,28 @@
+id: graylog-panel
+name: Graylog Login Panel - Detect
+author: righettod
+severity: info
+description: Graylog login panel was detected.
+tags:
+- panel
+- graylog
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://graylog.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>Graylog Web Interface")

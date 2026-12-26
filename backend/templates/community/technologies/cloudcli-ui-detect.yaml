@@ -1,0 +1,30 @@
+id: cloudcli-ui-detect
+name: CloudCLI UI - Detect
+author: rxerium,shadowserver
+severity: info
+description: CloudCLI UI is a self-hosted web and mobile interface for managing Claude Code, OpenCode, Cursor CLI, and Codex sessions remotely. It is identified here by its distinctive page title.
+tags:
+- tech
+- ai
+- cloudcli-ui
+- detect
+- nuclei
+references:
+- https://cloudcli.ai
+- https://github.com/siteboon/claudecodeui
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>CloudCLI UI
+  - type: status
+    status:
+    - 200

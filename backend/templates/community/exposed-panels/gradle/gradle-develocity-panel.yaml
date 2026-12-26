@@ -1,0 +1,33 @@
+id: gradle-develocity-panel
+name: Gradle Develocity Build Cache Node Login Panel - Detect
+author: righettod
+severity: info
+description: Gradle Develocity Build Cache Node login panel was detected.
+tags:
+- panel
+- gradle
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://gradle.com/gradle-enterprise-solutions/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 401
+    - contains_any(to_lower(body), "develocity build cache node", "develocity", "com.gradle.error.fallback")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:"applicationVersion":"([0-9.]+)")

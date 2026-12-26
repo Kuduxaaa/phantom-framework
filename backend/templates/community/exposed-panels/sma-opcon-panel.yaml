@@ -1,0 +1,33 @@
+id: sma-opcon-panel
+name: SMA OpCon Panel - Detect
+author: righettod
+severity: info
+description: SMA OpCon was detected — a workload automation and orchestration software.
+tags:
+- panel
+- sma
+- login
+- discovery
+- nuclei
+references:
+- https://smatechnologies.com/product-opcon
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/version
+  - /login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>sma opcon solution manager</title>", "content=\"sma opcon solution manager\"", "\"opconrestapiproductversion\":")
+  extractors:
+  - type: json
+    json:
+    - opConRestApiProductVersion

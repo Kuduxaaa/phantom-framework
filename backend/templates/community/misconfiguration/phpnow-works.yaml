@@ -1,0 +1,30 @@
+id: phpnow-works
+name: PHPnow works - Exposure
+author: DhiyaneshDk
+severity: low
+description: PHPnow works is exposed.
+tags:
+- misconfig
+- phpnow
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=618545156982674&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>PHPnow Works!</title>
+    - Server Information
+  - type: status
+    status:
+    - 200

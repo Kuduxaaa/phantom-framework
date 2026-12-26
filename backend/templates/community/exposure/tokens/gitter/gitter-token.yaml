@@ -1,0 +1,31 @@
+id: gitter-token
+name: Gitter Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- exposure
+- gitter
+- file
+- keys
+- vuln
+- nuclei
+references:
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/gitter-access-token.yaml
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/gitter-access-token.go
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:(?:gitter)(?:[0-9a-z\-_\t .]{0,20})(?:[\s|']|[\s|"]){0,3}(?:=|>|:=|\|\|:|<=|=>|:)(?:'|\"|\s|=|\x60){0,5}([a-z0-9_-]{40})(?:['|\"|\n|\r|\s|\x60|;]|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

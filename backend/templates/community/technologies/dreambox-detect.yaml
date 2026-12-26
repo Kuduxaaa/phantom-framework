@@ -1,0 +1,24 @@
+id: dreambox-detect
+name: DreamBox Detect
+author: pikpikcu
+severity: info
+tags:
+- dreambox
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>Dreambox WebControl</title>

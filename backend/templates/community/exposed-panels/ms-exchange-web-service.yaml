@@ -1,0 +1,39 @@
+id: ms-exchange-web-service
+name: Microsoft Exchange Web Service - Detect
+author: bhutch,userdehghani
+severity: info
+description: Microsoft Exchange Web Services was detected.
+tags:
+- ms
+- microsoft
+- exchange
+- tech
+- panel
+- discovery
+- nuclei
+references:
+- https://learn.microsoft.com/en-us/exchange/client-developer/exchange-web-services/start-using-web-services-in-exchange
+- https://pentestlab.blog/tag/ews/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /EWS/Exchange.asmx
+  - /owa/service.svc
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:(X-Owa-Version:))
+  - type: status
+    status:
+    - 401
+    - 302
+  extractors:
+  - type: kval
+    kval:
+    - x-owa-version

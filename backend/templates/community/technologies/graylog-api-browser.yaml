@@ -1,0 +1,27 @@
+id: graylog-api-browser
+name: Detect Graylog REST API
+author: PR3R00T
+severity: info
+tags:
+- tech
+- graylog
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/api-browser/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Graylog
+    - REST API browser
+    - swagger
+  - type: status
+    status:
+    - 200

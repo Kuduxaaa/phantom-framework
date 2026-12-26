@@ -1,0 +1,27 @@
+id: struts-debug-mode
+name: Apache Struts setup in Debug-Mode
+author: pdteam
+severity: low
+description: Apache Struts debug mode is enabled.
+tags:
+- logs
+- struts
+- apache
+- exposure
+- setup
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <debug>
+    - <struts.actionMapping>

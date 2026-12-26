@@ -1,0 +1,32 @@
+id: frappe-panel
+name: Frappe Panel - Detect
+author: Th3l0newolf
+severity: info
+description: Frappe ERPNext Login Panel was discovered.
+tags:
+- frappe
+- login
+- web
+- erp
+- detect
+- discovery
+- nuclei
+references:
+- https://frappeframework.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login#login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <h4>Login to Frappe</h4>
+    - frappe.csrf_token
+    - frappe.boot
+  - type: status
+    status:
+    - 200

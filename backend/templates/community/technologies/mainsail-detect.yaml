@@ -1,0 +1,33 @@
+id: mainsail-detect
+name: Mainsail - Detect
+author: rxerium
+severity: info
+description: Mainsail is a web interface for managing Klipper-based 3D printers.
+tags:
+- mainsail
+- tech
+- iot
+- 3d-printing
+- detect
+- nuclei
+references:
+- https://github.com/mainsail-crew/mainsail
+- https://docs.mainsail.xyz/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Mainsail</title>
+    - content="Mainsail is the popular web interface for Klipper."
+  - type: status
+    status:
+    - 200

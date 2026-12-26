@@ -1,0 +1,30 @@
+id: softr-takeover
+name: Softr.io Takeover Detection
+author: philippedelteil
+severity: high
+tags:
+- takeover
+- softr
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/352
+- https://docs.softr.io/custom-domain-and-publishing/9qTmU2Lj8Gnpr1Ue6dEAkX/add-a-custom-domain-to-your-app/93K5bLJN3n91MRo9uRGdAf
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - The application you were looking for was built on Softr
+    - Get started with Softr
+  - type: status
+    status:
+    - 404

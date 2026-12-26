@@ -1,0 +1,29 @@
+id: trend-micro-deep-security-panel
+name: Trend Micro Deep Security Manager - Login Panel
+author: rxerium
+severity: info
+description: Trend Micro Deep Security Manager is an enterprise server security platform that provides intrusion detection, anti-malware, firewall, and integrity monitoring capabilities for physical, virtual, and cloud environments.
+tags:
+- panel
+- trend-micro
+- deep-security
+- vpn
+- nuclei
+references:
+- https://www.trendmicro.com/en_us/business/products/hybrid-cloud/deep-security.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Trend Micro Deep Security Manager
+  - type: status
+    status:
+    - 200

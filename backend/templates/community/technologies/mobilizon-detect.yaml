@@ -1,0 +1,35 @@
+id: mobilizon-detect
+name: Mobilizon - Detect
+author: rxerium
+severity: info
+description: Mobilizon is a federated platform for organising events and groups.
+tags:
+- mobilizon
+- fediverse
+- events
+- community
+- tech
+- detect
+- nuclei
+references:
+- https://joinmobilizon.org/
+- https://framagit.org/framasoft/mobilizon
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Mobilizon doesn't work properly without JavaScript enabled
+    - /feed/instance/atom
+    - /feed/instance/ics
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: solaredge-monitoring-panel
+name: SolarEdge Monitoring - Login Panel
+author: rxerium
+severity: info
+description: SolarEdge Telematics monitoring panel has been detected.
+tags:
+- panel
+- solaredge
+- ics
+- solar
+- discovery
+- nuclei
+references:
+- https://www.solaredge.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SolarEdge Telematics
+    - SolarEdge
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,26 @@
+id: zoho-webhook-token
+name: Zoho Webhook Disclosure
+author: Ice3man
+severity: info
+tags:
+- exposure
+- token
+- zoho
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:https://creator\.zoho\.com/api/[A-Za-z0-9/\-_\.]+\?authtoken=[A-Za-z0-9]+)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

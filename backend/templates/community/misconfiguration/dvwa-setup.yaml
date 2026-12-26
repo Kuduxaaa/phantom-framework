@@ -1,0 +1,30 @@
+id: dvwa-setup
+name: DVWA Exposed Setup Page
+author: mayoubmalik1-blip
+severity: high
+description: A Damn Vulnerable Web Application (DVWA) setup page is exposed. An unauthenticated attacker can use the setup page to reset the database, which restores the default credentials (admin:password), and the page discloses database configuration details.
+tags:
+- dvwa
+- setup
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/digininja/DVWA
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Database Setup
+    - Create / Reset Database
+  - type: status
+    status:
+    - 200

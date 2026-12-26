@@ -1,0 +1,33 @@
+id: quay-detect
+name: Quay - Detect
+author: rxerium
+severity: info
+description: Quay is a container image registry for building, storing, and distributing container images.
+tags:
+- tech
+- quay
+- detect
+- registry
+- container
+- nuclei
+references:
+- https://www.redhat.com/en/technologies/cloud-computing/quay
+- https://github.com/quay/quay
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <html ng-app="quay"
+    - /static/img/quay_favicon.png
+    - window.__endpoints
+  - type: status
+    status:
+    - 200

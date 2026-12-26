@@ -1,0 +1,31 @@
+id: uptime-kuma-panel
+name: Uptime Kuma - Panel
+author: irshad ahamed
+severity: info
+description: Realtime website and application monitoring tool
+tags:
+- uptime
+- kuma
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/louislam/uptime-kuma
+- https://github.com/louislam/uptime-kuma/wiki
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Uptime Kuma</title>
+  - type: status
+    status:
+    - 200

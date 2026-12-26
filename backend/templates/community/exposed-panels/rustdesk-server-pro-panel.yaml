@@ -1,0 +1,30 @@
+id: rustdesk-server-pro-panel
+name: RustDesk Server Pro - Login Panel
+author: rxerium
+severity: info
+description: RustDesk Server Pro administrative web console was detected.
+tags:
+- panel
+- rustdesk
+- server-pro
+- login
+- detect
+- nuclei
+references:
+- https://rustdesk.com/docs/en/self-host/rustdesk-server-pro/console/
+- https://github.com/rustdesk/rustdesk-server-pro
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Rustdesk API Admin</title>
+  - type: status
+    status:
+    - 200

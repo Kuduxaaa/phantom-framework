@@ -1,0 +1,36 @@
+id: neos-panel
+name: Neos CMS Login Panel - Detect
+author: k11h-de
+severity: info
+description: Neos CMS login panel was detected.
+tags:
+- panel
+- neos
+- cms
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/neos/neos/blob/master/Configuration/Routes.yaml
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /neos/login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Neos comes with ABSOLUTELY NO WARRANTY
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - x-flow-powered

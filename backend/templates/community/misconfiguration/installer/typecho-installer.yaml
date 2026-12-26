@@ -1,0 +1,35 @@
+id: typecho-installer
+name: Typecho - Installer Exposure
+author: s4e-io
+severity: high
+description: Typecho contains an installer exposure caused by the /install.php setup wizard staying reachable without authentication until the installation is completed, letting remote attackers finish the setup with SQLite and create the administrator account.
+tags:
+- misconfig
+- exposure
+- install
+- typecho
+- vuln
+- nuclei
+references:
+- https://github.com/typecho/typecho
+- https://github.com/typecho/typecho/blob/v1.3.0/install.php
+- https://hub.docker.com/r/joyqi/typecho
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /install.php HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains_all(body, "class=\"i-logo\">Typecho</a>", "id=\"typecho-welcome\"", "name=\"step\" value=\"1\"", "css/install.css?v=")

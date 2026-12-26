@@ -1,0 +1,45 @@
+id: elasticsearch
+name: ElasticSearch Information Disclosure
+author: Shine,c-sh0,geeknik
+severity: low
+description: Internal information is exposed in elasticsearch to external users.
+tags:
+- elastic
+- unauth
+- elasticsearch
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?pretty
+  - /_cat/indices?v
+  - /_all/_search
+  - /_cluster/health?pretty
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"took":'
+    - '"number" :'
+    - '"number_of_nodes"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.api+json
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"number"\s:\s"([0-9.]+)")

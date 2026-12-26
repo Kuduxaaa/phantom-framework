@@ -1,0 +1,43 @@
+id: tplink-wR940n-default-login
+name: TP-Link Wireless N Router WR940N - Default-Login
+author: ritikchaddha
+severity: high
+tags:
+- tplink
+- wr940n
+- default-login
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+  en_pass: 21232f297a57a5a743894a0e4a801fc3
+  cookie: YWRtaW46MjEyMzJmMjk3YTU3YTVhNzQzODk0YTBlNGE4MDFmYzM=
+requests:
+- raw:
+  - 'GET /userRpm/LoginRpm.htm?Save=Save HTTP/1.1
+
+    Host: {{Host}}
+
+    Cookie: JS=true; Authorization=Basic YWRtaW46MjEyMzJmMjk3YTU3YTVhNzQzODk0YTBlNGE4MDFmYzM=
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:location\.href(.*)\/([A-Z]+)\/userRpm\/Index\.htm";)
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,27 @@
+id: braintree-access-token
+name: PayPal Braintree Access Token Disclosure
+author: Ice3man
+severity: info
+tags:
+- exposure
+- token
+- paypal
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:access_token\$production\$[0-9a-z]{16}\$[0-9a-f]{32})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,27 @@
+id: jaeles-zipkin-ui-exposed
+name: Zipkin UI Exposed
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also asks ports 9411; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - /zipkin/
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "Zipkin") || contains(body, "Zipkin"))
+  - type: dsl
+    dsl:
+    - (contains(header, "Investigate system behavior") || contains(body, "Investigate system behavior"))

@@ -1,0 +1,38 @@
+id: zte-panel
+name: ZTE Panel - Detect
+author: its0x08,idealphase
+severity: info
+description: ZTE panel was detected. ZTE Corporation is a global leader in telecommunications and information technology. Founded in 1985 and listed on both the Hong Kong and Shenzhen Stock Exchanges, the company has been committed to providing innovative technologies and integrated solutions for global operators, government and enterprise, and consumers from over 160 countries across the globe. ZTE Corporation is a global leader in telecommunications and information technology. Founded in 1985 and listed on both the Hong Kong and Shenzhen Stock Exchanges, the company has been committed to providing innovative technologies and integrated solutions for global operators, government and enterprise, and consumers from over 160 countries across the globe.
+tags:
+- panel
+- zte
+- discovery
+- nuclei
+references:
+- https://www.zte.com.cn/global/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ZTE Corporation. All rights reserved. </div>
+    - <form name="fLogin" id="fLogin" method="post"  onsubmit="return false;" action="">
+  - type: word
+    part: header
+    words:
+    - Mini web server 1.0 ZTE corp 2005.
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<div class="type"><font id="">(.+)<\/font><\/div>)

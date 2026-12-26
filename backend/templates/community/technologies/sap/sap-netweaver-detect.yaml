@@ -1,0 +1,37 @@
+id: sap-netweaver-detect
+name: SAP NetWeaver ICM - Detect
+author: randomstr1ng,righettod
+severity: info
+description: Detection of SAP NetWeaver ABAP Webserver or Java Application Server (ICM/ICF)
+tags:
+- sap
+- webserver
+- tech
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'sap-server:'
+    - SAP NetWeaver Application Server
+    case-insensitive: true
+  - type: word
+    words:
+    - SAP NetWeaver Application Server
+    - SAP NetWeaver Developer Studio
+    - SAP Management Console
+  extractors:
+  - type: kval
+    kval:
+    - server

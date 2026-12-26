@@ -1,0 +1,22 @@
+id: aem-cms
+name: AEM Finder
+author: Swissky
+severity: info
+tags:
+- aem
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Welcome to Adobe Experience Manager

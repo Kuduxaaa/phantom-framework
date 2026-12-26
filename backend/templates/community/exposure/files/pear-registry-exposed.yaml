@@ -1,0 +1,35 @@
+id: pear-registry-exposed
+name: PEAR Registry Files Exposed
+author: pussycat0x
+severity: low
+description: Detected exposed PEAR registry files (.reg) containing serialized PHP metadata, including package versions and local paths. This exposure facilitated supply-chain reconnaissance by revealing installed dependencies and system mappings.
+tags:
+- misconfig
+- pear
+- php
+- registry
+- exposure
+- vuln
+- nuclei
+references:
+- https://pear.php.net/manual/en/core.pear.pear-registry.php
+- https://github.com/pear/pear-core/blob/master/PEAR/Registry.php
+- https://blog.sonarsource.com/php-supply-chain-attack-on-pear/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.registry/pear.reg.ber
+  - /.registry/pear.reg
+  - /PEAR/.registry/pear.reg.ber
+  - /PEAR/.registry/pear.reg
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, 'install-pear.php','PEAR_ErrorStack','install-pear-nozlib.phar')

@@ -1,0 +1,49 @@
+id: mfp-unauth-exposure
+name: Multi-function Printer - Unauthorized Access
+author: matejsmycka
+severity: medium
+description: Unauthorized access to MFP (Multi-function printer) using eSCL protocol allows attackers to scan documents left physically in the printer and send them to an arbitrary location. Furthermore, exposure of this endpoint allows attackers to gather information about the printer, serial number, model, and possibly pull documents scanned by legitimate users.
+tags:
+- network
+- iot
+- printer
+- misconfig
+- escl
+- intrusive
+- vuln
+- nuclei
+references:
+- https://wiki.debian.org/eSCL
+- https://support.princh.com/en/the-onboarding-process-1
+- https://mopria.org/spec-download
+- https://github.com/xJonathanLEI/escl-rs
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /eSCL/ScannerCapabilities
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - xmlns:pwg=
+    - <scan:ScannerCapabilities
+  - type: word
+    part: header
+    words:
+    - application/xml
+    - text/xml
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<(?:pwg:)?SerialNumber>([^<]+)</(?:pwg:)?SerialNumber>)
+    - (?-ms:<(?:pwg:)?Model>([^<]+)</(?:pwg:)?Model>)
+    - (?-ms:<(?:pwg:)?MakeAndModel>([^<]+)</(?:pwg:)?MakeAndModel>)

@@ -1,0 +1,35 @@
+id: gradle-cache-node-detect
+name: Gradle Enterprise Build Cache Node Login Panel - Detect
+author: Adam Crosser,righettod
+severity: info
+description: Gradle Enterprise Build Cache Node login panel was detected.
+tags:
+- panel
+- gradle
+- detect
+- discovery
+- nuclei
+references:
+- https://gradle.com/gradle-enterprise-solutions/build-cache/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 401
+    - contains_any(to_lower(body), "gradle enterprise build cache node", "com.gradle.error.fallback")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:"applicationVersion":"([0-9.]+)")
+    - (?i-ms:Gradle\s+Enterprise\s+Build\s+Cache\s+Node\s+([0-9.]+))

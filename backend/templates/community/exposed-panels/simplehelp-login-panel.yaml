@@ -1,0 +1,28 @@
+id: simplehelp-login-panel
+name: SimpleHelp - Login Panel
+author: rxerium
+severity: info
+description: SimpleHelp remote support and management login panel was detected.
+tags:
+- panel
+- simplehelp
+- login
+- detect
+- nuclei
+references:
+- https://simple-help.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /welcome
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Welcome to SimpleHelp</title>
+  - type: status
+    status:
+    - 200

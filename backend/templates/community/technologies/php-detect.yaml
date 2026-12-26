@@ -1,0 +1,32 @@
+id: php-detect
+name: PHP Detect
+author: y0no
+severity: info
+tags:
+- tech
+- php
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, "PHP/") || contains(header, "PHPSESSID") || contains(header, ".php")
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:PHP/([0-9.]+))

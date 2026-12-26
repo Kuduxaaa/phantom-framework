@@ -1,0 +1,26 @@
+id: wp-full-path-disclosure
+name: Wordpress - Path Disclosure
+author: arcc
+severity: info
+description: Wordpress internal file system path of a WordPress installation is exposed or disclosed to unauthorized users.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- nuclei
+references:
+- https://make.wordpress.org/core/handbook/testing/reporting-security-vulnerabilities/#why-are-there-path-disclosures-when-directly-loading-certain-files
+- https://core.trac.wordpress.org/ticket/38317
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-includes/rss-functions.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Call to undefined function _deprecated_file()

@@ -1,0 +1,35 @@
+id: tileserver-gl
+name: TileServer GL Page - Detect
+author: DhiyaneshDK
+severity: info
+description: TileServer GL page was detected.
+tags:
+- tech
+- tileserver
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7296
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>TileServer GL - Server for vector and raster maps with GL styles</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Powered by TileServer GL \(([a-z- 0-9.]+)\))

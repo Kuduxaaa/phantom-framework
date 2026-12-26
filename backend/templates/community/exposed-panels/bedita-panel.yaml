@@ -1,0 +1,34 @@
+id: bedita-panel
+name: BEdita Login Panel - Detect
+author: pikpikcu,daffainfo
+severity: info
+description: BEdita login panel was detected.
+tags:
+- panel
+- bedita
+- discovery
+- nuclei
+references:
+- https://www.bedita.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:BEdita(.*)</a><br>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:target="besite">(.*)</a><br>)

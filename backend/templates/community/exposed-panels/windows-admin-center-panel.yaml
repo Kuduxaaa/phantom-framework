@@ -1,0 +1,28 @@
+id: windows-admin-center-panel
+name: Windows Admin Center Panel - Detection
+author: darses
+severity: info
+description: Detect Windows Admin Center Panel web interface.
+tags:
+- detect
+- windows
+- panel
+- discovery
+- nuclei
+references:
+- https://github.com/microsoft/Windows-admin-center
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 403
+  - type: word
+    words:
+    - Windows Admin Center</title>

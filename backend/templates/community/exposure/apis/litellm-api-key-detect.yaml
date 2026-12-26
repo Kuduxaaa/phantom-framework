@@ -1,0 +1,35 @@
+id: litellm-api-key-detect
+name: LiteLLM API Key - Exposure
+author: pussycat0x
+severity: high
+description: Detects LiteLLM proxy master keys and virtual keys (sk-...) exposed in HTTP responses (HTML, JavaScript bundles, JSON, exposed .env/config files), assigned to LITELLM_API_KEY / LITELLM_MASTER_KEY (and the common misspelling LIGHTLLM_API_KEY), or sent in LiteLLM-specific headers and config.
+tags:
+- exposure
+- token
+- keys
+- litellm
+- llm
+- nuclei
+references:
+- https://docs.litellm.ai/docs/proxy/virtual_keys
+- https://docs.litellm.ai/docs/proxy/configs
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:\b(?:LITELLM|LIGHTLLM|LITE_LLM)_(?:MASTER_|PROXY_|API_|VIRTUAL_)*KEY\b["'`]?\s*(?:=|:|:=|=>)\s*["'`]?(sk-[A-Za-z0-9_\-]{8,}))
+    - (?i-ms:\bmaster_key["']?\s*:\s*["']?(sk-[A-Za-z0-9_\-]{8,}))
+    - (?i-ms:x-litellm-api-key["']?\s*[:=,]\s*["']?(?:Bearer\s+)?(sk-[A-Za-z0-9_\-]{8,}))
+    - (?i-ms:\blitellm[._](?:master_)?api_key["']?\s*[:=]\s*["'`](sk-[A-Za-z0-9_\-]{8,})["'`])
+  extractors:
+  - type: regex
+    name: litellm-api-key
+    group: 1
+    regex: *id001

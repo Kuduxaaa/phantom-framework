@@ -1,0 +1,41 @@
+id: tomcat-detect
+name: Tomcat Detection
+author: philippedelteil,dhiyaneshDk,AdamCrosser
+severity: info
+description: If an Tomcat instance is deployed on the target URL, when we send a request for a non existent resource we receive a Tomcat error page with version.
+tags:
+- tech
+- tomcat
+- apache
+- intrusive
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  randstr: io1oAKiu6JlGhpoB
+requests:
+- method: GET
+  path:
+  - /
+  - /io1oAKiu6JlGhpoB
+  - /docs/introduction.html
+  - /\
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(tolower(header), "tomcat")
+  - type: dsl
+    dsl:
+    - contains(tolower(body), "apache tomcat")
+    - contains(tolower(body), "/manager/html")
+    - contains(tolower(body), "/manager/status")
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:Apache Tomcat.*\D([1-9]*[0-9]\.[0-9]+\.[0-9]+))

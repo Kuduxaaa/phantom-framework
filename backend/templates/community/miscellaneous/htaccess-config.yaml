@@ -1,0 +1,29 @@
+id: htaccess-config
+name: HTaccess config file
+author: Yash Anand @yashanand155
+severity: info
+tags:
+- miscellaneous
+- misc
+- config
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.htaccess
+  - /.htaccess.bak
+  - /.htaccess.txt
+  - /.htaccess.old
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - RewriteRule
+    - </IfModule>
+    - <IfModule

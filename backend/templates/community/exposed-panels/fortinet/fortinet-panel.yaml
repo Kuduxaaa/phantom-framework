@@ -1,0 +1,32 @@
+id: fortinet-panel
+name: Fortinet Login Panel - Detect
+author: pikpikcu,daffainfo
+severity: info
+description: Fortinet login panel was detected.
+tags:
+- panel
+- fortinet
+- login
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - FORTINET LOGIN</title>
+  - type: status
+    status:
+    - 200

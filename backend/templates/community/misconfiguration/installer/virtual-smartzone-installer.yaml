@@ -1,0 +1,31 @@
+id: virtual-smartzone-installer
+name: Virtual SmartZone Setup Wizard - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed Virtual SmartZone Installation page.
+tags:
+- misconfig
+- install
+- exposure
+- virtual-smartzone
+- vuln
+- nuclei
+references:
+- https://support.ruckuswireless.com/products/83-virtual-smartzone-vsz
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /adminweb/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Virtual SmartZone
+    - Setup Wizard
+  - type: status
+    status:
+    - 200

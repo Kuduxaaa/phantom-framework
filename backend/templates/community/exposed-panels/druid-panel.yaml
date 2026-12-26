@@ -1,0 +1,28 @@
+id: druid-panel
+name: Druid Monitor Login Panel - Detect
+author: pikpikcu,daffainfo
+severity: info
+description: Druid Monitor login panel was detected.
+tags:
+- panel
+- druid
+- apache
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /druid/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>druid monitor</title>
+  - type: status
+    status:
+    - 200

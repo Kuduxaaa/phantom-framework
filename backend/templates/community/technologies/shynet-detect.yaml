@@ -1,0 +1,33 @@
+id: shynet-detect
+name: Shynet - Detect
+author: rxerium
+severity: info
+description: Shynet is an open-source, privacy-friendly web analytics platform.
+tags:
+- shynet
+- analytics
+- privacy
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/milesmcc/shynet
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - href="https://github.com/milesmcc/shynet"
+    - action="/accounts/login/"
+    - /static/dashboard/images/icon.
+  - type: status
+    status:
+    - 200

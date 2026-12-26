@@ -1,0 +1,27 @@
+id: drupal-install
+name: Drupal Install
+author: NkxxkN
+severity: high
+description: Drupal Install panel exposed.
+tags:
+- misconfig
+- drupal
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install.php?profile=default
+  - /core/install.php
+  redirects: true
+  max-redirects: 1
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Choose language | Drupal</title>

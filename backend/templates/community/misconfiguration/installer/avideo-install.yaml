@@ -1,0 +1,34 @@
+id: avideo-install
+name: AVideo Installer - Detect
+author: ritikchaddha
+severity: high
+description: AVideo installer panel was detected.
+tags:
+- panel
+- install
+- avideo
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-459
+  cvss-score: 8.2
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:L
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Install AVideo</title>
+  - type: word
+    negative: true
+    words:
+    - Your system is installed, remove the
+  - type: status
+    status:
+    - 200

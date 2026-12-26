@@ -1,0 +1,29 @@
+id: caprover-panel
+name: CapRover - Panel
+author: HaroonArshad-53
+severity: info
+description: CapRover is a self-hosted platform-as-a-service for deploying web applications and databases on Docker Swarm. An exposed login panel means the platform's admin authentication surface is reachable from the network.
+tags:
+- panel
+- caprover
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/caprover/caprover
+- https://caprover.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>CapRover | Server Dashboard</title>")

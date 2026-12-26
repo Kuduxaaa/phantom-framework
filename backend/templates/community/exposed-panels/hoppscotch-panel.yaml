@@ -1,0 +1,29 @@
+id: hoppscotch-panel
+name: Hoppscotch Panel - Detect
+author: s4e-io
+severity: info
+description: Hoppscotch panel was discovered.
+tags:
+- panel
+- login
+- hoppscotch
+- detect
+- discovery
+- nuclei
+references:
+- https://hoppscotch.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>Hoppscotch")
+    - status_code == 200

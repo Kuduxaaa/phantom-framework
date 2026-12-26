@@ -1,0 +1,36 @@
+id: homegenie-detect
+name: HomeGenie - Detect
+author: rxerium
+severity: info
+description: HomeGenie is a programmable home automation server for integrating and controlling connected devices.
+tags:
+- homegenie
+- tech
+- iot
+- home-automation
+- detect
+- nuclei
+references:
+- https://homegenie.it/
+- https://github.com/genielabs/HomeGenie
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?is-m:<title>\s*HomeGenie(?:\s*-\s*YoT)?\s*</title>)
+  - type: word
+    part: header
+    words:
+    - MIG WebService Gateway
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

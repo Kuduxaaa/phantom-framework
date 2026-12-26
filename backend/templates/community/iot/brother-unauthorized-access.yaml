@@ -1,0 +1,32 @@
+id: brother-unauthorized-access
+name: Brother Printer
+author: pussycat0x
+severity: medium
+description: Brother Printer unauthorized access was detected.
+tags:
+- iot
+- printer
+- unauth
+- intrusive
+- vuln
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6889
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /net/net/net.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Brother Industries
+    - Network Status
+  - type: status
+    status:
+    - 200

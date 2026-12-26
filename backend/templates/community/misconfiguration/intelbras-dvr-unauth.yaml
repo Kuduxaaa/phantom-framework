@@ -1,0 +1,31 @@
+id: intelbras-dvr-unauth
+name: Intelbras DVR - Unrestricted Access
+author: pussycat0x
+severity: low
+description: The HTTP GET request to /cap.js on the server Intelbras DVR reveals several potentially sensitive pieces of information that are not properly protected or encrypted.
+tags:
+- unauth
+- intelbras
+- dvr
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/netsecfish/intelbras_cap_js
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cap.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - var talkTypes=
+    - var userInfo=
+  - type: status
+    status:
+    - 200

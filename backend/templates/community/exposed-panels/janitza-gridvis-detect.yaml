@@ -1,0 +1,37 @@
+id: janitza-gridvis-detect
+name: Janitza GridVis Energy Management - Detect
+author: rxerium
+severity: info
+description: 'Janitza GridVis is an energy monitoring and management software platform by Janitza Electronics GmbH.
+
+  It provides real-time power quality analysis, energy data logging, and grid visualisation for industrial facilities.'
+tags:
+- tech
+- panel
+- janitza
+- ics
+- energy
+- scada
+- detect
+- nuclei
+references:
+- https://www.janitza.com/gridvis.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /landingpage
+  - /landingpage/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>GridVis</title>
+    - /landingpage/img/favicon.ico
+    - gve-8janitza.energy.security
+  - type: status
+    status:
+    - 200

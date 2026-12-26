@@ -1,0 +1,32 @@
+id: activepieces-panel
+name: Activepieces Panel - Detect
+author: rxerium
+severity: info
+description: Activepieces was detected. Activepieces was an open-source automation platform with AI and LLM integrations. Exposed instances may allow access to workflow automation configurations and connected integrations.
+tags:
+- panel
+- activepieces
+- automation
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/activepieces/activepieces
+- https://www.activepieces.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Activepieces</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: combodo-itop-installer
+name: Combodo iTop Installer/Upgrade - Exposure
+author: DhiyaneshDK
+severity: high
+description: Combodo iTop is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- itop
+- install
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.itophub.io/wiki/page?id=2_4_0:install:install_wizard
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/wizard.php
+  - /itop/setup/wizard.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - iTop Installation Wizard
+    - /setup.js
+  - type: status
+    status:
+    - 200

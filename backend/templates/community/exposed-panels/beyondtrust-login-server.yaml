@@ -1,0 +1,32 @@
+id: beyondtrust-login-server
+name: BeyondTrust Privileged Access Management Login - Detect
+author: r3dg33k,nuk3s3c
+severity: info
+description: BeyondTrust Privileged Access Management login panel was detected.
+tags:
+- beyondtrust
+- pam
+- panel
+- discovery
+- nuclei
+references:
+- https://www.beyondtrust.com/brand
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /WebConsole/api/security/auth/loginServers
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:"DomainName":"(.*)")
+    - (?-ms:"domains":)

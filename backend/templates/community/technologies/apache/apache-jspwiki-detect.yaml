@@ -1,0 +1,33 @@
+id: apache-jspwiki-detect
+name: Apache JSPWiki - Detect
+author: icarot
+severity: info
+description: Detects a Apache JSPWiki web application, leading open source WikiWiki engine, feature-rich and built around standard JEE components (Java, servlets, JSP).
+tags:
+- tech
+- jspwiki
+- apache
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - 'contains_any(body, "JSPWiki: Main", "JSPWiki: Login")'
+    - contains(body, "/jspwiki")
+    - status_code == 200
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:JSPWiki v[0-9]+\.[0-9]+\.[0-9]+)

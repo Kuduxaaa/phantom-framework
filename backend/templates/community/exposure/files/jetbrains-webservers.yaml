@@ -1,0 +1,44 @@
+id: jetbrains-webservers
+name: JetBrains WebServers File - Detect
+author: geeknik
+severity: info
+description: JetBrains webservers file was detected. The file contains webserver credentials with encoded passwords.
+tags:
+- jetbrains
+- config
+- edb
+- files
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6648
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.idea/WebServers.xml
+  - /.idea/webServers.xml
+  - /.idea/webservers.xml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <?xml
+    - WebServers
+    - </project>
+  - type: word
+    part: header
+    words:
+    - application/xml
+    - text/xml
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

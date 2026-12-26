@@ -1,0 +1,39 @@
+id: plesk-stat
+name: Webalizer Log Analyzer Configuration - Detect
+author: th3.d1p4k
+severity: medium
+description: Webalizer log analyzer configuration was detected.
+tags:
+- config
+- exposure
+- plesk
+- vuln
+- nuclei
+references:
+- https://webalizer.net/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /plesk-stat/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - Index of /plesk-stat
+    - Parent Directory
+  - type: word
+    words:
+    - anon_ftpstat
+    - ftpstat
+    - webstat-ssl
+    - webstat

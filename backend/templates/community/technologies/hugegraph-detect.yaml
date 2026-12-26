@@ -1,0 +1,28 @@
+id: hugegraph-detect
+name: HugeGraph - Detect
+author: rxerium
+severity: info
+description: A huge graph technology was detected.
+tags:
+- hugegraph
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://hugegraph.apache.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"service":"hugegraph"'
+  - type: status
+    status:
+    - 200

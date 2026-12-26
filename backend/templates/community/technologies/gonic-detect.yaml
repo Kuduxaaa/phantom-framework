@@ -1,0 +1,30 @@
+id: gonic-detect
+name: gonic - Detect
+author: rxerium
+severity: info
+description: gonic is an open-source music streaming server implementing the Subsonic API.
+tags:
+- gonic
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/sentriz/gonic
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>gonic</title>
+    - /admin/static/gonic.png
+  - type: status
+    status:
+    - 200

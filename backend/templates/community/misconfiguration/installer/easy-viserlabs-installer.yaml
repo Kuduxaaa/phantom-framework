@@ -1,0 +1,27 @@
+id: easy-viserlabs-installer
+name: Easy Installer by ViserLab - Exposure
+author: DhiyaneshDk
+severity: high
+description: Checks for the presence of a Easy Installer by ViserLab.
+tags:
+- install
+- easy
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Easy Installer by ViserLab</title>
+  - type: status
+    status:
+    - 200

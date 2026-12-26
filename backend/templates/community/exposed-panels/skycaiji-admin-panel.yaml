@@ -1,0 +1,35 @@
+id: skycaiji-admin-panel
+name: SkyCaiji Admin Panel - Detect
+author: princechaddha
+severity: info
+description: SkyCaiji admin panel was detected.
+tags:
+- panel
+- tech
+- skycaiji
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?s=/admin/Index/index
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <p>Powered by <a href="https://www.skycaiji.com" target="_blank">
+    - <a href="/index.php?s=/Admin/Index/find_password">
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:com">SkyCaiji<\/a> ([A-Z0-9.]+) 后台管理<\/p>)

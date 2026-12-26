@@ -1,0 +1,31 @@
+id: truenas-panel
+name: TrueNAS Panel - Detect
+author: rxerium
+severity: info
+description: TrueNAS scale is a free and open-source NAS solution
+tags:
+- login
+- panel
+- truenas
+- ixsystems
+- discovery
+- nuclei
+references:
+- https://www.truenas.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/sessions/signin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '''TrueNAS'''
+    - assets/images/TrueNAS
+  - type: status
+    status:
+    - 200

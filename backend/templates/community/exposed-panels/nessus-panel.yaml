@@ -1,0 +1,33 @@
+id: nessus-panel
+name: Tenable Nessus Panel - Detect
+author: joanbono,tess
+severity: info
+description: Tenable Nessus panel was detected.
+tags:
+- panel
+- nessus
+- tenable
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /server/status
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - NessusWWW
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - <title>Nessus</title>
+    - window.location = '/unsupported6.html';

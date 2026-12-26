@@ -1,0 +1,31 @@
+id: radicale-panel
+name: Radicale Web Interface - Detect
+author: MrCyberDuck
+severity: info
+description: Radicale web interface was detected. Radicale is a small, self-hosted CalDAV (calendars, to-do lists) and CardDAV (contacts) server.
+tags:
+- panel
+- radicale
+- caldav
+- carddav
+- detect
+- discovery
+- nuclei
+references:
+- https://radicale.org/
+- https://github.com/Kozea/Radicale
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.web/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains_all(body, "<title>Radicale Web Interface</title>", "id=\"loadingscene\"", "css/main.css")

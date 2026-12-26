@@ -1,0 +1,31 @@
+id: request-tracker-panel
+name: Request Tracker - Panel
+author: burso
+severity: info
+description: Request Tracker panel was discovered.
+tags:
+- panel
+- login
+- request
+- tracker
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - RT.Config
+    - RT.CurrentUser
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:RT(?:\sVersion)?\s+(\d+\.\d+\.\d+))

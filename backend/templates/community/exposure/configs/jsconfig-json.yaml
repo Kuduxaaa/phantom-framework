@@ -1,0 +1,35 @@
+id: jsconfig-json
+name: Visual Studio Code jsconfig.json - Detect
+author: DhiyaneshDk
+severity: info
+description: Visual Studio Code jsconfig.json was detected.
+tags:
+- devops
+- exposure
+- jsconfig
+- config
+- vuln
+- nuclei
+references:
+- https://code.visualstudio.com/docs/languages/jsconfig
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jsconfig.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"compilerOptions": {'
+    - '"typeAcquisition": {'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

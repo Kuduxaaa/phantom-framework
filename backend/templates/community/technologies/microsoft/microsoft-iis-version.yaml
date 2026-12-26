@@ -1,0 +1,30 @@
+id: microsoft-iis-version
+name: Microsoft IIS version detect
+author: Wlayzz
+severity: info
+description: Some Microsoft IIS servers have the version on the response header. Useful when you need to find specific CVEs on your targets.
+tags:
+- tech
+- microsoft
+- iis
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 4
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - IIS
+    case-insensitive: true
+  extractors:
+  - type: kval
+    kval:
+    - Server

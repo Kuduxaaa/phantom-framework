@@ -1,0 +1,47 @@
+id: scalar-detection
+name: Scalar API Documentation - Detect
+author: recepgunes
+severity: info
+description: Scalar API documentation panel was detected.
+tags:
+- panel
+- scalar
+- api
+- documentation
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /scalar
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Scalar API Reference
+    - '@scalar/api-reference'
+    - scalar-references
+    - src="scalar.js
+    - ./scalar.aspnetcore.js
+    - /scalar/v1
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:@scalar/api-reference@([0-9.]+))
+    - (?-ms:scalar.*version.*([0-9.]+))

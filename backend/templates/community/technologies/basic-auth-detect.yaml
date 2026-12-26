@@ -1,0 +1,32 @@
+id: basic-auth-detect
+name: Basic Auth Detection
+author: w4cky_,bhutch
+severity: info
+tags:
+- tech
+- basic
+- auth
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?i-ms:www-authenticate: basic)'
+  - type: status
+    status:
+    - 401
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - '(?i-ms:www-authenticate: (basic.*)\r\n)'

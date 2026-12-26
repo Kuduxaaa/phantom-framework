@@ -1,0 +1,32 @@
+id: photoprism-unauth
+name: PhotoPrism - Unauth Access
+author: ritikchaddha
+severity: high
+description: PhotoPrism is an AI-powered photos app for the decentralized web. This template detects instances that are accessible without authentication, potentially exposing sensitive user data and photos.
+tags:
+- photoprism
+- misconfig
+- unauth
+- vuln
+- nuclei
+references:
+- https://docs.photoprism.app/getting-started/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/v1/config HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "mode\":\"user", "PhotoPrism")
+    - contains(content_type, "application/json")

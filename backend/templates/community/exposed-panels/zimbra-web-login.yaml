@@ -1,0 +1,38 @@
+id: zimbra-web-login
+name: Zimbra Collaboration Suite Login Panel - Detect
+author: powerexploit
+severity: info
+description: Zimbra Collaboration Suite panel was detected. Zimbra Collaboration Suite simplifies the communication environment, connects people over multiple channels, and provides a single place to manage collaboration and communication.
+tags:
+- panel
+- zimbra
+- synacor
+- discovery
+- nuclei
+references:
+- https://www.zimbra.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Zimbra Collaboration Suite Log In
+    - Zimbra Web Client Sign In
+    - Zimbra Web Client Log In
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:v=([0-9]+))

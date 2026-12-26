@@ -1,0 +1,30 @@
+id: hasura-panel
+name: Hasura GraphQL Console - Detect
+author: HaroonArshad-53
+severity: info
+description: An unauthenticated request to /console returns the Hasura GraphQL Engine console shell, confirming a Hasura instance is exposed. The console page embeds Hasura's own asset host and console path, and the engine serves it with no admin secret required to load the page.
+tags:
+- panel
+- hasura
+- graphql
+- discovery
+- nuclei
+references:
+- https://hasura.io/docs/latest/graphql/core/hasura-console/
+- https://github.com/hasura/graphql-engine
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - 'contains_all(body, "graphql-engine-cdn.hasura.io/console/assets", "consolePath: \"/console\"")'

@@ -1,0 +1,34 @@
+id: publii-detect
+name: Publii - Detect
+author: rxerium
+severity: info
+description: Publii is an open-source desktop static-site CMS and publishing application.
+tags:
+- tech
+- detect
+- publii
+- cms
+- static-site
+- nuclei
+references:
+- https://getpublii.com/
+- https://github.com/GetPublii/Publii
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta name="generator" content="Publii Open-Source CMS for Static Site">
+  - type: regex
+    regex:
+    - (?-ms:href=["'][^"']*/assets/css/style\.css\?v=[a-f0-9]+)
+  - type: status
+    status:
+    - 200

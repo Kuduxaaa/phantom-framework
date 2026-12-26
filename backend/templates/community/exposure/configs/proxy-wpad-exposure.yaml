@@ -1,0 +1,33 @@
+id: proxy-wpad-exposure
+name: Web Proxy Auto-Discovery Configuration File - Detect
+author: DhiyaneshDk
+severity: info
+description: Web Proxy Auto-Discovery configuration file was detected.
+tags:
+- config
+- exposure
+- proxy
+- vuln
+- nuclei
+references:
+- https://en.wikipedia.org/wiki/Web_Proxy_Auto-Discovery_Protocol
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wpad.dat
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - FindProxyForURL
+    - url
+    - host
+  - type: status
+    status:
+    - 200

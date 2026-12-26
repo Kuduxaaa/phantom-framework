@@ -1,0 +1,26 @@
+id: monstra-installer
+name: Monstra Installation Exposure
+author: ritikchaddha
+severity: high
+description: Monstra is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- monstra
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Monstra :: Install'
+  - type: status
+    status:
+    - 200

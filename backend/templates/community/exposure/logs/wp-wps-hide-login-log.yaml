@@ -1,0 +1,31 @@
+id: wp-wps-hide-login-log
+name: WordPress WPS Hide Login - Error Log Disclosure
+author: pussycat0x
+severity: low
+description: Detected whether the WPS Hide Login plugin’s /classes/ directory was exposed with directory listing enabled due to server misconfiguration, potentially disclosing PHP error logs or source code.
+tags:
+- wordpress
+- wp
+- wp-plugin
+- wps-hide-login
+- log
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/wps-hide-login/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wps-hide-login/classes/error_log
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains_any(body, "PHP Fatal error:", "PHP Warning:", "PHP Parse error:")
+    - contains(body, "wp-content/plugins/wps-hide-login")

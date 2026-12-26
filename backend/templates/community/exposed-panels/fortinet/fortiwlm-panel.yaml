@@ -1,0 +1,36 @@
+id: fortiwlm-panel
+name: Fortinet FortiWLM Login Panel - Detect
+author: EgemenKochisarli
+severity: info
+description: Fortinet FortiWLM login panel was detected.
+tags:
+- panel
+- fortinet
+- fortiwlm
+- login
+- discovery
+- nuclei
+references:
+- https://docs.fortinet.com/product/fortiwlm/8.6
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wlm/login?next=/wlm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FortiWLM Login</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

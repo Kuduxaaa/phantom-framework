@@ -1,0 +1,40 @@
+id: gerrit-account-enum
+name: Gerrit Code Review - Account Enumeration
+author: DhiyaneshDk
+severity: medium
+description: Gerrit Code Review exposes the /accounts/ REST API endpoint which can be used to enumerate user accounts.The endpoint allows querying for accounts by username, email, or name, potentially revealing sensitive user information including account IDs, names, emails, and usernames without authentication.
+tags:
+- gerrit
+- enum
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://gerrit-review.googlesource.com/Documentation/rest-api-accounts.html
+- https://gerrit-documentation.storage.googleapis.com/Documentation/2.11/rest-api-accounts.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /accounts/?q=a&n=10
+  - /accounts/?suggest&q=a&n=10
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - _account_id
+    - username
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: usernames
+    group: 1
+    regex:
+    - (?-ms:"username":\s*"([^"]+)")

@@ -1,0 +1,36 @@
+id: skyvern-panel
+name: Skyvern Panel - Detect
+author: rxerium
+severity: info
+description: 'Skyvern is an open-source AI agent that automates browser-based workflows using
+
+  LLMs and computer vision'
+tags:
+- panel
+- skyvern
+- llm
+- ai
+- agents
+- automation
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/Skyvern-AI/skyvern
+- https://skyvern.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Skyvern
+  - type: status
+    status:
+    - 200

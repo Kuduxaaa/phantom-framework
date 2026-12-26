@@ -1,0 +1,33 @@
+id: a2a-agent-card-enum
+name: Google A2A Agent Card - Enumeration
+author: 0x_Akoko
+severity: info
+description: Detected exposed Google Agent-to-Agent protocol agent cards. The agent-card.json file advertises an AI agent's capabilities, supported skills, authentication requirements, and endpoint URLs.
+tags:
+- enum
+- a2a
+- google
+- ai
+- agent
+- discovery
+- nuclei
+references:
+- https://huggingface.co/blog/1bo/a2a-protocol-explained
+- https://github.com/google/A2A
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/agent-card.json
+  - /.well-known/agent.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "\"skills\"", "\"capabilities\"", "\"agent\"")
+    - contains(content_type, "application/json")

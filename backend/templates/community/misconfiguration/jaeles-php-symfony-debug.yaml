@@ -1,0 +1,39 @@
+id: jaeles-php-symfony-debug
+name: Symfony Debug bar
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /_profiler/empty/search/results?limit=10
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "symfony/profiler") || contains(body, "symfony/profiler"))
+  - type: dsl
+    dsl:
+    - (contains(header, "Symfony Profiler") || contains(body, "Symfony Profiler"))
+- method: GET
+  path:
+  - /_profiler/phpinfo
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "Configure Command") || contains(body, "Configure Command"))
+  - type: word
+    words:
+    - phpinfo()</title>

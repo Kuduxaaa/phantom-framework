@@ -1,0 +1,33 @@
+id: netalertx-dashboard
+name: NetAlert X Admin Dashboard - Exposed
+author: s4e-io
+severity: medium
+description: Unauthorized access to the NetAlert X Admin Dashboard.
+tags:
+- netalertx
+- unauth
+- dashboard
+- misconfig
+- discovery
+- nuclei
+references:
+- https://github.com/jokob-sk/NetAlertX
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /devices.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>NetAlertX
+    - Sign out</a>
+    - My Devices
+  - type: status
+    status:
+    - 200

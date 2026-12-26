@@ -1,0 +1,38 @@
+id: marqo-detect
+name: Marqo Vector Search Engine - Detect
+author: rxerium
+severity: info
+description: Marqo vector search engine was detected. Marqo is an open-source tensor search and vector database that combines vector search with filtering and text/image search for AI applications.
+tags:
+- tech
+- marqo
+- vector-db
+- search
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/marqo-ai/marqo
+- https://www.marqo.ai/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to Marqo
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:"version":"([^"]+)")

@@ -1,0 +1,29 @@
+id: ubiquiti-edgerouter-panel
+name: Ubiquiti EdgeRouter - Login Panel
+author: rxerium
+severity: info
+description: Ubiquiti EdgeRouter is an enterprise-grade router with advanced routing capabilities and VPN features, running EdgeOS (Ubiquiti's Vyatta-based firmware).
+tags:
+- panel
+- ubiquiti
+- edgerouter
+- vpn
+- router
+- nuclei
+references:
+- https://www.ui.com/edgemax/edgerouter/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - EdgeOS
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,40 @@
+id: ruby-rail-storage
+name: Ruby on Rails storage.yml File Disclosure
+author: DhiyaneshDK
+severity: low
+description: Ruby on Rails storage.yml file is disclosed.
+tags:
+- exposure
+- ruby
+- devops
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /storage.yml
+  - /config/storage.yml
+  - /ruby/config/storage.yml
+  - /railsapp/config/storage.yml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'service:'
+    - 'local:'
+  - type: word
+    negative: true
+    part: header
+    words:
+    - application/json
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

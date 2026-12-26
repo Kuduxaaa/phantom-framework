@@ -1,0 +1,40 @@
+id: unauth-jupyter-lab
+name: Jupyter Lab - Unauthenticated Access
+author: j4vaovo
+severity: critical
+description: JupyterLab was able to be accessed without authentication.
+tags:
+- unauth
+- jupyter
+- jupyterlab
+- misconfig
+- vuln
+- nuclei
+references:
+- https://paper.seebug.org/2058/
+info:
+  cwe-id: CWE-288
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /lab/api/settings/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"id":'
+    - '"settings"'
+    - '"schema":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: hp-ilo-5
+name: Hewlett Packard Integrated Lights Out 5 Login Panel - Detect
+author: geeknik
+severity: info
+description: Hewlett Packard Integrated Lights Out 5 login panel was detected.
+tags:
+- hp
+- ilo
+- panel
+- hpe
+- discovery
+- nuclei
+references:
+- https://www.hpe.com/us/en/servers/integrated-lights-out-ilo.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /html/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - titleHeading>iLO 5
+    - titleFwver>Firmware
+    - 2002-2018 Hewlett Packard Enterprise Development LP
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

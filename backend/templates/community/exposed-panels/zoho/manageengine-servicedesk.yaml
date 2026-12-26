@@ -1,0 +1,30 @@
+id: manageengine-servicedesk
+name: ZOHO ManageEngine ServiceDesk Panel - Detect
+author: dhiyaneshDK,righettod
+severity: info
+description: ZOHO ManageEngine ServiceDesk panel was detected.
+tags:
+- panel
+- zoho
+- manageengine
+- zohocorp
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ManageEngine ServiceDesk Plus</title>
+    - <title>ManageEngine ServiceDesk Plus - MSP</title>
+  - type: status
+    status:
+    - 200

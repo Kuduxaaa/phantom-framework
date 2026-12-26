@@ -1,0 +1,35 @@
+id: humhub-detect
+name: HumHub - Detect
+author: rxerium
+severity: info
+description: HumHub is an open-source social network and collaboration platform.
+tags:
+- humhub
+- social
+- community
+- collaboration
+- tech
+- detect
+- nuclei
+references:
+- https://www.humhub.com/
+- https://github.com/humhub/humhub
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /static/js/humhub-app.js
+    - humhub.modules.ui.view.setState(
+    - humhub.config.set(
+  - type: status
+    status:
+    - 200

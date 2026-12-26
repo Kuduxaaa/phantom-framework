@@ -1,0 +1,40 @@
+id: batflat-default-login
+name: Batflat CMS - Default Login
+author: r3Y3r53
+severity: high
+description: Batflat CMS is vulnerable to default login vulnerability that most commonly affects devices having some pre-set (default) administrative credentials to access all configuration settings.
+tags:
+- default-login
+- batflat
+- vuln
+- nuclei
+references:
+- https://www.exploitalert.com/view-details.html?id=34749
+- https://cxsecurity.com/issue/WLB-2020010100
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /admin/ HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username={{username}}&password={{password}}&login='
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains(body, "Batflat - Dashboard")

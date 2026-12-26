@@ -1,0 +1,33 @@
+id: chatwoot-super-admin-panel
+name: Chatwoot Super Admin Panel - Detect
+author: RootKaito
+severity: info
+description: Chatwoot Super Admin login panel was detected.
+tags:
+- panel
+- chatwoot
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.chatwoot.com/
+- https://github.com/chatwoot/chatwoot
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /super_admin/sign_in
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - new_super_admin
+    - Chatwoot
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

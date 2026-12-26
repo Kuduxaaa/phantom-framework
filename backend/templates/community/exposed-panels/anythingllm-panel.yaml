@@ -1,0 +1,32 @@
+id: anythingllm-panel
+name: AnythingLLM Panel - Detect
+author: rxerium
+severity: info
+description: Detects the AnythingLLM web interface.
+tags:
+- panel
+- anythingllm
+- detect
+- discovery
+- ai
+- llm
+- nuclei
+references:
+- https://github.com/Mintplex-Labs/anything-llm
+- https://anythingllm.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - AnythingLLM | Your personal LLM trained on anything
+  - type: status
+    status:
+    - 200

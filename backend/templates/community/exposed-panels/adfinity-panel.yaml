@@ -1,0 +1,32 @@
+id: adfinity-panel
+name: Adfinity Login Panel - Detect
+author: righettod
+severity: info
+description: Adfinity products was detected.
+tags:
+- panel
+- adfinity
+- login
+- discovery
+- nuclei
+references:
+- https://easi.net/en/solutions/adfinity
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /adfinity/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "adfinity web application", "adfinity web access", "csrf_adfinity_token")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Version\s+Adfinity([0-9.]+))

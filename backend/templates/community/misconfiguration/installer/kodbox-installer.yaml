@@ -1,0 +1,32 @@
+id: kodbox-installer
+name: Kodbox Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Kodbox is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- exposure
+- install
+- kodbox
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Kodbox-Installation
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

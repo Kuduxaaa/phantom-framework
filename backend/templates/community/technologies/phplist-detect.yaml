@@ -1,0 +1,35 @@
+id: phplist-detect
+name: phpList - Detect
+author: ricardomaia
+severity: info
+description: phpList is an open source newsletter manager.
+tags:
+- tech
+- phplist
+- detect
+- discovery
+- nuclei
+references:
+- https://www.phplist.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - content="phpList
+    - phpList Ltd
+    - phpList</a>
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:version.((\d\.?)+))

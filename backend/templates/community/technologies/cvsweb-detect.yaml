@@ -1,0 +1,34 @@
+id: cvsweb-detect
+name: CVSweb - Detect
+author: lu4nx
+severity: info
+description: CVSweb is a WWW interface for CVS repositories with which you can browse a file hierarchy on your browser to view each file's revision history in a very handy manner.
+tags:
+- tech
+- cvsweb
+- detect
+- discovery
+- nuclei
+references:
+- https://cvsweb.openbsd.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:content=".*CVSweb.*")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:content=".*CVSweb\s*([0-9.]+)")

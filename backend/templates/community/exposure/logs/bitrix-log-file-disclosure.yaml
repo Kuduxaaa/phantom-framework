@@ -1,0 +1,44 @@
+id: bitrix-log-file-disclosure
+name: Bitrix Site Manager - Log File Disclosure
+author: 0x_Akoko
+severity: medium
+description: Detected Bitrix Site Manager log files, potentially exposing sensitive information including database credentials, file paths, SQL queries, and user session data.
+tags:
+- exposure
+- bitrix
+- logs
+- files
+- disclosure
+- vuln
+- nuclei
+references:
+- https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=43&LESSON_ID=2795
+- https://dev.1c-bitrix.ru/api_help/main/general/error.php
+info:
+  cwe-id: CWE-532
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /bitrix/modules/updater.log
+  - /bitrix/modules/updater_partner.log
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - LICENSE_KEY
+    - CUpdateClient
+    - UPD_SUCCESS
+    - UPD_ERROR
+    - SUPD_VER
+    - bitm_
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/plain")
+  - type: status
+    status:
+    - 200

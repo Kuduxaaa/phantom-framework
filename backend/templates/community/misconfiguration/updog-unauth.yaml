@@ -1,0 +1,42 @@
+id: updog-unauth
+name: updog - Unauthenticated File Server Access
+author: franco944796
+severity: medium
+description: updog, a replacement for Python's SimpleHTTPServer that also accepts uploads, binds to 0.0.0.0 by default and only asks for credentials when it is started with --password. An unauthenticated instance lets anyone browse and download every file under the served directory and upload new files into it, and the page title discloses the absolute path of that directory.
+tags:
+- updog
+- file-upload
+- exposure
+- misconfig
+- unauth
+- nuclei
+references:
+- https://github.com/sc0tfree/updog
+- https://pypi.org/project/updog/
+info:
+  cwe-id: CWE-306
+  remediation: 'Start updog with --password and --ssl, bind it to a trusted interface with -b, and stop it once the transfer is finished.
+
+    '
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>updog - ", "action=\"/upload\"")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<title>updog - ([^<]+)</title>)

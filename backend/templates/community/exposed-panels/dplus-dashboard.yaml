@@ -1,0 +1,31 @@
+id: dplus-dashboard
+name: DPLUS Dashboard Panel - Detect
+author: tess
+severity: info
+description: DPLUS Dashboard panel was detected.
+tags:
+- panel
+- dplus
+- exposure
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - DPLUS Dashboard
+    - Module A
+    - Module B
+  - type: status
+    status:
+    - 200

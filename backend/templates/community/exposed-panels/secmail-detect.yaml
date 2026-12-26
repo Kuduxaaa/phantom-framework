@@ -1,0 +1,29 @@
+id: secmail-detect
+name: SecMail Login Panel - Detect
+author: johnk3r
+severity: info
+description: SecMail login panel was detected.
+tags:
+- secmail
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /SecMail/login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - Path=/SecMail
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

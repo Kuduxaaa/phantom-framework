@@ -1,0 +1,30 @@
+id: nuget-api-key
+name: NuGet API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- nuget
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/nuget.yml
+- https://docs.microsoft.com/en-us/nuget/nuget-org/publish-a-package#create-api-keys
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:(oy2[a-z0-9]{43}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

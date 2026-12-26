@@ -1,0 +1,35 @@
+id: modoboa-panel
+name: Modoboa Login Panel - Detect
+author: kh4sh3i
+severity: info
+description: Modoboa login panel was detected.
+tags:
+- panel
+- modoboa
+- mail
+- discovery
+- nuclei
+references:
+- https://modoboa.org
+- https://github.com/modoboa/modoboa
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /accounts/login/?next=/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to Modoboa
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,38 @@
+id: traggo-server-detect
+name: Traggo Time Tracking Server - Detect
+author: 0x_Akoko
+severity: info
+description: Detected Traggo time tracking server.
+tags:
+- tech
+- traggo
+- detect
+- graphql
+- discovery
+- nuclei
+references:
+- https://github.com/traggo/server
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'POST /graphql HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"query":"{ version { name commit buildDate } }"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(body_1, "<title>Traggo</title>") && contains(body_1, "webpackJsonpui") && contains(body_2, "\"data\"") && contains(body_2, "\"version\"")

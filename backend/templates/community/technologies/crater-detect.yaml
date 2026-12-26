@@ -1,0 +1,31 @@
+id: crater-detect
+name: Crater - Detect
+author: rxerium
+severity: info
+description: Crater is an open-source invoicing platform for small businesses.
+tags:
+- tech
+- crater
+- detect
+- invoicing
+- nuclei
+references:
+- https://craterapp.com/
+- https://github.com/crater-invoice-inc/crater
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Crater - Self Hosted Invoicing Platform</title>
+    - /build/assets/main.
+  - type: status
+    status:
+    - 200

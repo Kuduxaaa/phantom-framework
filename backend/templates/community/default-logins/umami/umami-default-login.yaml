@@ -1,0 +1,49 @@
+id: umami-default-login
+name: Umami Default Login
+author: barthy.koeln
+severity: high
+description: Umami default admin credentials were discovered.
+tags:
+- umami
+- default-login
+- vuln
+- nuclei
+references:
+- https://umami.is/docs/login
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/auth/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json; charset=utf-8
+
+
+    {"username":"{{username}}","password":"{{password}}"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - umami
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"token":'
+    - '"username":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

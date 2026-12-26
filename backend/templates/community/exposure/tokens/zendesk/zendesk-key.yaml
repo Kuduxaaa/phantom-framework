@@ -1,0 +1,29 @@
+id: zendesk-key
+name: Zendesk Secret Key
+author: DhiyaneshDK
+severity: info
+tags:
+- zendesk
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/zendesk-secret-key.yaml
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/zendesk-secret-key.go
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:(?:zendesk)(?:[0-9a-z\-_\t .]{0,20})(?:[\s|']|[\s|"]){0,3}(?:=|>|:=|\|\|:|<=|=>|:)(?:'|\"|\s|=|\x60){0,5}([a-z0-9]{40})(?:['|\"|\n|\r|\s|\x60|;]|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

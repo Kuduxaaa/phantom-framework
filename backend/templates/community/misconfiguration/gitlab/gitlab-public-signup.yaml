@@ -1,0 +1,34 @@
+id: gitlab-public-signup
+name: GitLab public signup
+author: pdteam,axrk
+severity: info
+tags:
+- gitlab
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /users/sign_in
+  - /users/sign_up
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <a data-qa-selector="register_link" href="/users/sign_up">Register now</a>
+    - data-qa-selector="new_user_register_button"
+  - type: word
+    words:
+    - https://about.gitlab.com
+  - type: status
+    status:
+    - 200
+  - type: word
+    negative: true
+    words:
+    - <meta content="GitLab.com" property="og:description">

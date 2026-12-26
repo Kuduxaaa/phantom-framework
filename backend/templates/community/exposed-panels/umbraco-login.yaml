@@ -1,0 +1,33 @@
+id: umbraco-login
+name: Umbraco Login Panel - Detect
+author: ola456,stvnhrlnd
+severity: info
+description: Umbraco login panel was detected.
+tags:
+- panel
+- umbraco
+- detect
+- discovery
+- nuclei
+references:
+- https://our.umbraco.com/documentation/Fundamentals/Backoffice/Login/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /umbraco
+  - /umbraco/login
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Umbraco.Sys
+    - <umb-auth
+  - type: status
+    status:
+    - 200

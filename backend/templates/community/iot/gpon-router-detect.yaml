@@ -1,0 +1,34 @@
+id: gpon-router-detect
+name: GPON Home Gateway - Detect
+author: K3ysTr0K3R
+severity: info
+description: GPON home gateway device was detected. The "GPON Home Gateway" interface string belongs to Dasan-licensed firmware that is rebranded by many ISPs worldwide.
+tags:
+- tech
+- gpon
+- router
+- iot
+- detect
+- discovery
+- nuclei
+references:
+- https://www.vpnmentor.com/blog/critical-vulnerability-gpon-router
+- https://nvd.nist.gov/vuln/detail/CVE-2018-10562
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>\s*GPON Home Gateway\s*</title>)
+  - type: status
+    status:
+    - 200
+    - 401

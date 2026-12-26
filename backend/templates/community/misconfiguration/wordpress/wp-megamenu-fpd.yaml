@@ -1,0 +1,29 @@
+id: wp-megamenu-fpd
+name: WordPress Plugin Max Mega Menu (megamenu) - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Plugin Max Mega Menu plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- megamenu
+- wp-plugin
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/megamenu/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/megamenu/integration/zerif/functions.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "Uncaught Error:", "/plugins/megamenu/")

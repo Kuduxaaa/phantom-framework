@@ -1,0 +1,39 @@
+id: odoo-detection
+name: Odoo - Detect
+author: keyboard-slayer
+severity: info
+description: Detected Odoo by sending an empty JSON POST request to the /web/webclient/version_info endpoint.
+tags:
+- tech
+- odoo
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/odoo/odoo/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /web/webclient/version_info HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains(body, "server_version")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"server_version":\s*"([^"]+)")

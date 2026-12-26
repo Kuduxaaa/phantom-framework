@@ -1,0 +1,31 @@
+id: privategpt-detect
+name: PrivateGPT - Detect
+author: ritikchaddha
+severity: info
+description: PrivateGPT panel has been detected.
+tags:
+- panel
+- privategpt
+- detect
+- discovery
+- ai
+- nuclei
+references:
+- https://github.com/zylon-ai/private-gpt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - alt=PrivateGPT
+    - title":"My Private GPT
+    - content="My Private GPT
+  - type: status
+    status:
+    - 200

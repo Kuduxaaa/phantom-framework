@@ -1,0 +1,37 @@
+id: wgetrc-config
+name: Wgetrc Configuration File - Detect
+author: DhiyaneshDK
+severity: info
+description: Wgetrc configuration file was detected.
+tags:
+- devops
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.gnu.org/software/wget/manual/html_node/Wgetrc-Commands.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wgetrc
+  - /.wgetrc
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /etc/wgetrc
+    - wget.info
+  - type: word
+    part: header
+    words:
+    - application/octet-stream
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

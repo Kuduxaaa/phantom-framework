@@ -1,0 +1,30 @@
+id: aem-osgi-bundles
+name: Adobe AEM Installed OSGI Bundles
+author: dhiyaneshDk
+severity: low
+description: Adobe AEM Installed OSGI Bundles leaked.
+tags:
+- misconfig
+- aem
+- adobe
+- vuln
+- nuclei
+references:
+- https://www.slideshare.net/0ang3el/hacking-aem-sites
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /bin.tidy.infinity.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"jcr:primaryType":'
+    - '"jcr:uuid":'
+  - type: status
+    status:
+    - 200

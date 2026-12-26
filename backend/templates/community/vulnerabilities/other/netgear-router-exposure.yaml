@@ -1,0 +1,47 @@
+id: netgear-router-exposure
+name: NETGEAR Routers - Serial Number Disclosure
+author: geeknik
+severity: medium
+description: Multiple NETGEAR router models disclose their serial number which can be used to obtain the admin password if password recovery is enabled.
+tags:
+- edb
+- netgear
+- exposure
+- iot
+- router
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/47117
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /rootDesc.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+    - 501
+  - type: word
+    condition: and
+    words:
+    - <serialNumber>
+    - <deviceType>
+    - <modelNumber>
+  - type: word
+    part: header
+    words:
+    - text/xml
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<serialNumber>([A-Z0-9]+)<\/serialNumber>)

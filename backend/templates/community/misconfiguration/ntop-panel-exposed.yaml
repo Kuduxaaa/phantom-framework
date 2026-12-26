@@ -1,0 +1,32 @@
+id: ntop-panel-exposed
+name: ntop Network Traffix Exposed
+author: tess
+severity: info
+tags:
+- misconfig
+- ntop
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Configure ntop
+    - directory is properly installed
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

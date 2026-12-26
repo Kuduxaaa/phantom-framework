@@ -1,0 +1,34 @@
+id: cups-detect
+name: CUPS - Detect
+author: rxerium
+severity: info
+description: An instance running CUPS was detected.
+tags:
+- cups
+- tech
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^Server: CUPS\b)'
+  - type: word
+    words:
+    - Web Interface is Disabled - CUPS
+    - Forbidden - CUPS
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:<title>[^<]*- CUPS v?([0-9][0-9.]*)</title>)

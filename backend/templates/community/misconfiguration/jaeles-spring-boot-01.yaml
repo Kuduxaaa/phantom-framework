@@ -1,0 +1,67 @@
+id: jaeles-spring-boot-01
+name: Spring Boot Common Path
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{prefix}}{{infos}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: clusterbomb
+  payloads:
+    infos:
+    - admin
+    - trace
+    - health
+    - loggers
+    - logfile
+    - metrics
+    - autoconfig
+    - heapdump
+    - httptrace
+    - env
+    - info
+    - dump
+    - configprops
+    - cloudfoundryapplication
+    - features
+    - flyway
+    - liquibase
+    - mappings
+    - version
+    - auditevents
+    - beans
+    - actuator
+    - actuator/dump
+    - actuator/httptrace
+    - actuator/trace
+    - actuator/logfile
+    - actuator/mappings
+    - actuator/env
+    - jolokia
+    - jolokia/list
+    - /monitoring/json/
+    - list
+    prefix:
+    - /
+    - /api/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 404) && (contains(header, "Whitelabel Error Page") || contains(body, "Whitelabel Error Page")))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (contains(header, "{\"_links\":{\"self\"") || contains(body, "{\"_links\":{\"self\"")) && !((contains(header, "Autodiscover") || contains(body, "Autodiscover"))))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && ((contains(header, "org.springframework.") || contains(body, "org.springframework.")) || (contains(header, "spring.cloud.") || contains(body, "spring.cloud."))))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (contains(header, "java.util.") || contains(body, "java.util.")))

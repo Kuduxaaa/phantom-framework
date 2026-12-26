@@ -1,0 +1,28 @@
+id: cityplus-detect
+name: CityPlus - Detect
+author: Kazgangap
+severity: info
+description: CityPlus is a multi-layered, web-based software development infrastructure and corporate management platform.
+tags:
+- cityplus
+- municipality
+- tech
+- detect
+- nuclei
+references:
+- https://www.cityplus.com.tr/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>CityPlus")
+    - status_code == 200

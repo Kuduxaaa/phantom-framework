@@ -1,0 +1,44 @@
+id: unauth-innovatrics-smartface-panel
+name: Unauthenticated SmartFace Panel - Detect
+author: matejsmycka
+severity: medium
+description: An unauthenticated SmartFace login was detected. The panel, used for facial recognition from video streams, allowed attackers to extract camera connection strings and other sensitive information
+tags:
+- panel
+- smartface
+- login
+- detect
+- vuln
+- nuclei
+references:
+- https://www.innovatrics.com/face-recognition-solutions/
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+- raw:
+  - 'POST /-/graphql HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"query":"query getIsCollectingData {\n  isCollectingData\n}","operationName":"getIsCollectingData","variables":{}}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, 'version', 'isCollectingData')
+  - type: dsl
+    condition: and
+    dsl:
+    - '(contains_all(body_1, "<title>Smartface") && contains(header_1, "X-Powered-By: Express") && (status_code_1 == 200))'

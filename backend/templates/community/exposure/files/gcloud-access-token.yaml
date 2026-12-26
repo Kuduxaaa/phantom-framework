@@ -1,0 +1,37 @@
+id: gcloud-access-token
+name: Google Cloud Access Token
+author: DhiyaneshDK
+severity: medium
+description: Internal Google Cloud access tokens are exposed.
+tags:
+- google
+- cloud
+- devops
+- exposure
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /access_tokens.db
+  - /.config/gcloud/access_tokens.db
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - SQLite
+    - access_token
+  - type: word
+    part: header
+    words:
+    - application/octet-stream
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

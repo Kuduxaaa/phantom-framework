@@ -1,0 +1,37 @@
+id: thinkphp-detect
+name: ThinkPHP - Detect
+author: pwnhxl
+severity: info
+description: ThinkPHP was detected.
+tags:
+- thinkphp
+- tech
+- detect
+- intrusive
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+variables:
+  randstr: mdmU4YaaUG8A6IAk
+requests:
+- method: GET
+  path:
+  - /
+  - /?s=mdmU4YaaUG8A6IAk&c=mdmU4YaaUG8A6IAk&a=mdmU4YaaUG8A6IAk&m=mdmU4YaaUG8A6IAk
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - /Library/Think/
+    - '{ Fast & Simple OOP PHP Framework } -- [ WE CAN DO IT JUST THINK ]'
+    - /thinkphp/library/think/
+  - type: word
+    part: header
+    words:
+    - 'X-Powered-By: ThinkPHP'
+    case-insensitive: true

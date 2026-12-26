@@ -1,0 +1,31 @@
+id: cerebro-panel
+name: Cerebro Login Panel - Detect
+author: huowuzhao,elder tao
+severity: info
+description: Cerebro login panel was detected.
+tags:
+- panel
+- cerebro
+- discovery
+- nuclei
+references:
+- https://github.com/lmenezes/cerebro
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Cerebro</title>
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<small>([a-z0-9.]+)</small>)

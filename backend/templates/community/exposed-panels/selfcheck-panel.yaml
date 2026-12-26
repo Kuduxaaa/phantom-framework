@@ -1,0 +1,30 @@
+id: selfcheck-panel
+name: SelfCheck System Manager - Panel
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- selfcheck
+- systemmanager
+- discovery
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=607747024729154&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /SystemManager/Account/SignIn
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>SelfCheck System Manager</title>
+    - Sign In
+  - type: status
+    status:
+    - 200

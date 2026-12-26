@@ -1,0 +1,29 @@
+id: magicinfo-panel
+name: Samsung MagicINFO Panel - Detect
+author: s4e-io
+severity: info
+description: Samsung MagicINFO panel was discovered.
+tags:
+- panel
+- login
+- magicinfo
+- detect
+- discovery
+- nuclei
+references:
+- https://www.samsung.com/de/business/display-solutions/magicinfo/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /MagicInfo/login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>MagicInfo Server", "/MagicInfo/logo.ico")
+    - status_code == 404

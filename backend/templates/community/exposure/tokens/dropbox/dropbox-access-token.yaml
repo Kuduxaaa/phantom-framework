@@ -1,0 +1,32 @@
+id: dropbox-access-token
+name: Dropbox Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- dropbox
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/dropbox.yml
+- https://developers.dropbox.com/oauth-guide
+- https://www.dropbox.com/developers/
+- https://www.dropbox.com/developers/documentation/http/documentation
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(sl\.[a-zA-Z0-9_-]{130,152})(?:$|[^a-zA-Z0-9_-]))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

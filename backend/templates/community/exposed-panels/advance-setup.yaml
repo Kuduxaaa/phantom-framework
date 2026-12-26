@@ -1,0 +1,30 @@
+id: advanced-setup-login
+name: ActionTec Modem Advanced Setup Login Panel
+author: dhiyaneshDK
+severity: info
+description: An ActionTec Modem Advanced Setup login panel was detected.
+tags:
+- panel
+- setup
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6819
+- https://www.actiontec.com/dsl/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/webcm?getpage=../html/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Advanced Setup - Security - Admin User Name &amp; Password</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,25 @@
+id: artica-web-proxy-detect
+name: Artica Web Proxy Detect
+author: dwisiswant0
+severity: info
+tags:
+- tech
+- artica
+- proxy
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /fw.login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to the Artica Web Administration Interface
+  - type: status
+    status:
+    - 200

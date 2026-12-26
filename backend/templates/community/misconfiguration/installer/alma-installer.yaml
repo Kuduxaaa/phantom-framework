@@ -1,0 +1,32 @@
+id: alma-installer
+name: Alma Installation Exposure
+author: DhiyaneshDK
+severity: high
+description: Alma is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- alma
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/start
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Setup wizard | Alma Installation</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

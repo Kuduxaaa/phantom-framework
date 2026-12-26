@@ -1,0 +1,34 @@
+id: craftcms-debug-exposure
+name: CraftCMS Debug Methods Exposed
+author: 0x_Akoko
+severity: medium
+description: Detected CraftCMS with devMode enabled, which exposed the Yii2 debug toolbar and sensitive information. This misconfiguration could have leaked database queries, session data, cookies, stack traces, CSRF tokens, and internal application details to unauthenticated users.
+tags:
+- craftcms
+- debug
+- misconfiguration
+- exposure
+- yii2
+- vuln
+- nuclei
+references:
+- https://craftcms.com/docs/5.x/system/config.html#devmode
+- https://www.acunetix.com/vulnerabilities/web/craft-cms-development-mode-enabled/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /actions/debug/default/index
+  - /actions/debug/default/toolbar
+  - /actions/debug/default/view
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "Yii Debugger", "yii-debug-toolbar", "Available Debug Data")
+    - contains(header, "Craft CMS") || contains(body, "cpresources")

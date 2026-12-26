@@ -1,0 +1,48 @@
+id: mercurial-hgignore
+name: Mercurial Ignore - File Disclosure
+author: DhiyaneshDK,s4e-io
+severity: info
+description: Mercurial Ignore file disclosure was detected.
+tags:
+- exposure
+- hgignore
+- config
+- mercurial
+- vuln
+- nuclei
+references:
+- https://swcarpentry.github.io/hg-novice/08-ignore/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.hgignore
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - len(body) > 50
+    - status_code == 200
+  - type: word
+    negative: true
+    part: all
+    words:
+    - MongoDB over HTTP on the native
+    - application/javascript
+    - application/x-javascript
+    - application/json
+    - application/xml
+    - html
+    - <!doctype
+    - <script
+    - <meta
+    - image/
+    - Response xmlns=
+    - text/xml
+    - <?xml
+    case-insensitive: true

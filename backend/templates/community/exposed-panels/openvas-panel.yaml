@@ -1,0 +1,30 @@
+id: openvas-panel
+name: OpenVas Login Panel - Detect
+author: rxerium
+severity: info
+description: An OpenVas Admin login panel was detected.
+tags:
+- panel
+- openvas
+- admin
+- login
+- discovery
+- nuclei
+references:
+- https://openvas.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Greenbone Security Assistant
+  - type: status
+    status:
+    - 200

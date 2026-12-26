@@ -1,0 +1,32 @@
+id: proxmox-backup-server-detect
+name: Proxmox Backup Server - Detect
+author: rxerium
+severity: info
+description: Proxmox Backup Server is an enterprise backup solution for backing up and restoring virtual machines, containers, and physical hosts.
+tags:
+- tech
+- proxmox
+- backup
+- virtualization
+- discovery
+- nuclei
+references:
+- https://www.proxmox.com/en/products/proxmox-backup-server/overview
+- https://pbs.proxmox.com/docs/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ' - Proxmox Backup Server</title>'
+    - /js/proxmox-backup-gui.js
+  - type: status
+    status:
+    - 200

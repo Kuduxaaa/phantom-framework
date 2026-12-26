@@ -1,0 +1,33 @@
+id: wd-mycloud-panel
+name: WD My Cloud Panel - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- mycloud
+- wd
+- detect
+- western_digital
+- discovery
+- nuclei
+references:
+- https://www.zerodayinitiative.com/blog/2023/4/19/cve-2022-29844-a-classic-buffer-overflow-on-the-western-digital-my-cloud-pro-series-pr4100
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - WDMyCloud
+    - Cloud_Connection_StatusID
+    - my_cloud_os
+    - WD Privacy Statement
+  - type: status
+    status:
+    - 200

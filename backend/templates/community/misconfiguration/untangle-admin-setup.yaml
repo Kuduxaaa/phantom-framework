@@ -1,0 +1,29 @@
+id: untangle-admin-setup
+name: Untangle Exposed Admin Signup
+author: ritikchaddha
+severity: medium
+description: Untangle Exposed Admin Signup is exposed publicly.
+tags:
+- misconfig
+- untangle
+- admin
+- setup
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/setup.do
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Setup Wizard</title>
+    - java.untangle.com
+  - type: status
+    status:
+    - 200

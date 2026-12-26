@@ -1,0 +1,25 @@
+id: wowza-streaming-engine
+name: Wowza Streaming Engine Manager Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Wowza Streaming Engine Manager panel was detected.
+tags:
+- panel
+- wowza
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /enginemanager/ftu/welcome.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Wowza Streaming Engine Manager</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: kerion-control-panel
+name: Kerio Controle Panel - Detect
+author: johnk3r
+severity: info
+description: Protect your network from viruses, malware and malicious activity with GFI KerioControl, the easy-to-administer yet powerful all-in-one security solution.
+tags:
+- panel
+- kerio
+- login
+- discovery
+- nuclei
+references:
+- https://gfi.ai/products-and-solutions/network-security-solutions/keriocontrol
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:Kerio Control Embedded Web Server)
+  - type: status
+    status:
+    - 302
+  extractors:
+  - type: kval
+    kval:
+    - Server

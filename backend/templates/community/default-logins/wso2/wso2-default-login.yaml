@@ -1,0 +1,44 @@
+id: wso2-default-login
+name: WSO2 Management Console Default Login
+author: cocxanh
+severity: high
+description: WSO2 Management Console default admin credentials were discovered.
+tags:
+- default-login
+- wso2
+- vuln
+- nuclei
+references:
+- https://docs.wso2.com/display/UES100/Accessing+the+Management+Console
+- https://is.docs.wso2.com/en/5.12.0/learn/multi-attribute-login/
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /carbon/admin/login_action.jsp HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - /carbon/admin/index.jsp?loginStatus=true
+    - JSESSIONID
+    case-insensitive: true

@@ -1,0 +1,28 @@
+id: teleport-login-panel
+name: Teleport Login Panel - Detect
+author: pdteam,mahmoud0x00
+severity: info
+description: Detects Teleport web login interface exposed at /web/login and version information from /webapi/ping
+tags:
+- panel
+- teleport
+- login
+- oss
+- discovery
+- nuclei
+references:
+- https://github.com/gravitational/teleport
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webapi/ping
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:"server_version"\s*:\s*"\d+\.\d+\.\d+")
+    - (?-ms:teleport)

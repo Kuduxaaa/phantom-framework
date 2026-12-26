@@ -1,0 +1,43 @@
+id: pyload-default-login
+name: PyLoad Default Login
+author: DhiyaneshDk
+severity: high
+description: PyLoad Default Credentials were discovered.
+tags:
+- default-login
+- pyload
+- vuln
+- nuclei
+references:
+- https://pypi.org/project/pyload-ng/#:~:text=Default%20username%3A%20pyload%20.,Default%20password%3A%20pyload%20.
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    do=login&username={{username}}&password={{password}}&submit=Login'
+  attack: pitchfork
+  payloads:
+    username:
+    - pyload
+    password:
+    - pyload
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - 'Set-Cookie: pyload_session='
+    - /dashboard
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

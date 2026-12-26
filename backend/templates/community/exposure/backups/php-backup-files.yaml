@@ -1,0 +1,140 @@
+id: php-backup-files
+name: PHP Source - Backup File Information Disclosure
+author: StreetOfHackerR007,pwnhxl,mastercho,0xpugal
+severity: medium
+description: PHP Source File is disclosed to external users.
+tags:
+- exposure
+- backup
+- php
+- disclosure
+- fuzz
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{filepath}}{{bakext}}
+  attack: clusterbomb
+  payloads:
+    filepath:
+    - wp-config.php
+    - wp-config
+    - site/default/settings.php
+    - installation/configuration.php
+    - app/etc/env.php
+    - app/etc/local.xml
+    - Application/Common/Conf/config.php
+    - environments/dev/common/config/main-local.php
+    - environments/prod/common/config/main-local.php
+    - common/config/main-local.php
+    - system/config/default.php
+    - typo3conf/localconf.php
+    - config/config_global.php
+    - config/config_ucenter.php
+    - textpattern/config.php
+    - data/common.inc.php
+    - caches/configs/database.php
+    - caches/configs/system.php
+    - include/config.inc.php
+    - include/config.php
+    - includes/config.php
+    - includes/config
+    - phpsso_server/caches/configs/database.php
+    - phpsso_server/caches/configs/system.php
+    - zb_users/c_option.php
+    - e/class/config.php
+    - e/config/config.php
+    - data/sql_config.php
+    - data/bbscache/config.php
+    - app/config/parameters.yml
+    - app/config/parameters.php
+    - config/settings.inc.php
+    - config/settings.old.php
+    - manager/includes/config.inc.php
+    - app/config/parameters.ini
+    - phinx.yml
+    - db.php
+    - conn.php
+    - database.php
+    - db_config.php
+    - config.inc.php
+    - data/config.php
+    - config/config.php
+    - index.php
+    - default.php
+    - main.php
+    - settings.php
+    - header.php
+    - footer.php
+    - login.php
+    - 404.php
+    - wp-login.php
+    - config.php
+    - config
+    - const.DB.php.bak
+    - const.DB.php
+    bakext:
+    - .~
+    - .bk
+    - .bak
+    - .bkp
+    - .BAK
+    - .blank
+    - .swp
+    - .swo
+    - .swn
+    - .tmp
+    - .save
+    - .old
+    - .new
+    - .orig
+    - .rej
+    - .dist
+    - .eski
+    - .txt
+    - .disabled
+    - .original
+    - .backup
+    - _bak
+    - _1.bak
+    - '~'
+    - '!'
+    - '.0'
+    - '.1'
+    - '.2'
+    - '.3'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <?php
+    - <?=
+  - type: word
+    words:
+    - ?>
+    - ($
+    - $_GET[
+    - $_POST[
+    - $_REQUEST[
+    - $_SERVER[
+    - '''DB_PASSWORD'''
+    - '''DBPASS'''
+    - '''dbname'''
+    - '''database_name'''
+    - database_type
+    - _DB_NAME_
+    - define('DB
+    - 'environments:'
+  - type: word
+    part: header
+    words:
+    - text/plain
+    - bytes
+    case-insensitive: true

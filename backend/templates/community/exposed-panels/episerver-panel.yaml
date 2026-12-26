@@ -1,0 +1,31 @@
+id: episerver-panel
+name: Episerver Login Panel
+author: William Söderberg @ WithSecure
+severity: info
+description: Episerver login panel was detected.
+tags:
+- panel
+- optimizely
+- episerver
+- discovery
+- nuclei
+references:
+- https://docs.developers.optimizely.com/content-cloud/v12.0.0-content-cloud/docs/changing-edit-and-admin-view-urls
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /episerver/cms
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:Util.*%2(f|F)episerver%2(f|F)cms)
+  - type: status
+    status:
+    - 302

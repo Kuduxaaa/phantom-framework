@@ -1,0 +1,28 @@
+id: dynatrace-login
+name: Dynatrace Login Panel - Detect
+author: ja1sh
+severity: info
+description: Dynatrace login panel was detected.
+tags:
+- dynatrace
+- login
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Login - Dynatrace
+  - type: status
+    status:
+    - 200

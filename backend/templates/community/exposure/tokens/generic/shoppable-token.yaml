@@ -1,0 +1,27 @@
+id: shoppable-token
+name: Shoppable Service Auth Token
+author: philippedelteil
+severity: info
+tags:
+- exposure
+- shoppable
+- token
+- auth
+- service
+- generic
+- vuln
+- nuclei
+references:
+- https://ask.shoppable.com/knowledge/quick-start-api-guide
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - data-shoppable-auth-token

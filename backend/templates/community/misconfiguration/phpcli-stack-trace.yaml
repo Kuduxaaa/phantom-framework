@@ -1,0 +1,35 @@
+id: phpcli-stack-trace
+name: PHP CLI Server Stack Trace
+author: DhiyaneshDk
+severity: info
+tags:
+- misconfig
+- phpcli
+- intrusive
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  randstr: OYstwhuAcP7M681y
+requests:
+- method: GET
+  path:
+  - /OYstwhuAcP7M681y.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:<code.*>/OYstwhuAcP7M681y.php.* this server.)
+    - (?-ms:404 Not Found)
+    - (?-ms:<h1>Not Found</h1>)
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 404

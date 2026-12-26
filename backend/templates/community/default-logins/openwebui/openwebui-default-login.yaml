@@ -1,0 +1,42 @@
+id: openwebui-default-login
+name: Open WebUI - Default Login
+author: matejsmycka
+severity: critical
+description: Detected the presence of an OpenWebUI panel with default credentials (admin@localhost/admin). Successful authentication using these default credentials allows attackers to access the admin interface and potentially perform remote code execution by defining a custom "tool".
+tags:
+- default-login
+- vuln
+- openwebui
+- nuclei
+references:
+- https://openwebui.com/
+info:
+  imported-from: nuclei
+variables:
+  username: admin@localhost
+  password: admin
+requests:
+- raw:
+  - 'POST /api/v1/auths/signin HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"email": "admin@localhost", "password": "admin"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'token":'
+    - 'role":'
+    - 'token_type":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

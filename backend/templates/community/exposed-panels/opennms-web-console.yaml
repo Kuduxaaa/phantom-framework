@@ -1,0 +1,31 @@
+id: opennms-web-console
+name: OpenNMS Web Console Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: OpenNMS Web Console login panel was detected.
+tags:
+- panel
+- login
+- edb
+- opennms
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5468
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /opennms/login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - OpenNMS Web Console
+  - type: status
+    status:
+    - 200

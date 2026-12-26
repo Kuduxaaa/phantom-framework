@@ -1,0 +1,33 @@
+id: solaranzeige-detect
+name: Solaranzeige - Detect
+author: rxerium
+severity: info
+description: Solaranzeige is an open-source monitoring platform for photovoltaic and energy systems.
+tags:
+- solaranzeige
+- tech
+- iot
+- solar
+- energy
+- detect
+- nuclei
+references:
+- https://solaranzeige.de/
+- https://github.com/solaranzeige/solaranzeige
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Open Source Projekt Solaranzeige</title>
+    - <title>Solaranzeige</title>
+  - type: status
+    status:
+    - 200

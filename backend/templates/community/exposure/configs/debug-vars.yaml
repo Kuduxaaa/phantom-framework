@@ -1,0 +1,28 @@
+id: debug-vars
+name: Golang Expvar - Detect
+author: luqman
+severity: low
+description: Golang expvar function exposes multiple public variables via HTTP such as stack trace information and server operation counters.
+tags:
+- go
+- debug
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /debug/vars
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"memstats":'
+    - '"cmdline":'
+  - type: status
+    status:
+    - 200

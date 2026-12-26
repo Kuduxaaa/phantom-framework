@@ -1,0 +1,25 @@
+id: identity-services-engine
+name: Cisco Identity Services Engine Admin Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Cisco Identity Services Engine admin login panel was detected.
+tags:
+- panel
+- cisco
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Identity Services Engine</title>

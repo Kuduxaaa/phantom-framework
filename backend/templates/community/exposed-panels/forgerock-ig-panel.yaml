@@ -1,0 +1,34 @@
+id: forgerock-ig-panel
+name: ForgeRock IG Login/Welcome Page - Detect
+author: r3dg33k
+severity: info
+description: Detects ForgeRock Identity Gateway login or welcome page and extracts version number
+tags:
+- forgerock
+- ig
+- login
+- identity-gateway
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(tolower(body), "forgerock")
+    - contains_any(tolower(body), "<title>ig", "identity gateway", "forgerock identity platform", "welcome to identity gateway")
+  extractors:
+  - type: regex
+    name: ig_version
+    group: 0
+    regex:
+    - (?-ms:Identity Gateway (\d+\.\d+(\.\d+)?))

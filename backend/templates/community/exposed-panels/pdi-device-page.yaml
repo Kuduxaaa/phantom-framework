@@ -1,0 +1,28 @@
+id: pdi-device-page
+name: PDI Intellifuel - Device Page
+author: DhiyaneshDk
+severity: low
+tags:
+- exposure
+- pdi
+- intellifuel
+- panel
+- discovery
+- nuclei
+references:
+- https://www.facebook.com/photo?fbid=629130339257489&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Intellifuel Device page
+  - type: status
+    status:
+    - 200

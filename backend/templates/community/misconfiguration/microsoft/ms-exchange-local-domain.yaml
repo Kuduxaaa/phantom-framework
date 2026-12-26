@@ -1,0 +1,41 @@
+id: ms-exchange-local-domain
+name: Microsoft Exchange Autodiscover - Local Domain Exposure
+author: userdehghani
+severity: info
+description: Microsoft Exchange is prone to a local domain exposure using the Autodiscover v2 endpoint.
+tags:
+- misconfig
+- microsoft
+- ms-exchange
+- ad
+- dc
+- vuln
+- nuclei
+references:
+- https://support.microsoft.com/en-gb/topic/autodiscover-v2-returns-internalurl-not-externalurls-in-other-site-774301e2-2d1e-d5e0-aa41-a49f6e9b06f4
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N
+  remediation: 'Restrict access to the Autodiscover service or configure it to not expose local domain information.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /autodiscover/autodiscover.json?Protocol=ActiveSync&Email=user@domain.tld&RedirectCount=1
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:(X-Calculatedbetarget:))
+  - type: status
+    status:
+    - 200
+    - 302
+  extractors:
+  - type: kval
+    kval:
+    - x-calculatedbetarget

@@ -1,0 +1,26 @@
+id: unauth-qdrantui
+name: Qdrant UI - Unauthenticated Access
+author: DhiyaneshDk
+severity: high
+description: Qdrant UI Dashboard was detected and appeared to be accessible without authentication.
+tags:
+- qdrant
+- misconfig
+- unauth
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /collections
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "\"result\":{", "\"collections\":[", "\"status\":\"ok\"")
+    - status_code == 200

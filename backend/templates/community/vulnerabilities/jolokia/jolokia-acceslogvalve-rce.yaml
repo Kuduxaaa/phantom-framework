@@ -1,0 +1,28 @@
+id: jolokia-acceslogvalve-rce
+name: Jolokia write to RCE valve
+author: pathtaga
+severity: critical
+description: RCE in Jolokia < 1.7.1 using AccesLogValve
+tags:
+- jolokia
+- rce
+- vuln
+- nuclei
+references:
+- https://github.com/laluka/jolokia-exploitation-toolkit
+- https://therealcoiffeur.github.io/c11011
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jolokia/list
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - '"host=localhost,name=AccessLogValve,type=Valve"'

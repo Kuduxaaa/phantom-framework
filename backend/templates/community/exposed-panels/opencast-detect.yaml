@@ -1,0 +1,27 @@
+id: opencast-panel
+name: Opencast Admin Panel Discovery
+author: cyllective,daffainfo
+severity: info
+description: An Opencast Admin panel was discovered. Opencast is a free and open source solution for automated video capture and distribution at scale.
+tags:
+- panel
+- opencast
+- discovery
+- nuclei
+references:
+- https://github.com/opencast/opencast
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin-ng/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Opencast</title>
+  - type: status
+    status:
+    - 200

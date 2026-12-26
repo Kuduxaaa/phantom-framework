@@ -1,0 +1,36 @@
+id: phpstan-config
+name: PHPStan Configuration Page - Detect
+author: DhiyaneshDK
+severity: info
+description: PHPStan configuration page was detected.
+tags:
+- devops
+- exposure
+- vuln
+- nuclei
+references:
+- https://phpstan.org/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /phpstan.neon
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'parameters:'
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    - application/javascript
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

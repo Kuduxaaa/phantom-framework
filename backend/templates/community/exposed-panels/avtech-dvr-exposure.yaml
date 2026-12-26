@@ -1,0 +1,32 @@
+id: avtech-dvr-exposure
+name: AVTECH AVC798HA DVR - Information Exposure
+author: geeknik
+severity: low
+description: AVTECH AVC798HA DVR is susceptible to information exposure. CGI scripts in the /cgi-bin/nobody directory can be accessed without authentication. An attacker can possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- dvr
+- exposure
+- avtech
+- panel
+- discovery
+- nuclei
+references:
+- http://www.avtech.com.tw/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/nobody/Machine.cgi?action=get_capability
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - Firmware.Version=
+    - MACAddress=
+    - Product.Type=

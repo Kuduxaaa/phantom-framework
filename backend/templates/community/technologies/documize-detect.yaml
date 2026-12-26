@@ -1,0 +1,33 @@
+id: documize-detect
+name: Documize - Detect
+author: rxerium
+severity: info
+description: Documize Community is an open-source documentation and knowledge management platform.
+tags:
+- tech
+- documize
+- documentation
+- knowledge-base
+- detect
+- nuclei
+references:
+- https://github.com/documize/community
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - name="documize/config/environment"
+    - <meta property="edition" content="Community"
+    - <title>Documize</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,42 @@
+id: maven-settings-xml-exposure
+name: Apache Maven settings.xml Credentials - Exposure
+author: ChrisJr404
+severity: high
+description: Detected An Apache Maven settings.xml file is exposed. The server section of this file stores the credentials Maven uses to authenticate to remote repositories and distribution servers, so a public copy can leak repository usernames and passwords.
+tags:
+- exposure
+- config
+- maven
+- java
+- credentials
+- files
+- nuclei
+references:
+- https://maven.apache.org/settings.html
+- https://maven.apache.org/guides/mini/guide-encryption.html
+info:
+  cwe-id: CWE-522
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /settings.xml
+  - /.m2/settings.xml
+  - /conf/settings.xml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "maven.apache.org/SETTINGS", "<server>", "<password>")
+    - '!contains_any(tolower(body), "<html", "<!doctype", "<script", "<meta", "application/json", "application/javascript", "image/", "mongodb over http")'
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<username>([^<]+)</username>)

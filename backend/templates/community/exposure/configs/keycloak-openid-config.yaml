@@ -1,0 +1,30 @@
+id: keycloak-openid-config
+name: Keycloak OpenID Configuration - Detect
+author: rodnt
+severity: info
+description: Keycloak Openid configuration information was detected.
+tags:
+- keycloak
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://issues.jboss.org/browse/KEYCLOAK-571
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/openid-configuration
+  - /auth/realms/master/.well-known/openid-configuration
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "protocol/openid-connect", "jwks_uri", "issuer")

@@ -1,0 +1,33 @@
+id: aws-ec2-status
+name: Amazon EC2 Status
+author: DhiyaneshDk
+severity: info
+tags:
+- misconfig
+- ec2
+- aws
+- amazon
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=644887334348456&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Amazon EC2 Status</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

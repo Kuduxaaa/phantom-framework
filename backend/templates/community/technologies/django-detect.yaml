@@ -1,0 +1,52 @@
+id: django-detect
+name: Django Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Django is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- django
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /favicon.ico
+  - /admin/
+  - /static/
+  - /media/
+  - /index.php
+  - /django-admin/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Powered by Django
+    - django-project
+    - Django Software Foundation
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+    - 403
+    - 404
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Django ([0-9.]+))
+    - (?-ms:Powered by Django ([0-9.]+))
+  - type: regex
+    name: django_id
+    group: 0
+    regex:
+    - (?-ms:django-site-id=([a-z0-9]+))
+    - (?-ms:django\.org/([^/]+))

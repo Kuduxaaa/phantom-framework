@@ -1,0 +1,28 @@
+id: searxng-detect
+name: SearXNG - Detect
+author: rxerium
+severity: info
+description: A SearXNG search engine was detected.
+tags:
+- searxng
+- search-engine
+- tech
+- discovery
+- nuclei
+references:
+- https://github.com/searxng/searxng
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SearXNG</title>
+  - type: status
+    status:
+    - 200

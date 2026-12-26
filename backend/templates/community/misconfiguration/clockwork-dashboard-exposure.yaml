@@ -1,0 +1,35 @@
+id: clockwork-dashboard-exposure
+name: Clockwork Dashboard Exposure
+author: dhiyaneshDk
+severity: high
+description: Clockwork Dashboard is exposed.
+tags:
+- exposure
+- unauth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/detectify/ugly-duckling/blob/master/modules/crowdsourced/clockwork-dashboard-exposure.json
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /__clockwork/latest
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"id":'
+    - '"version":'
+    - '"method":'
+    - '"url":'
+    - '"time":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

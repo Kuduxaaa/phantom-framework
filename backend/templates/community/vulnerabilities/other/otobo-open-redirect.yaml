@@ -1,0 +1,30 @@
+id: otobo-open-redirect
+name: Otobo - Open Redirect
+author: 0x_Akoko
+severity: medium
+description: Otobo contains an open redirect vulnerability. An attacker can redirect a user to a malicious site and possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- redirect
+- otobo
+- huntr
+- vuln
+- nuclei
+references:
+- https://huntr.dev/bounties/de64ac71-9d06-47cb-b643-891db02f2a1f/
+- https://github.com/rotheross/otobo
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /otobo/index.pl?Action=ExternalURLJump;URL=http://www.interact.sh
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?:\/\/|\/\/|\/\\\\|\/\\)(?:[a-zA-Z0-9\-_\.@]*)interact\.sh\/?(\/|[^.].*)?$)

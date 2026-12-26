@@ -1,0 +1,32 @@
+id: nagios-xi-panel
+name: Nagios XI Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Nagios XI login panel was detected.
+tags:
+- panel
+- nagios
+- nagios-xi
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /nagiosxi/login.php
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - alt="Nagios XI
+    - /nagiosxi/includes
+  - type: status
+    status:
+    - 200

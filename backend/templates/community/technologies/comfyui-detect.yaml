@@ -1,0 +1,28 @@
+id: comfyui-detect
+name: ComfyUI - Detect
+author: rxerium
+severity: info
+description: Detected ComfyUI, a node-based Stable Diffusion workflow editor. Custom nodes can execute arbitrary code without authentication.
+tags:
+- tech
+- comfyui
+- discovery
+- nuclei
+references:
+- https://github.com/comfyanonymous/ComfyUI
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ComfyUI
+  - type: status
+    status:
+    - 200

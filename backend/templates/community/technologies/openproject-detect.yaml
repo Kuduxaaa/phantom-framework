@@ -1,0 +1,40 @@
+id: openproject-detect
+name: OpenProject - Detect
+author: ricardomaia
+severity: info
+description: OpenProject is an open source web-based project management software.
+tags:
+- tech
+- openproject
+- api
+- detect
+- discovery
+- nuclei
+references:
+- https://www.openproject.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /api/v3
+  - /activity.atom
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:.*OpenProject.Foundation.\(OPF\))
+    - (?-ms:<generator uri=.*openproject.org.*>)
+  - type: word
+    condition: and
+    words:
+    - OpenProject
+    - instanceName
+  - type: word
+    part: header
+    words:
+    - _open_project_session
+    case-insensitive: true

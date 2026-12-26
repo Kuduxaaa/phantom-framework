@@ -1,0 +1,27 @@
+id: trilium-notes-installer
+name: Trilium Notes Installer - Exposure
+author: DhiyaneshDk
+severity: high
+description: Detects if the Trilium Notes setup page is accessible.
+tags:
+- trilium
+- setup
+- misconfig
+- installer
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Trilium Notes setup
+  - type: status
+    status:
+    - 200

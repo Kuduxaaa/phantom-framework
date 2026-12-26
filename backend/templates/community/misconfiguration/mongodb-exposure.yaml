@@ -1,0 +1,27 @@
+id: mongodb-exposure
+name: MongoDB Exposure
+author: DhiyaneshDk
+severity: info
+description: Detected MongoDB instances exposed over HTTP using the native driver port.
+tags:
+- mongodb
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - access MongoDB
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: redis-exception-error
+name: Redis Exception Connection Error Page
+author: DhiyaneshDk
+severity: low
+description: Redis exception connection error page detected.
+tags:
+- exposure
+- redis
+- logs
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/ExWareLabs/photos/pcb.5563308760399619/5563307330399762/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - redis.exceptions.ConnectionError
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 500

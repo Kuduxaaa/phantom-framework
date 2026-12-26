@@ -1,0 +1,30 @@
+id: seq-dashboard-unauth
+name: Seq Dashboard - Unauthenticated
+author: DhiyaneshDK
+severity: high
+description: Seq is exposed without authentication
+tags:
+- misconfig
+- exposure
+- seq
+- dashboard
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/dashboards
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Log out
+    - dashboards</a>
+  - type: status
+    status:
+    - 200

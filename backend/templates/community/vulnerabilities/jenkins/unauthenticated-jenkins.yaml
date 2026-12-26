@@ -1,0 +1,27 @@
+id: unauthenticated-jenkins
+name: Jenkins Dashboard - Unauthenticated Access
+author: dhiyaneshDK
+severity: high
+description: Jenkins Dashboard is exposed to external users.
+tags:
+- jenkins
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /jenkins/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Dashboard [Jenkins]
+    - Dashboard - Jenkins
+  - type: status
+    status:
+    - 200

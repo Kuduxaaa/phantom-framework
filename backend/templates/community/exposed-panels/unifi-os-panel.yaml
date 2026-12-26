@@ -1,0 +1,29 @@
+id: unifi-os-panel
+name: UniFi OS - Panel
+author: DhiyaneshDk
+severity: info
+description: UniFi OS Panel was discovered
+tags:
+- panel
+- router
+- discovery
+- nuclei
+references:
+- https://gbhackers.com/critical-unifi-os-flaw/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>UniFi OS</title>
+    - UNIFI_OS_MANIFEST
+  - type: status
+    status:
+    - 200

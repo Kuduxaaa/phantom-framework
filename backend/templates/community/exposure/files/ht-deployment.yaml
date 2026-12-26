@@ -1,0 +1,40 @@
+id: ht-deployment
+name: .htdeployment - Files Tree Cache File
+author: Michal-Mikolas
+severity: medium
+description: FTP Deployment cache file that contains whole files structure with paths to potentially sensitive files.
+tags:
+- files
+- exposure
+- php
+- deployment
+- cache
+- dg
+- vuln
+- nuclei
+references:
+- https://github.com/dg/ftp-deployment/tree/master
+- https://github.com/dg/ftp-deployment/blob/master/src/Deployment/Deployer.php#L206
+info:
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  remediation: Block access to the file using `.htaccess` on the server. The best-practise is to block all the folders/files beginning with `.` except `.well-known` folder.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.htdeployment
+  - /.deployment
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '[config]'
+    - 1F 8B
+  - type: word
+    part: header
+    words:
+    - application/octet-stream
+    - text/plain
+    case-insensitive: true

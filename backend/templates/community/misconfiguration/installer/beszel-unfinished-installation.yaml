@@ -1,0 +1,29 @@
+id: beszel-unfinished-installation
+name: Beszel Unfinished Installation
+author: 0x_Akoko
+severity: high
+description: Detected Beszel server monitoring hub had an unfinished installation with no admin account configured, allowing attackers to create an admin account and gain full control.
+tags:
+- beszel
+- misconfig
+- install
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/henrygd/beszel
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/beszel/first-run
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains(body, "\"firstRun\":true")

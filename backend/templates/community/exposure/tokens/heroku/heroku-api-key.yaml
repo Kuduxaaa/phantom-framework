@@ -1,0 +1,30 @@
+id: heroku-api-key
+name: Heroku API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- heroku
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/heroku.yml
+- https://devcenter.heroku.com/articles/authentication
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:heroku.{0,20}key.{0,20}\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

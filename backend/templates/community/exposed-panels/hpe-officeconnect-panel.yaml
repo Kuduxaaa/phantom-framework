@@ -1,0 +1,34 @@
+id: hpe-officeconnect-panel
+name: HPE OfficeConnect Switch - Panel Detect
+author: pussycat0x
+severity: info
+description: The HPE OfficeConnect Switch was a network switch series built for small and medium businesses.It provided reliable connectivity, simple management, and PoE options to support growing networks.
+tags:
+- panel
+- hp
+- hpe
+- officeconnect
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, '<title>HPE OfficeConnect Switch')
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:HPE OfficeConnect Switch ([0-9A-Z a-z+()]+))

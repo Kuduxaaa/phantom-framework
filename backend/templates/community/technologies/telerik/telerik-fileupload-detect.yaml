@@ -1,0 +1,24 @@
+id: telerik-fileupload-detect
+name: Detect Telerik Web UI Fileupload Handler
+author: organiccrap
+severity: info
+description: This template detects the Telerik Web UI fileupload handler.
+tags:
+- tech
+- telerik
+- fileupload
+- intrusive
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Telerik.Web.UI.WebResource.axd?type=rau
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - RadAsyncUpload handler is registered succesfully

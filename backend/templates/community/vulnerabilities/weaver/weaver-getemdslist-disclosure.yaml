@@ -1,0 +1,32 @@
+id: weaver-getemdslist-disclosure
+name: Weaver E-cology getEmDsList Sensitive Information Disclosure
+author: DhiyaneshDk
+severity: high
+description: Weaver E-cology10 contains a sensitive information disclosure vulnerability in the `/papi/em/transform/getEmDsList` endpoint. An unauthenticated attacker can access the endpoint to retrieve datasource-related information such as `dsKey`, `dsValue`, and `deleteType`.
+tags:
+- weaver
+- ecology
+- ecology10
+- disclosure
+- exposure
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/tZvq6vlbDO1_eQHvX-bQbQ
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /papi/em/transform/getEmDsList
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"dsKey":'
+    - '"deleteType":'
+    - '"dsValue":'
+  - type: status
+    status:
+    - 200

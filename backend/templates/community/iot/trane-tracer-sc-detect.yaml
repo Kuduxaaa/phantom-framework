@@ -1,0 +1,38 @@
+id: trane-tracer-sc-detect
+name: Trane Tracer SC/SC+ - Detect
+author: pjoaquin
+severity: info
+description: Trane Tracer SC and Tracer SC+ building automation controllers were detected via the unauthenticated Evox XML endpoint /evox/about.
+tags:
+- trane
+- tracer
+- ics
+- iot
+- hvac
+- discovery
+- nuclei
+references:
+- https://nmap.org/nsedoc/scripts/http-trane-info.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /evox/about
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - xmlns:trane="trane:evox"
+    - name="serverName"
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:name="productVersion" val="([^"]*)")

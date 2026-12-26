@@ -12,11 +12,14 @@ setup runs on.
 """
 
 import asyncio
+import atexit
 import os
+import shutil
 import socket
 import uuid
 import subprocess
 import sys
+import tempfile
 import time
 
 from pathlib import Path
@@ -27,7 +30,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.config import Settings
+from app.config import BACKEND_DIR, Settings
 from app.database import Base, build_engine
 from app.main import create_app
 from tests import speedups
@@ -36,6 +39,22 @@ import app.models  # noqa: F401
 
 
 FIXTURES = Path(__file__).parent / 'fixtures'
+
+
+def own_templates() -> str:
+    """
+    A copy of the built-in signatures without the thousands of community
+    ones, which every application a test starts would load again.
+    """
+
+    folder = Path(tempfile.mkdtemp(prefix='phantom-templates-'))
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    shutil.copytree(BACKEND_DIR / 'templates', folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns('community'))
+
+    return str(folder)
+
+
+os.environ['TEMPLATES_DIR'] = own_templates()
 
 
 def free_port() -> int:

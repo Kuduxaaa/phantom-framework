@@ -1,0 +1,34 @@
+id: graphql-flutter-detect
+name: Graphql Flutter Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- graphql
+- flutter
+- discovery
+- nuclei
+references:
+- https://github.com/dolevf/graphw00f/blob/main/graphw00f/lib.py
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /graphql
+  - /api/graphql
+  - /query
+  - /
+  headers:
+    Content-Type: application/json
+  body: '{"query":"query { __typename @deprecated }"}'
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+    - 400
+  - type: word
+    words:
+    - Directive "deprecated" may not be used on FIELD.

@@ -1,0 +1,29 @@
+id: netscaler-console-panel
+name: NetScaler Console - Panel
+author: DhiyaneshDk
+severity: info
+description: NetScaler Console login panel was discovered.
+tags:
+- netscaler
+- console
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://docs.netscaler.com/en-us/netscaler-console-service/overview.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin_ui/mas/ent/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>NetScaler Console</title>
+  - type: status
+    status:
+    - 200

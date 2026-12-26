@@ -1,0 +1,27 @@
+id: imgproxy-detect
+name: Imgproxy Detect
+author: userdehghani
+severity: info
+description: imgproxy is a fast and secure standalone server for resizing, processing, and converting images.
+tags:
+- imgproxy
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://imgproxy.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(server, "imgproxy")

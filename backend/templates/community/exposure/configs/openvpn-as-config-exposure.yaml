@@ -1,0 +1,32 @@
+id: openvpn-as-config-exposure
+name: OpenVPN Access Server - Configuration Exposure
+author: 0x_Akoko
+severity: high
+description: Detected OpenVPN Access Server with sensitive configuration data exposed, including VPN client profiles, certificates, private keys, and session tokens, without authentication.
+tags:
+- openvpn
+- config
+- exposure
+- misconfig
+- vpn
+- vuln
+- nuclei
+references:
+- https://openvpn.net/vpn-server-resources/access-server-rest-api/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /rest/GetUserlogin
+  - /rest/GetAutologin
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/x-openvpn-profile")
+    - contains_all(body, "-----BEGIN PRIVATE KEY-----", "-----BEGIN CERTIFICATE-----", "OVPN_ACCESS_SERVER")

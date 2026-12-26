@@ -1,0 +1,30 @@
+id: shopify-legacy-token
+name: Shopify Access Token (Legacy Private App)
+author: DhiyaneshDK
+severity: info
+tags:
+- shopify
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/shopify.yml
+- https://shopify.dev/apps/auth
+- https://shopify.dev/changelog/app-secret-key-length-has-increased
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(shppa_[a-fA-F0-9]{32})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

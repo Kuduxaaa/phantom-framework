@@ -1,0 +1,32 @@
+id: log4-properties
+name: Log4j Properties - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Log4j Properties file is exposed.
+tags:
+- exposure
+- files
+- log4j
+- oracle
+- vuln
+- nuclei
+references:
+- https://docs.oracle.com/cd/E29578_01/webhelp/cas_webcrawler/src/cwcg_config_log4j_file.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /log4j.properties
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - log4j.rootLogger=
+    - log4j.logger
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,38 @@
+id: aem-disk-usage
+name: Adobe AEM Disk Usage Information Disclosure
+author: dhiyaneshDk
+severity: low
+description: Adobe AEM Disk Usage Information is exposed.
+tags:
+- misconfig
+- aem
+- adobe
+- exposure
+- vuln
+- nuclei
+references:
+- https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/Web-Content/aem2.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /etc/reports/diskusage.html
+  - /etc/reports/diskusage.html?path=/content/dam
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Disk Usage /
+    - <th>nodes</th>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

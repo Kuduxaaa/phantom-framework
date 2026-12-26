@@ -1,0 +1,33 @@
+id: typesense-dashboard-detect
+name: Typesense Dashboard - Detect
+author: rxerium
+severity: info
+description: Typesense Dashboard is a self-hosted web interface for managing and browsing Typesense collections.
+tags:
+- tech
+- typesense
+- dashboard
+- search
+- database
+- detect
+- nuclei
+references:
+- https://github.com/bfritscher/typesense-dashboard
+- https://hub.docker.com/r/bfritscher/typesense-dashboard
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Typesense-Dashboard</title>
+    - content="A Typesense Dashboard to manage and browse collections."
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,36 @@
+id: iptime-router
+name: ipTIME Router Login Panel - Detect
+author: gy741
+severity: info
+description: ipTIME router login panel was detected.
+tags:
+- panel
+- login
+- iptime
+- router
+- discovery
+- nuclei
+references:
+- http://pierrekim.github.io/blog/2015-07-01-poc-with-RCE-against-127-iptime-router-models.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sess-bin/login_session.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<TITLE>ipTIME ([A-Z0-9_-]+)<\/TITLE>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<TITLE>ipTIME ([A-Z0-9_-]+)<\/TITLE>)

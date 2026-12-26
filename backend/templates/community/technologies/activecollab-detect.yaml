@@ -1,0 +1,27 @@
+id: activecollab-detect
+name: activecollab detect
+author: ffffffff0x
+severity: info
+tags:
+- acsoft
+- tech
+- activecollab
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - http://www.activecollab.com
+    - <form method="post" id="system_form_2" class="uniForm focusFirstField">
+  - type: status
+    status:
+    - 200

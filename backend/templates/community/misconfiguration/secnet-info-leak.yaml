@@ -1,0 +1,37 @@
+id: secnet-info-leak
+name: Secnet Intelligent Routing System actpt_5g.data - Information Leak
+author: DhiyaneshDk
+severity: high
+description: Secnet Intelligent Routing System is exposed.
+tags:
+- info-leak
+- secnet
+- misconfig
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/lNlI5ZtUJG50ipS0WfytUw
+- https://github.com/gobysec/GobyVuls/blob/master/secnet_Intelligent_Router_actpt_5g.data_Infoleakage.md
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /actpt_5g.data
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"http_username":'
+    - '"http_passwd":'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"http_username":"([a-z]+)")
+    - (?-ms:"http_passwd":"([a-z]+)")

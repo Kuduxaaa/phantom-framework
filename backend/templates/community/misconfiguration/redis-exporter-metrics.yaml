@@ -1,0 +1,33 @@
+id: redis-exporter-metrics
+name: Redis Exporter Metrics - Exposure
+author: koungq
+severity: low
+description: Redis Exporter metrics endpoint is exposed.
+tags:
+- redis
+- exporter
+- metrics
+- exposure
+- misconfig
+- nuclei
+references:
+- https://github.com/oliver006/redis_exporter
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "redis_connected_clients", "redis_memory_used_bytes", "redis_instance_info")
+    - contains_all(body, "# HELP", "redis_exporter_build_info", "redis_up")
+    - contains(content_type, "text/plain")
+    - status_code == 200

@@ -1,0 +1,32 @@
+id: wordpress-upload-data
+name: wordpress-upload-data
+author: pussycat0x
+severity: medium
+description: The remote WordPress installation contains a file 'data.txt' under the '/wp-content/uploads/' folder that has sensitive information inside it.
+tags:
+- wordpress
+- listing
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7040
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/uploads/data.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'admin:'
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: wg-easy-panel
+name: WireGuard Easy (wg-easy) - Login Panel
+author: rxerium
+severity: info
+description: 'wg-easy is the easiest way to run WireGuard VPN with a web-based admin UI.
+
+  It exposes a management interface for creating and managing WireGuard peers.'
+tags:
+- panel
+- wireguard
+- wg-easy
+- vpn
+- detect
+- nuclei
+references:
+- https://github.com/wg-easy/wg-easy
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - wg-easy
+  - type: status
+    status:
+    - 200

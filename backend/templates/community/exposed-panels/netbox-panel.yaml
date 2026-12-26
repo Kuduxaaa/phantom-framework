@@ -1,0 +1,31 @@
+id: netbox-panel
+name: NetBox Login Panel - Detect
+author: ZweeTy23
+severity: info
+description: NetBox is an open source IP address management (IPAM) and datacenter infrastructure management (DCIM) web application. This template detects an exposed NetBox login page.
+tags:
+- panel
+- netbox
+- detect
+- login
+- ipam
+- dcim
+- nuclei
+references:
+- https://github.com/netbox-community/netbox
+- https://netboxlabs.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "NetBox", "id_username", "id_password")
+    - regex("(?i)<title>[^<]*NetBox", body)

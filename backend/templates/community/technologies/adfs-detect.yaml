@@ -1,0 +1,28 @@
+id: adfs-detect
+name: ADFS Detect
+author: Adam Crosser,Mys7ic
+severity: info
+description: Detects ADFS with forms-based authentication enabled.
+tags:
+- tech
+- adfs
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /adfs/ls/idpinitiatedsignon.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /adfs/portal/css/style.css
+  extractors:
+  - type: regex
+    name: domain
+    group: 1
+    regex:
+    - (?-ms:var\s+userNameValue\s*=\s*'([^\\]*)\\)

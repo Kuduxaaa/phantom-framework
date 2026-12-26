@@ -1,0 +1,35 @@
+id: django-admin-panel
+name: Python Django Admin Login Panel - Detect
+author: pdteam,righettod
+severity: info
+description: Python Django admin login panel was detected.
+tags:
+- panel
+- django
+- python
+- djangoproject
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "| django administration", "| django-administration", "django-admin-interface", "<span>django administration</span>")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:django-admin-interface\s+([0-9.]+))

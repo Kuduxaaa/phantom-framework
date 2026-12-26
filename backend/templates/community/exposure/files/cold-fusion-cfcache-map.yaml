@@ -1,0 +1,31 @@
+id: cold-fusion-cfcache-map
+name: Discover Cold Fusion cfcache.map Files
+author: geeknik
+severity: low
+description: Adobe Cold Fusion cfcache.map file is exposed.
+tags:
+- exposure
+- coldfusion
+- adobe
+- files
+- vuln
+- nuclei
+references:
+- https://securiteam.com/windowsntfocus/5bp081f0ac/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cfcache.map
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Mapping=
+    - SourceTimeStamp=
+  - type: status
+    status:
+    - 200

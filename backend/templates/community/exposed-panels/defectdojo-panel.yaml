@@ -1,0 +1,24 @@
+id: defectdojo-panel
+name: DefectDojo Login Panel - Detect
+author: Adam Crosser
+severity: info
+description: DefectDojo login panel was detected.
+tags:
+- panel
+- defectdojo
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login?next=
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <img src="/static/dojo/img/logo.png" alt="DefectDojo Logo

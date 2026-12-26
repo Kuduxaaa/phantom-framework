@@ -1,0 +1,29 @@
+id: librenms-installer
+name: LibreNMS Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed LibreNMS installation page.
+tags:
+- misconfig
+- install
+- exposure
+- librenms
+- vuln
+- nuclei
+references:
+- https://docs.librenms.org/Installation/Install-LibreNMS/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/checks
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - LibreNMS Install
+  - type: status
+    status:
+    - 200

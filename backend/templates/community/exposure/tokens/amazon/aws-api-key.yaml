@@ -1,0 +1,33 @@
+id: aws-api-key
+name: AWS API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- aws
+- amazon
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/aws.yml
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html
+- https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html
+- https://docs.aws.amazon.com/accounts/latest/reference/credentials-access-keys-best-practices.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b((?:A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,43 @@
+id: sel-rtac-panel
+name: SEL Real-Time Automation Controller - Login Panel
+author: rxerium
+severity: info
+description: 'Schweitzer Engineering Laboratories (SEL) Real-Time Automation Controller (RTAC)
+
+  is a programmable automation controller used in electric utility and industrial
+
+  automation environments for protection, control, and automation. The web interface
+
+  exposes a management panel for configuration and monitoring.'
+tags:
+- panel
+- scada
+- ics
+- sel
+- rtac
+- schweitzer
+- energy
+- utilities
+- discovery
+- nuclei
+references:
+- https://selinc.com/products/3530/
+- https://selinc.com/products/3555/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SEL-RTAC</title>
+    - selinc.com
+    - SEL-RTAC
+  - type: status
+    status:
+    - 200

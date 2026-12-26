@@ -1,0 +1,31 @@
+id: checkpoint-mobile-detect
+name: Check Point Mobile SSL VPN - Detect
+author: righettod
+severity: info
+description: Check Point Mobile SSL VPN was detected.
+tags:
+- panel
+- checkpoint
+- detect
+- discovery
+- nuclei
+references:
+- https://www.checkpoint.com/quantum/remote-access-vpn/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sslvpn/Login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Check Point Mobile
+    - Check Point Software Technologies
+    case-insensitive: true
+  - type: status
+    status:
+    - 403

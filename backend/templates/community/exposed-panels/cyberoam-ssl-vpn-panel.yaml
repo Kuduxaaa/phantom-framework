@@ -1,0 +1,36 @@
+id: cyberoam-ssl-vpn-panel
+name: Cyberoam SSL VPN Panel - Detect
+author: idealphase
+severity: info
+description: Cyberoam SSL VPN panel was detected.
+tags:
+- panel
+- cyberoam
+- vpn
+- sophos
+- discovery
+- nuclei
+references:
+- https://docs.sophos.com/nsg/Cyberoam/Version%2010.x/10.6.3/Guides/Cyberoam%20SSL%20VPN%20User%20Guide.pdf
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cyberoam SSL VPN Portal</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:src="\/javascript\/validation\/sslvpnlogin\.js\?version=(.+)" ><\/script>)

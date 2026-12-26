@@ -1,0 +1,32 @@
+id: cisco-finesse-detect
+name: Cisco Finesse - Detect
+author: 0x_Akoko
+severity: info
+description: Detected Cisco Finesse application and extracted version information from multiple sources.
+tags:
+- tech
+- cisco
+- finesse
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /desktop/assets/js/finesse.js
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Cisco Finesse")
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:Version\s+([\d.]+[(]\d+[)]))

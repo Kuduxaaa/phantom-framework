@@ -1,0 +1,35 @@
+id: icewarp-panel-detect
+name: IceWarp Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: IceWarp login panel was detected.
+tags:
+- icewarp
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webmail/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - IceWarp
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - '(?i-ms:Server: (.{4,20}))'

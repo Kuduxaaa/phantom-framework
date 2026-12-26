@@ -1,0 +1,30 @@
+id: asus-aicloud-panel
+name: ASUS AiCloud Panel - Detect
+author: ritikchaddha
+severity: info
+description: ASUS AiCloud Panel was detected.
+tags:
+- panel
+- asus
+- aicloud
+- detect
+- discovery
+- nuclei
+references:
+- https://www.asus.com/in/content/aicloud/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - AiCloud</title>
+  - type: status
+    status:
+    - 200
+    - 401

@@ -1,0 +1,27 @@
+id: ampguard-wifi-setup
+name: AmpGuard Wifi Setup
+author: pussycat0x
+severity: info
+description: AmpGuard wifi setup panel detected.
+tags:
+- ampguard
+- iot
+- setup
+- wifi
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - AmpGuard wifi setup
+  - type: status
+    status:
+    - 200

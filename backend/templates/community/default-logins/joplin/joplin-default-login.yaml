@@ -1,0 +1,28 @@
+id: joplin-default-login
+name: Joplin - Default Login
+author: pussycat0x
+severity: high
+description: Joplin Server installations are vulnerable to default administrative credentials. The system ships with a default admin account using the credentials admin@localhost:admin. Attackers can leverage these default credentials to gain administrative access to the Joplin Server instance, potentially compromising sensitive user data and system functionality.
+tags:
+- joplin
+- oss
+- default-login
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  username: admin@localhost
+  password: admin
+requests:
+- raw:
+  - "POST /api/sessions HTTP/1.1\nHost: {{Host}}\nContent-Type: application/json\n\n{\n  \"email\": \"admin@localhost\",\n  \"password\": \"admin\"\n}"
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body,"user_id","id")
+    - contains(content_type,"application/json")

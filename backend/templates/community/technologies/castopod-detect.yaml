@@ -1,0 +1,33 @@
+id: castopod-detect
+name: Castopod - Detect
+author: rxerium
+severity: info
+description: Castopod is an open-source podcast hosting and publishing platform.
+tags:
+- castopod
+- tech
+- detect
+- podcast
+- media
+- nuclei
+references:
+- https://castopod.org/
+- https://code.castopod.org/adaures/castopod
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Castopod
+    - title="Castopod"
+    - alt="Castopod"
+  - type: status
+    status:
+    - 200

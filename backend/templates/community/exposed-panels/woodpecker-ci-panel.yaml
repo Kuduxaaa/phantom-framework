@@ -1,0 +1,29 @@
+id: woodpecker-ci-panel
+name: Woodpecker CI Panel - Detect
+author: Shivam Kamboj
+severity: info
+description: Woodpecker CI panel was detected. Woodpecker is a community fork of Drone CI, providing a simple yet powerful continuous integration platform.
+tags:
+- panel
+- woodpecker
+- login
+- discovery
+- nuclei
+references:
+- https://woodpecker-ci.org/
+- https://github.com/woodpecker-ci/woodpecker
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "<title>Woodpecker</title>", "/web-config.js")
+    - status_code == 200

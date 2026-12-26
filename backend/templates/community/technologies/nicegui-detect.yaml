@@ -1,0 +1,29 @@
+id: nicegui-detect
+name: NiceGUI Detection
+author: theamanrawat
+severity: info
+description: An instance running NiceGUI is detected by looking for specific HTTP headers.
+tags:
+- nicegui
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - x-nicegui-content
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:/_nicegui/([0-9.]+)/)

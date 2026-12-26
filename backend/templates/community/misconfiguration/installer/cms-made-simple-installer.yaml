@@ -1,0 +1,29 @@
+id: cms-made-simple-installer
+name: CMS Made Simple Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed CMS Made Simple Installation page.
+tags:
+- misconfig
+- install
+- exposure
+- cms-made-simple
+- vuln
+- nuclei
+references:
+- https://www.cmsmadesimple.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - CMS Made Simple Install/Upgrade
+  - type: status
+    status:
+    - 200

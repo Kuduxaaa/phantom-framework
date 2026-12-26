@@ -1,0 +1,27 @@
+id: samsung-smarttv-debug
+name: Samsung SmartTV Debug Config
+author: pussycat0x
+severity: info
+tags:
+- samsung
+- tech
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Debug Config</title>
+    - MultiScreen Service
+  - type: status
+    status:
+    - 200

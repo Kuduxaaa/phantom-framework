@@ -1,0 +1,31 @@
+id: snipe-it-installer
+name: Snipe-IT Setup Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed Snipe-IT Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- snipe-it
+- vuln
+- nuclei
+references:
+- https://snipeitapp.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Snipe-IT Setup
+    - Create Admin User
+  - type: status
+    status:
+    - 200

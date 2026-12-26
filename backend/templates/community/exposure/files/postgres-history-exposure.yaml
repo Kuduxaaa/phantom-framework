@@ -1,0 +1,35 @@
+id: postgres-history-exposure
+name: PostgreSQL History - Exposure
+author: theamanrawat,0x_Akoko
+severity: low
+description: Exposed PostgreSQL history files (.psql_history) were detected. These files contain a record of executed SQL commands and may disclose sensitive information like passwords, database schemas, and query logic.
+tags:
+- postgres
+- exposure
+- config
+- history
+- database
+- vuln
+- nuclei
+references:
+- https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-FILES
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.psql_history
+  - /psql_history
+  - /.postgresql_history
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - '!contains(content_type, "text/html")'
+    - contains_all(to_lower(body), "select", "from", "where")
+    - contains_any(body, "select * from", "SELECT * FROM", "insert into", "INSERT INTO", "update ", "UPDATE ")
+    - regex("(?m)^\\\\(q|h|\\?|g|d|dt|du|l|c|connect|copy)", body)

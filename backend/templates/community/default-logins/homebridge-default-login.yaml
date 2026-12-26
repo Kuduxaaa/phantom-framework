@@ -1,0 +1,54 @@
+id: homebridge-default-login
+name: Homebridge - Default Admin Credentials
+author: 0x_Akoko
+severity: high
+description: Detected Homebridge UI was found using default administrator credentials (admin:admin). An attacker could have gained full access to manage HomeKit accessories, plugins, and server configuration.
+tags:
+- default-login
+- homebridge
+- iot
+- vuln
+- nuclei
+references:
+- https://github.com/homebridge/homebridge
+- https://github.com/homebridge/homebridge-config-ui-x
+info:
+  cwe-id: CWE-798
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /api/auth/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"admin","password":"admin"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 201
+    - contains(content_type, "application/json")
+    - contains_all(body, "access_token", "token_type")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains_any(to_lower(body_1), "homebridge", "homebridge-config-ui"))

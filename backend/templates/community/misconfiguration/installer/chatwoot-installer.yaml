@@ -1,0 +1,29 @@
+id: chatwoot-installer
+name: Chatwoot - Installation
+author: 0x_Akoko
+severity: high
+description: Detected chatwoot instance with the initial installation onboarding page accessible at /installation/onboarding, enabling unauthenticated users to create the first Super Admin account and gain full platform control.
+tags:
+- misconfig
+- install
+- exposure
+- chatwoot
+- unauth
+- nuclei
+references:
+- https://github.com/chatwoot/chatwoot
+- https://www.chatwoot.com/docs/self-hosted/monitoring/super-admin-sidekiq
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installation/onboarding
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "SuperAdmin | Chatwoot", "Howdy, Welcome to Chatwoot", "Finish Setup")
+    - status_code == 200

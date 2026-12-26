@@ -1,0 +1,27 @@
+id: blackbox-exporter-metrics
+name: Blackbox Exporter Metrics Exposed
+author: DhiyaneshDk
+severity: info
+tags:
+- blackbox
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Blackbox exporter
+    - blackbox_exporter_build_info
+  - type: status
+    status:
+    - 200

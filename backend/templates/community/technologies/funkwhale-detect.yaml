@@ -1,0 +1,31 @@
+id: funkwhale-detect
+name: Funkwhale - Detect
+author: rxerium
+severity: info
+description: Funkwhale is a decentralised and federated audio platform.
+tags:
+- funkwhale
+- tech
+- detect
+- nuclei
+references:
+- https://www.funkwhale.audio/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Funkwhale</title>
+  - type: regex
+    regex:
+    - (?-ms:<meta\s+name=["']?generator["']?\s+content=["']?Funkwhale["']?)
+  - type: status
+    status:
+    - 200

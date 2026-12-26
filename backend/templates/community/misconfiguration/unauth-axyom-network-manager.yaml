@@ -1,0 +1,27 @@
+id: unauth-axyom-network-manager
+name: Unauthenticated Axyom Network Manager
+author: pussycat0x
+severity: high
+description: Axyom Network Manager exposed.
+tags:
+- misconfig
+- axyom
+- exposure
+- unauth
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /home
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Axyom Network Manager
+  - type: status
+    status:
+    - 200

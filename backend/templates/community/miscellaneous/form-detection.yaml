@@ -1,0 +1,29 @@
+id: form-detection
+name: Form Detection
+author: pdteam
+severity: info
+description: A template to detect HTML Forms in page response.
+tags:
+- form
+- misc
+- miscellaneous
+- vuln
+- nuclei
+references:
+- https://github.com/dirtycoder0124/formcrawler
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <form
+    - </form>
+    - <button

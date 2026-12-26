@@ -1,0 +1,35 @@
+id: sylius-detect
+name: Sylius - Detect
+author: rxerium
+severity: info
+description: Sylius ecommerce framework storefront or administration interface was detected.
+tags:
+- tech
+- sylius
+- commerce
+- detect
+- nuclei
+references:
+- https://sylius.com/
+- https://github.com/Sylius/Sylius
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Sylius
+    case-insensitive: true
+  - type: regex
+    regex:
+    - (?-ms:(?:id="sylius-cart-button"|class="[^"]*sylius-product-name|data-route="sylius_shop_|/build/sylius-shop-|<title>Sylius \|))
+  - type: status
+    status:
+    - 200
+    - 404

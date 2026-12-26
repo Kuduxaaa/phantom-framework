@@ -1,0 +1,29 @@
+id: hoobs-panel
+name: HOOBS Panel - Detect
+author: rxerium
+severity: info
+description: HOOBS is a home automation platform that bridges HomeKit and non-HomeKit devices.
+tags:
+- panel
+- iot
+- homekit
+- hoobs
+- discovery
+- nuclei
+references:
+- https://hoobs.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login?url=%2F
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>HOOBS
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,70 @@
+id: graylog-default-login
+name: Graylog - Default Login
+author: 0x_Akoko,0xBassia
+severity: high
+description: Graylog instance is accessible with default admin credentials (admin/admin). This provides full administrative access to the log management platform, including the ability to read all ingested logs, create inputs, configure pipelines, and manage users.
+tags:
+- default-login
+- graylog
+- logging
+- nuclei
+references:
+- https://go2docs.graylog.org/current/setting_up_graylog/rest_api.html
+- https://docs.graylog.org/docs/server-conf
+- https://docs.graylog.org/docs/authentication
+- https://archivedocs.graylog.org/en/2.5/pages/installation/virtual_machine_appliances.html
+info:
+  cwe-id: CWE-798
+  cvss-score: 9.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+  remediation: 'Change the default root_password_sha2 in the Graylog server.conf configuration file. Use a strong, unique password for the admin account.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'GET /api/ HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: application/json
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /api/system/sessions HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+    Accept: application/json
+
+    X-Requested-By: nuclei
+
+
+    {"username":"admin","password":"admin","host":""}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"session_id\"", "\"valid_until\"")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(content_type_1, "application/json") && contains_all(body_1, "\"cluster_id\"", "\"node_id\"", "\"version\""))
+  extractors:
+  - type: regex
+    name: session_id
+    group: 0
+    regex:
+    - (?-ms:"session_id"\s*:\s*"([^"]+)")

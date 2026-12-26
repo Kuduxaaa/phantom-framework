@@ -1,0 +1,32 @@
+id: cyberark-pvwa-panel
+name: CyberArk Password Vault Web Access - Login Panel
+author: rxerium
+severity: info
+description: CyberArk Password Vault Web Access (PVWA) is the web interface for CyberArk Privileged Access Manager. The PVWA login panel was detected.
+tags:
+- panel
+- cyberark
+- pvwa
+- pam
+- nuclei
+references:
+- https://www.cyberark.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /PasswordVault/
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Password Vault</title>
+    - /PasswordVault/v10/assets/cyb-loading-page
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

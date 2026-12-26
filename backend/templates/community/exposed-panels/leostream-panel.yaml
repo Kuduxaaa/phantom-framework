@@ -1,0 +1,29 @@
+id: leostream-panel
+name: Leostream Login Panel - Detect
+author: praetorian-thendrickson
+severity: info
+description: Leostream login panel was detected.
+tags:
+- panel
+- leostream
+- discovery
+- nuclei
+references:
+- https://leostream.com
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Leostream</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: rekognition-image-validation
+name: Rekognition Image Validation Debug UI Panel - Detect
+author: tess
+severity: info
+description: Rekognition Image Validation UI panel was detected.
+tags:
+- misconfig
+- exposure
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Rekognition Image Validation Debug UI</title>
+    - Optional Parameters
+  - type: status
+    status:
+    - 200

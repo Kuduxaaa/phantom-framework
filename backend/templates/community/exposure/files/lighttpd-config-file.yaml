@@ -1,0 +1,29 @@
+id: lighttpd-config-file
+name: Lighttpd Config File - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Lighttpd Config file is exposed.
+tags:
+- exposure
+- files
+- lighttpd
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /lighttpd.conf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - server.document-root =
+    - server.port =
+    case-insensitive: true
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/octet-stream")

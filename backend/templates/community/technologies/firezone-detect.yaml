@@ -1,0 +1,31 @@
+id: firezone-detect
+name: Firezone - Detect
+author: rxerium
+severity: info
+description: Firezone is an open-source remote access platform built on WireGuard.
+tags:
+- tech
+- detect
+- firezone
+- nuclei
+references:
+- https://www.firezone.dev/
+- https://github.com/firezone/firezone
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*Firezone[^<]*</title>)
+  - type: word
+    words:
+    - phx-track-static
+  - type: status
+    status:
+    - 200

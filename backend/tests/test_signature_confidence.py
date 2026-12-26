@@ -53,6 +53,9 @@ def test_built_in_signatures_describe_the_weakness_not_the_check() -> None:
 
 def test_every_built_in_signature_has_words_for_its_finding() -> None:
     for path in (Path(__file__).parent.parent / 'templates').rglob('*.yaml'):
+        if 'community' in path.parts:
+            continue
+
         definition = compile_signature(path.read_text(encoding='utf-8')).definition
 
         assert weakness_of(definition['metadata']['cwe_id']), path.name

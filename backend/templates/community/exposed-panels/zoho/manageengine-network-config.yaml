@@ -1,0 +1,31 @@
+id: manageengine-network-config
+name: Zoho ManageEngine Network Configuration Manager Panel - Detect
+author: righettod
+severity: info
+description: ZOHO ManageEngine Network Configuration Manager was detected.
+tags:
+- panel
+- zoho
+- manageengine
+- zohocorp
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /apiclient/ember/Login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Network Configuration Manager
+    - https://www.manageengine.com
+  - type: status
+    status:
+    - 200

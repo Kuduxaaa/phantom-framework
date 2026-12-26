@@ -1,0 +1,43 @@
+id: xampp-phpinfo-detect
+name: XAMPP PHP info Page - Detect
+author: pussycat0x
+severity: low
+description: XAMPPHPinfo page was detected. The output of the phpinfo() command can reveal sensitive and detailed PHP environment information.
+tags:
+- config
+- exposure
+- phpinfo
+- vuln
+- xampp
+- nuclei
+info:
+  remediation: Remove PHP Info pages from publicly accessible sites, or restrict access to authorized users only.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - phpinfo.php
+    - dashboard/phpinfo.php
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - PHP Extension
+    - PHP Version
+    - xampp
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:>PHP Version <\/td><td class="v">([0-9.]+))

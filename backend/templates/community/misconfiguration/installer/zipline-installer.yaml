@@ -1,0 +1,32 @@
+id: zipline-installer
+name: Zipline - Installer
+author: pussycat0x
+severity: critical
+description: Zipline installer setup was detected.
+tags:
+- misconfig
+- setup
+- zipline
+- installer
+- vuln
+- nuclei
+references:
+- https://zipline.diced.sh/docs/get-started/docker
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Setup Zipline
+    - Configuration
+    - Create a super-admin account
+  - type: status
+    status:
+    - 200

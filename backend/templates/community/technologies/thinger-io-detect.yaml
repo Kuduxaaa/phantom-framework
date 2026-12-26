@@ -1,0 +1,32 @@
+id: thinger-io-detect
+name: Thinger.io - Detect
+author: rxerium
+severity: info
+description: Thinger.io is an IoT platform for connecting, managing, and visualising connected devices.
+tags:
+- thinger
+- tech
+- iot
+- device-management
+- detect
+- nuclei
+references:
+- https://thinger.io/
+- https://docs.thinger.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Thinger.io | Cloud Console</title>
+    - <title>Thinger.io - Cloud Console</title>
+  - type: status
+    status:
+    - 200

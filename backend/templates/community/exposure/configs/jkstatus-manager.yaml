@@ -1,0 +1,36 @@
+id: jkstatus-manager
+name: JK Status Manager - Detect
+author: pdteam,DhiyaneshDk
+severity: low
+description: Exposed JKStatus manager which is a web-based tool that allows administrators to monitor and manage the connections between the Apache HTTP Server and the Tomcat application server.
+tags:
+- config
+- jk
+- status
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/PortSwigger/j2ee-scan/blob/master/src/main/java/burp/j2ee/issues/impl/JKStatus.java
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /status
+  - /jkstatus
+  - /jkstatus-auth
+  - /jk-status
+  - /jkmanager
+  - /jkmanager-auth
+  - /jdkstatus
+  headers:
+    X-Forwarded-For: 127.0.0.1
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - JK Status Manager

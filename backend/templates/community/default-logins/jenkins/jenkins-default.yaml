@@ -1,0 +1,45 @@
+id: jenkins-weak-password
+name: Jenkins Default Login
+author: Zandros0
+severity: high
+description: Jenkins credentials of admin:admin were discovered.
+tags:
+- jenkins
+- default-login
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'POST /j_spring_security_check HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    j_username=admin&j_password=admin&from=%2F&Submit=Sign+in'
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_3, "/logout")
+    - contains(body_3, "<title>Dashboard -") || contains(body_3, "Dashboard [Jenkins]")

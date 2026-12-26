@@ -1,0 +1,29 @@
+id: lancom-router-panel
+name: Lancom Router Login Panel - Detect
+author: __Fazal,daffainfo
+severity: info
+description: Lancom router login panel was detected.
+tags:
+- panel
+- lancom
+- router
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - alt="LANCOM Systems GmbH"
+    - class="outside_device_string_common">LANCOM
+  - type: status
+    status:
+    - 200

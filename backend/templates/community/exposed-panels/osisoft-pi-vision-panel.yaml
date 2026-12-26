@@ -1,0 +1,42 @@
+id: osisoft-pi-vision-panel
+name: OSIsoft PI Vision - Login Panel
+author: rxerium
+severity: info
+description: 'OSIsoft PI Vision (now AVEVA PI Vision) is a web-based data visualisation
+
+  platform for the PI System, widely used in energy, utilities, oil and gas,
+
+  and manufacturing for real-time operational data monitoring. Exposed instances
+
+  may provide access to sensitive operational technology data.'
+tags:
+- panel
+- scada
+- historian
+- ics
+- osisoft
+- aveva
+- pi-vision
+- pi-system
+- energy
+- discovery
+- nuclei
+references:
+- https://www.aveva.com/en/products/pi-vision/
+- https://docs.aveva.com/bundle/pi-vision/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>PI Vision</title>")
+    - contains_any(body, "PI Vision User Guide", "PI Vision display", "project=PIVISION")

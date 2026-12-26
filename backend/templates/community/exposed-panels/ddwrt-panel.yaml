@@ -1,0 +1,27 @@
+id: ddwrt-panel
+name: DD-WRT - Router Panel
+author: rxerium
+severity: info
+description: DD-WRT router management panel detected.
+tags:
+- panel
+- ddwrt
+- router
+- nuclei
+references:
+- https://dd-wrt.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - DD-WRT
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: wp-upward-theme-redirect
+name: WordPress Upward Themes <1.5 - Open Redirect
+author: r3Y3r53
+severity: medium
+description: WordPress Upward Themes 1.5 accepts a user-controlled input that specifies a link to an external site, and uses that link in a Redirect. This simplifies phishing attacks. An http parameter may contain a URL value and could cause the web application to redirect the request to the specified URL. By modifying the URL value to a malicious site, an attacker may successfully launch a phishing scam and steal user credentials.
+tags:
+- wordpress
+- wp-theme
+- wp
+- upward
+- redirect
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2020030133
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/themes/Upward/go.php?https://interact.sh
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?://|//)?(?:[a-zA-Z0-9\-_\.@]*)interact\.sh.*$)

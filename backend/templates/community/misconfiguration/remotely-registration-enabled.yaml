@@ -1,0 +1,41 @@
+id: remotely-registration-enabled
+name: Remotely Registration Enabled
+author: ritikchaddha
+severity: high
+description: Checks if the Remotely self-hosted remote desktop and collaboration web application has its user registration endpoint enabled, potentially allowing anyone to register without invitation.
+tags:
+- remotely
+- registration
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/lucent-sea/Remotely
+- https://github.com/lucent-sea/Remotely/blob/master/README.md
+info:
+  remediation: 'Disable open registration if not required by setting ''RequireInvitationCodeForRegistration'' to true in the Remotely configuration.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Identity/Account/Register
+  - /Account/Register
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Create a new account.
+    - Remotely
+  - type: word
+    negative: true
+    words:
+    - Registration is disabled.
+  - type: status
+    status:
+    - 200

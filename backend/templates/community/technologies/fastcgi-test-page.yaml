@@ -1,0 +1,27 @@
+id: fastcgi-test-page
+name: FastCGI Test Page
+author: DhiyaneshDk
+severity: info
+description: FastCGI test page was discovered.
+tags:
+- tech
+- fastcgi
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /test/fcgi/test.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - FastCGI test page
+    - FastCGI possibilities test page
+  - type: status
+    status:
+    - 200

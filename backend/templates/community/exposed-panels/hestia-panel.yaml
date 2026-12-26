@@ -1,0 +1,32 @@
+id: hestia-panel
+name: Hestia Control Panel Login - Detect
+author: JustaAcat
+severity: info
+description: Hestia Control Panel login was detected.
+tags:
+- panel
+- hestia
+- detect
+- hestiacp
+- discovery
+- nuclei
+references:
+- https://hestiacp.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Hestia Control Panel
+    - Welcome to Hestia Control
+  - type: status
+    status:
+    - 200

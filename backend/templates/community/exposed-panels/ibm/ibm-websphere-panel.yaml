@@ -1,0 +1,35 @@
+id: ibm-websphere-panel
+name: IBM WebSphere Portal Login Panel - Detect
+author: pdteam
+severity: info
+description: IBM WebSphere Portal login panel was detected.
+tags:
+- ibm
+- websphere
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - '{{RootURL}}/wps/portal'
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - IBM WebSphere Portal
+    - IBMPortalWeb
+  - type: regex
+    negative: true
+    part: header
+    regex:
+    - '(?i-ms:Content-Location: .+)'

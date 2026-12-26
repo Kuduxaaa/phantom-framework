@@ -1,0 +1,33 @@
+id: pgweb-detect
+name: Pgweb - Detect
+author: rxerium
+severity: info
+description: Pgweb is an open-source, cross-platform web client for browsing PostgreSQL databases and running SQL queries.
+tags:
+- tech
+- pgweb
+- database
+- postgresql
+- detect
+- nuclei
+references:
+- https://sosedoff.github.io/pgweb/
+- https://github.com/sosedoff/pgweb
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>pgweb</title>
+    - src="static/js/ace-pgsql.js"
+    - id="table_connection"
+  - type: status
+    status:
+    - 200

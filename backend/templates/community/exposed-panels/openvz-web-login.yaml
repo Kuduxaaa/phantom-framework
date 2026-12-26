@@ -1,0 +1,28 @@
+id: openvz-web-login
+name: OpenVZ Web Panel Login Panel - Detect
+author: nullfuzz
+severity: info
+description: OpenVZ Web Panel login panel was detected.
+tags:
+- panel
+- openvz
+- discovery
+- nuclei
+references:
+- https://github.com/sibprogrammer/owp
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Login - OpenVZ Web Panel")

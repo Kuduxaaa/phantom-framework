@@ -1,0 +1,41 @@
+id: arcgis-panel
+name: ArcGIS Enterprise Panel
+author: Podalirius
+severity: info
+description: An ArcGIS instance was discovered.
+tags:
+- docs
+- arcgis
+- cms
+- panel
+- esri
+- discovery
+- nuclei
+references:
+- https://enterprise.arcgis.com/en/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /portal/portalhelp/en/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ArcGIS Enterprise
+    - Installation and Deployment
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:&nbsp;([0-9.]+)</span>)
+  - type: regex
+    group: 2
+    regex:
+    - (?-ms:(Released Version:</strong>[\n\t ]+(([0-9]+(.[0-9]+)?(.[0-9]+)?)([\n\t ]+\([A-Za-z]+[\t ]+20[0-9][0-9]\))?)))

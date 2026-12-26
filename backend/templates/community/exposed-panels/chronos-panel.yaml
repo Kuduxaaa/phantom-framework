@@ -1,0 +1,38 @@
+id: chronos-panel
+name: Chronos Panel - Detect
+author: righettod
+severity: info
+description: Chronos Login Panel was detected.
+tags:
+- panel
+- chronos
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.asys.fr/chronos
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /chronos.wsc/asparamlogin.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - chronoslogin.html
+    - urlcli
+    - url_portail
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:chronos\s+([0-9.-]+))

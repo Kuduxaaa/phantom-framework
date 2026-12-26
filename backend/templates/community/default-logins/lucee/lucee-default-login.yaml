@@ -1,0 +1,42 @@
+id: lucee-default-login
+name: Lucee - Default Login
+author: jpg0mez
+severity: high
+description: Lucee admin panel using the default login password was discovered.
+tags:
+- lucee
+- default-login
+- vuln
+- nuclei
+references:
+- https://support.intranetconnections.com/hc/en-us/articles/115012060627-Lucee-Configuration
+info:
+  cwe-id: CWE-1392
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /{{path}} HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    login_passwordweb={{password}}&lang=en&rememberMe=s&submit=submit'
+  attack: pitchfork
+  payloads:
+    path:
+    - lucee/admin/web.cfm
+    - lucee/admin/server.cfm
+    password:
+    - connections
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "Overview - Lucee Web Administrator")
+    - '!contains(body, "Access is protected")'
+    - status_code == 200

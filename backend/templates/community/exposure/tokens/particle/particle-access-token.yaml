@@ -1,0 +1,31 @@
+id: particle-access-token
+name: particle.io Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- particle
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/particle.io.yml
+- https://docs.particle.io/reference/cloud-apis/api/
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:https://api\.particle\.io/v1/[a-zA-Z0-9_\-\s/"\\?]*(?:access_token=|Authorization:\s*Bearer\s*)\b([a-zA-Z0-9]{40})\b)
+    - (?-ms:(?:access_token=|Authorization:\s*Bearer\s*)\b([a-zA-Z0-9]{40})\b[\s"\\]*https://api\.particle\.io/v1)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

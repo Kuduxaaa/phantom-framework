@@ -1,0 +1,27 @@
+id: elfiq-panel
+name: Elfiq Link Balancer - Login Panel
+author: rxerium
+severity: info
+description: Elfiq Link Balancer management login panel detected.
+tags:
+- panel
+- elfiq
+- loadbalancer
+- nuclei
+references:
+- https://www.elfiq.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Elfiq Link Balancer Management
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: platformio-ini
+name: Platformio Config File Disclosure
+author: DhiyaneshDK
+severity: low
+description: “platformio.ini” (Project Configuration File) was detected.
+tags:
+- config
+- exposure
+- platformio
+- vuln
+- nuclei
+references:
+- https://docs.platformio.org/en/stable/projectconf/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /platformio.ini
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[platformio]'
+    - platform =
+    - board =
+  - type: status
+    status:
+    - 200

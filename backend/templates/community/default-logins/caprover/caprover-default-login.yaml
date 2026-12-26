@@ -1,0 +1,36 @@
+id: caprover-default-login
+name: Caprover - Default Login
+author: ritikchaddha
+severity: high
+description: Caprover defaultl login has been detected.
+tags:
+- caprover
+- default-login
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  password: captain42
+requests:
+- raw:
+  - 'POST /api/v2/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+    x-namespace: captain
+
+
+    {"password":"captain42"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "status\":100", "Login succeeded", "token\":")
+    - contains(header, "application/json")
+    - status_code == 200

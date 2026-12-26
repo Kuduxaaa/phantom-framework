@@ -1,0 +1,29 @@
+id: joomla-registration-enabled
+name: Joomla - User Registration Enabled
+author: 0x_Akoko
+severity: info
+description: Detected Joomla user registration enabled, allowing anyone to create accounts on the site. If not intentionally configured, this could lead to unauthorized access or spam account creation.
+tags:
+- joomla
+- misconfig
+- exposure
+- vuln
+- nuclei
+references:
+- https://docs.joomla.org/J3.x:Users/en
+- https://www.doctorjoomla.com/15-joomla/100-disable-user-registration
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?option=com_users&view=registration
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "com_users", "registration", "<form")
+    - contains_any(body, "jform[name]", "jform[username]", "jform[password1]", "jform[email1]")

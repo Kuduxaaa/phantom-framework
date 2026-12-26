@@ -1,0 +1,38 @@
+id: elfinder-version
+name: elFinder Version - Detect
+author: idealphase
+severity: info
+description: Detects elFinder installations and extracts the version string from the bundled elfinder.min.js or elFinder.version.js files. This template only identifies the version and does not check for any vulnerability.
+tags:
+- tech
+- elfinder
+- oss
+- version
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/Studio-42/elFinder/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /js/elfinder.min.js
+  - /js/elFinder.version.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - elFinder - file manager for web
+    - elFinder.prototype.version =
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:\* Version (.+) \()
+    - (?-ms:elFinder.prototype.version = '([0-9.]+)';)

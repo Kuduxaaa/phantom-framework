@@ -1,0 +1,27 @@
+id: secnet-ac-panel
+name: SecNet Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: SecNet login panel was detected.
+tags:
+- secnet-ac
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>安网科技-智能路由系统</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,43 @@
+id: hp-laserjet-config
+name: HP LaserJet Configuration Exposure
+author: DhiyaneshDk
+severity: medium
+description: HP LaserJet printer web interface exposes sensitive configuration information without authentication.This includes device information, network configuration, SNMP settings, and other sensitive data that could be leveraged for further attacks or network reconnaissance.
+tags:
+- hp
+- laserjet
+- printer
+- iot
+- config
+- exposure
+- misconfig
+- intrusive
+- vuln
+- nuclei
+references:
+- https://support.hp.com/us-en/document/ish_4629476-1206130-16
+- https://h10032.www1.hp.com/ctg/Manual/c03137192.pdf
+- https://www.exploit-db.com/ghdb/6459
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /hp/device/this.LCDispatcher?nav=hp.Config
+  - /info_configuration.html?tab=Home&menu=DevConfig
+  - /SSI/info_configuration.htm
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Configuration Page
+    - Device Configuration
+    - set_config_deviceinfo
+  - type: status
+    status:
+    - 200

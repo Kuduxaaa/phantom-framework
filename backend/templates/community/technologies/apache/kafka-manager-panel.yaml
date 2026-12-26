@@ -1,0 +1,29 @@
+id: kafka-manager-panel
+name: Kafka Manager Panel
+author: ritikchaddha
+severity: info
+tags:
+- tech
+- kafka
+- apache
+- discovery
+- nuclei
+references:
+- https://github.com/yahoo/CMAK
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Kafka Manager
+  - type: word
+    part: header
+    words:
+    - Kafka-Manager
+    case-insensitive: true

@@ -1,0 +1,28 @@
+id: moodle-workplace-panel
+name: Moodle Workplace Login Panel - Detect
+author: righettod
+severity: info
+description: Moodle workplace login panel was detected.
+tags:
+- panel
+- moodle
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://moodle.com/solutions/workplace/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/index.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "content=\"moodle", "\"name\":\"moodle\"") && contains(body, "workplace")

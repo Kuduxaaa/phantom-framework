@@ -1,0 +1,35 @@
+id: syncserver-panel
+name: Symmetricom SyncServer Panel - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- syncserver
+- symmetricom
+- detect
+- microchip
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Symmetricom SyncServer
+    - login
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Symmetricom SyncServer ([A-Z0-9]+))

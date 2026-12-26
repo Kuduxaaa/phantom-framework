@@ -1,0 +1,30 @@
+id: salesforce-b2c-commerce-webdav
+name: Salesforce B2C Commerce WebDAV - Detection
+author: batutahibnu17
+severity: info
+description: Detects Salesforce B2C Commerce WebDAV by checking for specific patterns in a 404 response.
+tags:
+- salesforce
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://help.salesforce.com/s/articleView?id=cc.b2c_import_export_transaction_handling_and_feed_size.htm&type=5
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /waroot/style.css
+    - /waroot/system_arrow.gif
+  - type: status
+    status:
+    - 404

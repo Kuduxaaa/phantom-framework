@@ -1,0 +1,43 @@
+id: gitlab-ci-yml
+name: GitLab CI YAML - Exposure
+author: DhiyaneshDK
+severity: medium
+description: The gitlab-ci.yml file, used for configuring CI/CD pipelines in GitLab, has been found exposed. This file contains crucial details about the build, test, and deployment processes, and may include sensitive information such as API keys, tokens, environment variables, and other credentials.
+tags:
+- exposure
+- config
+- cicd
+- gitlab
+- vuln
+- nuclei
+references:
+- https://x.com/RootMoksha/status/1816571625388818923/photo/1
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.gitlab-ci.yml
+  - /gitlab-ci.yml
+  - /.gitlab-ci/variables.yml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'variables:'
+    - 'before_script:'
+  - type: word
+    condition: and
+    words:
+    - 'stage: build'
+    - 'script:'
+    - 'image:'
+  - type: word
+    condition: and
+    words:
+    - 'variables:'
+    - 'releasePath:'
+    - 'sshUser:'

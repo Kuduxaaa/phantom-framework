@@ -1,0 +1,29 @@
+id: opencpu-panel
+name: OpenCPU Panel - Detect
+author: wa1tf0rme
+severity: info
+description: OpenCPU panel was detected.
+tags:
+- panel
+- opencpu
+- oss
+- discovery
+- nuclei
+references:
+- https://github.com/opencpu/opencpu/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ocpu/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - OpenCPU Test Page
+    - OpenCPU API Explorer

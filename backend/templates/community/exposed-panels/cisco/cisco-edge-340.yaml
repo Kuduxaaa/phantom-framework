@@ -1,0 +1,27 @@
+id: cisco-edge-340
+name: Cisco Edge 340 Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Cisco Edge 340 panel was detected.
+tags:
+- panel
+- cisco
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/?next=%2F
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cisco Edge 340</title>
+  - type: status
+    status:
+    - 200

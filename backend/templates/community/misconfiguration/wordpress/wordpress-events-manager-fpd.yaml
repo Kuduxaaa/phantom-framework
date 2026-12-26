@@ -1,0 +1,37 @@
+id: wordpress-events-manager-fpd
+name: WordPress Events Manager - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress WP Super Cache plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- events-manager
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/events-manager/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/events-manager/classes/em-event.php
+  - /wp-content/plugins/events-manager/classes/em-booking.php
+  - /wp-content/plugins/events-manager/classes/em-location.php
+  - /wp-content/plugins/events-manager/classes/em-person.php
+  - /wp-content/plugins/events-manager/em-functions.php
+  - /wp-content/plugins/events-manager/widgets/em-events.php
+  - /wp-content/plugins/events-manager/admin/em-admin.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "events-manager")
+    - contains_all(body, "Fatal error", "Uncaught Error:") || contains_all(body, "Warning:","failed to open stream")

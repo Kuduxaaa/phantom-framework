@@ -1,0 +1,38 @@
+id: scriptcase-prod-login
+name: ScriptCase Production Environment Login
+author: Ricardo Maia (Brainfork)
+severity: info
+tags:
+- panel
+- scriptcase
+- discovery
+- nuclei
+references:
+- https://www.scriptcase.com.br
+- https://www.scriptcase.net
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /prod/lib/php/
+  - /scriptcase/prod/lib/php/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?i-ms:(ScriptCase))
+    - (?i-ms:(NetMake))
+    - (?i-ms:(Login))
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 2
+    regex:
+    - (?-ms:(Vers&atilde;o|Version|Versão)\b.*\s(\d.*\d))

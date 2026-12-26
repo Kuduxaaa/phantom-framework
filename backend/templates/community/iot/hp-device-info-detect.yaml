@@ -1,0 +1,29 @@
+id: hp-device-info-detect
+name: HP Device Info Detection
+author: pussycat0x
+severity: low
+description: Internal info is disclosed to external users in HP Device.
+tags:
+- iot
+- hp
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6905
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /hp/device/DeviceInformation/View
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Device Information
+    - hp
+  - type: status
+    status:
+    - 200

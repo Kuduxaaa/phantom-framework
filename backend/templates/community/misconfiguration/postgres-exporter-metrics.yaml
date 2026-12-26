@@ -1,0 +1,29 @@
+id: postgres-exporter-metrics
+name: Postgres Exporter Metrics
+author: DhiyaneshDk
+severity: low
+description: Postgres Exporter Metrics is exposed.
+tags:
+- postgres
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - postgres
+    - '# HELP'
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: lighter-config
+name: Lighter - Config Exposed
+author: icarot
+severity: medium
+description: Detects if the config page of the Lighter server is exposed, it is an opensource REST application for interacting with Apache Spark on Kubernetes or Apache Hadoop YARN.
+tags:
+- lighter
+- exacaster
+- spark
+- config
+- exposure
+- nuclei
+references:
+- https://github.com/exacaster/lighter
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /lighter/api/configuration
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - sparkHistoryServerUrl
+    - externalLogsUrlTemplate
+    - sessionConfiguration
+  - type: status
+    status:
+    - 200

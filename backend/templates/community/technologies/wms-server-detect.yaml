@@ -1,0 +1,24 @@
+id: wms-server-detect
+name: Wms-Server detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- wms
+- httpserver
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - WMSServer/
+    case-insensitive: true

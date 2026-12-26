@@ -1,0 +1,26 @@
+id: jmx-console
+name: JBoss JMX Management Console Login Panel - Detect
+author: yashanand155
+severity: info
+description: JBoss JMX Management Console login panel was detected.
+tags:
+- panel
+- jmx
+- jboss
+- redhat
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jmx-console/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - JBoss JMX Management Console

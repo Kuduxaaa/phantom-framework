@@ -1,0 +1,32 @@
+id: label-studio-panel
+name: Label Studio - Login Panel
+author: DhiyaneshDK
+severity: info
+description: Detects the presence of the Label Studio Login Page.
+tags:
+- label-studio
+- login
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /user/login HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Label Studio
+    - Log in
+  - type: status
+    status:
+    - 200

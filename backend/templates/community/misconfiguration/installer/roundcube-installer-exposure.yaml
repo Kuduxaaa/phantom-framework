@@ -1,0 +1,32 @@
+id: roundcube-installer-exposure
+name: Roundcube Webmail Installer - Exposure
+author: theamanrawat
+severity: high
+description: Detects exposure of the Roundcube Webmail installer interface. Public access to this installer may allow attackers to reconfigure the webmail application, potentially leading to email account compromise or the disclosure of sensitive configuration details.
+tags:
+- roundcube
+- webmail
+- installer
+- config
+- misconfig
+- exposure
+- vuln
+- nuclei
+references:
+- https://roundcube.net/
+- https://github.com/roundcube/roundcubemail/wiki/Installation
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installer/
+  - /installer/index.php?_step=2
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Roundcube Webmail Installer", "wiki/Installation", "General configuration")

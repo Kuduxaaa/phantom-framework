@@ -1,0 +1,95 @@
+id: http-missing-security-headers
+name: HTTP Missing Security Headers
+author: socketz,geeknik,G4L1T0,convisoappsec,kurohost,dawid-czarnecki,forgedhallpass,jub0bs,userdehghani,cel
+severity: info
+description: This template searches for missing HTTP security headers. The impact of these missing headers can vary.
+tags:
+- misconfig
+- headers
+- generic
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-693
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    name: strict-transport-security
+    condition: and
+    dsl:
+    - '!regex(''(?i)strict-transport-security'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: content-security-policy
+    condition: and
+    dsl:
+    - '!regex(''(?i)content-security-policy'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: permissions-policy
+    condition: and
+    dsl:
+    - '!regex(''(?i)permissions-policy'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: x-frame-options
+    condition: and
+    dsl:
+    - '!regex(''(?i)x-frame-options'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: x-content-type-options
+    condition: and
+    dsl:
+    - '!regex(''(?i)x-content-type-options'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: x-permitted-cross-domain-policies
+    condition: and
+    dsl:
+    - '!regex(''(?i)x-permitted-cross-domain-policies'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: referrer-policy
+    condition: and
+    dsl:
+    - '!regex(''(?i)referrer-policy'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: cross-origin-embedder-policy
+    condition: and
+    dsl:
+    - '!regex(''(?i)cross-origin-embedder-policy'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: cross-origin-opener-policy
+    condition: and
+    dsl:
+    - '!regex(''(?i)cross-origin-opener-policy'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: cross-origin-resource-policy
+    condition: and
+    dsl:
+    - '!regex(''(?i)cross-origin-resource-policy'', header)'
+    - status_code != 301 && status_code != 302
+  - type: dsl
+    name: missing-content-type
+    condition: and
+    dsl:
+    - '!regex(''(?i)content-type:'', header)'
+    - status_code == 200
+  - type: dsl
+    name: content-type-charset-specification
+    condition: and
+    dsl:
+    - regex('(?i)content-type:\s*text/html', header)
+    - '!regex(''(?i)content-type:.*charset='', header)'
+    - status_code == 200

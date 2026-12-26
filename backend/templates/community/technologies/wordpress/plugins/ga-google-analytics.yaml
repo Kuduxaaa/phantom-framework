@@ -1,0 +1,32 @@
+id: wordpress-ga-google-analytics
+name: GA Google Analytics – Connect Google Analytics to WordPress Detection
+author: ricardomaia
+severity: info
+tags:
+- tech
+- wordpress
+- wp-plugin
+- top-200
+- discovery
+- nuclei
+references:
+- https://wordpress.org/plugins/ga-google-analytics/
+info:
+  imported-from: nuclei
+  limitations: It reports the installed version and does not compare it with the newest one.
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/ga-google-analytics/readme.txt
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))
+  extractors:
+  - type: regex
+    name: detected_version
+    group: 1
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))

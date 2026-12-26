@@ -1,0 +1,29 @@
+id: artex-panel
+name: ARTEX Login - Panel
+author: Kazgangap
+severity: info
+description: ARTEX login panel was detected. ARTEX is a self-hosted, LLM-driven penetration testing platform.
+tags:
+- panel
+- artex
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/BaaRai/ARTEX
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>ARTEX")
+    - status_code == 200

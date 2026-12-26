@@ -1,0 +1,42 @@
+id: sqlite-web-unauth
+name: sqlite-web - Unauthenticated Database Access
+author: franco944796
+severity: high
+description: sqlite-web, a web-based SQLite database browser, has no authentication unless it is started with the --password option (or SQLITE_WEB_PASSWORD). An unauthenticated instance lets anyone browse every table, download the database file and run arbitrary SQL through the query form, which also allows modifying or deleting data when the instance is not in read-only mode.
+tags:
+- sqlite-web
+- sqlite
+- database
+- exposure
+- misconfig
+- unauth
+- nuclei
+references:
+- https://github.com/coleifer/sqlite-web
+info:
+  cwe-id: CWE-306
+  remediation: 'Start sqlite-web with --password (SQLITE_WEB_PASSWORD) or put it behind an authenticating proxy, use --read-only where writes are not needed, and do not expose it to untrusted networks.
+
+    '
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "SQLite database browser", "name=\"sql\"", "id=\"table-search\"")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:SQLite database browser <span>v([0-9.]+)</span>)

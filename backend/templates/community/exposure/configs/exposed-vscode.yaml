@@ -1,0 +1,25 @@
+id: exposed-vscode
+name: Visual Studio Code Directories - Detect
+author: aashiq
+severity: medium
+description: Visual Studio Code directories were detected.
+tags:
+- vscode
+- exposure
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.vscode/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Index of /.vscode

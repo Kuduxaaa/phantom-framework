@@ -1,0 +1,32 @@
+id: supermicro-bmc-panel
+name: Supermicro BMC Login Panel - Detect
+author: idealphase
+severity: info
+description: Supermicro BMC login panel was detected.
+tags:
+- panel
+- supermicro
+- bmc
+- discovery
+- nuclei
+references:
+- https://www.supermicro.com/en
+- https://www.supermicro.com/en/solutions/management-software/bmc-resources
+- https://www.supermicro.com/white_paper/IPMI_white_paper.pdf
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Supermicro BMC Login</title>
+  - type: status
+    status:
+    - 200

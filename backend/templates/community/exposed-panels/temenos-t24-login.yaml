@@ -1,0 +1,32 @@
+id: temenos-t24-login
+name: Temenos Transact Login Panel - Detect
+author: korteke
+severity: info
+description: Temenos Transact login panel was detected.
+tags:
+- panel
+- exposure
+- temenos
+- discovery
+- nuclei
+references:
+- https://www.temenos.com/products/transact/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /servlet/BrowserServlet
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>T24 Sign in</title>
+    - value="CREATE.SESSION"
+  - type: status
+    status:
+    - 200

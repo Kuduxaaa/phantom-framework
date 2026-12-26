@@ -1,0 +1,42 @@
+id: webpack-config
+name: Webpack Configuration File - Detect
+author: ambassify,s4e-io
+severity: info
+description: Webpack configuration file was detected.
+tags:
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://webpack.js.org/configuration/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webpack.config.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - module.exports
+    - const
+  - type: word
+    part: header
+    words:
+    - application/javascript
+    - text/javascript
+    case-insensitive: true
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <!doctype
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

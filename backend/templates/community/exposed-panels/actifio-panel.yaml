@@ -1,0 +1,27 @@
+id: actifio-panel
+name: Actifio Resource Center - Panel
+author: Splint3r7
+severity: info
+description: Actifio Resource Center was detected.
+tags:
+- panel
+- actifio
+- login
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>Actifio Resource Center")
+    - status_code == 200

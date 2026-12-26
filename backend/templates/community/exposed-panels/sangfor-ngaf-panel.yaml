@@ -1,0 +1,32 @@
+id: sangfor-ngaf-panel
+name: Sangfor Next-Generation Application Firewall (NGAF) - Login Panel
+author: rxerium
+severity: info
+description: 'Sangfor NGAF is a next-generation application firewall and SSL VPN gateway by
+
+  Sangfor Technologies. It is widely deployed in APAC and China-based enterprises.
+
+  The management portal is frequently exposed on non-standard ports.'
+tags:
+- panel
+- sangfor
+- ngaf
+- firewall
+- vpn
+- detect
+- nuclei
+references:
+- https://www.sangfor.com/en/product/network-security/next-gen-application-firewall
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - SANGFOR | NGAF

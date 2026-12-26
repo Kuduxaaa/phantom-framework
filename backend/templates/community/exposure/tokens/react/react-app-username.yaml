@@ -1,0 +1,31 @@
+id: react-app-username
+name: React App Username
+author: DhiyaneshDK
+severity: info
+tags:
+- react
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/react.yml
+- https://create-react-app.dev/docs/adding-custom-environment-variables/
+- https://stackoverflow.com/questions/48699820/how-do-i-hide-an-api-key-in-create-react-app
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\bREACT_APP(?:_[A-Z0-9]+)*_USER(?:\s+NAME)?\s*=\s*['"]?([^\s'"$]{3,})(?:[\s'"$]|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

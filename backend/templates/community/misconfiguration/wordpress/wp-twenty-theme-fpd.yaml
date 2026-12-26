@@ -1,0 +1,30 @@
+id: wp-twenty-theme-fpd
+name: WordPress Twenty Seventeen - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Twenty Seventeen theme files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/themes/twentyseventeen/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/themes/twentyseventeen/inc/template-tags.php
+  - /wp-content/themes/twentyseventeen/inc/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "/themes/twentyseventeen/")
+    - contains_all(body, "Fatal error", "Call to undefined function")

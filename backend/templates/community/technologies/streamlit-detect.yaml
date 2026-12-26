@@ -1,0 +1,28 @@
+id: streamlit-detect
+name: Streamlit - Detect
+author: s4e-io
+severity: info
+description: Streamlit service was detected.
+tags:
+- tech
+- streamlit
+- detect
+- discovery
+- nuclei
+references:
+- https://streamlit.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>Streamlit")
+    - status_code == 200

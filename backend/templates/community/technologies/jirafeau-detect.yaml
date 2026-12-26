@@ -1,0 +1,31 @@
+id: jirafeau-detect
+name: Jirafeau - Detect
+author: rxerium
+severity: info
+description: Jirafeau is a self-hosted web application for uploading files and sharing download links.
+tags:
+- tech
+- jirafeau
+- file-sharing
+- detect
+- nuclei
+references:
+- https://gitlab.com/mojo42/Jirafeau
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>Jirafeau[^<]*</title>)
+  - type: word
+    words:
+    - media/courgette/favicon.ico
+  - type: status
+    status:
+    - 200

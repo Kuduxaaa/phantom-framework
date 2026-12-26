@@ -1,0 +1,33 @@
+id: vite-config
+name: Vite Configuration - File Exposure
+author: DhiyaneshDk
+severity: low
+description: The vite.config.js file is used to customize the behavior of Vite and specify various settings for your project.
+tags:
+- devops
+- exposure
+- files
+- vite
+- config
+- vuln
+- nuclei
+references:
+- https://vitejs.dev/config/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /vite.config.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - export default defineConfig
+    - 'plugins:'
+    - laravel
+  - type: status
+    status:
+    - 200

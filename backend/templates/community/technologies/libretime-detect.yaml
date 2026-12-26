@@ -1,0 +1,33 @@
+id: libretime-detect
+name: LibreTime - Detect
+author: rxerium
+severity: info
+description: LibreTime is an open-source radio broadcast and automation platform.
+tags:
+- libretime
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/libretime/libretime
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>[^<]*LibreTime</title>)
+  - type: word
+    condition: and
+    words:
+    - /css/radio-page/radio-page.css
+    - /embed/weekly-program
+  - type: status
+    status:
+    - 200

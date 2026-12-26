@@ -1,0 +1,38 @@
+id: ibm-advanced-system-management
+name: IBM Advanced System Management Panel - Detect
+author: dhiyaneshDK,righettod
+severity: info
+description: IBM Advanced System Management panel was detected.
+tags:
+- panel
+- ibm
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.ibm.com/docs/en/power8/9080-MME?topic=operations-advanced-system-management
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/cgi?form=1
+  - /cgi-bin/cgi
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Advanced System Management
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Update\s+Access\s+Key\s+Exp\s+Date\s+\(YYYY-MM-DD\):\s+([0-9\-]+))

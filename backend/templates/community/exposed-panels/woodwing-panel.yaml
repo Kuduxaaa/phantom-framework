@@ -1,0 +1,31 @@
+id: woodwing-panel
+name: Woodwing Studio Server Panel - Detect
+author: pdteam,righettod
+severity: info
+tags:
+- woodwing
+- panel
+- discovery
+- nuclei
+references:
+- https://twitter.com/ynsmroztas/status/1680961398011047936
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /StudioServer/server/apps/login.php
+  - /server/apps/login.php
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(tolower(body), 'woodwing studio server')
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<!---->v([0-9.]+\s+Build\s+[0-9]+))

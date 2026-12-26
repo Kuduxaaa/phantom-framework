@@ -1,0 +1,32 @@
+id: flutter-web-detect
+name: Flutter Web Application - Detect
+author: incogbyte
+severity: info
+description: Detect flutter web apps looking for flutter_bootstrap.js,main.dart.js and flutter_service_worker.js files.
+tags:
+- tech
+- detect
+- flutter
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /flutter_service_worker.js
+  - /main.dart.js
+  - /flutter_bootstrap.js
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - _flutter.loader.didCreateEngineInitializer
+    - _flutter.buildConfig
+    - flutter-app-manifest
+    - flutter-temp-cache
+    - flutter-app-cache
+    - ext.flutter.disassemble
+    - '#flutterweb-theme'

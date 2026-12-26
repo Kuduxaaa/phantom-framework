@@ -1,0 +1,34 @@
+id: apache-nifi-detect
+name: Apache NiFi detect
+author: dwisiswant0
+severity: info
+tags:
+- tech
+- apache
+- nifi
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /access/config
+  - /controller/config
+  - /controller/registry-clients
+  - /counters
+  - /flow/registries
+  - /system-diagnostics
+  - /nifi-api/access/config
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:supportsLogin)
+    - (?-ms:disconnectedNodeAcknowledged)
+    - (?-ms:(aggregate|node)Snapshots?)
+  - type: status
+    status:
+    - 200

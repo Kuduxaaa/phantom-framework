@@ -1,0 +1,51 @@
+id: apache-roller-xmlrpc-extensions
+name: Apache Roller < 6.1.6 - XML-RPC Vendor Extension Exposure
+author: alex700
+severity: critical
+description: Apache Roller accepts XML-RPC vendor extension values before checking authorization. This template safely checks whether the XML-RPC endpoint parses a benign extension value; it does not deserialize an attacker-controlled object or demonstrate code execution. Apache assigned CVE-2026-129448                                to versions through 6.1.4 and CVE-2026-82384                                to the same issue in 6.1.5.
+tags:
+- apache
+- roller
+- xmlrpc
+- deserialization
+- rce
+- nuclei
+references:
+- https://lists.apache.org/thread/lnz4s26tv6hdo03wngtdbpfj4hg4gtds
+- https://github.com/apache/roller/pull/171
+- https://www.cve.org/CVERecord?id=CVE-2026-129448
+- https://www.cve.org/CVERecord?id=CVE-2026-82384
+info:
+  cwe-id: CWE-502
+  remediation: 'Upgrade to Apache Roller 6.1.6 or later. If immediate upgrade is not possible, disable XML-RPC vendor extensions in web.xml or remove the XML-RPC servlet mapping, then restart Roller.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /roller-ui/login.rol
+  redirects: false
+- raw:
+  - 'POST /roller-services/xmlrpc HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: text/xml
+
+
+    <?xml version="1.0"?><methodCall xmlns:ex="http://ws.apache.org/xmlrpc/namespaces/extensions"><methodName>blogger.getUsersBlogs</methodName><params><param><value><ex:nil/></value></param></params></methodCall>'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, 'text/xml')
+    - 'contains_all(body, ''<methodResponse'', ''No method matching arguments: null'')'
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains_any(body_1, "/roller_j_security_check", "/roller-ui/styles/roller.css"))

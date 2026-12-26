@@ -1,0 +1,34 @@
+id: exposed-svn
+name: SVN Configuration - Detect
+author: udit_thakkur,dwisiswant0
+severity: medium
+description: SVN configuration was detected.
+tags:
+- config
+- exposure
+- svn
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.svn/entries
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:(^\d\s*dir|\.svn-base|has-props|svn:\/\/|([\da-f]{32}[\S+\r\n\s]+[\d]{4}-[\d]{2}-[\d]{2}T[\d]{2}:[\d]{2}:[\d]{2}.[\d]{6}Z)))
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true

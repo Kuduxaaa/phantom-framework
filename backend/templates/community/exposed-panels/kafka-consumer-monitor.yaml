@@ -1,0 +1,26 @@
+id: kafka-consumer-monitor
+name: Apache Kafka Consumer Offset Monitor Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Apache Kafka Consumer Offset Monitor panel was detected.
+tags:
+- panel
+- kafka
+- apache
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Kafka Consumer Offset Monitor</title>

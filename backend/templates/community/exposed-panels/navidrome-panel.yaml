@@ -1,0 +1,35 @@
+id: navidrome-panel
+name: Navidrome - Panel Detect
+author: hindshujaul
+severity: info
+description: Navidrome music server login panel was detected.
+tags:
+- panel
+- navidrome
+- discovery
+- nuclei
+references:
+- https://www.navidrome.org/
+- https://github.com/navidrome/navidrome
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /app/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Navidrome</title>
+    - content="Navidrome Music Server
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Navidrome Music Server - v([0-9.]+))

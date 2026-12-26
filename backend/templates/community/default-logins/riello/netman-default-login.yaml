@@ -1,0 +1,39 @@
+id: netman-default-login
+name: Riello UPS NetMan 204 Network Card - Default Login
+author: mabdullah22
+severity: high
+description: Default logins on Riello UPS NetMan 204 is used. Attacker can access to UPS and attacker can manipulate the UPS settings to disrupt the onsite systems.
+tags:
+- default-login
+- netman
+- vuln
+- nuclei
+references:
+- https://www.riello-ups.com/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /cgi-bin/login.cgi?username={{username}}&password={{password}} HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"response": "ok",'
+    - '"message": "Welcome."'
+  - type: status
+    status:
+    - 200

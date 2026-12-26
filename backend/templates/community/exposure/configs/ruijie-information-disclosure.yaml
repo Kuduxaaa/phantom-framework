@@ -1,0 +1,33 @@
+id: ruijie-information-disclosure
+name: Ruijie Login Panel - Detect
+author: pikpikcu
+severity: high
+description: Ruijie login panel was detected and leaks authentication credentials.
+tags:
+- ruijie
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.ruijienetworks.com/
+- https://www.cnblogs.com/cHr1s/p/14499858.html
+info:
+  cwe-id: CWE-200
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:"role":"super_admin","name":"(.*)","password":"(.*)")
+  - type: status
+    status:
+    - 200

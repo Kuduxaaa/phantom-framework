@@ -1,0 +1,25 @@
+id: azure-blob-core-detect
+name: Azure Blob Core Service - Detect
+author: ProjectDiscoveryAI
+severity: info
+description: This template detects the presence of 'blob.core.windows.net' in the response body, indicating potential references to Azure Blob Storage.
+tags:
+- azure
+- blob
+- detect
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: all
+    words:
+    - blob.core.windows.net
+    case-insensitive: true

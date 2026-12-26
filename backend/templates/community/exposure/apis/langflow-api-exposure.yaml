@@ -1,0 +1,39 @@
+id: langflow-api-exposure
+name: Langflow - Unauthenticated API Exposure
+author: comradezephyr
+severity: high
+description: Langflow instance is exposed without authentication, allowing unauthorized access to custom LLM flows and component node structures.
+tags:
+- langflow
+- exposure
+- unauth
+- mlops
+- ai
+- llm
+- nuclei
+references:
+- https://github.com/langflow-ai/langflow
+- https://docs.langflow.org/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/v1/flows/ HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "\"is_component\"") && contains(body, "\"data\"")
+    - status_code == 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"name"\s*:\s*"([^"]+)")

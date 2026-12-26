@@ -1,0 +1,28 @@
+id: sharepoint-lists-api-disclosure
+name: Microsoft SharePoint - List API Disclosure
+author: theamanrawat
+severity: low
+description: Detected exposed SharePoint lists-api endpoint without proper authentication, exposing site content and metadata.
+tags:
+- sharepoint
+- microsoft
+- exposure
+- misconfig
+- discovery
+- nuclei
+references:
+- https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/working-with-lists-and-list-items-with-rest
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_api/web/lists
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "TemplateFeatureId","d:ParentWebUrl", "Web/Lists")

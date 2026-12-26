@@ -1,0 +1,37 @@
+id: zimbra-web-client
+name: Zimbra Panel - Detect
+author: dhiyaneshDk,idealphase
+severity: info
+description: Zimbra panel was detected. Zimbra provides open source server and client software for messaging and collaboration.
+tags:
+- edb
+- panel
+- zimbra
+- synacor
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7409
+- https://www.zimbra.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /zimbraAdmin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Zimbra Administration</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:AjxPackage\.setQueryString\("v=(.+)"\);)

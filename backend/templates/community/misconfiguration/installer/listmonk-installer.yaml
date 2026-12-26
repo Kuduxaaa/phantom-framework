@@ -1,0 +1,30 @@
+id: listmonk-installer
+name: Listmonk Installer Exposure
+author: DhiyaneshDk
+severity: high
+description: Listmonk is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- listmonk
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login?next=%2Fadmin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - This is a fresh install
+    - Super Admin account
+    - listmonk
+  - type: status
+    status:
+    - 200

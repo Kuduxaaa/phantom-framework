@@ -1,0 +1,33 @@
+id: samba-config
+name: Samba Config - Detect
+author: sheikhrishad
+severity: info
+description: Samba configuration information was detected.
+tags:
+- config
+- exposure
+- smb
+- samba
+- vuln
+- nuclei
+references:
+- https://www.samba.org/samba/docs/using_samba/ch06.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /smb.conf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - configuration file
+    - samba
+  - type: status
+    status:
+    - 200

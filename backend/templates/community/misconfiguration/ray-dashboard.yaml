@@ -1,0 +1,26 @@
+id: ray-dashboard
+name: Ray Dashboard Exposure
+author: DhiyaneshDk
+severity: critical
+description: Ray Dashboard is exposed.
+tags:
+- misconfig
+- exposure
+- ray
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Ray Dashboard
+  - type: status
+    status:
+    - 200

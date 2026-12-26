@@ -1,0 +1,29 @@
+id: yandex-api-key
+name: Yandex API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- yandex
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/yandex-api-key.go
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/yandex-api-key.yaml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:(?:yandex)(?:[0-9a-z\-_\t .]{0,20})(?:[\s|']|[\s|"]){0,3}(?:=|>|:{1,3}=|\|\|:|<=|=>|:|\?=)(?:'|\"|\s|=|\x60){0,5}(AQVN[A-Za-z0-9_\-]{35,38})(?:['|\"|\n|\r|\s|\x60|;]|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,39 @@
+id: jboss-juddi-panel
+name: JBoss WS JUDDI Console Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: The jUDDI (Java Universal Description, Discovery and Integration) Registry is a core component of the JBoss Enterprise SOA Platform. It is the product's default service registry and comes included as part of the product. In it are stored the addresses (end-point references) of all the services connected to the Enterprise Service Bus. It was implemented in JAXR and conforms to the UDDI specifications.
+tags:
+- panel
+- jboss
+- juddi
+- redhat
+- discovery
+- nuclei
+references:
+- https://github.com/ilmila/J2EEScan/blob/master/src/main/java/burp/j2ee/issues/impl/JBossJuddi.java
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  remediation: Restrict access to the service if not needed.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /juddi/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - JBoss JUDDI
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

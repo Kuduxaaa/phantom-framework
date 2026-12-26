@@ -1,0 +1,35 @@
+id: kubesphere-detect
+name: KubeSphere - Detect
+author: rxerium
+severity: info
+description: KubeSphere is an open-source Kubernetes platform with application management and DevOps capabilities.
+tags:
+- tech
+- kubesphere
+- kubernetes
+- devops
+- platform
+- detect
+- nuclei
+references:
+- https://kubesphere.io/
+- https://github.com/kubesphere/kubesphere
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>KubeSphere</title>
+    - href="/assets/favicon.ico"
+    - class="pageLoading"
+  - type: status
+    status:
+    - 200

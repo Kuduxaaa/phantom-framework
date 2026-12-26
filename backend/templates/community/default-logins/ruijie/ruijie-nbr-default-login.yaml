@@ -1,0 +1,42 @@
+id: ruijie-nbr-default-login
+name: Ruijie NBR Series Routers - Default Login
+author: pussycat0x
+severity: high
+description: Ruijie NBR Series Routers Default Login username and password was discovered.
+tags:
+- default-login
+- ruijie-nbr
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login.cgi HTTP/1.1
+
+    Host: {{Host}}
+
+    Origin: {{RootURL}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Referer: {{RootURL}}/login.html
+
+
+    user={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:index\.htm\?_([0-9]+))
+  - type: status
+    status:
+    - 200

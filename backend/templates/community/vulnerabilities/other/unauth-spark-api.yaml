@@ -1,0 +1,33 @@
+id: unauth-spark-api
+name: Unauthenticated Spark REST API
+author: princechaddha
+severity: critical
+description: The Spark product's REST API interface allows access to unauthenticated users.
+tags:
+- spark
+- unauth
+- vuln
+- nuclei
+references:
+- https://xz.aliyun.com/t/2490
+info:
+  cwe-id: CWE-77
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  remediation: Restrict access the exposed API ports.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v1/submissions
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 400
+  - type: word
+    condition: and
+    words:
+    - Missing an action
+    - serverSparkVersion

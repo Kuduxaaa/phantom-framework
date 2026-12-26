@@ -1,0 +1,35 @@
+id: openboxes-detect
+name: OpenBoxes - Detect
+author: rxerium
+severity: info
+description: OpenBoxes open-source supply chain management system for healthcare organisations was detected.
+tags:
+- tech
+- openboxes
+- scm
+- healthcare
+- detect
+- nuclei
+references:
+- https://openboxes.com/
+- https://github.com/openboxes/openboxes
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /openboxes/auth/login
+  - /auth/login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - openboxes.css
+    - id="loginContainer"
+  - type: status
+    status:
+    - 200

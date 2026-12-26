@@ -1,0 +1,40 @@
+id: deluge-webui-panel
+name: Deluge WebUI Login Panel - Detect
+author: tess
+severity: info
+description: Deluge WebUI login panel was detected.
+tags:
+- panel
+- deluge
+- deluge-torrent
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Deluge WebUI
+    - 'author: ''Deluge Team'
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:version: ''([0-9.]+)'',)'

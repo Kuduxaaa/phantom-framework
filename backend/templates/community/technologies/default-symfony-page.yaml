@@ -1,0 +1,32 @@
+id: default-symfony-page
+name: Symfony Default Page
+author: pussycat0x
+severity: info
+tags:
+- tech
+- symfony
+- default-page
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Welcome to Symfony!
+    - Documentation
+  - type: status
+    status:
+    - 404
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:([0-9.]+)</span>)

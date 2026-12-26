@@ -1,0 +1,32 @@
+id: codemeter-webadmin-panel
+name: CodeMeter - WebAdmin Panel Access
+author: Techryptic (@Tech)
+severity: info
+description: CodeMeter WebAdmin panel was accessed.
+tags:
+- codemeter
+- webadmin
+- panel
+- wibu
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-668
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: CmWebAdminSession'
+    case-insensitive: true
+  - type: status
+    status:
+    - 301
+    - 302

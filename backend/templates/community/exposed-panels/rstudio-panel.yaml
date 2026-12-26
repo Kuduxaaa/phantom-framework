@@ -1,0 +1,27 @@
+id: rstudio-panel
+name: RStudio Sign In Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: RStudio Sign In panel was detected.
+tags:
+- rstudio
+- login
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth-sign-in?appUri=%2F
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>RStudio Sign In</title>
+  - type: status
+    status:
+    - 200

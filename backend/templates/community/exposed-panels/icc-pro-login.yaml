@@ -1,0 +1,35 @@
+id: icc-pro-login
+name: ICC PRO Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: ICC PRO login panel was detected.
+tags:
+- panel
+- icc-pro
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7980
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Account/Login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login to ICC PRO system</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

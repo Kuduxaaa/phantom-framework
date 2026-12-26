@@ -1,0 +1,41 @@
+id: bookstack-panel
+name: BookStack Login Panel - Detect
+author: cyllective,daffainfo
+severity: info
+description: Bookstack login panel was detected.
+tags:
+- panel
+- bookstack
+- bookstackapp
+- discovery
+- nuclei
+references:
+- https://github.com/BookStackApp/BookStack
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>BookStack</title>
+    - <span class="logo-text">BookStack</span>
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: bookstack_session'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:(?:app\.js|(?:print\-)?styles\.css)\?version=([\w\.\-]+)["']>)

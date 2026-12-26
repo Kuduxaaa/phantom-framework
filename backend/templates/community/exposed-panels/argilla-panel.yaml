@@ -1,0 +1,39 @@
+id: argilla-panel
+name: Argilla Panel - Detect
+author: rxerium
+severity: info
+description: 'Argilla is an open-source data labelling platform for AI and LLM fine-tuning workflows.
+
+  It provides a web interface for annotating datasets used in machine learning model training.'
+tags:
+- panel
+- argilla
+- llm
+- ai
+- data-labelling
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/argilla-io/argilla
+- https://argilla.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Argilla</title>
+  - type: word
+    words:
+    - argilla.io
+    - __NUXT__
+  - type: status
+    status:
+    - 200

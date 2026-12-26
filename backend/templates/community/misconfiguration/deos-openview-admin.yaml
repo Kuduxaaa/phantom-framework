@@ -1,0 +1,32 @@
+id: deos-openview-panel
+name: DEOS OPENview Admin Panel Unauthenticated Access
+author: sullo
+severity: high
+description: The DEOS OPENview administrative panel is accessible without authentication.
+tags:
+- openview
+- disclosure
+- panel
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.deos-ag.com/
+info:
+  cwe-id: CWE-284
+  cvss-score: 8.6
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /client/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>OPENview</title>

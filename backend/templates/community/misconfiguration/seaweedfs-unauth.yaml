@@ -1,0 +1,34 @@
+id: seaweedfs-unauth
+name: SeaweedFS Filer - Unauthenticated Access
+author: Th3l0newolf
+severity: high
+description: SeaweedFS Filer interface is exposed without authentication.Unauthenticated users may be able to upload, modify, or access files, potentially leading to malicious file hosting, data exposure, or remote compromise.
+tags:
+- panel
+- seaweedfs
+- filer
+- storage
+- unauth
+- nuclei
+info:
+  cwe-id: CWE-306
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>\s*SeaweedFS Filer.*</title>)
+  - type: word
+    condition: and
+    words:
+    - </span> New Folder
+    - </span> Upload
+  - type: status
+    status:
+    - 200

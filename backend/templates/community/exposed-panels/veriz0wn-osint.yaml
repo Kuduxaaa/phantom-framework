@@ -1,0 +1,24 @@
+id: veriz0wn-osint
+name: Veriz0wn OSINT - Detect
+author: pussycat0x
+severity: info
+tags:
+- veriz0wn
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Veriz0wn : OSINT'
+  - type: status
+    status:
+    - 200

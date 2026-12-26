@@ -1,0 +1,29 @@
+id: processwire-login
+name: ProcessWire Login - Panel Detect
+author: Ramkrishna Sawant
+severity: info
+description: ProcessWire login panel was detected.
+tags:
+- panel
+- processwire
+- discovery
+- nuclei
+references:
+- https://processwire.com/docs/security/admin/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /processwire/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ProcessWireAdminTheme.init();
+  - type: status
+    status:
+    - 200

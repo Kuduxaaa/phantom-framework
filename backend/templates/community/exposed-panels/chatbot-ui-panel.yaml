@@ -1,0 +1,31 @@
+id: chatbot-ui-panel
+name: Chatbot UI Panel - Detect
+author: rxerium
+severity: info
+description: Chatbot UI is an open-source AI chat app
+tags:
+- panel
+- chatbot-ui
+- llm
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/mckaywrigley/chatbot-ui
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Chatbot UI</title>
+  - type: status
+    status:
+    - 200

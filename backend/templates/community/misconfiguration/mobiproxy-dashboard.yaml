@@ -1,0 +1,33 @@
+id: mobiproxy-dashboard
+name: MobiProxy Dashboard - Detect
+author: tess
+severity: medium
+description: MobiProxy dashboard was detected.
+tags:
+- dashboard
+- exposure
+- mobiproxy
+- misconfig
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>MobiProxy
+    - Dashboard
+    - Setting
+  - type: status
+    status:
+    - 200

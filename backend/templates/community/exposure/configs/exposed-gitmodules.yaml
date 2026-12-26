@@ -1,0 +1,29 @@
+id: exposed-gitmodules
+name: .gitmodules File Exposed
+author: pussycat0x
+severity: high
+description: The .gitmodules file was exposed on the web server as part of an accessible .git directory.This exposure indicated a misconfiguration that could have allowed attackers to explore the .git directory further and potentially reconstruct or download the full source code repository.
+tags:
+- exposure
+- git
+- source-disclosure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/git-repository-found/
+- https://pentester.land/tutorials/2018/10/25/source-code-disclosure-via-exposed-git-folder.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.gitmodules
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, '[submodule', 'path =', 'url =')

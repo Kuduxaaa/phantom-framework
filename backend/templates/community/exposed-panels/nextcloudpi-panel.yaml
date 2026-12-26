@@ -1,0 +1,28 @@
+id: nextcloudpi-panel
+name: NextcloudPi Login - Panel
+author: ritikchaddha
+severity: info
+description: Detects the presence of a NextcloudPi login page. NextcloudPi is a ready-to-use Nextcloud instance for Raspberry Pi.
+tags:
+- nextcloud
+- nextcloudpi
+- login
+- panel
+- discovery
+- nuclei
+references:
+- https://github.com/nextcloud/nextcloudpi
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, 'NextcloudPi', 'https://nextcloudpi.com')
+    - status_code==200

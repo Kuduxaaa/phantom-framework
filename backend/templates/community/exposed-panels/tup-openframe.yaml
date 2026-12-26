@@ -1,0 +1,34 @@
+id: tup-openframe
+name: T-Up OpenFrame
+author: DhiyaneshDk
+severity: info
+tags:
+- exposure
+- login
+- tup
+- openframe
+- panel
+- discovery
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=642772827893240&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - T-Up OpenFrame
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

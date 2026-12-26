@@ -1,0 +1,35 @@
+id: concrete-installer
+name: Concrete Installer
+author: pussycat0x
+severity: high
+description: Concrete is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- exposure
+- install
+- concrete
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php/install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - install concrete
+    - choose language
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

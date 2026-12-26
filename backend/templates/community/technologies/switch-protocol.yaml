@@ -1,0 +1,27 @@
+id: switch-protocol
+name: Switching Protocol Detection
+author: pdteam
+severity: info
+tags:
+- protocol
+- switching
+- tech
+- websocket
+- h2c
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 101
+    - contains(to_lower(header), "switching protocols")
+    - 'contains(to_lower(header), "connection: upgrade")'
+    - contains(to_lower(header), "upgrade:")

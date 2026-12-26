@@ -1,0 +1,31 @@
+id: springboot-autoconfig
+name: Detect Springboot autoconfig Actuator
+author: pussycat0x
+severity: low
+description: Displays an auto-configuration report showing all auto-configuration candidates and the reason why they 'were' or 'were not' applied.
+tags:
+- springboot
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /autoconfig
+  - /actuator/autoconfig
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - positiveMatches
+    - AuditAutoConfiguration#auditListener
+    - EndpointAutoConfiguration#beansEndpoint
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: wp-header-footer-elementor-fpd
+name: WordPress Header Footer Elementor - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress Header Footer Elementor plugin (also known as Ultimate Addons for Elementor - Lite) contains PHP files that lack proper ABSPATH protection, allowing direct access that reveals sensitive server path information via PHP error messages.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- header-footer-elementor
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/header-footer-elementor/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/header-footer-elementor/inc/widgets-manager/widgets/navigation-menu/navigation-menu.php
+  - /wp-content/plugins/header-footer-elementor/inc/widgets-manager/widgets/copyright/copyright.php
+  - /wp-content/plugins/header-footer-elementor/inc/widgets-manager/class-widgets-loader.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Fatal error", "Uncaught Error") || contains_all(body, "Warning:", "failed to open stream")
+    - contains(body, "header-footer-elementor")
+    - status_code == 200 || status_code == 500

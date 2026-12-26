@@ -1,0 +1,35 @@
+id: tautulli-panel
+name: Tautulli Panel - Detect
+author: rxerium
+severity: info
+description: A Python based monitoring and tracking tool for Plex Media Server.
+tags:
+- panel
+- tautulli
+- detect
+- discovery
+- nuclei
+references:
+- https://tautulli.com/
+- https://github.com/Tautulli/Tautulli
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /auth/login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Tautulli - Login
+    - content="Tautulli
+    - alt="Tautulli
+    - Sign In with Tautulli
+  - type: status
+    status:
+    - 200

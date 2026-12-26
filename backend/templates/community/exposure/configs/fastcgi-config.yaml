@@ -1,0 +1,27 @@
+id: fastcgi-config
+name: FastCGI Configuration - File Disclosure
+author: DhiyaneshDk
+severity: medium
+description: FastCGI configuration file is exposed and accessible, potentially leading to sensitive information disclosure.
+tags:
+- fastcgi
+- config
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /fastcgi.conf
+  - /config/fastcgi.conf
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, 'fastcgi_param','fastcgi_script')
+    - contains(content_type, 'application/octet-stream')

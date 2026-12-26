@@ -1,0 +1,52 @@
+id: nps-default-login
+name: NPS Default Login
+author: pikpikcu
+severity: high
+description: NPS default admin credentials were discovered.
+tags:
+- nps
+- default-login
+- vuln
+- nuclei
+references:
+- https://docs.microfocus.com/NNMi/10.30/Content/Administer/Hardening/confCC2b_pwd.htm
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login/verify HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Referer: {{Host}}/login/index
+
+
+    username={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - '123'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - '"msg": "login success"'
+    - '"status": 1'
+  - type: status
+    status:
+    - 200

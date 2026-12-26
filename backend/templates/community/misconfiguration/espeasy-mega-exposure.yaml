@@ -1,0 +1,29 @@
+id: espeasy-mega-exposure
+name: ESPEasy Mega Panel Exposure
+author: ritikchaddha
+severity: high
+description: ESPEasy Mega Panel is exposed.
+tags:
+- misconfig
+- espeasy
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'ESP Easy Mega:'
+    - Config
+    - Tools
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: ganglia-cluster-dashboard
+name: Ganglia Cluster Dashboard - Detect
+author: ritikchaddha
+severity: low
+description: Ganglia Cluster dashboard was detected.
+tags:
+- misconfig
+- ganglia
+- dashboard
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /ganglia/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ganglia_form.submit()
+  - type: status
+    status:
+    - 200

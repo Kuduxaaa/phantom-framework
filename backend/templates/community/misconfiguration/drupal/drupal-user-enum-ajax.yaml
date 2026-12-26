@@ -1,0 +1,39 @@
+id: drupal-user-enum-ajax
+name: Drupal User Enumration [Ajax]
+author: 0w4ys
+severity: info
+tags:
+- drupal
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/views/ajax/autocomplete/user/a
+  - /views/ajax/autocomplete/user/a
+  - /?q=admin/views/ajax/autocomplete/user/a
+  - /?q=views/ajax/autocomplete/user/a
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '":"a.'
+    - '":"A.'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:"[\w \-\_\@\.]+\")

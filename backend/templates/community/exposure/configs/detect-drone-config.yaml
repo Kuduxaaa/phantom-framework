@@ -1,0 +1,41 @@
+id: detect-drone-config
+name: Drone - Configuration Detection
+author: geeknik,FLX
+severity: high
+description: Drone CI configuration file was discovered. The exposed file can disclose pipeline definitions, container images and references to secrets.
+tags:
+- config
+- exposure
+- drone
+- discovery
+- nuclei
+references:
+- https://github.com/drone/drone
+- https://docs.drone.io/pipeline/configuration/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.drone.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?m-s:^kind:[ \t]*pipeline\s*$)
+    - (?m-s:^steps:\s*$)
+    - (?m-s:^[ \t]+(image|commands|settings|environment):)
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: netflow-analyzer-panel
+name: Netflow Analyzer Login - Panel
+author: DhiyaneshDk
+severity: info
+tags:
+- netflow
+- analyzer
+- panel
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /netflow/jspui/NetworkSnapShot.jsp HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Login - Netflow Analyzer
+  - type: status
+    status:
+    - 200

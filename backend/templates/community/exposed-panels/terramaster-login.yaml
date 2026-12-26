@@ -1,0 +1,31 @@
+id: terramaster-login
+name: Terramaster Login Panel - Detect
+author: gy741
+severity: info
+description: Terramaster login panel was detected.
+tags:
+- panel
+- terramaster
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>TOS Loading</title>
+  - type: word
+    part: header
+    words:
+    - 'Server: TOS'
+    - 'X-Powered-By: TerraMaster'
+    case-insensitive: true

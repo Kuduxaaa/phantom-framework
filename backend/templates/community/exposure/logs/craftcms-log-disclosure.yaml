@@ -1,0 +1,35 @@
+id: craftcms-log-disclosure
+name: Craft CMS - Log File Disclosure
+author: pussycat0x
+severity: medium
+description: Detected exposed Craft CMS log files due to misconfiguration, allowing unauthenticated access to sensitive information including error messages, stack traces, database queries, and potentially credentials or session data.
+tags:
+- craftcms
+- cms
+- exposure
+- logs
+- misconfig
+- vuln
+- nuclei
+references:
+- https://craftcms.com/docs/5.x/system/logging.html
+- https://craftcms.com/knowledge-base/locating-error-logs-and-database-backups
+- https://github.com/craftcms/cms/issues/3619
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /storage/logs/web.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - craft_cms
+    - UrlManager
+    - schemaVersion
+  - type: status
+    status:
+    - 200

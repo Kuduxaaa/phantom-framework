@@ -1,0 +1,31 @@
+id: rsa-self-service
+name: RSA Self-Service Login Panel - Detect
+author: PR3R00T
+severity: info
+description: RSA Self-Service login panel was detected.
+tags:
+- panel
+- rsa
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console-selfservice/SelfService.do
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Self-Service Console
+    - RSA
+    - AM_Self_Service_Console
+    - console-selfservice
+  - type: status
+    status:
+    - 200

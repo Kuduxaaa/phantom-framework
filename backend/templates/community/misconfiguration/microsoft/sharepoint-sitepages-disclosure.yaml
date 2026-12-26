@@ -1,0 +1,31 @@
+id: sharepoint-sitepages-disclosure
+name: Microsoft SharePoint - Site Pages Disclosure
+author: pussycat0x
+severity: low
+description: Microsoft SharePoint Site Pages library (/SitePages/) is accessible without proper authentication, exposing site content, page structure, and potentially sensitive information. The Site Pages library contains modern SharePoint pages (.aspx files)
+tags:
+- sharepoint
+- microsoft
+- disclosure
+- sitepages
+- exposure
+- vuln
+- nuclei
+references:
+- https://learn.microsoft.com/en-us/sharepoint/dev/general-development/work-with-site-pages
+- https://support.microsoft.com/en-us/office/site-pages-library
+- https://learn.microsoft.com/en-us/sharepoint/dev/features/site-pages-overview
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /SitePages/Forms/AllPages.aspx
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Site Contents","Libraries","accessible mode")

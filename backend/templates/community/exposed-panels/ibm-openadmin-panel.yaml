@@ -1,0 +1,25 @@
+id: ibm-openadmin-panel
+name: IBM OpenAdmin Tool - Panel
+author: DhiyaneshDK
+severity: info
+tags:
+- openadmin
+- login
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /openadmin/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - class="oat oneui"
+  - type: status
+    status:
+    - 200

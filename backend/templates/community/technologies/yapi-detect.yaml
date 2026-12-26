@@ -1,0 +1,24 @@
+id: yapi-detect
+name: YApi Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- yapi
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>YApi-高效、易用、功能强大的可视化接口管理平台</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: ibm-webmethods-panel
+name: IBM webMethods Integration Login Panel - Detect
+author: infosec.asish
+severity: info
+description: Identified an exposed IBM or Software AG webMethods login panel
+tags:
+- tech
+- panel
+- ibm
+- webmethods
+- recon
+- nuclei
+references:
+- https://www.ibm.com/products/webmethods-hybrid-integration
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /wmroot/
+  - /integration/
+  redirects: true
+  max-redirects: 5
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, '<title>IBM webMethods Integration')

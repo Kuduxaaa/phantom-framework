@@ -1,0 +1,27 @@
+id: typo3-debug-mode
+name: TYPO3 Debug Mode Enabled
+author: tess,FLX
+severity: low
+description: TYPO3 Debug Mode is enabled.
+tags:
+- typo3
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - TYPO3 Exception
+    - Uncaught TYPO3 Exception
+  - type: dsl
+    dsl:
+    - status_code >= 500 && status_code < 600

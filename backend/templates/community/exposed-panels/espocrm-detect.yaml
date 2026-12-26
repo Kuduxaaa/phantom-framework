@@ -1,0 +1,29 @@
+id: espocrm-detect
+name: EspoCRM - Detect
+author: theamanrawat
+severity: info
+description: EspoCRM panel was detected.
+tags:
+- panel
+- espocrm
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - title="Powered by EspoCRM"
+  - type: status
+    status:
+    - 200

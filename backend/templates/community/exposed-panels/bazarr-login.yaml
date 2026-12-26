@@ -1,0 +1,27 @@
+id: bazarr-login-detect
+name: Bazarr Login - Detect
+author: r3dg33k
+severity: info
+description: Bazarr login page was detected.
+tags:
+- panel
+- bazarr
+- login
+- discovery
+- nuclei
+references:
+- https://www.bazarr.media/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Bazarr</title>

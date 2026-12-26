@@ -1,0 +1,28 @@
+id: businesso-installer
+name: Businesso Installer Exposure
+author: ritikchaddha
+severity: high
+description: Businesso is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- businesso
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Businesso Installer</title>
+  - type: status
+    status:
+    - 200

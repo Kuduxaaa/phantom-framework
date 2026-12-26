@@ -1,0 +1,30 @@
+id: newrelic-license-key
+name: New Relic License Key
+author: DhiyaneshDK
+severity: info
+tags:
+- newrelic
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/newrelic.yml
+- https://docs.newrelic.com/docs/apis/intro-apis/new-relic-api-keys
+- https://docs.newrelic.com/docs/apis/intro-apis/new-relic-api-keys/#license-key
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:\b([a-z0-9]{6}[a-f0-9]{30}nral)\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,22 @@
+id: default-windows-server-page
+name: IIS Windows Server Default Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- windows
+- iis
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>IIS Windows Server</title>

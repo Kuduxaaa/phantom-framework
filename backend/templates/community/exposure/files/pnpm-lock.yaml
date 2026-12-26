@@ -1,0 +1,33 @@
+id: pnpm-lock
+name: PNPM Lock Yaml File Disclosure
+author: noraj
+severity: info
+description: The pnpm-lock.yaml file is similar to the package-lock.json file used by npm or the yarn.lock file used by Yarn. It serves as a lock file that ensures consistent and reproducible installations of dependencies across different environments.
+tags:
+- exposure
+- files
+- node
+- npm
+- pnpm
+- vuln
+- nuclei
+references:
+- https://pnpm.io/cli/install#tldr
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pnpm-lock.yaml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'lockfileVersion:'
+    - 'specifiers:'
+    - 'packages:'
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: nginx-vhost-traffic-status
+name: Nginx Vhost Traffic Status
+author: geeknik
+severity: low
+description: Nginx Vhost Traffic status is exposed.
+tags:
+- status
+- nginx
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/vozlt/nginx-module-vts
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /status
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Nginx Vhost Traffic Status
+    - Host
+    - Zone
+  - type: status
+    status:
+    - 200

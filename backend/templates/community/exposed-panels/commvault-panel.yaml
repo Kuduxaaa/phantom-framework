@@ -1,0 +1,35 @@
+id: commvault-panel
+name: Commvault Web Console Panel - Detect
+author: rxerium
+severity: info
+description: Commvault web console login panel was detected.
+tags:
+- panel
+- commvault
+- backup
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.commvault.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /commandcenter/login/preSso.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - commandcenter/wcSSO.do
+  - type: word
+    part: header
+    words:
+    - Path=/commandcenter
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

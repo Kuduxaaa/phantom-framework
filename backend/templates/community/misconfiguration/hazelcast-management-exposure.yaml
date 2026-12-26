@@ -1,0 +1,41 @@
+id: hazelcast-management-exposure
+name: Hazelcast Management Center - Configuration Exposure
+author: S3R4PH
+severity: medium
+description: Detected poor architectural configurations or unsecured REST API endpoints in Hazelcast by checking the cluster endpoint, which exposes internal member IPs, UUIDs, and version information.
+tags:
+- config
+- exposure
+- hazelcast
+- nuclei
+references:
+- https://docs.hazelcast.com/imdg/latest/management-center/rest-api
+info:
+  cwe-id: CWE-306
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  remediation: 'Disable the Hazelcast REST API if not required. If its use is necessary, restrict network exposure, enable authentication mechanisms, limit access through firewall rules, and allow only trusted hosts to access the service.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /hazelcast/rest/cluster
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - memberVersion
+    - members
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: cluster-uuids
+    group: 1
+    regex:
+    - (?-ms:"uuid":"([^"]+)")

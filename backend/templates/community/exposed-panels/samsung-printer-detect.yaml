@@ -1,0 +1,29 @@
+id: samsung-printer-detect
+name: Samsung Printer Panel - Detect
+author: pussycat0x
+severity: info
+description: Samsung printer panel was detected.
+tags:
+- iot
+- panel
+- samsung
+- printer
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sws/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SyncThru Web Service
+  - type: status
+    status:
+    - 200

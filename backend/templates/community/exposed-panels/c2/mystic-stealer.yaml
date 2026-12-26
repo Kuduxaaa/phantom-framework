@@ -1,0 +1,26 @@
+id: mystic-stealer
+name: Mystic Stealer Panel - Detect
+author: pussycat0x
+severity: info
+description: Mystic Stealer panel were detected.
+tags:
+- tech
+- rat
+- mystic-stealer
+- c2
+- panel
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 && contains(body, 'Mystic Stealer')

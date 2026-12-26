@@ -1,0 +1,29 @@
+id: justfans-installer
+name: JustFans Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed JustFans Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- justfans
+- vuln
+- nuclei
+references:
+- https://codecanyon.net/item/justfans-premium-content-creators-saas-platform/35154898
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Install the script - JustFans
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: mysqld-exporter-metrics
+name: MySQL Exporter Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: MYSQL Exporter panel was detected.
+tags:
+- mysqld
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - mysqld
+    - '# HELP'
+  - type: status
+    status:
+    - 200

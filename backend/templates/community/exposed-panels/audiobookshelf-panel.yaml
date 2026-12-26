@@ -1,0 +1,31 @@
+id: audiobookshelf-panel
+name: Audiobookshelf Login Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- audiobookshelf
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/advplyr/audiobookshelf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Audiobookshelf
+    - content="Audiobookshelf
+  - type: status
+    status:
+    - 200

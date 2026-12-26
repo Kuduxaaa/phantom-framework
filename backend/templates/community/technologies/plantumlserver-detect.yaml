@@ -1,0 +1,28 @@
+id: plantumlserver-detect
+name: PlantUMLServer - Detect
+author: s4e-io
+severity: info
+description: PlantUMLServer is an open-source web application that renders UML diagrams from textual descriptions. It provides a web interface for the PlantUML diagram generation tool, allowing users to create various types of diagrams including class diagrams, sequence diagrams, and activity diagrams through a simple markup language.
+tags:
+- tech
+- uml
+- plantuml
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/plantuml/plantuml-server
+- https://plantuml.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(body, "<title>PlantUMLServer")

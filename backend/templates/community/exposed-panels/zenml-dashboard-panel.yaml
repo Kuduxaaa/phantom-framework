@@ -1,0 +1,25 @@
+id: zenml-dashboard-panel
+name: ZenML Dashboard Panel - Detect
+author: DhiyaneshDK
+severity: info
+tags:
+- zenml
+- panel
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login?route=%2Fworkspaces%2Fdefault%3F
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ZenML - Dashboard
+  - type: status
+    status:
+    - 200

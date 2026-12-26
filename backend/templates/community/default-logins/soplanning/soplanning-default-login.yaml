@@ -1,0 +1,43 @@
+id: soplanning-default-login
+name: SOPlanning - Default Login
+author: s4e-io
+severity: high
+description: SOPlanning contains default credentials. An attacker can obtain access to user accounts and access sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- soplanning
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.soplanning.org/en/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /process/login.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    login={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - title="Logout"
+    - title="Modify my profile"
+    - Settings
+  - type: status
+    status:
+    - 200

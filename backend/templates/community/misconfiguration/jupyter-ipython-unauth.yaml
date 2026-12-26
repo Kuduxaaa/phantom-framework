@@ -1,0 +1,30 @@
+id: jupyter-ipython-unauth
+name: Jupyter ipython - Authorization Bypass
+author: pentest_swissky
+severity: critical
+description: Jupyter was able to be accessed without authentication.
+tags:
+- unauth
+- jupyter
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-288
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ipython/tree
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - ipython/static/components
+    - ipython/kernelspecs

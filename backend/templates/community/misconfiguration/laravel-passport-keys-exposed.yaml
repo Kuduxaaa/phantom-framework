@@ -1,0 +1,40 @@
+id: laravel-passport-keys-exposed
+name: Laravel Passport - OAuth2 Keys Exposed
+author: moamenbasel
+severity: high
+description: Laravel Passport OAuth2 RSA private or public keys are publicly accessible at default storage paths. Exposed private keys allow attackers to forge OAuth2 access tokens and impersonate any user.
+tags:
+- laravel
+- passport
+- oauth
+- exposure
+- keys
+- nuclei
+references:
+- https://laravel.com/docs/10.x/passport#installation
+info:
+  remediation: 'Ensure the storage directory is not publicly accessible. Move Passport keys outside the web root or configure the web server to deny access to the storage directory.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /storage/oauth-private.key
+  - /storage/oauth-public.key
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '-----BEGIN RSA PRIVATE KEY-----'
+    - '-----BEGIN PUBLIC KEY-----'
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <!DOCTYPE
+  - type: status
+    status:
+    - 200

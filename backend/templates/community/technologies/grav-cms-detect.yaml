@@ -1,0 +1,30 @@
+id: grav-cms-detect
+name: Grav CMS Detect
+author: cyllective
+severity: info
+description: Detects Grav CMS
+tags:
+- tech
+- grav
+- cms
+- discovery
+- nuclei
+references:
+- https://github.com/getgrav/grav
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: grav-site-'
+    case-insensitive: true
+  - type: word
+    words:
+    - <meta name="generator" content="GravCMS" />

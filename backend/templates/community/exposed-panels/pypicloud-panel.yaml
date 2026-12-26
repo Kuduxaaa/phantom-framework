@@ -1,0 +1,30 @@
+id: pypicloud-panel
+name: PyPICloud Login Panel - Detect
+author: Supras
+severity: info
+description: PyPLCloud login panel was detected.
+tags:
+- panel
+- pypicloud
+- discovery
+- nuclei
+references:
+- https://pypicloud.readthedocs.io/en/latest/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Pypicloud</title>
+    - <html ng-app="pypicloud">
+  - type: status
+    status:
+    - 200

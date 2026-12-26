@@ -1,0 +1,36 @@
+id: frontaccounting-detect
+name: FrontAccounting - Detect
+author: rxerium
+severity: info
+description: FrontAccounting is an open-source accounting system for small companies.
+tags:
+- tech
+- frontaccounting
+- erp
+- accounting
+- detect
+- nuclei
+references:
+- https://frontaccounting.com/
+- https://github.com/FrontAccountingERP/FA
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>FrontAccounting[^<]+Login</title>)
+  - type: word
+    condition: and
+    words:
+    - logo_frontaccounting.png
+    - company_login_name
+  - type: status
+    status:
+    - 200

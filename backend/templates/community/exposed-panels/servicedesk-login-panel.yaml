@@ -1,0 +1,32 @@
+id: servicedesk-login-panel
+name: Jira Service Desk Login Panel - Detect
+author: aashiq
+severity: info
+description: Jira Service Desk login panel was detected.
+tags:
+- servicedesk
+- confluence
+- jira
+- panel
+- login
+- atlassian
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /servicedesk/customer/user/login
+  - /servicedesk/customer/portal/10/user/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - https://confluence.atlassian.com

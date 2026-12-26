@@ -1,0 +1,41 @@
+id: safeq-panel
+name: YSoft SafeQ Panel - Detect
+author: matejsmycka
+severity: info
+description: The YSoft SafeQ panel is umbrella printer management software used by many printer vendors. This should not be exposed to the public internet.
+tags:
+- panel
+- ysoft
+- login
+- safeq
+- detect
+- discovery
+- nuclei
+references:
+- https://www.ysoft.com/safeq
+- https://1617882505.rsc.cdn77.org/YSoft_SAFEQ_Cloud_documentation.pdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - YSoft SafeQ
+    - Y Soft Corporation, a.s.
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:YSoft (?:SafeQ|Framework) v?([0-9\.]+))

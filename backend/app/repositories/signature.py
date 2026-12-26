@@ -2,7 +2,7 @@
 Signature queries.
 """
 
-from typing import List, Optional
+from typing import List, Optional, Set
 
 from sqlalchemy import func, or_, select
 
@@ -74,6 +74,13 @@ class SignatureRepository(BaseRepository[Signature]):
             conditions.append(Signature.is_active.is_(active))
 
         return await self.list(*conditions, order_by=(Signature.category, Signature.name))
+
+    async def signature_ids(self) -> Set[str]:
+        """
+        Every template id in use.
+        """
+
+        return set((await self.session.execute(select(Signature.signature_id))).scalars())
 
     async def list_by_source(self, source: SignatureSource) -> List[Signature]:
         """

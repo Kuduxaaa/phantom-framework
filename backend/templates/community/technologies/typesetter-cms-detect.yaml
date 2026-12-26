@@ -1,0 +1,33 @@
+id: typesetter-cms-detect
+name: Typesetter CMS - Detect
+author: rxerium
+severity: info
+description: Typesetter is an open-source flat-file content management system written in PHP.
+tags:
+- tech
+- detect
+- typesetter
+- cms
+- nuclei
+references:
+- https://github.com/Typesetter/Typesetter
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta name="generator" content="Typesetter CMS"
+  - type: word
+    words:
+    - /data/_cache/
+    - /include/thirdparty/
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: sub2api-detect
+name: Sub2API - Detect
+author: rxerium,shadowserver
+severity: info
+description: Sub2API is an AI API gateway platform for distributing and managing subscription-based API quotas. Detects instances by the exact HTML title served on the root page.
+tags:
+- tech
+- ai
+- sub2api
+- detect
+- nuclei
+references:
+- https://github.com/Wei-Shaw/sub2api
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sub2API - AI API Gateway</title>
+  - type: status
+    status:
+    - 200

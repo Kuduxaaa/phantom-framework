@@ -1,0 +1,32 @@
+id: config-rb
+name: Ruby Configuration File - Detect
+author: DhiyaneshDK
+severity: info
+description: Multiple Ruby configuration files were detected.
+tags:
+- ruby
+- devops
+- exposure
+- config
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config.rb
+  - /.chef/config.rb
+  - /assets/config.rb
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - images_dir
+    - css_dir
+  - type: status
+    status:
+    - 200

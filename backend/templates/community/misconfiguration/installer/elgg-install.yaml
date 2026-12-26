@@ -1,0 +1,28 @@
+id: elgg-installer
+name: Elgg - Installation
+author: s4e-io
+severity: high
+description: Elgg Installation was discovered.
+tags:
+- install
+- elgg
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/elgg/elgg
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - 'contains_any(body,"Elgg Install : Welcome", "Installing Elgg", "Welcome to Elgg")'
+    - status_code == 200

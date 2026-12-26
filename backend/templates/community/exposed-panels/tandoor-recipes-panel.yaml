@@ -1,0 +1,31 @@
+id: tandoor-recipes-panel
+name: Tandoor Recipes Panel - Detect
+author: hindshujaul
+severity: info
+description: Tandoor Recipes self-hosted recipe manager login panel was detected.
+tags:
+- panel
+- tandoor
+- recipes
+- detect
+- nuclei
+references:
+- https://tandoor.dev/
+- https://github.com/TandoorRecipes/recipes
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /accounts/login/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Tandoor</title>
+    - content="Tandoor Recipe Manager"
+  - type: status
+    status:
+    - 200

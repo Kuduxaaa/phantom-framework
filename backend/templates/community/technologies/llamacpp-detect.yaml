@@ -1,0 +1,37 @@
+id: llamacpp-detect
+name: llama.cpp - Detect
+author: rxerium
+severity: info
+description: Detected llama.cpp, a lightweight C/C++ inference engine for running GGUF-format large language models locally. Exposed instances serve an OpenAI-compatible REST API and a built-in web chat interface with no authentication by default.
+tags:
+- tech
+- llamacpp
+- llm
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/ggerganov/llama.cpp
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /health HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"status":"ok"'
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(header, "llama.cpp")
+    - status_code == 200

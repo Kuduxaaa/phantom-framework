@@ -1,0 +1,32 @@
+id: artifactory-anonymous-deploy
+name: Artifactory anonymous deploy
+author: panch0r3d
+severity: high
+description: Artifactory anonymous repo is exposed.
+tags:
+- artifactory
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.errno.fr/artifactory/Attacking_Artifactory.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /artifactory/ui/repodata?deploy=true
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"repoKey"'
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

@@ -1,0 +1,36 @@
+id: pyproject-toml
+name: pyproject.toml Configuration - Detect
+author: DhiyaneshDK
+severity: info
+description: pyproject.toml configuration was detected.
+tags:
+- exposure
+- pyproject
+- pip
+- devops
+- cicd
+- vuln
+- nuclei
+references:
+- https://pip.pypa.io/en/stable/reference/build-system/pyproject-toml/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pyproject.toml
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[tool.black]'
+    - exclude =
+  - type: word
+    condition: and
+    words:
+    - '[tool.poetry]'
+    - name =

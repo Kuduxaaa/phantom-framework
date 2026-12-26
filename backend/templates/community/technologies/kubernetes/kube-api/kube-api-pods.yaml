@@ -1,0 +1,30 @@
+id: kube-api-pods
+name: Kube API Pods
+author: sharath
+severity: info
+description: Scans for kube pods
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- kube
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/namespaces/default/pods
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"PodList":'
+    - '"items":'

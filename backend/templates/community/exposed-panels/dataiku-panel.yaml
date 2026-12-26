@@ -1,0 +1,29 @@
+id: dataiku-panel
+name: Dataiku Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Dataiku panel was detected.
+tags:
+- panel
+- dataiku
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Dataiku</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

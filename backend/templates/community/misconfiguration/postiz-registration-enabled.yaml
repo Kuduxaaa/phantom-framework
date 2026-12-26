@@ -1,0 +1,28 @@
+id: postiz-registration-enabled
+name: Postiz - User Registration Enabled
+author: Th3l0newolf
+severity: info
+description: Postiz registration page is exposed and allows public account creation. Unrestricted registration may allow unauthorized users to create accounts.
+tags:
+- postiz
+- misconfig
+- exposure
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Postiz Register</title>
+    - Create Account</div></button>
+    - Sign Up</h1>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,27 @@
+id: statamic-detect
+name: Statamic - Detect
+author: geeknik
+severity: info
+description: Statamic is the flat-first, Laravel + Git powered CMS designed for building beautiful, easy to manage websites.
+tags:
+- tech
+- statamic
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/statamic/cms
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:X-Powered-By:(.*)Statamic)

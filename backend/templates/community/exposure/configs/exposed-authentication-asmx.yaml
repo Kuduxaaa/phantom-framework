@@ -1,0 +1,30 @@
+id: exposed-authentication-asmx
+name: Authentication.asmx - Detect
+author: DhiyaneshDk
+severity: info
+description: Authentication Web Service authentication.asmx file was detected.
+tags:
+- config
+- exposure
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6604
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_vti_bin/Authentication.asmx?op=Mode
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Authentication Web Service
+  - type: status
+    status:
+    - 200

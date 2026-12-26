@@ -1,0 +1,30 @@
+id: wp-sg-cachepress-fpd
+name: WordPress Plugin SG Optimizer - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Plugin SG Optimizer Plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- sg-cachepress
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/sg-cachepress/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/sg-cachepress/core/File_Cacher/File_Cacher.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "plugins/sg-cachepress")
+    - contains_all(body, "Fatal error", "Uncaught Error:")

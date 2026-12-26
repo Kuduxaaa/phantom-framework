@@ -1,0 +1,35 @@
+id: metatag-cms
+name: Metatag CMS Detection
+author: dadevel
+severity: info
+description: Generic CMS Detection using html meta generator tag
+tags:
+- tech
+- cms
+- discovery
+- nuclei
+references:
+- https://www.w3schools.com/tags/att_meta_name.asp
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: regex
+    regex:
+    - (?i-ms:<meta\s+?name="?generator"?\s+?content="[^"]+?")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:<meta\s+?name="?generator"?\s+?content="([^"]+?)")

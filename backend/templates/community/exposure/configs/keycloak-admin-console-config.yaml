@@ -1,0 +1,40 @@
+id: keycloak-admin-console-config
+name: Keycloak Admin Console Configuration Disclosure
+author: 0x_Akoko
+severity: low
+description: Detected Keycloak admin console configuration was exposing realm name, client ID, SSL requirements, and authentication server URL enabling reconnaissance and targeted authentication attacks.
+tags:
+- keycloak
+- config
+- exposure
+- disclosure
+- vuln
+- nuclei
+references:
+- https://www.keycloak.org/docs/latest/server_admin/index.html
+- https://www.keycloak.org/docs/latest/securing_apps/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/master/console/config
+  - /admin/main/console/config
+  - /auth/admin/master/console/config
+  - /auth/admin/main/console/config
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"realm":'
+    - '"resource":'
+    - '"auth-server-url":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

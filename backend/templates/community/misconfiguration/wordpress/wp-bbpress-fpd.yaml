@@ -1,0 +1,30 @@
+id: wp-bbpress-fpd
+name: WordPress bbPress Plugin - Full Path Disclosure
+author: 0x_Akoko
+severity: info
+description: WordPress plugin bbPress internal file system path was disclosed through direct access to the plugin's main PHP file.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- bbpress
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/bbpress/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/bbpress/templates/default/extras/single-forum.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Call to undefined function") && (contains(body, "get_header") || contains(body, "bbp_"))
+    - contains(body, "/plugins/bbpress/")

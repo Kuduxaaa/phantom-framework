@@ -1,0 +1,29 @@
+id: itflow-unfinished-installation
+name: ITFlow Unfinished Installation
+author: 0x_Akoko
+severity: high
+description: Detected ITFlow setup wizard was exposed with an unfinished installation, allowing attackers to configure the database and create an admin account.
+tags:
+- itflow
+- misconfig
+- install
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/itflow-org/itflow
+- https://docs.itflow.org/installation
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/index.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>ITFlow Setup</title>", "for choosing to try ITFlow", "Begin Setup", "Database")

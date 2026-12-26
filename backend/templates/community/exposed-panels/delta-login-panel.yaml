@@ -1,0 +1,27 @@
+id: delta-login-panel
+name: Delta Controls Admin Login Panel - Detect
+author: gy741
+severity: info
+description: Delta Controls admin login panel was detected.
+tags:
+- panel
+- delta
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /deltaweb/hmi_login.asp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Delta Controls ORCAview
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: apcu-service
+name: APCu service information leakage
+author: koti2
+severity: low
+description: APCu service is vulnerable to information leakage.
+tags:
+- config
+- service
+- apcu
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /apc/apc.php
+  - /apc.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - APCu Version Information
+    - General Cache Information
+    - Detailed Memory Usage and Fragmentation

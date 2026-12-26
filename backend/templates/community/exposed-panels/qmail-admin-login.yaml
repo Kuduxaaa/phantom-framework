@@ -1,0 +1,34 @@
+id: qmail-admin-login
+name: QmailAdmin Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: QmailAdmin login panel was detected.
+tags:
+- qmail
+- panel
+- qmail_project
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /qmailadmin/qmailadmin.cgi
+  - /cgi-bin/qmailadmin/qmailadmin
+  - /cgi-bin/qmailadmin
+  - /cgi-ssl/qmailadmin/qmailadmin
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - QmailAdmin
+  - type: status
+    status:
+    - 200

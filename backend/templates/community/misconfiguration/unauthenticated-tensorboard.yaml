@@ -1,0 +1,30 @@
+id: unauthenticated-tensorboard
+name: Tensorflow Tensorboard - Unauthenticated Access
+author: dhiyaneshDk
+severity: high
+description: Tensorflow Tensorboard was able to be accessed with no authentication requirements in place.
+tags:
+- tensorflow
+- tensorboard
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /data/plugins_listing
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - scalars
+    - loading_mechanism
+    - custom_scalars
+  - type: status
+    status:
+    - 200

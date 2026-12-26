@@ -1,0 +1,33 @@
+id: jupyterhub-panel
+name: JupyterHub Panel - Detect
+author: rxerium
+severity: info
+description: JupyterHub is a multi-user server for Jupyter notebooks
+tags:
+- panel
+- jupyterhub
+- jupyter
+- ml
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/jupyterhub/jupyterhub
+- https://jupyter.org/hub
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /hub/login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*JupyterHub[^<]*</title>)
+  - type: status
+    status:
+    - 200

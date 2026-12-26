@@ -1,0 +1,27 @@
+id: plastic-scm-login
+name: Unity Plastic SCM Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Unity Plastic SCM login panel was detected.
+tags:
+- panel
+- plastic
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /account
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Log in - Plastic SCM</title>
+  - type: status
+    status:
+    - 200

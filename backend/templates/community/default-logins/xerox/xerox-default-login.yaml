@@ -1,0 +1,47 @@
+id: xerox-default-login
+name: Xerox Fuji/VersaLink - Default Login
+author: DhiyaneshDk
+severity: high
+description: The default login credentials for Xerox Fuji/VersaLink devices were used to access the admin panel during setup, typically with “admin” as the username and a default password like “1111” or the device serial number.
+tags:
+- xerox
+- versalink
+- fuji
+- default-login
+- intrusive
+- nuclei
+references:
+- https://www.support.xerox.com/en-us/article/KB0136271
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: '1111'
+requests:
+- raw:
+  - 'POST /LOGIN.cmd HTTP/1.1
+
+    Host: {{Host}}
+
+    Origin: {{RootURL}}
+
+    Referer: {{RootURL}}/home/index.html
+
+
+    NAME=YWRtaW4=&PSW=MTExMQ=='
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"result":"0"'
+    - '"errorCode":"0"'
+  - type: word
+    part: header
+    words:
+    - ssid=
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

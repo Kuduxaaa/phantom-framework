@@ -1,0 +1,31 @@
+id: luaniaoagent-detect
+name: LuaN1aoAgent - Detect
+author: rxerium,shadowserver
+severity: info
+description: Detected the web UI of LuaN1aoAgent (鸾鸟渗透智能体), a Chinese agentic penetration-testing framework whose console was normally served on 127.0.0.1:8787 but was exposed when published to a public interface.
+tags:
+- tech
+- luaniaoagent
+- detect
+- ai
+- ai-attack-framework
+- nuclei
+references:
+- https://blog.gitguardian.com/ai-pentesting-tools-beyond-artex/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 鸾鸟渗透智能体
+    - 鸾鸟Agent
+  - type: status
+    status:
+    - 200

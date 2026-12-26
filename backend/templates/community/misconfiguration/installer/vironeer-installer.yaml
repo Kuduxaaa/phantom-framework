@@ -1,0 +1,27 @@
+id: vironeer-installer
+name: Vironeer Installer - Exposure
+author: DhiyaneshDk
+severity: high
+description: Vironeer is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- vironeer
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/information/database
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Vironeer Installer
+  - type: status
+    status:
+    - 200

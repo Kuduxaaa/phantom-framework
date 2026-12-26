@@ -1,0 +1,24 @@
+id: operations-automation-default-page
+name: Operations Automation Default Page
+author: dhiyaneshDK
+severity: info
+tags:
+- tech
+- default
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Operations Automation Default Page</title>
+  - type: status
+    status:
+    - 200

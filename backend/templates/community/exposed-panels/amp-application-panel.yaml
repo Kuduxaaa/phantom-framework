@@ -1,0 +1,30 @@
+id: amp-application-panel
+name: Application Management Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: Application Management Panel was detected.
+tags:
+- panel
+- amp
+- cubecoders
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AMP - Application Management Panel</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

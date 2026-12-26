@@ -1,0 +1,32 @@
+id: jaeles-apache-druid-unauth
+name: Apache Druid unauth
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://github.com/apache/druid/
+info:
+  imported-from: jaeles
+requests:
+- method: POST
+  path:
+  - /druid/v2/sql
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+    Content-Type: application/json
+  body: '{"query":"SELECT 1337","context":{"timeout":2000}}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "[{\"EXPR$0\":1337}]") || contains(body, "[{\"EXPR$0\":1337}]"))
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

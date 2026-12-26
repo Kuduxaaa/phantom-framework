@@ -1,0 +1,32 @@
+id: bitbucket-public-repository
+name: Atlassian Bitbucket Public Repository Exposure
+author: DhiyaneshDk
+severity: low
+description: Bitbucket Public Repository is exposed.
+tags:
+- misconfig
+- bitbucket
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /repos?visibility=public
+  - /bitbucket/repos?visibility=public
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Public Repositories - Bitbucket
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

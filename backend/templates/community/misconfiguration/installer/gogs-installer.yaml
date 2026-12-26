@@ -1,0 +1,32 @@
+id: gogs-installer
+name: Gogs (Go Git Service) - Installer
+author: dhiyaneshDk
+severity: critical
+description: Go Git Service installer panel was detected.
+tags:
+- misconfig
+- exposure
+- gogs
+- install
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-284
+  cvss-score: 9.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - General Settings
+    - Database Settings
+  - type: status
+    status:
+    - 200

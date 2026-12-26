@@ -1,0 +1,33 @@
+id: planka-panel
+name: Planka Panel - Detect
+author: ChrisJr404
+severity: info
+description: Planka is an open source kanban-style project management board. The login panel was detected.
+tags:
+- panel
+- planka
+- kanban
+- login
+- detect
+- nuclei
+references:
+- https://planka.app/
+- https://github.com/plankanban/planka
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <meta name="description" content="PLANKA is the kanban-style project mastering tool for everyone" />
+    - <title>PLANKA
+  - type: status
+    status:
+    - 200

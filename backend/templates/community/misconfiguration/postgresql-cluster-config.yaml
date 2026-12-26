@@ -1,0 +1,26 @@
+id: postgresql-cluster-config
+name: PostgreSQL Cluster - Configuration
+author: DhiyaneshDk
+severity: high
+description: PostgreSQL Cluster Configuration Page was detected and appeared to be accessible without authentication.
+tags:
+- postgresql
+- misconfig
+- unauth
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "postgresql","loop_wait")
+    - status_code == 200

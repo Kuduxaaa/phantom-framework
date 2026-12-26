@@ -1,0 +1,29 @@
+id: heatmiser-wifi-thermostat
+name: Heatmiser Wifi Thermostat Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Heatmiser Wifi Thermostat panel was detected.
+tags:
+- iot
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7445
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Heatmiser Wifi Thermostat</title>
+  - type: status
+    status:
+    - 200

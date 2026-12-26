@@ -1,0 +1,26 @@
+id: slims-cms-detect
+name: Slims CMS - Detect
+author: nblirwn
+severity: info
+description: Detects Senayan Library Management System (SLiMS) CMS
+tags:
+- tech
+- slims
+- cms
+- senayan
+- discovery
+- nuclei
+references:
+- https://github.com/slims
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - content="SLiMS

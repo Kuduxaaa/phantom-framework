@@ -1,0 +1,29 @@
+id: contentify-installer
+name: Contentify Installer Exposure
+author: ritikchaddha
+severity: high
+description: Contentify is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- contentify
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Contentify - Step 1
+    - start the installation
+  - type: status
+    status:
+    - 200

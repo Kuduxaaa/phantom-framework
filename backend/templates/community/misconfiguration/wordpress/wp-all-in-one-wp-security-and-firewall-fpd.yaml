@@ -1,0 +1,30 @@
+id: wp-all-in-one-wp-security-and-firewall-fpd
+name: All In One WP Security & Firewall - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: All In One WP Security & Firewall WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- all-in-one-wp-security-and-firewall
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/all-in-one-wp-security-and-firewall/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/all-in-one-wp-security-and-firewall/wp-security-core.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "undefined function", "all-in-one-wp-security-and-firewall")

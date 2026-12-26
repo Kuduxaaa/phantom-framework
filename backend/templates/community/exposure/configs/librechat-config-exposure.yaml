@@ -1,0 +1,29 @@
+id: librechat-config-exposure
+name: librechat - Config Exposure
+author: icarot
+severity: low
+description: Detected the `/api/config` endpoint of the LibreChat web application was publicly accessible, potentially exposing internal configuration details.
+tags:
+- librechat
+- config
+- exposure
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/config
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - LibreChat
+    - serverDomain
+    - registrationEnabled
+    - passwordResetEnabled
+  - type: status
+    status:
+    - 200

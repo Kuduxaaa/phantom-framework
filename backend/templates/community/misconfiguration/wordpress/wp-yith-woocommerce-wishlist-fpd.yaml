@@ -1,0 +1,39 @@
+id: wp-yith-woocommerce-wishlist-fpd
+name: WordPress YITH WooCommerce Wishlist - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress YITH WooCommerce Wishlist plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- yith
+- woocommerce
+- wishlist
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/yith-woocommerce-wishlist/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/yith-woocommerce-wishlist/includes/class-yith-wcwl.php
+  - /wp-content/plugins/yith-woocommerce-wishlist/includes/class-yith-wcwl-frontend.php
+  - /wp-content/plugins/yith-woocommerce-wishlist/includes/functions-yith-wcwl.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - yith-woocommerce-wishlist
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

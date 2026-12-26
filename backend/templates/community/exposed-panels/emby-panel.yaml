@@ -1,0 +1,37 @@
+id: emby-panel
+name: Emby Login Panel - Detect
+author: idealphase
+severity: info
+description: Emby login panel was detected.
+tags:
+- panel
+- emby
+- oss
+- discovery
+- nuclei
+references:
+- https://github.com/MediaBrowser/Emby
+- https://emby.media/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Emby</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<script src="apploader\.js\?v=(.+)" defer><\/script>)

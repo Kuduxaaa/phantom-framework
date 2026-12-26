@@ -1,0 +1,32 @@
+id: monica-detect
+name: Monica - Detect
+author: rxerium
+severity: info
+description: Monica is an open-source personal relationship management application.
+tags:
+- tech
+- monica
+- crm
+- detect
+- nuclei
+references:
+- https://www.monicahq.com/
+- https://github.com/monicahq/monica
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Monica
+    - img/monica.svg
+  - type: status
+    status:
+    - 200

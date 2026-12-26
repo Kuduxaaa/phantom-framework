@@ -1,0 +1,42 @@
+id: emoncms-panel
+name: OpenEnergyMonitor emonCMS - Login Panel
+author: rxerium
+severity: info
+description: 'emonCMS is an open-source energy monitoring web application by OpenEnergyMonitor,
+
+  used in homes and small businesses to track electricity, gas, and temperature.
+
+  The login page is commonly exposed on port 80, 443, or 8010.'
+tags:
+- panel
+- emoncms
+- energy
+- iot
+- ics
+- monitoring
+- discovery
+- nuclei
+references:
+- https://emoncms.org/
+- https://github.com/emoncms/emoncms
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Emoncms - user login
+  - type: word
+    part: header
+    words:
+    - EMONCMS_SESSID
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

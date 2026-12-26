@@ -1,0 +1,37 @@
+id: imm-default-login
+name: Integrated Management Module - Default Login
+author: jpg0mez
+severity: high
+description: Integrated Management Module default login credentials were discovered.
+tags:
+- imm
+- ibm
+- default-login
+- vuln
+- nuclei
+references:
+- https://pubs.lenovo.com/x3650-m4/t_logging_web_interface
+- https://www.ibm.com/docs/en/tcs-service?topic=oip-logging-imm-web-interface
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /data/login
+  body: user=USERID&password=PASSW0RD
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <authResult>0</authResult>
+    - authResult":"0
+  - type: word
+    condition: and
+    words:
+    - index-console.php
+    - home.php
+  - type: status
+    status:
+    - 200

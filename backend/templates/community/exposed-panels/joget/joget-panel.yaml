@@ -1,0 +1,32 @@
+id: joget-panel
+name: Joget Panel - Detect
+author: Podalirius
+severity: info
+description: Joget panel was detected.
+tags:
+- panel
+- joget
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jw/web/;
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - System Error
+  - type: status
+    status:
+    - 500
+  extractors:
+  - type: regex
+    group: 2
+    regex:
+    - (?-ms:<li>(Version:[ \n\t]*([^<]+)[ \n\t]*)</li>)

@@ -1,0 +1,29 @@
+id: perfsonar-toolkit
+name: perfSONAR Toolkit - Exposure
+author: DhiyaneshDk
+severity: medium
+description: perfSONAR Toolkit is exposed.
+tags:
+- misconfig
+- perfsonar
+- toolkit
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/photo?fbid=619180260252497&set=pcb.619180283585828
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /toolkit/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>perfSONAR Toolkit</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,38 @@
+id: moodle-changelog
+name: Moodle Changelog File Detect
+author: oppsec,lap1nou
+severity: info
+description: Moodle has a file which describes API changes in core libraries and APIs, and can be used to discover Moodle version.
+tags:
+- moodle
+- exposure
+- misc
+- vuln
+- nuclei
+references:
+- https://moodledev.io/general/development/upgradenotes
+- https://moodle.atlassian.net/browse/MDL-81125
+- https://github.com/moodle/moodle
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /lib/upgrade.txt
+  - /UPGRADING.md
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(tolower(content_type), "text/plain")
+    - contains(body, "This files describes API changes")
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(tolower(content_type), "text/")
+    - contains(body, "Developer update notes")

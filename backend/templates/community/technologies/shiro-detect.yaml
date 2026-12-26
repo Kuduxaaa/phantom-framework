@@ -1,0 +1,28 @@
+id: shiro-detect
+name: Detect Shiro Framework
+author: AresX
+severity: info
+tags:
+- tech
+- shiro
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  randstr: f7GMzRLQtGJc0wC8
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    Cookie: JSESSIONID=f7GMzRLQtGJc0wC8;rememberMe=123;
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - rememberMe=deleteMe
+    case-insensitive: true

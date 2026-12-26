@@ -1,0 +1,35 @@
+id: lemmy-detect
+name: Lemmy - Detect
+author: rxerium
+severity: info
+description: Lemmy is a federated link aggregation and discussion platform.
+tags:
+- lemmy
+- fediverse
+- forum
+- social
+- tech
+- detect
+- nuclei
+references:
+- https://join-lemmy.org/
+- https://github.com/LemmyNet/lemmy
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - window.isoData = {
+    - '"site_res":'
+    - '"local_site":'
+  - type: status
+    status:
+    - 200

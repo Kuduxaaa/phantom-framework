@@ -1,0 +1,36 @@
+id: knime-server-panel
+name: KNIME Server / Business Hub WebPortal - Detect
+author: rxerium
+severity: info
+description: KNIME Server (and its successor KNIME Business Hub), a commercial platform from KNIME AG for deploying, executing, and managing data-science and machine learning workflows built in the KNIME Analytics Platform, was detected. An exposed WebPortal login page was identified, including white-labeled/rebranded deployments, via their underlying static asset paths.
+tags:
+- panel
+- knime
+- ml
+- ai
+- data-science
+- detect
+- discovery
+- nuclei
+references:
+- https://www.knime.com/knime-software/knime-server
+- https://www.knime.com/knime-business-hub
+- https://docs.knime.com/latest/business_hub_admin_guide/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - webportal/_nuxt/theme/favicon
+    - _login/_nuxt
+  - type: status
+    status:
+    - 200

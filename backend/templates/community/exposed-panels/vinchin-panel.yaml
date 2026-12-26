@@ -1,0 +1,27 @@
+id: vinchin-panel
+name: Vinchin Backup & Recovery Panel - Detect
+author: pussycat0x
+severity: info
+description: Vinchin Backup & Recovery login panel was detected.
+tags:
+- panel
+- vinchin
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Vinchin Backup & Recovery
+  - type: status
+    status:
+    - 200

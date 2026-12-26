@@ -1,0 +1,33 @@
+id: backstage-detect
+name: Backstage - Detect
+author: rxerium
+severity: info
+description: Backstage is an open framework for building developer portals.
+tags:
+- tech
+- backstage
+- developer-portal
+- devops
+- detect
+- nuclei
+references:
+- https://backstage.io/
+- https://github.com/backstage/backstage
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - content="Backstage is an open platform for building developer portals"
+    - module-backstage.
+  - type: status
+    status:
+    - 200

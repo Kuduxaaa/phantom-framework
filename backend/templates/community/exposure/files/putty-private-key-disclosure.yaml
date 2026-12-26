@@ -1,0 +1,37 @@
+id: putty-private-key-disclosure
+name: Putty Private Key Disclosure
+author: DhiyaneshDk,geeknik
+severity: medium
+description: Putty internal user key file is exposed.
+tags:
+- exposure
+- files
+- vuln
+- nuclei
+references:
+- https://github.com/detectify/ugly-duckling/blob/master/modules/crowdsourced/putty-private-key-disclosure.json
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /my.ppk
+  - /putty.ppk
+  - /{{Host}}.ppk
+  - /.ssh/putty.ppk
+  - /.ssh/{{Host}}.ppk
+  - /.putty/my.ppk
+  - /.putty/putty.ppk
+  - /.putty/{{Host}}.ppk
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - PuTTY-User-Key-File
+    - 'Encryption:'
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: gameap-detect
+name: GameAP - Detect
+author: rxerium
+severity: info
+description: GameAP is an open-source game server management panel.
+tags:
+- gameap
+- tech
+- detect
+- gaming
+- nuclei
+references:
+- https://github.com/gameap/gameap
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>GameAP</title>
+    - gameap_ui_settings
+    - /api/config/public
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,34 @@
+id: appsettings-file-disclosure
+name: Application Setting file disclosure
+author: DhiyaneshDK,tess
+severity: high
+description: appsetting.json file discloses the DB connection strings containing sensitive information.
+tags:
+- exposure
+- files
+- vuln
+- nuclei
+references:
+- https://twitter.com/hacker_/status/1518003548855930882?s=20&t=BVauK0yUjVl5yL7rwy0Eag
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /appsettings.json
+  - /appsettings.Production.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ConnectionStrings
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

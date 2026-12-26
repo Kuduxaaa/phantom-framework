@@ -1,0 +1,27 @@
+id: defaced-website-detect
+name: Defaced Website - Detection
+author: ggranjus
+severity: info
+description: The detected website is defaced.
+tags:
+- miscellaneous
+- defacement
+- misc
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>.*Hacked( By .+)?<\/title>)
+  extractors:
+  - type: xpath
+    xpath:
+    - /html/head/title

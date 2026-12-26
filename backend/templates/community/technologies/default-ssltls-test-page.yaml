@@ -1,0 +1,21 @@
+id: default-ssltls-test-page
+name: SSL/TLS-aware Test Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- ssltls
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <TITLE>Test Page for the SSL/TLS-aware Apache Installation on Web Site</TITLE>

@@ -1,0 +1,25 @@
+id: airos-panel
+name: AirOS Panel - Detect
+author: rxerium
+severity: info
+description: AirOS panel was detected.
+tags:
+- airos
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.cgi?uri=/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - airos_logo.png
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: multilaser-pro-setup
+name: Multilaser Pro Setup Page - Detect
+author: ritikchaddha
+severity: high
+description: This allows the user to access quick setup settings and configuration page through /wizard.htm.
+tags:
+- misconfig
+- multilaser
+- setup
+- config
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wizard.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Setup Wizard
+    - multilaser.png
+  - type: status
+    status:
+    - 200

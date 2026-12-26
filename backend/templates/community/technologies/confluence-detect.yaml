@@ -1,0 +1,44 @@
+id: confluence-detect
+name: Confluence Detection
+author: philippedelteil,AdamCrosser,6mile
+severity: info
+description: This nuclei template is used to detect the presence of Confluence, a popular collaboration software.
+tags:
+- tech
+- confluence
+- atlassian
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dologin.action
+  - /
+  - /pages
+  - /confluence
+  - /wiki
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(to_lower(header), '-confluence-')
+    - contains(to_lower(body), 'confluence-base-url')
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:<meta name="ajs-version-number" content="(.*)">)
+    - (?-ms:Atlassian Confluence ([a-z0-9-._]+))
+  - type: regex
+    name: hostname
+    group: 1
+    regex:
+    - (?-ms:<meta id="confluence-base-url" name="confluence-base-url" content="https://(.*)">)
+    - (?-ms:<meta name="ajs-base-url" content="https://(.*)">)
+    - (?-ms:<meta name="ajs-server-name" content="(.*)">)

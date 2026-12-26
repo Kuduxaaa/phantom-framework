@@ -1,0 +1,29 @@
+id: weblogic-detect
+name: Detect Weblogic
+author: pdteam
+severity: info
+tags:
+- tech
+- weblogic
+- intrusive
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  randstr: JgX7cSFPL3h648nP
+requests:
+- method: GET
+  path:
+  - /JgX7cSFPL3h648nP
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - From RFC 2068
+    - Error 404--Not Found
+  - type: status
+    status:
+    - 404

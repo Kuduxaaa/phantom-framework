@@ -1,0 +1,25 @@
+id: github-debug
+name: GitHub Debug Page
+author: ritikchaddha
+severity: info
+tags:
+- misconfig
+- github
+- debug
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - GitHub Debug
+  - type: status
+    status:
+    - 200

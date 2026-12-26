@@ -1,0 +1,28 @@
+id: webpack-mix-js
+name: Webpack Mix File Disclosure
+author: DhiyaneshDk
+severity: info
+tags:
+- config
+- exposure
+- devops
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webpack.mix.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Mix Asset Management
+    - const mix
+  - type: status
+    status:
+    - 200

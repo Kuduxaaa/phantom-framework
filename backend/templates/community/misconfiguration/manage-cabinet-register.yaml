@@ -1,0 +1,28 @@
+id: manage-cabinet-register
+name: Manage Cabinet Register - Exposed
+author: noel
+severity: low
+description: The path to the Cabinet Storage is omniapp/pages/cabinet/managecabinet.jsf?Action=1. If exposed, it gives an attacker insight into information such as Storage Volume Name, Cabinet Name, it's alias, Deployed AppServer IP Address and Port
+tags:
+- misconfig
+- cabinet
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.edms-consultants.com/newgen-rlos/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /omniapp/pages/cabinet/managecabinet.jsf?Action=1
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Manage Cabinet [Register Cabinet]
+  - type: status
+    status:
+    - 200

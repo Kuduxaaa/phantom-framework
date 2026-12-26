@@ -1,0 +1,34 @@
+id: netgear-version-detect
+name: NETGEAR Router Panel - Detect
+author: dwisiswant0
+severity: info
+description: NETGEAR router panel was detected.
+tags:
+- panel
+- router
+- netgear
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /currentsetting.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?-ms:^((((Re(adyShareSupportedLevel|gionTag)|InternetConnectionStatus|SOAPVersion|Firmware|Model)|Region)|LoginMethod)|ParentalControlSupported)=)
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:Model=([^\s]+))
+    - (?-ms:Firmware=([^\s]+))

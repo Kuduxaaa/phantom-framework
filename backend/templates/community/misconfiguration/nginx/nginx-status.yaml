@@ -1,0 +1,26 @@
+id: nginx-status
+name: Nginx Status Page
+author: dhiyaneshDK
+severity: info
+tags:
+- misconfig
+- nginx
+- status
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nginx_status
+  - /nginx-status
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Active connections:'
+  - type: status
+    status:
+    - 200

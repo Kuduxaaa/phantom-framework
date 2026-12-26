@@ -1,0 +1,41 @@
+id: prometheus-flags
+name: Prometheus flags API endpoint
+author: geeknik
+severity: info
+description: The flags endpoint provides a full path to the configuration file. If the file is stored in the home directory, it may leak a username.
+tags:
+- prometheus
+- leak
+- misconfig
+- vuln
+- nuclei
+references:
+- https://jfrog.com/blog/dont-let-prometheus-steal-your-fire/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/status/flags
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"data":'
+    - '"config.file":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: web_admin_enabled
+    group: 0
+    regex:
+    - '(?-ms:\"web\.enable\-admin\-api\"\: \"true\")'

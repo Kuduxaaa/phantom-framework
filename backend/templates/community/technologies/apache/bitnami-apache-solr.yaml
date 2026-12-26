@@ -1,0 +1,30 @@
+id: bitnami-apache-solr
+name: Bitnami Apache Solr Stack - Detection
+author: Th3l0newolf
+severity: info
+description: Bitnami Apache Solr Stack welcome page was detected.
+tags:
+- detect
+- apache
+- solr
+- bitnami
+- discovery
+- tech
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Bitnami Apache Solr Stack")

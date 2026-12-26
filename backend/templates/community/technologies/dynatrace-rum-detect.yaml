@@ -1,0 +1,30 @@
+id: dynatrace-rum-detect
+name: Dynatrace RUM - Tech Detect
+author: Shivam Kamboj
+severity: info
+description: Detects Dynatrace Real User Monitoring (RUM) and OneAgent artifacts.
+tags:
+- tech
+- discovery
+- rum
+- dynatrace
+- nuclei
+references:
+- https://docs.dynatrace.com/docs/observe/digital-experience/rum-concepts/rum-overview
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ruxitagentjs_
+    - data-dtconfig=
+  - type: status
+    status:
+    - 200

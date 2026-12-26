@@ -1,0 +1,29 @@
+id: go-mod-disclosure
+name: Go.mod Disclosure
+author: DhiyaneshDk
+severity: low
+description: go.mod internal file is exposed.
+tags:
+- exposure
+- files
+- go
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /go.mod
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - module
+    - go
+    - require (
+  - type: status
+    status:
+    - 200

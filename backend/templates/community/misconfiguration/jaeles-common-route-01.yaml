@@ -1,0 +1,56 @@
+id: jaeles-common-route-01
+name: Weird Case in route handler
+severity: info
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /hopefully404
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+- method: GET
+  path:
+  - /{{prefix}}{{dir}}
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: clusterbomb
+  payloads:
+    prefix:
+    - '%2e'
+    - '%2e%2e'
+    - '%252e'
+    - '%252e%252e'
+    dir:
+    - old/
+    - new/
+    - backup/
+    - bak/
+    - db/
+    - database/
+    - data/
+    - sql/
+    - tmp/
+    - temp/
+    - uploads/
+    - downloads/
+    - intranet/
+    - extranet/
+    - logs/
+    - mails/
+    - files/
+    - _admin/
+    - administrador/
+    - administracion/
+    - ajax/
+    - cms/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && !((contains(header, "Not found") || contains(body, "Not found"))) && (content_length - content_length_1 > 1000 || content_length_1 - content_length > 1000))

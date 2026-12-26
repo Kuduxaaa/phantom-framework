@@ -1,0 +1,28 @@
+id: jaeles-zabbix-default-cred
+name: Zabbix default credentials
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: POST
+  path:
+  - /index.php
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+    X-Requested-With: XMLHttpRequest
+  body: name=Admin&password=zabbix&autologin=1&enter=Sign+in
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 302
+  - type: word
+    part: header
+    words:
+    - 'Location: zabbix.php?action=dashboard.view'
+    case-insensitive: true

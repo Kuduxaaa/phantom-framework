@@ -1,0 +1,27 @@
+id: apache-apollo-panel
+name: Apache Apollo Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- apache
+- apollo
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Apache Apollo - Admin Console
+  - type: status
+    status:
+    - 200

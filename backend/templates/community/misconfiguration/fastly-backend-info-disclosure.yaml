@@ -1,0 +1,37 @@
+id: fastly-backend-info-disclosure
+name: Fastly Backend Server Information Disclosure
+author: 0x_Akoko
+severity: low
+description: Detected Fastly CDN misconfigured and exposing backend/origin server IP addresses or hostnames in HTTP response headers.
+tags:
+- exposure
+- fastly
+- cdn
+- misconfig
+- vuln
+- nuclei
+references:
+- https://developer.fastly.com/reference/http/http-headers/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(tolower(header), "x-served-by", "x-cache-hits", "fastly")
+    - contains(tolower(header), "x-backend-server")
+    - '!regex("(?i)x-backend-server:\\s*(nginx|apache|httpd|iis|tomcat)\\s*$", header)'
+  extractors:
+  - type: kval
+    kval:
+    - x-backend-server

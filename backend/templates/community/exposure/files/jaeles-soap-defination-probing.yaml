@@ -1,0 +1,49 @@
+id: jaeles-soap-defination-probing
+name: SOAP Defination Probing
+severity: info
+tags:
+- sensitive
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{swagger}}application.wadl'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    swagger:
+    - /
+    - /api/
+    - /api-docs/
+    - /api/static/
+    - /api/static/swagger-ui/
+    - /swagger/
+    - /swagger-ui/
+    - /__swagger__/
+    - /spec/
+    - /docs/
+    - /apidocs/
+    - /api/v1/
+    - /v1/api/
+    - /api/v2/
+    - /swagger/v1/
+    - /swagger/v2/
+    - /swagger-resources/restservices/v2/api-docs/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "application/xml") || contains(body, "application/xml"))
+  - type: word
+    words:
+    - <resource
+  - type: word
+    words:
+    - <method

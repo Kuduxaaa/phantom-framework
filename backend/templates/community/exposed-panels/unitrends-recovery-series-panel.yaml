@@ -1,0 +1,32 @@
+id: unitrends-recovery-series-panel
+name: Unitrends Recovery Series - Login Panel
+author: rxerium
+severity: info
+description: Unitrends Recovery Series backup appliance web management login panel was detected.
+tags:
+- panel
+- unitrends
+- backup
+- recovery
+- login
+- discovery
+- nuclei
+references:
+- https://www.unitrends.com/products/backup-and-disaster-recovery/backup-appliance/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title ng-bind="Unitrends + Page.title()">Unitrends</title>
+    - ng-include="'app/login/login.html'"
+  - type: status
+    status:
+    - 200

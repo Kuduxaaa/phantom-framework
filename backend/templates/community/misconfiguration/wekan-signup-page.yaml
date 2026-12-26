@@ -1,0 +1,31 @@
+id: wekan-signup-page
+name: Wekan Sign Up Page - Exposure
+author: DhiyaneshDK
+severity: medium
+description: Detected exposed Wekan sign-up functionality, indicating that unauthenticated users could access the registration page and potentially create new accounts.
+tags:
+- wekan
+- sign-up
+- register
+- exposure
+- vuln
+- nuclei
+references:
+- https://wekan.fi/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sign-up
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - __meteor_runtime_config__
+    - Wekan
+  - type: regex
+    regex:
+    - (?-ms:<link rel="stylesheet".*meteor_css_resource=true)

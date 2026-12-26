@@ -1,0 +1,27 @@
+id: openfire-setup
+name: Openfire Setup - Exposure
+author: DhiyaneshDk
+severity: high
+description: Checks for the presence of a Openfire Setup Page.
+tags:
+- install
+- openfire
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/index.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to Openfire Setup
+  - type: status
+    status:
+    - 200

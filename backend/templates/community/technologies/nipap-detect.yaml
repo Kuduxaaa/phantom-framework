@@ -1,0 +1,32 @@
+id: nipap-detect
+name: NIPAP - Detect
+author: rxerium
+severity: info
+description: NIPAP, the Neat IP Address Planner, is an open-source IP address management system.
+tags:
+- tech
+- nipap
+- ipam
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/SpriteLink/NIPAP
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>NIPAP</title>
+    - nipap.css
+  - type: status
+    status:
+    - 200

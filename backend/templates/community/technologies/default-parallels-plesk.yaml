@@ -1,0 +1,25 @@
+id: default-parallels-plesk
+name: Default Parallels Plesk Panel Page
+author: DhiyaneshDK,righettod
+severity: info
+tags:
+- tech
+- default-page
+- parallels
+- plesk
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>default parallels plesk panel page</title>", "welcome to parallels")

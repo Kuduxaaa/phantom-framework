@@ -1,0 +1,32 @@
+id: agentgpt-panel
+name: AgentGPT Panel - Detect
+author: rxerium
+severity: info
+description: AgentGPT was detected. AgentGPT was a browser-based autonomous AI agent platform that allows users to create, configure and deploy AI agents directly in the browser.
+tags:
+- panel
+- agentgpt
+- agent
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/reworkd/AgentGPT
+- https://agentgpt.reworkd.ai/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AgentGPT</title>
+  - type: status
+    status:
+    - 200

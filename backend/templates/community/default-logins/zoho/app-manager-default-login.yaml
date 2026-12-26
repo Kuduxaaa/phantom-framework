@@ -1,0 +1,67 @@
+id: app-manager-default-login
+name: ManageEngine Applications Manager - Default Credentials
+author: 0midC13
+severity: high
+description: Default credentials grants administrative access to ManageEngine Applications Manager, which can be later escalated into a RCE via DB queries.
+tags:
+- default-login
+- manageengine
+- zoho
+- vuln
+- nuclei
+references:
+- https://www.manageengine.com/products/applications_manager/
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'GET /index.do HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /j_security_check HTTP/1.1
+
+    Host: {{Host}}
+
+    Origin: {{RootURL}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Referer: {{RootURL}}/index.do
+
+
+    clienttype=html&webstart=&j_username=admin&ScreenWidth=1280&ScreenHeight=709&username=admin&j_password=admin'
+  redirects: false
+- raw:
+  - 'GET /showresource.do?group=All&method=showResourceTypes&monitor_viewtype=categoryview HTTP/1.1
+
+    Host: {{Host}}
+
+    Referer: {{RootURL}}/j_security_check
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - Super Administrator
+    - Add Application
+  - type: word
+    negative: true
+    words:
+    - j_username
+    - j_password
+    - clienttype=html

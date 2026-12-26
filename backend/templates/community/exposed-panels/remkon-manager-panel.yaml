@@ -1,0 +1,28 @@
+id: remkon-manager-panel
+name: RemKon Device Manager Login Panel - Detect
+author: pikpikcu,daffainfo
+severity: info
+description: RemKon Device Manager login panel was detected.
+tags:
+- panel
+- remkon
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>Remkon Device Manager</title>

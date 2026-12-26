@@ -1,0 +1,25 @@
+id: cpanel-config
+name: cPanel Configuration - File Disclosure
+author: DhiyaneshDk
+severity: medium
+description: cPanel configuration file is exposed and accessible, potentially leading to sensitive information disclosure.
+tags:
+- cpanel
+- config
+- exposure
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cpanel.config
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, 'configuration','user','access_log=')
+    - status_code == 200

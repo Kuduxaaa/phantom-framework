@@ -1,0 +1,36 @@
+id: esmtprc-config
+name: eSMTP - Config Discovery
+author: geeknik
+severity: high
+description: eSMTP configuration was discovered.
+tags:
+- esmtp
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://linux.die.net/man/5/esmtprc
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.esmtprc
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - hostname
+    - username
+    - password
+  - type: status
+    status:
+    - 200

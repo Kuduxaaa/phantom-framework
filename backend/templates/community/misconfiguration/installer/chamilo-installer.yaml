@@ -1,0 +1,31 @@
+id: chamilo-installer
+name: Chamilo Installer Exposure
+author: DhiyaneshDk
+severity: high
+description: Chamilo is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- chamilo
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /main/install/index.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Chamilo installation
+    - Installation Language
+  - type: word
+    words:
+    - <title>Chamilo has not been installed</title>

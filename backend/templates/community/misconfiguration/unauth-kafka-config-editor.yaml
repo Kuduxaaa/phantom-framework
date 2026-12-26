@@ -1,0 +1,28 @@
+id: unauth-kafka-config-editor
+name: Kafka Config Editor - Unauthenticated Access
+author: DhiyaneshDk
+severity: high
+description: Kafka Config Editor was detected and appeared to be accessible without authentication.
+tags:
+- kafka
+- misconfig
+- unauth
+- dashboard
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Config Editor", "Current Config", "Update Config")
+    - status_code == 200

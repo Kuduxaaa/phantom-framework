@@ -1,0 +1,35 @@
+id: langtrace-panel
+name: Langtrace Panel - Detect
+author: rxerium
+severity: info
+description: Langtrace, an open-source, OpenTelemetry-based observability platform for LLM applications that provides tracing, monitoring, and analytics for LLM, vector database, and framework calls, was detected. An exposed, self-hosted Langtrace dashboard instance was identified, which typically redirected unauthenticated requests to a login page.
+tags:
+- panel
+- langtrace
+- llm
+- ai
+- observability
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/Scale3-Labs/langtrace
+- https://langtrace.ai
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Langtrace</title>
+    - Open source observability for your LLM applications
+  - type: status
+    status:
+    - 200

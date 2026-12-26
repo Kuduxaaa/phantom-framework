@@ -1,0 +1,31 @@
+id: plausible-panel
+name: Plausible Panel - Detect
+author: rxerium
+severity: info
+description: Plausible is intuitive, lightweight and open source web analytics.
+tags:
+- panel
+- plausible
+- detect
+- discovery
+- nuclei
+references:
+- https://plausible.io/
+- https://github.com/plausible/analytics
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Login
+    - Plausible · Web analytics
+  - type: status
+    status:
+    - 200

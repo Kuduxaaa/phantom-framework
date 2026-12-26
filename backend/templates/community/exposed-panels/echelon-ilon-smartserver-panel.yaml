@@ -1,0 +1,40 @@
+id: echelon-ilon-smartserver-panel
+name: Echelon i.LON SmartServer - Login Panel
+author: rxerium
+severity: info
+description: 'Echelon (now Adesto/Dialog Semiconductor) i.LON SmartServer is a LonWorks/IP-852
+
+  building automation controller used in HVAC, lighting, and energy management systems.
+
+  The embedded web interface is frequently exposed on standard and non-standard ports.'
+tags:
+- panel
+- echelon
+- ilon
+- lonworks
+- scada
+- ics
+- ot
+- building-automation
+- discovery
+- nuclei
+references:
+- https://www.echelon.com/products/ilon-smartserver/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - i.LON SmartServer
+    - Echelon
+    - SmartServer
+  - type: status
+    status:
+    - 200

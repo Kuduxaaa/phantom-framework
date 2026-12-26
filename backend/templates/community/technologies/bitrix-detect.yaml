@@ -1,0 +1,51 @@
+id: bitrix-detect
+name: Bitrix Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Bitrix is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- bitrix
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /favicon.ico
+  - /bitrix/js/main/core/core_min.js
+  - /bitrix/admin/
+  - /bitrix/templates/
+  - /bitrix/panel/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Powered by Bitrix
+    - bitrix.com
+    - bitrixjs
+    - X-Powered-By-Bitrix
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Bitrix ([0-9.]+))
+    - (?-ms:Powered by Bitrix ([0-9.]+))
+  - type: regex
+    name: bitrix_id
+    group: 0
+    regex:
+    - (?-ms:bitrix-site-id=([a-z0-9]+))
+    - (?-ms:bitrix\.com/([^/]+))

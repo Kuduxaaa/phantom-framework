@@ -1,0 +1,41 @@
+id: unauth-pact-broker
+name: Unauth Pact Broker - Detect
+author: pdteam
+severity: medium
+description: Unauthenticated access to Pact Broker, a repository for consumer-driven contracts and verification results.
+tags:
+- pactbroker
+- misconfig
+- unauth
+- pacts
+- vuln
+- nuclei
+references:
+- https://docs.pact.io/pact_broker
+- https://github.com/pact-foundation/pact_broker
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /pacts
+  - /ui/relationships
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    name: pact-broker-title
+    condition: and
+    dsl:
+    - contains(body, "<title>Pacts</title>") || contains(body, "<title>Pact Broker</title>")
+    - status_code == 200
+  - type: dsl
+    name: pact-broker-api
+    condition: and
+    dsl:
+    - contains(body, "_links")
+    - contains(body, "pb:pacticipants") || contains(body, "pb:publish-pact") || contains(body, "pb:webhooks")
+    - status_code == 200

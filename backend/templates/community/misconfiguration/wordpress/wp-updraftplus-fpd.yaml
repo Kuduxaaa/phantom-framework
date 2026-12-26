@@ -1,0 +1,36 @@
+id: wp-updraftplus-fpd
+name: WordPress UpdraftPlus - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Plugin UpdraftPlus files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- updraftplus
+- misconfig
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/updraftplus/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/updraftplus/admin.php
+  - /wp-content/plugins/updraftplus/class-updraftplus.php
+  - /wp-content/plugins/updraftplus/restorer.php
+  - /wp-content/plugins/updraftplus/backup.php
+  - /wp-content/plugins/updraftplus/includes/class-commands.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Fatal error", "Uncaught Error") || contains_all(body, "Warning:", "failed to open stream")
+    - status_code == 200 || status_code == 500
+    - contains(body, "updraftplus")

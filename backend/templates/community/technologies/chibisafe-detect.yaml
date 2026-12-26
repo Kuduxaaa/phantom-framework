@@ -1,0 +1,30 @@
+id: chibisafe-detect
+name: Chibisafe - Detect
+author: rxerium
+severity: info
+description: Chibisafe is an open-source, self-hosted file uploader and cloud storage service.
+tags:
+- tech
+- detect
+- chibisafe
+- nuclei
+references:
+- https://chibisafe.app/
+- https://github.com/chibisafe/chibisafe
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>chibisafe</title>
+    - content="chibisafe,file uploader,vault,react,free,open source
+  - type: status
+    status:
+    - 200

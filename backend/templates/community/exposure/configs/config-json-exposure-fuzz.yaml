@@ -1,0 +1,156 @@
+id: config-json-exposure-fuzz
+name: Exposed JSON Configuration Files
+author: geeknik
+severity: critical
+description: Detects exposed JSON configuration files containing sensitive information including API keys, access tokens, AWS credentials, database configurations, base URLs, file paths, and application settings. These files often contain production configurations and credentials that should not be publicly accessible.
+tags:
+- config
+- exposure
+- files
+- fuzz
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-552
+  cvss-score: 10.0
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{path}}
+  attack: batteringram
+  payloads:
+    path:
+    - config.json
+    - configuration.json
+    - settings.json
+    - configs.json
+    - conf.json
+    - app.config.json
+    - application.json
+    - config.prod.json
+    - config.production.json
+    - config.dev.json
+    - config.development.json
+    - config.staging.json
+    - config.test.json
+    - config.local.json
+    - config/config.json
+    - config/default.json
+    - config/prod.json
+    - config/production.json
+    - config/development.json
+    - config/app.json
+    - app/config.json
+    - src/config.json
+    - assets/config.json
+    - assets/config.production.json
+    - assets/configs.json
+    - static/config.json
+    - public/config.json
+    - dist/config.json
+    - js/config.json
+    - api/config.json
+    - api/v1/config.json
+    - api/v2/config.json
+    - apiconfig.json
+    - angular/config.json
+    - react/config.json
+    - vue/config.json
+    - credentials/config.json
+    - secrets/config.json
+    - secret/config.json
+    - keys/config.json
+    - auth/config.json
+    - aws/config.json
+    - aws/credentials.json
+    - cloud/config.json
+    - s3/config.json
+    - db/config.json
+    - database/config.json
+    - mysql/config.json
+    - postgres/config.json
+    - mongodb/config.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - application/json
+    - text/json
+    - text/plain
+    case-insensitive: true
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    - text/php
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?i-ms:(\"(api_key|apikey|token|secret|password|passwd|pwd|auth|access_key|secret_key)\":\s*\"[^\"]{8,}\"))
+  extractors:
+  - type: regex
+    name: api_credentials
+    group: 0
+    regex:
+    - (?-ms:\"(api_key|apikey|token|secret|auth)\":\s*\"([^\"]{8,})\")
+    - (?-ms:\"access_token\":\s*\"([^\"]{8,})\")
+    - (?-ms:\"authorization\":\s*\"([^\"]{8,})\")
+  - type: regex
+    name: aws_credentials
+    group: 0
+    regex:
+    - (?-ms:\"aws_access_key_id\":\s*\"([^\"]{20,})\")
+    - (?-ms:\"aws_secret_access_key\":\s*\"([^\"]{20,})\")
+    - (?-ms:\"aws_session_token\":\s*\"([^\"]{20,})\")
+  - type: regex
+    name: database_credentials
+    group: 0
+    regex:
+    - (?-ms:\"(db_password|database_password|mysql_password|postgresql_password|mongo_password)\":\s*\"([^\"]{8,})\")
+    - (?-ms:\"(connection_string|connection_url|database_url)\":\s*\"([^\"]+)\")
+  - type: regex
+    name: endpoints
+    group: 0
+    regex:
+    - (?-ms:\"(url|endpoint|uri|host|server)\":\s*\"(https?://[^\"]+)\")
+    - (?-ms:\"(webhook|callback)\":\s*\"(https?://[^\"]+)\")
+  - type: regex
+    name: base_urls
+    group: 0
+    regex:
+    - (?-ms:"baseUrl":\s*"(https?://[^"]+)")
+    - (?-ms:"baseURL":\s*"(https?://[^"]+)")
+    - (?-ms:"fileUrl":\s*"(https?://[^"]+)")
+    - (?-ms:"loginAppUrl":\s*"(https?://[^"]+)")
+    - (?-ms:"aimBaseUrl":\s*"(https?://[^"]+)")
+  - type: regex
+    name: access_codes
+    group: 0
+    regex:
+    - (?-ms:"accessCode":\s*"([A-Za-z0-9+/=]{40,})")
+    - (?-ms:"recaptchaSiteKey":\s*"([A-Za-z0-9_-]{40,})")
+  - type: regex
+    name: token_config
+    group: 0
+    regex:
+    - (?-ms:"tokenExpire":\s*(\d+))
+    - (?-ms:"refreshTokenExpire":\s*(\d+))
+  - type: regex
+    name: environment
+    group: 0
+    regex:
+    - (?-ms:"production":\s*(true|false))
+  - type: regex
+    name: sensitive_endpoints
+    group: 0
+    regex:
+    - (?-ms:https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/(?:login|api|admin|dashboard|auth))

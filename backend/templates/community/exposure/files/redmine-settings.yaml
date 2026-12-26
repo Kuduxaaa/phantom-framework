@@ -1,0 +1,35 @@
+id: redmine-settings
+name: Redmine settings.yml File Disclosure
+author: DhiyaneshDK
+severity: info
+tags:
+- misconfig
+- redmine
+- devops
+- files
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5796
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /settings.yml
+  - /config/settings.yml
+  - /redmine/config/settings.yml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'format:'
+    - 'default:'
+    - Redmine
+  - type: status
+    status:
+    - 200

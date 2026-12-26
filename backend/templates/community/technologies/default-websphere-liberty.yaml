@@ -1,0 +1,30 @@
+id: default-websphere-liberty
+name: WebSphere Liberty Default Page
+author: oppsec
+severity: info
+tags:
+- tech
+- websphere
+- liberty
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - WebSphere Liberty
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:(WebSphere Liberty).*?([a-zA-Z0-9.-]+))

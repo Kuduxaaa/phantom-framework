@@ -1,0 +1,34 @@
+id: htmly-detect
+name: HTMLy - Detect
+author: rxerium
+severity: info
+description: HTMLy is an open-source, database-less blogging platform written in PHP.
+tags:
+- tech
+- detect
+- htmly
+- cms
+- blog
+- nuclei
+references:
+- https://www.htmly.com/
+- https://github.com/danpros/htmly
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - '(?-ms:<meta name="generator" content="HTMLy(?: v[0-9.]+)?"\s*/?>)'
+  - type: regex
+    regex:
+    - (?-ms:href=["'][^"']*/feed/rss["'])
+  - type: status
+    status:
+    - 200

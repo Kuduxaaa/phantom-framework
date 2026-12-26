@@ -1,0 +1,33 @@
+id: unauth-mautic-upgrade
+name: Unauthenticated Mautic Upgrade.php Exposure
+author: huowuzhao
+severity: high
+description: Upgrade.php page in Mautic is exposed.
+tags:
+- misconfig
+- unauth
+- mautic
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /upgrade.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Upgrade Mautic
+    - Click here to start upgrade
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

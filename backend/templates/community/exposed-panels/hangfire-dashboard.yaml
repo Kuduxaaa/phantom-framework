@@ -1,0 +1,37 @@
+id: hangfire-dashboard
+name: Hangfire Dashboard Panel - Detect
+author: DhiyaneshDk,righettod
+severity: info
+description: Hangfire Dashboard panel was detected.
+tags:
+- panel
+- hangfire
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /hangfire
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Hangfire Dashboard
+    - Realtime Graph
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Hangfire\s+([0-9.]+))

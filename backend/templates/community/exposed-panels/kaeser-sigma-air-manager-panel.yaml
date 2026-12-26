@@ -1,0 +1,28 @@
+id: kaeser-sigma-air-manager-panel
+name: Kaeser Sigma Air Manager - Panel
+author: Th3l0newolf
+severity: info
+description: Detected exposed Kaeser Sigma Air Manager login panel
+tags:
+- kaeser
+- login
+- panel
+- detect
+- discovery
+- nuclei
+references:
+- https://www.kaeser.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /HMI/login.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "SIGMA AIR MANAGER")
+    - status_code == 200

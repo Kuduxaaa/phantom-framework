@@ -1,0 +1,37 @@
+id: shuffle-soar-detect
+name: Shuffle SOAR - Detect
+author: rxerium
+severity: info
+description: Shuffle is an open-source security automation platform focused on collaboration and resource sharing.
+tags:
+- tech
+- detect
+- shuffle
+- soar
+- security
+- nuclei
+references:
+- https://shuffler.io/
+- https://github.com/Shuffle/Shuffle
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /manifest.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"short_name": "Shuffle"'
+    - '"name": "Shuffle webapp"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

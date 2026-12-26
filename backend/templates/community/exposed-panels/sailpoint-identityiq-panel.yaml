@@ -1,0 +1,31 @@
+id: sailpoint-identityiq-panel
+name: SailPoint IdentityIQ - Login Panel
+author: rxerium
+severity: info
+description: SailPoint IdentityIQ is an identity governance and administration platform. The IdentityIQ web login panel was detected.
+tags:
+- panel
+- sailpoint
+- identityiq
+- iga
+- nuclei
+references:
+- https://documentation.sailpoint.com/identityiq/help/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <TITLE>SailPoint IdentityIQ</TITLE>
+    - Copyright 2008 SailPoint Technologies
+  - type: status
+    status:
+    - 200

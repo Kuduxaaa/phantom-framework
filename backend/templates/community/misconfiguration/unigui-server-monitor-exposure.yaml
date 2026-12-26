@@ -1,0 +1,31 @@
+id: unigui-server-monitor-exposure
+name: UniGUI Server Monitor Panel - Exposure
+author: serrapa
+severity: low
+description: Detects exposed UniGUI Server Monitor Panels which could reveal sensitive server statistics, users sessions, licensing information and others data.
+tags:
+- exposure
+- unigui
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.unigui.com/doc/online_help/using-server-monitor-(server-c.htm
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /server
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "uniGUI Standalone Server", "uniGUI License Information", "Server Statistics")
+    - status_code == 200
+  - type: dsl
+    dsl:
+    - contains(body, "layout:\"fit\",title:\"uniGUI Standalone Server\"")
+    - contains(body, "layout:\"absolute\",title:\"Server Statistics\"")

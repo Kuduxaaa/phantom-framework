@@ -1,0 +1,32 @@
+id: drupal-login
+name: Drupal Login Panel - Detect
+author: pathtaga
+severity: info
+description: Drupal login panel was detected.
+tags:
+- panel
+- drupal
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /user/login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<(?:link|style)[^>]+"/sites/(?:default|all)/(?:themes|modules)/)
+    - (?-ms:<[^>]+(?:id="block[_-]commerce[_-]cart[_-]cart|class="commerce[_-]product[_-]field))
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:x-drupal)
+    - '(?i-ms:x-generator: drupal)'

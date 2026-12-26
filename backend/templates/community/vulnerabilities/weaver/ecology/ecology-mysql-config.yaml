@@ -1,0 +1,35 @@
+id: ecology-mysql-config
+name: Fanwei OA E-Office - Information Disclosure
+author: ritikchaddha
+severity: medium
+description: Fanwei E-Office mysql_config.ini file can be directly accessed, leaking database account password and other information.
+tags:
+- fanwei
+- ecology
+- exposure
+- config
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mysql_config.ini
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - dataurl
+    - datapassword
+    - datauser
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

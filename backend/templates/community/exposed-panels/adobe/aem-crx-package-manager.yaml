@@ -1,0 +1,35 @@
+id: aem-crx-package-manager
+name: Adobe AEM CRX Package Manager - Panel Detect
+author: dhiyaneshDk
+severity: info
+description: Adobe AEM CRX Package Manager panel was detected.
+tags:
+- panel
+- aem
+- adobe
+- discovery
+- nuclei
+references:
+- https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/Web-Content/aem2.txt
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /crx/packmgr/index.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>CRX Package Manager</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

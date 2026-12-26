@@ -1,0 +1,27 @@
+id: mojoportal-detect
+name: Mojoportal - Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- mojoportal
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:Powered by mojoPortal)
+    - (?-ms:title=['"]mojoPortal)
+    - (?-ms:alt=['"]mojoPortal)
+  - type: status
+    status:
+    - 200

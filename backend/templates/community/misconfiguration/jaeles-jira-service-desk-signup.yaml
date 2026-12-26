@@ -1,0 +1,36 @@
+id: jaeles-jira-service-desk-signup
+name: Jira service desk signup Exposed
+severity: medium
+tags:
+- common
+- jaeles
+references:
+- https://medium.com/@intideceukelaire/hundreds-of-internal-servicedesks-exposed-due-to-covid-19-ecd0baec87bd
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{prefix}}servicedesk/customer/user/signup'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55.0
+  attack: batteringram
+  payloads:
+    prefix:
+    - /
+    - /jira/
+    - /wiki/
+    - /confluence/
+    - /desk/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "Service Desk") || contains(body, "Service Desk"))
+  - type: dsl
+    dsl:
+    - (contains(header, "public.signup") || contains(body, "public.signup"))

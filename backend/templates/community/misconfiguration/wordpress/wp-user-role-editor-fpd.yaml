@@ -1,0 +1,30 @@
+id: wp-user-role-editor-fpd
+name: User Role Editor - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: User Role Editor WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- user-role-editor
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/user-role-editor/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/user-role-editor/user-role-editor.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "undefined function", "user-role-editor")

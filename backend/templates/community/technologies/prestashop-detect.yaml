@@ -1,0 +1,25 @@
+id: prestashop-detect
+name: PrestaShop Tech Detection
+author: pdteam
+severity: info
+tags:
+- tech
+- cms
+- prestashop
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:Powered by <a\s+[^>]+>PrestaShop)
+    - (?-ms:<!-- /Block [a-z ]+ module (?:HEADER|TOP)?\s?-->)
+    - (?-ms:<!-- /Module Block [a-z ]+ -->)

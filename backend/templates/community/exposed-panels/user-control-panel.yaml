@@ -1,0 +1,27 @@
+id: user-control-panel
+name: User Control Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: User Control Panel was detected.
+tags:
+- panel
+- ucp
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>User Control Panel</title>

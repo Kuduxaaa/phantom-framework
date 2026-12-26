@@ -1,0 +1,28 @@
+id: nmon-login-panel
+name: nMon Panel - Detect
+author: Th3l0newolf
+severity: info
+description: nMon login interface was discovered.
+tags:
+- panel
+- login
+- nmon
+- detect
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?route=signin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>nMon</title>
+  - type: status
+    status:
+    - 200

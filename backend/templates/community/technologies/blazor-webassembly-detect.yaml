@@ -1,0 +1,39 @@
+id: blazor-webassembly-detect
+name: Blazor WebAssembly - Detect
+author: righettod
+severity: info
+description: Blazor WebAssembly application was detected.
+tags:
+- blazor
+- webassembly
+- detect
+- discovery
+- nuclei
+references:
+- https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps/blazor
+- https://github.com/righettod/burp-piper-custom-scripts/issues/1
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_framework/blazor.boot.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - dotnet.wasm
+    - '"entryAssembly"'
+    - '"Microsoft.JSInterop.WebAssembly.dll"'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:dotnet.([0-9.]+).[a-z0-9]+.js)

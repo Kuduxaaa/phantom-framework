@@ -1,0 +1,33 @@
+id: mamp-phpinfo-exposure
+name: MAMP - PHP Info Exposure
+author: 0x_Akoko
+severity: low
+description: Detected MAMP server was exposed phpinfo() page, revealing sensitive PHP configuration, server paths, and environment variables.
+tags:
+- mamp
+- phpinfo
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.mamp.info/
+- https://www.acunetix.com/vulnerabilities/web/phpinfo-pages/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /MAMP/phpinfo.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "phpinfo()", "PHP Version")
+    - contains_any(body, "MAMP", "/Applications/MAMP", "C:\\MAMP")

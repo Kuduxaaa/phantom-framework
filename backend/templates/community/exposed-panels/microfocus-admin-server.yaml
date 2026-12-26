@@ -1,0 +1,38 @@
+id: microfocus-admin-server
+name: Micro Focus Enterprise Server Admin Panel - Detect
+author: theabhinavgaur,righettod
+severity: info
+description: Micro Focus Enterprise Server Admin panel was detected.
+tags:
+- panel
+- microfocus
+- detect
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /nps/servlet/portalservice
+  - /nds
+  - /_LOGIN_SERVER_
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 200 && contains(to_lower(header), "micro focus dsd")
+    - status_code == 200 && contains_any(to_lower(body), "micro focus imanager", "micro focus imonitor", "micro focus remote manager", "micro focus open enterprise server")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Micro\s+Focus\s+Open\s+Enterprise\s+Server\s+([A-Z0-9\s]+))
+    - (?i-ms:Copyright\s+([0-9]+)\s+Micro\s+Focus)

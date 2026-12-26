@@ -1,0 +1,29 @@
+id: server-backup-manager-se
+name: Server Backup Manager SE Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Server Backup Manager SE login panel was detected.
+tags:
+- panel
+- server
+- backup
+- manager
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.zul
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>.*(Server Backup Manager SE).*</title>)
+  - type: status
+    status:
+    - 200

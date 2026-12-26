@@ -1,0 +1,31 @@
+id: qdpm-info-leak
+name: qdPM 9.2 - DB Credentials Exposure
+author: gy741
+severity: high
+description: qdPM 9.2 database credentials were discovered.
+tags:
+- qdpm
+- exposure
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/50176
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /core/config/databases.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'dsn:'
+    - 'username:'
+    - 'password:'
+  - type: status
+    status:
+    - 200

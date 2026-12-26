@@ -1,0 +1,33 @@
+id: xampp-environment-variables
+name: XAMPP Environment Variables Exposure
+author: melbadry9,DhiyaneshDK
+severity: low
+description: printenv.pl file is exposed in XAMPP leaking environment variables.
+tags:
+- exposure
+- xampp
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/printenv.pl
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <TITLE>Environment Variables</TITLE>
+    - 'Environment Variables:'
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

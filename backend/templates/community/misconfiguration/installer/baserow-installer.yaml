@@ -1,0 +1,36 @@
+id: baserow-installer
+name: Baserow - Installer Exposure
+author: s4e-io
+severity: high
+description: Baserow contains an installer exposure caused by the first account that signs up on an empty instance receiving staff rights, letting remote attackers register first and become the instance administrator with control over all workspaces, users and settings.
+tags:
+- misconfig
+- exposure
+- install
+- baserow
+- nuclei
+references:
+- https://github.com/baserow/baserow/blob/2.4.3/backend/src/baserow/core/user/handler.py
+- https://github.com/baserow/baserow/blob/2.4.3/backend/src/baserow/api/settings/serializers.py
+- https://baserow.io/docs/installation/install-with-docker
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/settings/ HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\"show_admin_signup_page\"\\s*:\\s*true", body)
+    - contains_all(body, "\"allow_signups_via_workspace_invitations\"", "\"account_deletion_grace_delay\"", "\"allow_global_workspace_creation\"")
+    - contains(content_type, "json")
+    - status_code == 200

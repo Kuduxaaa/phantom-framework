@@ -1,0 +1,31 @@
+id: lomnido-panel
+name: Lomnido Panel - Detect
+author: righettod
+severity: info
+description: Lomnido was detected.
+tags:
+- lomnido
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://lomnido.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Lomnido Login</title>
+    - /lomnido/saml
+  - type: status
+    status:
+    - 200

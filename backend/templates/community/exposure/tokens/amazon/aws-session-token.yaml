@@ -1,0 +1,30 @@
+id: aws-session-token
+name: AWS Session Token
+author: DhiyaneshDK
+severity: info
+tags:
+- aws
+- amazon
+- token
+- exposure
+- session
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/aws.yml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:(?:aws.?session|aws.?session.?token|aws.?token)["'`]?\s{0,30}(?::|=>|=)\s{0,30}["'`]?([a-z0-9/+=]{16,200})[^a-z0-9/+=])
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

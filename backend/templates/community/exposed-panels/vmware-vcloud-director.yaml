@@ -1,0 +1,28 @@
+id: vmware-vcloud-director
+name: VMware vCloud Director Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: VMware vCloud Director panel was detected.
+tags:
+- panel
+- vmware
+- vcloud
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cloud/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>VMware vCloud Director</title>
+  - type: status
+    status:
+    - 200

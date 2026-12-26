@@ -1,0 +1,40 @@
+id: nextcloud-detect
+name: Nextcloud Detect
+author: skeltavik
+severity: info
+description: Nextcloud is a suite of client-server software for creating and using file hosting services
+tags:
+- tech
+- nextcloud
+- storage
+- discovery
+- nuclei
+references:
+- https://nextcloud.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  - /nextcloud/login
+  - /nextcloud/index.php/login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - var nc_lastLogin
+    - var nc_pageLoad
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?m-s:"version":"([0-9.]+)",)

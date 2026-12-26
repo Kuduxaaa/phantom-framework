@@ -1,0 +1,27 @@
+id: blackbox-exporter-exposure
+name: Blackbox Exporter - Exposure
+author: DhiyaneshDk
+severity: high
+description: Blackbox Exporter was detected and appeared to be accessible without authentication.
+tags:
+- blackbox
+- misconfig
+- unauth
+- exporter
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Blackbox Exporter","Recent Probes")
+    - status_code == 200

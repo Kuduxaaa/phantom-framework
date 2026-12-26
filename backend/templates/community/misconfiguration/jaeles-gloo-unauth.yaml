@@ -1,0 +1,32 @@
+id: jaeles-gloo-unauth
+name: Gloo UI Unauthentication
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://github.com/containous/traefik
+info:
+  imported-from: jaeles
+requests:
+- method: POST
+  path:
+  - /fed.rpc.solo.io.GlooInstanceApi/ListClusterDetails
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+    Content-type: application/grpc-web+proto
+    Referer: '{{BaseURL}}/admin/'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/grpc-web+proto
+    case-insensitive: true
+  - type: word
+    words:
+    - gke-remote

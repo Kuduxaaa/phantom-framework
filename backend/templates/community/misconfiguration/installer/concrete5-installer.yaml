@@ -1,0 +1,36 @@
+id: concrete5-installer
+name: Concrete5 - Installer Page Exposure
+author: osamahamad,princechaddha
+severity: high
+description: Detects exposed Concrete5 Installation page.
+tags:
+- misconfig
+- install
+- exposure
+- concrete5
+- vuln
+- nuclei
+references:
+- https://documentation.concretecms.org/developers/introduction/installing-concrete-cms
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php/install
+  - /concrete5/index.php/install
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Install concrete5</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Version ([0-9.]+))

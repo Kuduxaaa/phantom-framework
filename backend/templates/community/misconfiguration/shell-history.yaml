@@ -1,0 +1,51 @@
+id: shell-history
+name: Shell History
+author: pentest_swissky,geeknik
+severity: low
+description: Discover history for bash, ksh, sh, and zsh
+tags:
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.bash_history
+  - /.ksh_history
+  - /.sh_history
+  - /.zsh_history
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'mkdir '
+    - 'chmod '
+    - 'mv '
+    - 'nano '
+    - 'vim '
+    - 'pico '
+    - 'sudo '
+    - 'cd '
+    - 'cp '
+    - ps aux
+    - 'ls '
+    - logout
+  - type: word
+    negative: true
+    part: all
+    words:
+    - <?xml
+    - <env
+    - application/javascript
+    - application/json
+    - application/xml
+    - html>
+    - text/html
+    - image/
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

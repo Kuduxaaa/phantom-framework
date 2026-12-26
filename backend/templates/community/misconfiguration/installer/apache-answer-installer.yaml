@@ -1,0 +1,36 @@
+id: apache-answer-installer
+name: Apache Answer - Installer Exposure
+author: s4e-io
+severity: high
+description: Apache Answer contains an installer exposure caused by the installation API staying reachable without authentication until the setup is completed, letting remote attackers configure the database and create the administrator account.
+tags:
+- misconfig
+- exposure
+- install
+- apache
+- answer
+- nuclei
+references:
+- https://github.com/apache/answer/blob/v2.0.3/internal/install/install_server.go
+- https://github.com/apache/answer/blob/v2.0.3/internal/install/install_controller.go
+- https://answer.apache.org/docs/installation
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /installation/language/options HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\"reason\"\\s*:\\s*\"base\\.success\"", body)
+    - contains_all(body, "\"en_US\"", "\"progress\"", "\"label\"")
+    - contains(content_type, "json")
+    - status_code == 200

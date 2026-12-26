@@ -1,0 +1,35 @@
+id: cognita-panel
+name: Cognita Panel - Detect
+author: rxerium
+severity: info
+description: 'Cognita is an open-source RAG framework by Truefoundry for building modular and
+
+  production-ready RAG pipelines.'
+tags:
+- panel
+- cognita
+- llm
+- ai
+- rag
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/truefoundry/cognita
+- https://truefoundry.com/cognita
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Cognita
+  - type: status
+    status:
+    - 200

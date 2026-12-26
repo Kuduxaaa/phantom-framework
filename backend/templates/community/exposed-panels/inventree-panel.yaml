@@ -1,0 +1,37 @@
+id: inventree-panel
+name: InvenTree Panel - Detect
+author: ChrisJr404
+severity: info
+description: InvenTree (inventree.org / github.com/inventree/InvenTree) is an open-source inventory management system. Its API root at /api/ is reachable without authentication and returns server metadata including the running version, exposing internet-facing instances.
+tags:
+- panel
+- inventree
+- inventory
+- selfhosted
+- detect
+- discovery
+- login
+- nuclei
+references:
+- https://github.com/inventree/InvenTree
+- https://inventree.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains(body, "InvenTree")
+    - contains_all(body, "\"apiVersion\"", "\"worker_running\"", "\"instance\"")
+  extractors:
+  - type: json
+    json:
+    - version

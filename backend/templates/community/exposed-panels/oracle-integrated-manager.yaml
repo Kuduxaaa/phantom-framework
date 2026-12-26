@@ -1,0 +1,33 @@
+id: oracle-integrated-manager
+name: Oracle Integrated Lights Out Manager Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Oracle Integrated Lights Out Manager login panel was detected.
+tags:
+- oracle
+- login
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /iPages/i_login.asp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Oracle(R) Integrated Lights Out Manager - Login</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:id="hostname">([a-z0-9-]+)<\/span><\/td>)

@@ -1,0 +1,29 @@
+id: crxde-lite
+name: CRXDE Lite - Exposure
+author: nadino
+severity: low
+description: CRXDE Lite exposure was detected.
+tags:
+- aem
+- crxde
+- exposure
+- adobe
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/Az0x7/vulnerability-Checklist/blob/main/Aem%20misconfiguration/aem.md
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /crx/de/index.jsp
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>CRXDE Lite</title>

@@ -1,0 +1,27 @@
+id: redirect-pizza-takeover
+name: Redirect.pizza Subdomain Takeover Detection
+author: Ranjan Kumar
+severity: high
+description: Redirect.pizza subdomain takeover was detected.
+tags:
+- takeover
+- redirect-pizza
+- vuln
+- nuclei
+references:
+- https://redirect.pizza/docs
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Unable to redirect","redirect.pizza")
+    - contains(content_type, "text/html")

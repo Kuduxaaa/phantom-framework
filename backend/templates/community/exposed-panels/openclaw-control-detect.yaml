@@ -1,0 +1,29 @@
+id: openclaw-control-detect
+name: OpenClaw Control - Detect
+author: pbuff07
+severity: info
+description: Detected OpenClaw Control, a web-based control interface.
+tags:
+- exposed-panel
+- openclaw
+- discovery
+- nuclei
+references:
+- https://github.com/openclaw/openclaw
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenClaw Control
+    - <openclaw-app>
+  - type: status
+    status:
+    - 200

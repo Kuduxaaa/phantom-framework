@@ -1,0 +1,32 @@
+id: sgp-login-panel
+name: SGP Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: SGP login panel was detected.
+tags:
+- panel
+- sgp
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /accounts/login?next=/admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SGP</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:>Ver\. ([0-9.A-Z]+)</p>)

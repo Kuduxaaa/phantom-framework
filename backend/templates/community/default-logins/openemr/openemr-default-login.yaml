@@ -1,0 +1,46 @@
+id: openemr-default-login
+name: OpenEMR - Default Admin Discovery
+author: Geekby
+severity: high
+description: OpenEMR default admin credentials were discovered.
+tags:
+- openemr
+- default-login
+- vuln
+- nuclei
+references:
+- https://github.com/openemr/openemr-devops/tree/master/docker/openemr/6.1.0/#openemr-official-docker-image
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /interface/main/main_screen.php?auth=login&site=default HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    new_login_session_management=1&languageChoice=1&authUser={{user}}&clearPass={{pass}}&languageChoice=10'
+  attack: pitchfork
+  payloads:
+    user:
+    - admin
+    pass:
+    - pass
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - main.php?token_main=
+    - OpenEMR
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

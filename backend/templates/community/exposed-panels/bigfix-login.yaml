@@ -1,0 +1,30 @@
+id: bigfix-login
+name: HCL BigFix Login Panel - Detect
+author: idealphase
+severity: info
+description: HCL BigFix login panel was detected.
+tags:
+- panel
+- bigfix
+- discovery
+- nuclei
+references:
+- https://www.hcltechsw.com/bigfix
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title> BigFix </title>
+    - <div class="bigfix-logo">
+  - type: status
+    status:
+    - 200

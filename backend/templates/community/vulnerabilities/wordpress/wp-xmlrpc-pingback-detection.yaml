@@ -1,0 +1,43 @@
+id: wp-xmlrpc-pingback-detection
+name: Wordpress XMLRPC - Pingback Detection
+author: pdteam
+severity: info
+description: WordPress XML-RPC Pingback Detection refers to the identification and monitoring of XML-RPC Pingback functionality in a WordPress website. This is vulnerable to pingback detection and bruteforce attacks.
+tags:
+- wordpress
+- ssrf
+- oast
+- xmlrpc
+- vuln
+- nuclei
+references:
+- https://github.com/dorkerdevil/rpckiller
+- https://the-bilal-rizwan.medium.com/wordpress-xmlrpc-php-common-vulnerabilites-how-to-exploit-them-d8d3c8600b32
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET /xmlrpc.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Cookie: humans_21909=1
+
+
+    '
+  redirects: false
+- raw:
+  - "POST /xmlrpc.php HTTP/1.1\nHost: {{Host}}\n\n<methodCall>\n  <methodName>pingback.ping</methodName>\n  <params>\n    <param>\n      <value>\n        <string>http://{{interactsh-url}}</string>\n      </value>\n    </param>\n    <param>\n      <value>\n        <string>{{BaseURL}}/?p=1</string>\n      </value>\n    </param>\n  </params>\n</methodCall>"
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http
+    - dns
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_1, "XML-RPC server accepts POST requests only.")

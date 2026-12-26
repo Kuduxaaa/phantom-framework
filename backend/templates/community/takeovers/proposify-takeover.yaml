@@ -1,0 +1,24 @@
+id: proposify-takeover
+name: proposify takeover detection
+author: pdteam
+severity: high
+description: proposify takeover was detected.
+tags:
+- takeover
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - If you need immediate assistance, please contact <a href="mailto:support@proposify.biz

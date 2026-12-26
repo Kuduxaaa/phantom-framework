@@ -1,0 +1,31 @@
+id: scrutiny-detect
+name: Scrutiny - Detect
+author: rxerium
+severity: info
+description: Scrutiny, a web interface for monitoring hard drive S.M.A.R.T data, was detected.
+tags:
+- tech
+- scrutiny
+- monitoring
+- detect
+- nuclei
+references:
+- https://github.com/AnalogJ/scrutiny
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>scrutiny</title>
+    - assets/images/logo/scrutiny-logo-white.svg
+  - type: status
+    status:
+    - 200

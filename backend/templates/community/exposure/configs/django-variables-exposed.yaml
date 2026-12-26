@@ -1,0 +1,50 @@
+id: django-variables-exposed
+name: Django Config - Detect
+author: nobody
+severity: info
+description: Django configuration information was detected, which could reveal web application framework exceptions that could indicate exploitation attempts.
+tags:
+- exposure
+- config
+- django
+- vuln
+- nuclei
+references:
+- https://docs.djangoproject.com/en/1.11/ref/exceptions/
+- https://docs.djangoproject.com/en/1.11/topics/logging/#django-security
+- https://github.com/projectdiscovery/nuclei-templates/blob/master/file/logs/django-framework-
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - seeing this error because you have <code>DEBUG = True</code>
+    - SuspiciousOperation
+    - DisallowedHost
+    - DisallowedModelAdminLookup
+    - DisallowedModelAdminToField
+    - DisallowedRedirect
+    - InvalidSessionKey
+    - RequestDataTooBig
+    - SuspiciousFileOperation
+    - SuspiciousMultipartForm
+    - SuspiciousSession
+    - TooManyFieldsSent
+    - PermissionDenied
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 400
+    - 500

@@ -1,0 +1,36 @@
+id: proxmox-panel
+name: Proxmox Virtual Environment Login Panel - Detect
+author: lum8rjack
+severity: info
+description: Proxmox Virtual Environment login panel was detected.
+tags:
+- panel
+- proxmox
+- login
+- discovery
+- nuclei
+references:
+- https://www.proxmox.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Proxmox Virtual Environment</title>
+    - 'auth_cookie_name: ''PVEAuthCookie'''
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:(?:pvemanagerlib.js[?](ver=[0-9]{1}[.][0-9]{1,}[-][0-9])))

@@ -1,0 +1,29 @@
+id: rhadamanthys-stealer-panel
+name: Rhadamanthys Stealer C2 Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- c2
+- rhadamanthys
+- stealer
+- panel
+- vuln
+- nuclei
+references:
+- https://twitter.com/0xperator/status/1677873700610162690
+- https://github.com/alex14324/Rhadamanthys-Stealer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/console/index.html
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Rhadamanthys Admin
+  - type: status
+    status:
+    - 200

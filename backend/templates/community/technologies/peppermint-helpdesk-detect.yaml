@@ -1,0 +1,31 @@
+id: peppermint-helpdesk-detect
+name: Peppermint Helpdesk - Detect
+author: rxerium
+severity: info
+description: Peppermint is an open-source issue management and helpdesk application.
+tags:
+- peppermint
+- helpdesk
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/Peppermint-Lab/peppermint
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Peppermint</title>
+    - content="Ticket management system selfhosted open source"
+  - type: status
+    status:
+    - 200

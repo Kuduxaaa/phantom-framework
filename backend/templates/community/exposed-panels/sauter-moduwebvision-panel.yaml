@@ -1,0 +1,30 @@
+id: sauter-moduwebvision-panel
+name: SAUTER moduWeb Vision Panel - Detect
+author: righettod
+severity: info
+description: Sauter moduWeb Vision was detected.
+tags:
+- panel
+- moduweb
+- sauter
+- login
+- discovery
+- nuclei
+references:
+- https://www.sauter-controls.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SAUTER moduWeb Vision</title>
+  - type: status
+    status:
+    - 200

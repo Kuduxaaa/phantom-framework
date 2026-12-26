@@ -1,0 +1,33 @@
+id: sapfiori-panel
+name: SAP Fiori Login Panel - Detect
+author: righettod
+severity: info
+description: SAP Fiori login panel was detected.
+tags:
+- panel
+- sap
+- fiori
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /fiori
+  - /irj/portal/fiori
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - fioriLogin
+    - action="/fiori"
+  - type: word
+    condition: and
+    words:
+    - UIPPortalPath
+    - /irj/portal/fiori

@@ -1,0 +1,37 @@
+id: symfony-debug
+name: Symfony Debug Mode
+author: organiccrap,pdteam
+severity: high
+description: A Symfony installations 'debug' interface is enabled, allowing the disclosure and possible execution of arbitrary code.
+tags:
+- symfony
+- debug
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/synacktiv/eos
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /admin_dev.php
+  - /index_dev.php
+  - /app_dev.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - 'x-debug-token-link:'
+    - /_profiler/
+    case-insensitive: true
+  - type: word
+    words:
+    - debug mode</a> is enabled.
+    - id="sfWebDebugSymfony"

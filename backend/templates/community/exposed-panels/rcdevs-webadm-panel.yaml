@@ -1,0 +1,43 @@
+id: rcdevs-webadm-panel
+name: RCDevs WebADM Panel - Detect
+author: righettod
+severity: info
+description: RCDevs WebADM Login Panel was detected.
+tags:
+- panel
+- rcdevs
+- webadm
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.rcdevs.com/solutions/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /webapps/index.php
+  - /websrvs/index.php
+  - /admin/login_uid.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - WebADM
+    - RCDevs Security
+    - www.rcdevs.com
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:webadm\s+(free|enterprise)\s+edition)

@@ -1,0 +1,46 @@
+id: nessie-unauth
+name: Project Nessie - Unauthenticated API Access
+author: s4e-io
+severity: high
+description: Project Nessie ships with nessie.server.authentication.enabled=false by default, so every request to the Nessie REST API is served as anonymous. An unauthenticated GET /api/v2/trees returns all branches and tags with their commit hashes, and the same access allows creating commits, merging, reassigning and deleting references of the data lakehouse catalog.
+tags:
+- nessie
+- iceberg
+- exposure
+- misconfig
+- unauth
+- nuclei
+references:
+- https://projectnessie.org/nessie-latest/authentication/
+- https://github.com/projectnessie/nessie/blob/nessie-0.110.0/servers/quarkus-server/src/main/resources/application.properties
+info:
+  cwe-id: CWE-306
+  cvss-score: 8.2
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:N
+  remediation: 'Set nessie.server.authentication.enabled=true with a valid OIDC configuration, enable authorization rules, and restrict network access to the Nessie server.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v2/trees
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"references"'
+    - '"hasMore"'
+  - type: regex
+    regex:
+    - (?-ms:"type"\s*:\s*"(BRANCH|TAG)")
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

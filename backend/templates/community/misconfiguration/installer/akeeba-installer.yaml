@@ -1,0 +1,27 @@
+id: akeeba-installer
+name: Akeeba Backup Installer - Exposure
+author: DhiyaneshDK
+severity: high
+description: Akeeba Backup is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- akeeba
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installation/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Akeeba Backup Installer
+  - type: status
+    status:
+    - 200

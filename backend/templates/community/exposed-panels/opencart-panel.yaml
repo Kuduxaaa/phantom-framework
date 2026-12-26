@@ -1,0 +1,30 @@
+id: opencart-panel
+name: OpenCart Login Panel - Detect
+author: ricardomaia
+severity: info
+description: OpenCart login panel was detected.
+tags:
+- panel
+- opencart
+- discovery
+- nuclei
+references:
+- https://www.opencart.com
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin
+  - /index.php?route=account/login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:footer\s.*OpenCart.*All.Rights.Reserved|img\s.*logo.*\salt=.*OpenCart)
+    - (?i-ms:Powered.By.*http.*OpenCart)

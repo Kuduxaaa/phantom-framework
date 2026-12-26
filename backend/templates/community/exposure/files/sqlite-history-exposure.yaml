@@ -1,0 +1,40 @@
+id: sqlite-history-exposure
+name: SQLite History - Exposure
+author: theamanrawat
+severity: medium
+description: Detects exposed .sqlite_history files. These files contain SQLite command history, including executed queries, table names, and potentially sensitive data that was queried or inserted.
+tags:
+- exposure
+- sqlite
+- history
+- database
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.sqlite_history
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(to_lower(body), "select", "insert", "create table", "update", "delete from", ".tables", ".schema",".databases")
+    - status_code == 200
+  - type: regex
+    regex:
+    - (?i-ms:(select|insert|update|delete|create|alter|drop|\.quit|\.schema|\.tables).*[\r\n]+(select|insert|update|delete|create|alter|drop|\.quit|\.schema|\.tables))
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <!DOCTYPE
+    - <head
+    - <body
+    - '{"'
+    - '"error"'
+    - '"message"'

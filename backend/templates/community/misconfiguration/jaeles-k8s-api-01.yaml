@@ -1,0 +1,52 @@
+id: jaeles-k8s-api-01
+name: K8S API Exposed
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also asks ports 6443,8080,10250,10251; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - '{{endpoints}}pods'
+  attack: batteringram
+  payloads:
+    endpoints:
+    - /
+    - /api/v1/
+    - /k8s/api/v1/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "apiVersion") || contains(body, "apiVersion"))
+  - type: dsl
+    dsl:
+    - (contains(header, "containers") || contains(body, "containers"))
+- method: GET
+  path:
+  - '{{endpoints}}namespaces'
+  attack: batteringram
+  payloads:
+    endpoints:
+    - /
+    - /api/v1/
+    - /k8s/api/v1/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "apiVersion") || contains(body, "apiVersion"))
+  - type: dsl
+    dsl:
+    - (contains(header, "containers") || contains(body, "containers"))

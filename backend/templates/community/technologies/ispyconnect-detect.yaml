@@ -1,0 +1,26 @@
+id: ispyconnect-detect
+name: iSpyConnect - Detect
+author: arafatansari
+severity: info
+tags:
+- tech
+- ispy
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - iSpy is running
+  - type: word
+    part: header
+    words:
+    - 'Server: iSpy'
+    case-insensitive: true

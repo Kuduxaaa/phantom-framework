@@ -1,0 +1,33 @@
+id: cisco-expressway-panel
+name: CISCO Expressway Login Panel - Detect
+author: righettod
+severity: info
+description: CISCO Expressway login panel was detected.
+tags:
+- panel
+- cisco
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.cisco.com/c/en/us/products/unified-communications/expressway-series/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "cisco expressway", "cisco expway")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Cisco\s+(?:Expressway|Expway)\s+([A-Za-z\s]+)<\/legend>)

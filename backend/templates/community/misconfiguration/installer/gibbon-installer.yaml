@@ -1,0 +1,32 @@
+id: gibbon-installer
+name: Gibbon Installer - Exposure
+author: DhiyaneshDK
+severity: high
+description: Gibbon is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- gibbon
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installer/install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Gibbon Installer</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

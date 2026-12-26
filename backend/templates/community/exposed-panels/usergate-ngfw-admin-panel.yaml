@@ -1,0 +1,29 @@
+id: usergate-ngfw-admin-panel
+name: UserGate NGFW/UTM Admin Panel - Detect
+author: darses
+severity: info
+description: Detect UserGate NGFW/UTM Admin Panel.
+tags:
+- detect
+- panel
+- usergate
+- ngfw
+- utm
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /static/console-utm-webui/js/preinit.js
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Entensys.console")

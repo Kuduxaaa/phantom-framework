@@ -1,0 +1,28 @@
+id: sqlpad-panel
+name: SQLPad Panel - Detect
+author: s4e-io
+severity: info
+description: SQLPad panel was discovered.
+tags:
+- panel
+- login
+- sqlpad
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/sqlpad/sqlpad
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /signin
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>SQLPad</title>", "webpackJsonpsqlpad")
+    - status_code == 200

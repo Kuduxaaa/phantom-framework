@@ -1,0 +1,25 @@
+id: webmin-panel
+name: Webmin Admin Login Panel - Detect
+author: PR3R00T
+severity: info
+description: Webmin admin login panel was detected.
+tags:
+- panel
+- webmin
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /webmin/
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Login to Webmin</title>

@@ -1,0 +1,36 @@
+id: fiftyone-panel
+name: FiftyOne Panel - Detect
+author: rxerium
+severity: info
+description: FiftyOne, an open-source dataset visualization and curation tool for computer vision workflows built by Voxel51, was detected. The app ships with no authentication by default, so any exposed instance directly served browsable dataset content (images, labels, metadata) to unauthenticated visitors. The instance was identified by matching its distinctive page title, meta description, and UI-specific element IDs.
+tags:
+- panel
+- fiftyone
+- ml
+- ai
+- computer-vision
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/voxel51/fiftyone
+- https://docs.voxel51.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>FiftyOne</title>
+    - Explore, Analyze, Curate
+    - id="colorModal"
+  - type: status
+    status:
+    - 200

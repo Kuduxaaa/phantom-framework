@@ -1,0 +1,50 @@
+id: telerik-dialoghandler-detect
+name: Detect Telerik Web UI Dialog Handler
+author: organiccrap,zhenwarx,nielsing
+severity: info
+description: This template detects the Telerik Web UI Dialog Handler.
+tags:
+- tech
+- telerik
+- asp
+- discovery
+- nuclei
+references:
+- https://captmeelo.com/pentest/2018/08/03/pwning-with-telerik.html
+- https://github.com/bao7uo/dp_crypto
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - desktopmodules/telerikwebui/radeditorprovider/telerik.web.ui.dialoghandler.aspx?dp=1
+    - desktopmodules/dnnwerk.radeditorprovider/dialoghandler.aspx?dp=1
+    - DesktopModules/Admin/RadEditorProvider/DialogHandler.aspx?dp=1
+    - DesktopModule/UIQuestionControls/UIAskQuestion/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - Modules/CMS/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - Admin/ServerSide/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - DesktopModules/TNComments/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - Providers/HtmlEditorProviders/Telerik/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - App_Master/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - common/admin/PhotoGallery2/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - common/admin/Jobs2/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - AsiCommon/Controls/ContentManagement/ContentDesigner/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - common/admin/Calendar/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - cms/portlets/Telerik.Web.UI.DialogHandler.aspx?dp=1
+    - dashboard/UserControl/CMS/Page/Telerik.Web.UI.DialogHandler.aspx/Desktopmodules/Admin/dnnWerk.Users/DialogHandler.aspx?dp=1
+    - Telerik.Web.UI.DialogHandler.axd?dp=1
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Invalid length for a Base-64 char array

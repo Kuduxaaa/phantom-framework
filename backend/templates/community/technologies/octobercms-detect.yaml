@@ -1,0 +1,32 @@
+id: octobercms-detect
+name: OctoberCMS detect
+author: cyllective
+severity: info
+description: Detects OctoberCMS
+tags:
+- tech
+- octobercms
+- discovery
+- nuclei
+references:
+- https://github.com/octobercms/october
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /modules/system/assets/js/framework.combined-min.js
+  redirects: true
+  max-redirects: 1
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - october_session
+    case-insensitive: true
+  - type: word
+    words:
+    - OctoberCMS

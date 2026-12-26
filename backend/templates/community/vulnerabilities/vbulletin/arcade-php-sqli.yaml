@@ -1,0 +1,32 @@
+id: arcade-php-sqli
+name: Arcade.php - SQL Injection
+author: MaStErChO
+severity: high
+description: The arcade.php script is vulnerable to SQL injection. By exploiting this vulnerability, an attacker can manipulate the SQL queries executed by the script, potentially gaining unauthorized access to the database.
+tags:
+- arcade
+- php
+- vbulletin
+- sqli
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/29604
+- https://github.com/OWASP/vbscan/
+info:
+  cwe-id: CWE-89
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /arcade.php?act=Arcade&do=stats&comment=a&s_id=1'
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - mySQL query error
+  - type: status
+    status:
+    - 200

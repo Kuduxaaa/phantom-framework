@@ -1,0 +1,29 @@
+id: privx-panel
+name: SSH PrivX Login Panel - Detect
+author: korteke
+severity: info
+description: SSH PrivX login panel was detected.
+tags:
+- panel
+- privx
+- discovery
+- nuclei
+references:
+- https://www.ssh.com/products/privx/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PrivX</title>
+  - type: status
+    status:
+    - 200

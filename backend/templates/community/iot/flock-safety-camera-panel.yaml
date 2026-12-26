@@ -1,0 +1,31 @@
+id: flock-safety-camera-panel
+name: Flock Safety Camera Admin Panel - Detect
+author: inokii
+severity: info
+description: Detected the Flock Safety camera admin panel.
+tags:
+- panel
+- iot
+- camera
+- flock-safety
+- discovery
+- nuclei
+references:
+- https://www.flocksafety.com/products/video-cameras
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Flock Admin</title>
+    - com.flocksafety.android.cameraconfig
+    - com.flocksafety.android.videorecording
+  - type: status
+    status:
+    - 200

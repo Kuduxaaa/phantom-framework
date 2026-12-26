@@ -1,0 +1,30 @@
+id: plane-detect
+name: Plane - Detect
+author: rxerium
+severity: info
+description: Plane, an open-source project management platform, was detected.
+tags:
+- tech
+- plane
+- makeplane
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/makeplane/plane
+- https://plane.so/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Plane | Simple, extensible, open-source project management tool.</title>", "content=\"https://app.plane.so/\"")

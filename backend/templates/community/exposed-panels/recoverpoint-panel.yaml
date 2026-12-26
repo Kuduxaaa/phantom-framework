@@ -1,0 +1,31 @@
+id: recoverpoint-panel
+name: Dell EMC RecoverPoint Panel - Detect
+author: rxerium
+severity: info
+description: Dell EMC RecoverPoint management panel was detected.
+tags:
+- panel
+- recoverpoint
+- dell
+- emc
+- login
+- discovery
+- nuclei
+references:
+- https://www.delltechnologies.com/en-us/data-protection/recoverpoint-for-virtual-machines.htm
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#!/welcome
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - RecoverPoint Wizard
+  - type: status
+    status:
+    - 200

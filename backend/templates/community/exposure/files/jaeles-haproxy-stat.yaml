@@ -1,0 +1,56 @@
+id: jaeles-haproxy-stat
+name: HA Proxy Statistics
+severity: medium
+tags:
+- sensitive
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{stats}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+  attack: batteringram
+  payloads:
+    stats:
+    - /stats
+    - /_stats
+    - /haproxy_stats
+    - /;norefresh
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (contains(header, "Server Version") || contains(body, "Server Version")) && (contains(header, "Current Time") || contains(body, "Current Time")))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (contains(header, "HAProxy") || contains(body, "HAProxy")) && (contains(header, "maxsock") || contains(body, "maxsock")))
+- method: GET
+  path:
+  - '{{stats}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+    X-Client-IP: 127.0.0.1
+    X-Remote-IP: 127.0.0.1
+    X-Remote-Addr: 127.0.0.1
+    X-Forwarded-For: 127.0.0.1
+    X-Originating-IP: 127.0.0.1
+  attack: batteringram
+  payloads:
+    stats:
+    - /stats
+    - /_stats
+    - /haproxy_stats
+    - /;norefresh
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (contains(header, "Server Version") || contains(body, "Server Version")) && (contains(header, "Current Time") || contains(body, "Current Time")))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (contains(header, "HAProxy") || contains(body, "HAProxy")) && (contains(header, "maxsock") || contains(body, "maxsock")))

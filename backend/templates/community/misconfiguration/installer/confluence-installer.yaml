@@ -1,0 +1,27 @@
+id: confluence-installer
+name: Confluence Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Confluence is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- exposure
+- install
+- confluence
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/setupcluster-start.action
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Choose your deployment type - Confluence
+  - type: status
+    status:
+    - 200

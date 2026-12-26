@@ -1,0 +1,23 @@
+id: firebase-detect
+name: firebase detect
+author: organiccrap
+severity: low
+tags:
+- tech
+- firebase
+- discovery
+- nuclei
+references:
+- http://ghostlulz.com/google-exposed-firebase-database/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.settings/rules.json?auth=FIREBASE_SECRET
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Could not parse auth token

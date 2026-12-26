@@ -1,0 +1,30 @@
+id: sharepoint-layouts-disclosure
+name: Microsoft SharePoint - Layouts Disclosure
+author: DhiyaneshDk
+severity: low
+description: Detected exposed SharePoint Layouts endpoints.
+tags:
+- sharepoint
+- microsoft
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://sharepointstuff.com/2021/03/30/useful-sharepoint-urls/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_layouts/15/viewlsts.aspx
+  - /_layouts/viewlsts.aspx
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Site Contents","Libraries") || contains_all(body, "All Site Content","accessible mode")

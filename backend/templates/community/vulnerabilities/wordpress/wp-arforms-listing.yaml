@@ -1,0 +1,31 @@
+id: wp-arforms-listing
+name: WordPress Plugin Arforms Listing
+author: pussycat0x
+severity: info
+description: Searches for sensitive directories present in the arforms plugin.
+tags:
+- listing
+- plugin
+- edb
+- wordpress
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6424
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/arforms/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Index of
+    - wp-content/plugins/arforms/
+  - type: status
+    status:
+    - 200

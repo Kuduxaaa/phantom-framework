@@ -1,0 +1,31 @@
+id: figma-personal-token
+name: Figma Personal Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- figma
+- exposure
+- token
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/rules/figma.yml
+- https://www.figma.com/developers/api
+- https://www.figma.com/developers/api#access-tokens
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:figma.{0,20}\b([0-9a-f]{4}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

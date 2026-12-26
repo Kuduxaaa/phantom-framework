@@ -1,0 +1,31 @@
+id: weaviate-exposure
+name: Weaviate - Exposure
+author: DhiyaneshDk
+severity: low
+description: Detected an exposed Weaviate instance by accessing its API endpoints. Verified exposure by identifying meta information, schema details, and specific endpoint references in the response, confirming that the instance was publicly accessible.
+tags:
+- weaviate
+- exposure
+- api
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v1/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Meta information about this instance/cluster
+    - view complete schema
+  - type: regex
+    regex:
+    - (?-ms:"href":"/v1/schema")
+  - type: status
+    status:
+    - 200

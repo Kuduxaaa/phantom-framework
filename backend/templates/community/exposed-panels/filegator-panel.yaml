@@ -1,0 +1,29 @@
+id: filegator-panel
+name: FileGator Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- filegator
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://serverpilot.io/docs/how-to-install-a-file-manager-on-your-server/#:~:text=You%20should%20see%20the%20FileGator,Password%3A%20admin123
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FileGator
+  - type: status
+    status:
+    - 200

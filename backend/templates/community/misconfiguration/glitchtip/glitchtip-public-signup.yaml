@@ -1,0 +1,29 @@
+id: glitchtip-public-signup
+name: Gitea Public Registration Enabled
+author: DhiyaneshDk
+severity: medium
+description: A misconfiguration in GlitchTip allows arbitrary users to sign up.
+tags:
+- misconfig
+- glitchtip
+- vuln
+- nuclei
+references:
+- https://glitchtip.com/documentation/install
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/settings/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"enableUserRegistration": true'
+    - enableSocialAppsUserRegistration
+  - type: status
+    status:
+    - 200

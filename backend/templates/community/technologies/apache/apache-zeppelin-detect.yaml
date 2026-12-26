@@ -1,0 +1,25 @@
+id: apache-zeppelin-detect
+name: Apache Zeppelin detect
+author: pikpikcu
+severity: info
+tags:
+- apache
+- zeppelin
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title ng-bind="$root.pageTitle">Zeppelin</title>
+  - type: status
+    status:
+    - 200

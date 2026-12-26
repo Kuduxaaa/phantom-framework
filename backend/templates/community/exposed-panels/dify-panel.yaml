@@ -1,0 +1,31 @@
+id: dify-panel
+name: Dify Panel - Detect
+author: s4e-io
+severity: info
+description: Dify panel was discovered.
+tags:
+- panel
+- login
+- dify
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/langgenius/dify
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /signin
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>Dify")
+    - status_code == 200

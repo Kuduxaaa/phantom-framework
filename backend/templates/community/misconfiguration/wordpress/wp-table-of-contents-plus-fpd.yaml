@@ -1,0 +1,37 @@
+id: wp-table-of-contents-plus-fpd
+name: WordPress Table of Contents Plus - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress Table of Contents Plus plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- toc
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/table-of-contents-plus/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/table-of-contents-plus/includes/class.toc.php
+  - /wp-content/plugins/table-of-contents-plus/admin/class.admin.php
+  - /wp-content/plugins/table-of-contents-plus/front.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - table-of-contents-plus
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

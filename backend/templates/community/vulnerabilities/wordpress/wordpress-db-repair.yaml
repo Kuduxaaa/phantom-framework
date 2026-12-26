@@ -1,0 +1,33 @@
+id: wordpress-db-repair
+name: Wordpress DB Repair Exposed
+author: _C0wb0y_
+severity: low
+description: Discover enabled Wordpress repair page.
+tags:
+- wordpress
+- config
+- fpd
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-admin/maint/repair.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>WordPress
+  - type: status
+    status:
+    - 200
+  - type: word
+    negative: true
+    condition: and
+    words:
+    - define
+    - WP_ALLOW_REPAIR
+    - 'true'

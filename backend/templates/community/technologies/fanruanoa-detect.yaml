@@ -1,0 +1,28 @@
+id: fanruanoa-detect
+name: FanRuanOA-detect
+author: YanYun
+severity: info
+tags:
+- oa
+- tech
+- dotnet
+- fanruan
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /WebReport/ReportServer
+  - /ReportServer
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - DeploySuccess._init

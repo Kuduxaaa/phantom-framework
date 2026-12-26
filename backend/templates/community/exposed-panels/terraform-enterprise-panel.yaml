@@ -1,0 +1,33 @@
+id: terraform-enterprise-panel
+name: Terraform Enterprise Panel - Detect
+author: Adam Crosser,idealphase
+severity: info
+description: Terraform Enterprise panel was detected.
+tags:
+- panel
+- terraform
+- hashicorp
+- discovery
+- nuclei
+references:
+- https://www.terraform.io/enterprise/releases
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /session
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Terraform Enterprise
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<span class="tag is-light is-lowercase">(.+)<\/span>)

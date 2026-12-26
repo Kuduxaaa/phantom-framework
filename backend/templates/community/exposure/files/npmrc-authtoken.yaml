@@ -1,0 +1,36 @@
+id: npmrc-authtoken
+name: Hardcoded .npmrc AuthToken
+author: geeknik
+severity: info
+tags:
+- npm
+- exposure
+- vuln
+- nuclei
+references:
+- https://docs.npmjs.com/cli/v8/configuring-npm/npmrc
+- https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.npmrc
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - _authToken=
+    - _auth=
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    - application/javascript
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

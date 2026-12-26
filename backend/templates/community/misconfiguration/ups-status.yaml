@@ -1,0 +1,33 @@
+id: ups-status
+name: APC UPC Multimon Status Page - Detect
+author: dhiyaneshDK
+severity: info
+description: Multimon UPS status page was detected.
+tags:
+- logs
+- status
+- edb
+- misconfig
+- vuln
+- nuclei
+references:
+- http://www.apcupsd.org/
+- https://www.exploit-db.com/ghdb/752
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/apcupsd/multimon.cgi
+  - /cgi-bin/multimon.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Multimon: UPS Status Page'
+  - type: status
+    status:
+    - 200

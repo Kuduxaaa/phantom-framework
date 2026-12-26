@@ -184,6 +184,12 @@ file was removed are dropped, and your choice to enable or disable a
 built-in is kept across syncs. Built-ins are read-only: duplicate one to
 change it, and disable it instead of deleting it.
 
+`backend/templates/community` holds more than 9,000 signatures converted
+from Nuclei and Jaeles, by topic (`cves/2021`, `exposed-panels`,
+`takeovers`). They are built-ins too, with the topic as the category, but
+start off: turn on the ones or the groups you need, since every signature
+that is on runs in every scan. They keep their authors' MIT License.
+
 Custom signatures are created in the workspace workspace's **Signatures**
 library. The editor validates the YAML with the backend as you write, and
 saving stores it as a user signature that you can edit, disable or delete.

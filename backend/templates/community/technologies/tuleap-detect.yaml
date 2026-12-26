@@ -1,0 +1,31 @@
+id: tuleap-detect
+name: Tuleap - Detect
+author: rxerium
+severity: info
+description: Tuleap, an application lifecycle and agile project management platform, was detected.
+tags:
+- tech
+- tuleap
+- detect
+- discovery
+- nuclei
+references:
+- https://www.tuleap.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, 'TULEAP_PHPSESSID')
+    - regex('(?i)<title>[^<]*Tuleap[^<]*</title>', body)
+  - type: status
+    status:
+    - 200
+    - 302

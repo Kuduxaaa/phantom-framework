@@ -1,0 +1,27 @@
+id: nimsoft-wasp
+name: Nimsoft Wasp Detection
+author: Nullfuzz
+severity: info
+description: Detect Nimsoft Wasp WebPage
+tags:
+- nimsoft
+- exposure
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Powered by <b>Nimsoft WASP '
+    - <title>WASP</title>
+  - type: status
+    status:
+    - 200

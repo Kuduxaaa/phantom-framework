@@ -1,0 +1,33 @@
+id: phpminiadmin-panel
+name: phpMiniAdmin Login Panel - Detect
+author: nullfuzz
+severity: info
+description: phpMiniAdmin login panel was detected.
+tags:
+- panel
+- phpminiadmin
+- discovery
+- nuclei
+references:
+- https://github.com/osalabs/phpminiadmin
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /phpminiadmin.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, '<title>phpMiniAdmin')
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:phpMiniAdmin ([0-9._]+))

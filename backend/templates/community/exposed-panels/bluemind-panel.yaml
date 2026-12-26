@@ -1,0 +1,36 @@
+id: bluemind-panel
+name: Bluemind Panel - Detect
+author: Tigibus
+severity: info
+description: Bluemind application panel was discovered.
+tags:
+- bluemind
+- login
+- panel
+- detect
+- discovery
+- nuclei
+references:
+- https://bluemind.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/native
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - alt="BlueMind"
+    - window.bmExtensions
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:window\.applicationVersion = "([0-9.]+)";)

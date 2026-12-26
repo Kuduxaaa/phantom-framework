@@ -1,0 +1,37 @@
+id: photoprism-default-login
+name: PhotoPrism - Default Login
+author: ritikchaddha
+severity: high
+description: PhotoPrism is an AI-powered photos app for the decentralized web. This template detects instances using default credentials (admin:admin321).
+tags:
+- photoprism
+- default-login
+- misconfig
+- vuln
+- nuclei
+references:
+- https://docs.photoprism.app/getting-started/
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin321
+requests:
+- raw:
+  - 'POST /api/v1/session HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"admin","password":"admin321","code":""}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "access_token\":", "config\":{")
+    - contains(content_type, "application/json")

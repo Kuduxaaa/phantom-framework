@@ -1,0 +1,30 @@
+id: jsapi-ticket-json
+name: JsAPI Ticket Json
+author: DhiyaneshDK
+severity: low
+description: JsAPI Ticket internal file is exposed.
+tags:
+- exposure
+- jsapi
+- files
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6070
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jsapi_ticket.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"expire_time":'
+    - '"jsapi_ticket":'
+  - type: status
+    status:
+    - 200

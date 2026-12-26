@@ -1,0 +1,28 @@
+id: mobsf-framework-exposure
+name: MobSF Framework - Exposure
+author: Shine
+severity: high
+description: MobSF Framework is exposed.
+tags:
+- misconfig
+- exposure
+- mobsf
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /recent_scans/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Recent Scans
+    - Mobile Security Framework - MobSF
+  - type: status
+    status:
+    - 200

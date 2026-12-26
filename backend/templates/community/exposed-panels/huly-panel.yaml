@@ -1,0 +1,27 @@
+id: huly-panel
+name: Huly Login Panel - Detect
+author: righettod
+severity: info
+description: Huly products was detected.
+tags:
+- panel
+- huly
+- login
+- discovery
+- nuclei
+references:
+- https://huly.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login%3Acomponent%3ALoginApp
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>huly</title>")

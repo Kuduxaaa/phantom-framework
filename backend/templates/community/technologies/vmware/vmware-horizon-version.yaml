@@ -1,0 +1,25 @@
+id: vmware-horizon-version
+name: Vmware Horizon Version Detect
+author: veshraj
+severity: info
+tags:
+- vmware
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /portal/info.jsp
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:"clientVersion":"[^"]*")
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

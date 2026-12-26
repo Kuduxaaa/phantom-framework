@@ -1,0 +1,35 @@
+id: zyxel-firewall-panel
+name: Zyxel Firewall Panel - Detect
+author: 0x240x23elu
+severity: info
+description: Zyxel Firewall panel was detected.
+tags:
+- panel
+- xyxel
+- firewall
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /lib/mode_ana
+  - type: word
+    words:
+    - VPN
+    - USG
+    - ATP
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<title>(.*)</title>)

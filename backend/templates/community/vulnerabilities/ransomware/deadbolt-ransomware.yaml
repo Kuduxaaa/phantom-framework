@@ -1,0 +1,21 @@
+id: deadbolt-ransomware
+name: Deadbolt Ransomware Detection
+author: pdteam
+severity: info
+tags:
+- ransomware
+- deadbolt
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>ALL YOUR FILES HAVE BEEN LOCKED BY DEADBOLT.</title>

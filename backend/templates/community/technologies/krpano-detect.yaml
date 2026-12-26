@@ -1,0 +1,31 @@
+id: krpano-detect
+name: Krpano Panorama Viewer - Detection
+author: matejsmycka
+severity: info
+description: Detected Krpano Panorama Viewer by identifying known Krpano-specific resources and response patterns.
+tags:
+- tech
+- krpano
+- viewer
+- discovery
+- nuclei
+references:
+- https://krpano.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /krpano.html
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - embedpano({
+    - passQueryParameters:true
+    - swf

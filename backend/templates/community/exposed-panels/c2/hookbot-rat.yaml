@@ -1,0 +1,26 @@
+id: hookbot-rat
+name: Hookbot Rat Panel - Detect
+author: pussycat0x
+severity: info
+description: Hookbot panel were detected.
+tags:
+- tech
+- rat
+- hookbot
+- c2
+- panel
+- detect
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 200 && contains(body, 'HOOKBOT PANEL')

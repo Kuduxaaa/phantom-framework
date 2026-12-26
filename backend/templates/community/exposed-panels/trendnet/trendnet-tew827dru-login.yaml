@@ -1,0 +1,28 @@
+id: trendnet-tew827dru-login
+name: TRENDnet TEW-827DRU Login Panel - Detect
+author: princechaddha
+severity: info
+description: TRENDnet TEW-827DRU login panel was detected.
+tags:
+- panel
+- router
+- trendnet
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - var model = "TEW-827DRU";
+  - type: status
+    status:
+    - 200

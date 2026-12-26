@@ -1,0 +1,38 @@
+id: chinaunicom-default-login
+name: China Unicom Modem Default Login
+author: princechaddha
+severity: high
+description: Default login credentials were discovered for a China Unicom modem.
+tags:
+- chinaunicom
+- default-login
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /cu.html HTTP/1.1
+
+    Host: {{Host}}
+
+
+    frashnum=&action=login&Frm_Logintoken=1&Username={{username}}&Password={{password}}&Username=&Password='
+  attack: pitchfork
+  payloads:
+    username:
+    - CUAdmin
+    password:
+    - CUAdmin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 302
+  - type: word
+    part: header
+    words:
+    - /menu.gch
+    case-insensitive: true

@@ -1,0 +1,30 @@
+id: firebase-auth-fingerprint
+name: Firebase Authentication - Fingerprint
+author: zomasec,zomaxsec
+severity: info
+description: Identifies applications using Firebase for authentication by requesting the auth helper script and checking for Firebase license, SDK version, and terms-of-service references.
+tags:
+- firebase
+- fingerprint
+- tech
+- nuclei
+references:
+- https://firebase.google.com/docs/auth/web/redirect-best-practices
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /__/auth/handler.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '@license Firebase'
+  - type: regex
+    regex:
+    - '(?-ms:Build: [0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?)'
+  - type: word
+    words:
+    - https://firebase.google.com/terms/

@@ -1,0 +1,31 @@
+id: php-proxy-detect
+name: PHP Proxy Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- php
+- proxy
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /proxy
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PHP-Proxy</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<meta name="version" content="([0-9.]+)">)

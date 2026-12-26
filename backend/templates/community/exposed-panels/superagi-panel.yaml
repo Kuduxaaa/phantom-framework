@@ -1,0 +1,35 @@
+id: superagi-panel
+name: SuperAGI Panel - Detect
+author: rxerium
+severity: info
+description: SuperAGI panel was detected. SuperAGI was an open-source autonomous AI agent platform that enables building, managing, and running AI agents. Exposed instances may allow unauthorized access to agent configurations and execution environments.
+tags:
+- panel
+- superagi
+- ai
+- agent
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/TransformerOptimus/SuperAGI
+- https://superagi.com/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>SuperAGI</title>")
+    - status_code == 200 || status_code == 404

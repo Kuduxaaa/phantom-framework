@@ -1,0 +1,33 @@
+id: jira-unauthenticated-adminprojects
+name: Jira Unauthenticated Admin Projects
+author: TESS
+severity: info
+tags:
+- atlassian
+- jira
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /rest/menu/latest/admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - key
+    - link
+    - label
+    - self
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - atlassian.xsrf.token
+    case-insensitive: true

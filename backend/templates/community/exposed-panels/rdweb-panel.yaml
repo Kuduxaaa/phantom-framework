@@ -1,0 +1,38 @@
+id: rdweb-panel
+name: RD Web Access Panel - Detect
+author: rxerium,sorrowx3
+severity: info
+description: RD web access panel was discovered.
+tags:
+- panel
+- login
+- rdp
+- web-access
+- microsoft
+- detect
+- discovery
+- nuclei
+references:
+- https://rdweb.wvd.microsoft.com/webclient
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /RDWeb/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - TSWAFeatureCheckCookie=true; path=/RDWeb/
+    case-insensitive: true
+  - type: word
+    condition: and
+    part: all
+    words:
+    - <rdp-client-top-view>
+    - Microsoft Remote Desktop
+    case-insensitive: true

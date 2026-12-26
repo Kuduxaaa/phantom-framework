@@ -1,0 +1,27 @@
+id: fossbilling-panel
+name: FOSSBilling Panel - Detect
+author: ritikchaddha
+severity: info
+description: FOSSBilling panel has been detected.
+tags:
+- fossbilling
+- panel
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FOSSBilling
+  - type: status
+    status:
+    - 200

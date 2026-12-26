@@ -1,0 +1,33 @@
+id: iotawatt-app-exposure
+name: IoTaWatt Configuration App Exposure
+author: pussycat0x
+severity: high
+description: An IoTaWatt configuration app was discovered. Unauthenticated access to an IoTaWatt energy monitor could give a malicious attacker the means to upload to any of several third-party energy websites/database.
+tags:
+- iot
+- exposure
+- vuln
+- discovery
+- nuclei
+references:
+- https://docs.iotawatt.com/en/master/passConfig.html
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <h3>Configure IoTaWatt Device</h3>
+    - <title>IoTaWatt Configuration app</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,38 @@
+id: openwebui-panel
+name: Openweb UI Panel - Detect
+author: rxerium,righettod
+severity: info
+description: OpenWebUI was detected - a platform for running AI on your own terms
+tags:
+- panel
+- openwebui
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://openwebui.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /api/config
+  - /auth
+  - /opensearch.xml
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>open webui</title>", "\"name\":\"open webui\"", "<shortname>open webui</shortname>")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([0-9\.]+)")

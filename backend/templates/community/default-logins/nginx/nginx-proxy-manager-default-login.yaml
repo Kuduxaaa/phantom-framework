@@ -1,0 +1,32 @@
+id: nginx-proxy-manager-default-login
+name: Nginx Proxy Manager - Default Login
+author: barttran2000
+severity: high
+description: Default Nginx Proxy Manager credentials was discovered.
+tags:
+- nginx
+- proxy-manager
+- default-login
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/tokens HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"identity": "admin@example.com","secret": "changeme"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "{\"token", "expires\":")
+    - contains(content_type, "application/json")
+    - status_code == 200

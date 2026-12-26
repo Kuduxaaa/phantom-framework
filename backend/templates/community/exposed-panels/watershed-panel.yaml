@@ -1,0 +1,32 @@
+id: watershed-panel
+name: Watershed Login Panel - Detect
+author: tess
+severity: info
+description: Watershed login panel was detected.
+tags:
+- panel
+- watershed
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /app/outside.html#/signin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Watershed LRS
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

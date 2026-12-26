@@ -1,0 +1,26 @@
+id: odoo-website-info-exposure
+name: Odoo Website - Information Disclosure
+author: aushack
+severity: info
+description: Detected exposure of the Odoo website info page, which discloses installed applications and extensions that could aid reconnaissance.
+tags:
+- info
+- odoo
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /website/info
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - instance of Odoo, the <a target="_blank" href="https://www.odoo.com">Open Source ERP</a>
+    - Installed Applications
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: restate-detect
+name: Restate - Detect
+author: rxerium
+severity: info
+description: Restate is a durable execution platform for building resilient distributed applications and workflows.
+tags:
+- tech
+- restate
+- workflow
+- durable-execution
+- orchestration
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/restatedev/restate
+- https://restate.dev/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>Restate</title>")
+    - contains_all(body, "/ui/", "window.__reactRouterRouteModules")

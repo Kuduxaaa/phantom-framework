@@ -1,0 +1,43 @@
+id: sitecore-version
+name: Sitecore version detection
+author: bernardofsr
+severity: info
+tags:
+- sitecore
+- tech
+- discovery
+- nuclei
+references:
+- https://www.cvedetails.com/vulnerability-list/vendor_id-9609/Sitecore.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sitecore/shell/sitecore.version.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Sitecore Corporation
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<major>([0-9]+)</major>)
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<minor>([0-9]+)</minor>)
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<build>([0-9]+)</build>)
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<revision>([0-9]+)</revision>)

@@ -1,0 +1,32 @@
+id: mcloud-installer
+name: mCloud Panel - Installer
+author: ritikchaddha
+severity: critical
+description: mCloud installer was detected.
+tags:
+- panel
+- mcloud
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://mcloudcorp.com/
+info:
+  cwe-id: CWE-284
+  cvss-score: 9.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /clusterList
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>mcloud-installer-web
+  - type: status
+    status:
+    - 200

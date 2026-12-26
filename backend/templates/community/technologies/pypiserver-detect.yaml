@@ -1,0 +1,24 @@
+id: pypiserver-detect
+name: PyPI Server Detect
+author: ritikchaddha
+severity: info
+tags:
+- tech
+- pypiserver
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to pypiserver
+  - type: status
+    status:
+    - 200

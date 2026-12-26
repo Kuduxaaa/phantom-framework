@@ -1,0 +1,37 @@
+id: coolify-panel
+name: Coolify Login Panel - Detect
+author: rafaelsoje
+severity: info
+description: Coolify login panel was detected. Coolify is an open-source & self-hosted Heroku / Netlify / Vercel alternative used to manage applications, databases, and infrastructure.
+tags:
+- panel
+- coolify
+- cloud
+- devops
+- docker
+- login
+- detect
+- nuclei
+references:
+- https://github.com/coollabsio/coolify
+- https://coolify.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Coolify
+    - Sign in to manage your applications and infrastructure
+  - type: status
+    status:
+    - 200

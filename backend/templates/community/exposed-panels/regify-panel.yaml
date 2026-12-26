@@ -1,0 +1,38 @@
+id: regify-panel
+name: Regify Login Panel - Detect
+author: righettod
+severity: info
+description: Regify Login Panel was detected.
+tags:
+- panel
+- regify
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.regify.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /phpLogin.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - regify
+    - regibill
+    - regify_default.css
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:appv=([0-9.-]+))

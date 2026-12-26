@@ -1,0 +1,35 @@
+id: openllm-panel
+name: OpenLLM Panel - Detect
+author: rxerium
+severity: info
+description: 'OpenLLM is an open-source platform for running and deploying LLMs in production. It is built by BentoML
+
+  and provides an OpenAI-compatible API server with a web UI for model management.'
+tags:
+- panel
+- openllm
+- bentoml
+- llm
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/bentoml/OpenLLM
+- https://bentoml.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*OpenLLM[^<]*</title>)
+  - type: status
+    status:
+    - 200

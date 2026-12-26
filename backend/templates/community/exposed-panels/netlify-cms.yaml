@@ -1,0 +1,27 @@
+id: netlify-cms
+name: Netlify CMS Admin Login Panel - Detect
+author: sullo
+severity: info
+description: Netlify CMS admin login panel was detected.
+tags:
+- panel
+- netlify
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Netlify CMS

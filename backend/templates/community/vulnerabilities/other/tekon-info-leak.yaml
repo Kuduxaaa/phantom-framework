@@ -1,0 +1,35 @@
+id: tekon-info-leak
+name: Tekon - Unauthenticated Log Leak
+author: gy741
+severity: low
+description: A vulnerability in Tekon allows remote unauthenticated users to disclose the Log of the remote device
+tags:
+- tekon
+- exposure
+- unauth
+- vuln
+- nuclei
+references:
+- https://medium.com/@bertinjoseb/post-auth-rce-based-in-malicious-lua-plugin-script-upload-scada-controllers-located-in-russia-57044425ac38
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/log.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - -- Logs begin at
+    - end at
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

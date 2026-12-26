@@ -1,0 +1,31 @@
+id: openshift-detect
+name: OpenShift Monitoring Plugin - Detect
+author: righettod
+severity: info
+description: OpenShift Monitoring Plugin was detected - This plugin enables frontend UI based on feature flags passed to the backend
+tags:
+- tech
+- openshift
+- discovery
+- nuclei
+references:
+- https://github.com/openshift/monitoring-plugin
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /plugin-manifest.json
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "openshift console monitoring plugin")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([0-9\.]+)")

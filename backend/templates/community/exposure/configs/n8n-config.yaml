@@ -1,0 +1,42 @@
+id: n8n-config
+name: N8n - Config
+author: icarot
+severity: medium
+description: The `/rest/settings` endpoint in N8n was publicly exposed, which could have disclosed internal configuration details and sensitive application information.
+tags:
+- n8n
+- config
+- exposed
+- vuln
+- nuclei
+references:
+- https://github.com/n8n-io/n8n
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /rest/settings HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - isDocker
+    - databaseType
+    - nodeJsVersion
+    - versionCli
+    - instanceId
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

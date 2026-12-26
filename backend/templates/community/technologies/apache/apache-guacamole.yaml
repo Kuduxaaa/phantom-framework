@@ -1,0 +1,31 @@
+id: apache-guacamole
+name: Apache Guacamole Login Page and version detection
+author: r3dg33k
+severity: info
+tags:
+- apache
+- guacamole
+- tech
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /translations/en.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Apache Guacamole
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:"VERSION":"[0-9]+\.2\.0")

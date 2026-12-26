@@ -1,0 +1,31 @@
+id: abb-ability-genix-detect
+name: ABB Ability Genix Industrial Analytics and AI Suite - Detect
+author: rxerium
+severity: info
+description: ABB Ability Genix industrial analytics and artificial intelligence management portal was detected.
+tags:
+- tech
+- abb
+- genix
+- iiot
+- ics
+- nuclei
+references:
+- https://new.abb.com/process-automation/genix
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>ABB Ability&trade; Genix Industrial Analytics and AI Suite</title>
+    - assets/abb_favicon.ico
+  - type: status
+    status:
+    - 200

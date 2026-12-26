@@ -1,0 +1,28 @@
+id: vmware-vcenter-converter-standalone
+name: VMware vCenter Converter Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: VMware vCenter Converter panel was detected.
+tags:
+- panel
+- vmware
+- vcenter
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - VMware vCenter Converter Standalone
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,23 @@
+id: unauthenticated-lansweeper
+name: Unauthenticated Lansweeper Instance
+author: divya_mudgal
+severity: high
+description: Lansweeper Instance is exposed.
+tags:
+- lansweeper
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Default.aspx
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Main page - Lansweeper

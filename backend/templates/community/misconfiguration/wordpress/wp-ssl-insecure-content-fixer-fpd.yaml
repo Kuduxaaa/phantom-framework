@@ -1,0 +1,32 @@
+id: wp-ssl-insecure-content-fixer-fpd
+name: WordPress Plugin SSL Insecure Content Fixer - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress SSL Insecure Content Fixer plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- ssl-insecure-content-fixer
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/ssl-insecure-content-fixer/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/ssl-insecure-content-fixer/includes/nonces.php
+  - /wp-content/plugins/ssl-insecure-content-fixer/nowp/ajax.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "plugins/ssl-insecure-content-fixer")
+    - contains_all(body, "Fatal error", "Uncaught Error:") || contains_all(body, "Warning:","failed to open stream")

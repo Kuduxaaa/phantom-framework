@@ -1,0 +1,29 @@
+id: buildpath-file-disclosure
+name: .buildpath - File Disclosure
+author: ritikchaddha
+severity: low
+description: Publicly accessible /.buildpath configuration file was detected, which may expose project structure or sensitive information.
+tags:
+- exposure
+- files
+- buildpath
+- config
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.buildpath
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - </buildpath>
+    - <?xml
+  - type: status
+    status:
+    - 200

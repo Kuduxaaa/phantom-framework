@@ -1,0 +1,33 @@
+id: compreface-panel
+name: CompreFace Panel - Detect
+author: rxerium
+severity: info
+description: CompreFace, an open-source face recognition platform by Exadel that provides face detection, recognition, and verification services through a web UI and REST API, was detected. The exposed login/panel instance was identified, which by default requires no authentication to reach the initial UI.
+tags:
+- panel
+- compreface
+- ai
+- computer-vision
+- face-recognition
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/exadel-inc/CompreFace
+- https://exadel.com/compreface/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>CompreFace</title>
+  - type: status
+    status:
+    - 200

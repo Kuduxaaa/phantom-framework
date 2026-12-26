@@ -1,0 +1,36 @@
+id: wazuh-panel
+name: Wazuh Login Panel
+author: cyllective,daffainfo,idealphase
+severity: info
+description: Wazuh - The Open Source Security Platform
+tags:
+- panel
+- wazuh
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/wazuh/wazuh
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /app/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '&quot;id&quot;:&quot;wazuh&quot;'
+    - '&quot;title&quot;:&quot;Wazuh&quot;'
+    - '&quot;icon&quot;:&quot;plugins/wazuh/img/icon_blue.png&quot;'
+    - '&quot;url&quot;:&quot;/app/wazuh&quot;'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:&quot;(?:version|wazuhVersion)&quot;:&quot;([0-9.]+)&quot;)

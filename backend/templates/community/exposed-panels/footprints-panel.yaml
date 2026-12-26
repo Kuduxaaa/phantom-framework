@@ -1,0 +1,30 @@
+id: footprints-panel
+name: FootPrints Service Core Login Panel - Detect
+author: tess
+severity: info
+description: FootPrints Service Core login panel was detected.
+tags:
+- tech
+- panel
+- footprints
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /MRcgi/MRlogin.pl
+  - /MRcgi/MRentrancePage.pl
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - FootPrints Service Core Login
+  - type: status
+    status:
+    - 200

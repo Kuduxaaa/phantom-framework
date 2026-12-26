@@ -1,0 +1,31 @@
+id: pichome-panel
+name: Pichome Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Pichome login panel was detected.
+tags:
+- pichome
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /user.php?mod=login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Powered By oaooa PicHome
+    - content="oaooa"
+  - type: status
+    status:
+    - 200

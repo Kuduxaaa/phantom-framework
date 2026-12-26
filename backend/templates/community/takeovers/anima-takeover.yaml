@@ -1,0 +1,24 @@
+id: anima-takeover
+name: Anima Takeover Detection
+author: pdteam
+severity: high
+description: Anima takeover was detected.
+tags:
+- takeover
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/126
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - If this is your website and you've just created it, try refreshing in a minute

@@ -1,0 +1,36 @@
+id: cyberstrikeai-panel
+name: Ed1s0nZ CyberStrikeAI - Panel
+author: darses
+severity: info
+description: Ed1s0nZ CyberStrikeAI panel was detected.
+tags:
+- ed1s0nz
+- cyberstrikeai
+- detect
+- panel
+- nuclei
+references:
+- https://github.com/Ed1s0nZ/CyberStrikeAI
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - aria-label="CyberStrikeAI
+    - alt="CyberStrikeAI Logo
+    - /Ed1s0nZ/CyberStrikeAI
+    - placeholder="CyberStrikeAI
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:class="version-badge".*>(v[\d\.]+)<)

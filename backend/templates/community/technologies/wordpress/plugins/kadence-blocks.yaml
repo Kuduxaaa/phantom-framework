@@ -1,0 +1,32 @@
+id: wordpress-kadence-blocks
+name: Gutenberg Blocks with AI by Kadence WP – Page Builder Features Detection
+author: ricardomaia
+severity: info
+tags:
+- tech
+- wordpress
+- wp-plugin
+- top-200
+- discovery
+- nuclei
+references:
+- https://wordpress.org/plugins/kadence-blocks/
+info:
+  imported-from: nuclei
+  limitations: It reports the installed version and does not compare it with the newest one.
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/kadence-blocks/readme.txt
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))
+  extractors:
+  - type: regex
+    name: detected_version
+    group: 1
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))

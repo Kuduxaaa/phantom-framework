@@ -1,0 +1,32 @@
+id: ansible-semaphore-panel
+name: Ansible Semaphore Panel Detect
+author: Yuzhe-zhang-0
+severity: info
+description: An Ansible Semaphore login panel was detected.
+tags:
+- panel
+- ansible
+- semaphore
+- cicd
+- oss
+- discovery
+- nuclei
+references:
+- https://ansible-semaphore.com/
+- https://github.com/ansible-semaphore/semaphore
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Ansible Semaphore</title>
+  - type: regex
+    regex:
+    - (?-ms:<title(.*)>Semaphore</title>)

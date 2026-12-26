@@ -1,0 +1,27 @@
+id: directus-detect
+name: Directus - Detect
+author: ricardomaia
+severity: info
+description: Directus is a content manager with dynamic access API generation and transparent integration with the main databases.
+tags:
+- tech
+- directus
+- detect
+- discovery
+- nuclei
+references:
+- https://directus.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'X-Powered-By: Directus'
+    case-insensitive: true

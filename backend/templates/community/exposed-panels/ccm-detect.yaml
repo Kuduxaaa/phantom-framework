@@ -1,0 +1,31 @@
+id: ccm-detect
+name: Clear-Com Core Configuration Manager Panel - Detect
+author: failOpen
+severity: low
+description: Clear-Com Core Configuration Manager panel was detected.
+tags:
+- panel
+- clearcom
+- ccm
+- discovery
+- nuclei
+references:
+- https://www.clearcom.com/DownloadCenter/manuals/FreeSpeakII_Online_Manual/UserGuide/Content/Base/CCM/CCM.htm
+info:
+  cwe-id: CWE-200
+  cvss-score: 3.7
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - CCM - Authentication Failure
+  - type: status
+    status:
+    - 401

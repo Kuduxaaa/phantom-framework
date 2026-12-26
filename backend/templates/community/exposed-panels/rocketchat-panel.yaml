@@ -1,0 +1,29 @@
+id: rocketchat-panel
+name: RocketChat Login Panel - Detect
+author: righettod
+severity: info
+description: RocketChat login panel was detected.
+tags:
+- panel
+- rocketchat
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.rocket.chat/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Rocket.Chat", "content=\"Rocket.Chat")

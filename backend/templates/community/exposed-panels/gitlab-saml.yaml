@@ -1,0 +1,35 @@
+id: gitlab-saml
+name: Gitlab SAML - Detection
+author: rootxharsh,iamnoooob,pdresearch
+severity: info
+description: The presence of SAML-based authentication on GitLab instances. SAML is commonly used for Single Sign-On (SSO) integrations, which allows users to authenticate with GitLab using an external Identity Provider (IdP).
+tags:
+- panel
+- saml
+- gitlab
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /users/auth/saml/metadata HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - EntityDescriptor
+    - SAML
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/xml")
+  - type: status
+    status:
+    - 200

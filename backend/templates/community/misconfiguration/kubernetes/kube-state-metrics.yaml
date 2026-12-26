@@ -1,0 +1,30 @@
+id: kube-state-metrics
+name: Kube State Metrics Exposure
+author: ja1sh
+severity: low
+description: An attacker can detect the public instance of a Kube-State-Metrics metrics. The Kubernetes API server exposes data about the count, health, and availability of pods, nodes, and other Kubernetes objects.
+tags:
+- misconfig
+- exposure
+- kube-state-metrics
+- k8s
+- kubernetes
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - kube-state-metrics
+    - go_goroutines
+  - type: status
+    status:
+    - 200

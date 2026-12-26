@@ -1,0 +1,29 @@
+id: manageengine-desktop
+name: ZOHO ManageEngine Desktop Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: ZOHO ManageEngine desktop panel was detected.
+tags:
+- panel
+- zoho
+- manageengine
+- zohocorp
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /configurations
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ManageEngine Desktop Central 10</title>
+  - type: status
+    status:
+    - 200

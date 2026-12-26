@@ -1,0 +1,31 @@
+id: ambassador-api-diagnostics-exposure
+name: Ambassador API Gateway Diagnostics - Exposure
+author: 0x_Akoko
+severity: medium
+description: Detected Ambassador API Gateway diagnostics portal, revealing service mappings, API endpoints, routing configurations, and internal cluster information.
+tags:
+- exposure
+- ambassador
+- api
+- gateway
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.getambassador.io/docs/edge-stack/latest/
+- https://www.getambassador.io/docs/edge-stack/latest/topics/running/diagnostics/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ambassador/v0/diag/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Ambassador Diagnostic Overview", "Ambassador version")
+    - contains_any(body, "Cluster ID", "Ambassador Route Table", "Ambassador namespace")

@@ -1,0 +1,37 @@
+id: mlflow-panel
+name: MLflow Panel - Detect
+author: rxerium
+severity: info
+description: 'MLflow is an open-source platform for managing the end-to-end machine learning
+
+  lifecycle including experimentation, reproducibility, and deployment. This template
+
+  detects exposed MLflow tracking server UI instances.'
+tags:
+- panel
+- mlflow
+- ml
+- ai
+- mlops
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/mlflow/mlflow
+- https://mlflow.org
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - MLflow
+  - type: status
+    status:
+    - 200

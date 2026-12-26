@@ -1,0 +1,31 @@
+id: redlion-hmi-panel
+name: Red Lion HMI - Login Panel
+author: rxerium
+severity: info
+description: Red Lion HMI web interface panel has been detected.
+tags:
+- panel
+- redlion
+- hmi
+- ics
+- discovery
+- nuclei
+references:
+- https://www.redlion.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Red Lion Controls
+    - www.redlion.net
+  - type: status
+    status:
+    - 200

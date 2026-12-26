@@ -1,0 +1,29 @@
+id: tailscale-panel
+name: Tailscale - Panel Detect
+author: rxerium
+severity: info
+description: Detected Tailscale node web interface.
+tags:
+- panel
+- tailscale
+- vpn
+- detect
+- nuclei
+references:
+- https://tailscale.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Tailscale</title>
+  - type: status
+    status:
+    - 200

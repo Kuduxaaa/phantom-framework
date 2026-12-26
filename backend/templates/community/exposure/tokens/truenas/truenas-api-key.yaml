@@ -1,0 +1,34 @@
+id: truenas-api-key
+name: TrueNAS API Key (WebSocket)
+author: DhiyaneshDK
+severity: info
+tags:
+- truenas
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/truenas.yml
+- https://www.truenas.com/docs/api/core_websocket_api.html
+- https://www.truenas.com/docs/api/scale_rest_api.html
+- https://www.truenas.com/docs/scale/scaletutorials/toptoolbar/managingapikeys/
+- https://www.truenas.com/docs/scale/scaleclireference/auth/cliapikey/
+- https://www.truenas.com/docs/scale/api/
+- https://www.truenas.com/community/threads/api-examples-in-perl-python.108053/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:"params"\s*:\s*\[\s*"(\d+-[a-zA-Z0-9]{64})"\s*\])
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

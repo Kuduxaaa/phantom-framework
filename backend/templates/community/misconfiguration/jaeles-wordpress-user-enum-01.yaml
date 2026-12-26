@@ -1,0 +1,24 @@
+id: jaeles-wordpress-user-enum-01
+name: Wordpress REST API user enumeration
+severity: low
+tags:
+- common
+- wordpress
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /wp-json/wp/v2/users/
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/85.0.4183.83 Safari/537.36
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "avatar_urls") || contains(body, "avatar_urls"))

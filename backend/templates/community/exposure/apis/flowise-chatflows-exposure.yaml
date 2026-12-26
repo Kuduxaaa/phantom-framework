@@ -1,0 +1,40 @@
+id: flowise-chatflows-exposure
+name: Flowise AI - Unauthenticated Chatflows API Exposure
+author: comradezephyr
+severity: high
+description: Flowise AI instance is exposed without authentication, allowing unauthorized access to visual LLM chatflows and integration configurations.
+tags:
+- flowise
+- flowiseai
+- exposure
+- unauth
+- mlops
+- ai
+- llm
+- nuclei
+references:
+- https://github.com/FlowiseAI/Flowise
+- https://docs.flowiseai.com/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/v1/chatflows HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "flowData") && contains(body, "\"deployed\"")
+    - status_code == 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"name"\s*:\s*"([^"]+)")

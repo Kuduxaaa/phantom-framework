@@ -1,0 +1,25 @@
+id: git-web-interface
+name: Git web interface
+author: dhiyaneshDK
+severity: low
+description: Git Web Interface is exposed.
+tags:
+- git
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - git web interface version
+  - type: status
+    status:
+    - 200

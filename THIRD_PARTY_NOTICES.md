@@ -104,11 +104,18 @@ License; Phantom's adaptations are part of Phantom Framework.
 MIT License. Copyright (c) 2023 unovue (shadcn-vue, a Vue port of shadcn/ui).
 https://github.com/unovue/shadcn-vue (text in §9.1).
 
-### 4.2 Nuclei (design reference only)
+### 4.2 Nuclei and Jaeles
 
 Phantom's signature format was inspired by ProjectDiscovery's Nuclei
-(MIT). No Nuclei code or `nuclei-templates` files are included.
+(MIT). No Nuclei code is included.
 https://github.com/projectdiscovery/nuclei
+
+The signatures in `backend/templates/community/` are converted from
+`nuclei-templates` (https://github.com/projectdiscovery/nuclei-templates,
+MIT License, Copyright (c) 2025 ProjectDiscovery, Inc.) and
+`jaeles-signatures` (https://github.com/jaeles-project/jaeles-signatures,
+MIT License, by @j3ssiejjj and contributors). `imported-from` in each file
+says which; `backend/templates/community/LICENSE` has the notice.
 
 ### 4.3 FuzzDB
 

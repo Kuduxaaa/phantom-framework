@@ -1,0 +1,35 @@
+id: hypertest-dashboard
+name: HyperTest Common Dashboard - Detect
+author: DhiyaneshDk
+severity: info
+description: HyperTest Common Dashboard was detected.
+tags:
+- panel
+- exposure
+- hypertest
+- discovery
+- nuclei
+references:
+- https://www.facebook.com/photo?fbid=487809593389565&set=a.467014098802448
+- https://www.hypertest.co
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>HyperTest | Common Dashboard</title>
+    - HyperTest | Dashboard
+    - HyperTest doesn't work
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

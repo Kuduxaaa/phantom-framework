@@ -1,0 +1,30 @@
+id: spip-install
+name: SPIP Install - Exposure
+author: DhiyaneshDK
+severity: high
+description: SPIP is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- exposure
+- spip
+- install
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ecrire/?exec=install
+  redirects: true
+  max-redirects: 1
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Installing publication system...
+    - SPIP
+  - type: status
+    status:
+    - 200

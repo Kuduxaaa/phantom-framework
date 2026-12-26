@@ -1,0 +1,29 @@
+id: gitbook-takeover
+name: gitbook takeover detection
+author: philippedelteil
+severity: high
+description: gitbook takeover was detected.
+tags:
+- takeover
+- gitbook
+- hackerone
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/259
+- https://hackerone.com/reports/223625
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - If you need specifics, here's the error
+    - Domain not found

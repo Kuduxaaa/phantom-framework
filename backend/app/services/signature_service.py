@@ -6,8 +6,10 @@ Templates are always compiled by the engine's parser and validator
 the database and enforces that built-in signatures stay read-only.
 """
 
+import asyncio
+
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.exceptions import ConflictError, NotFoundError, SignatureInvalidError
 from app.core.signatures.compiler import CompiledSignature, compile_signature
@@ -28,6 +30,34 @@ from app.utils.logger import logger
 
 
 SEVERITIES = {'info', 'low', 'medium', 'high', 'critical'}
+
+COMMUNITY = 'community'
+"""
+Folder of the built-in signatures converted from other tools. There are
+thousands, so they start off, and their category is the folder inside it.
+"""
+
+
+def is_community(source_path: Optional[str]) -> bool:
+    return (source_path or '').startswith(f'{COMMUNITY}/')
+
+
+def read_templates(templates_dir: Path, known: Dict[str, str]) -> List[Tuple[str, str, Optional[CompiledSignature]]]:
+    """
+    Every built-in template with its path and compiled form; None for a
+    community template that is the same as the known one, which takes
+    too long to compile again at every start.
+    """
+
+    found = []
+
+    for path in sorted(templates_dir.rglob('*.yaml')):
+        relative = path.relative_to(templates_dir).as_posix()
+        template = path.read_text(encoding='utf-8')
+        same = is_community(relative) and known.get(relative) == template
+        found.append((relative, template, None if same else compile_signature(template)))
+
+    return found
 
 
 def columns_from_definition(definition: Dict[str, Any], category: Optional[str]) -> Dict[str, Any]:
@@ -283,7 +313,7 @@ class SignatureService(BaseService):
 
         Templates that fail to compile are skipped and logged. Built-ins whose
         file disappeared are removed. The user's active/inactive choice is
-        preserved across syncs.
+        preserved across syncs. New ones start on, except community ones.
 
         Args:
             templates_dir: Directory containing *.yaml templates.
@@ -293,37 +323,41 @@ class SignatureService(BaseService):
         """
 
         existing = {s.source_path: s for s in await self.signatures.list_by_source(SignatureSource.BUILTIN)}
+        taken = await self.signatures.signature_ids()
         seen = set()
+        added = []
 
-        for path in sorted(templates_dir.rglob('*.yaml')):
-            relative = path.relative_to(templates_dir).as_posix()
-            template = path.read_text(encoding='utf-8')
-            compiled = compile_signature(template)
+        for relative, template, compiled in await asyncio.to_thread(read_templates, templates_dir, {path: item.template for path, item in existing.items()}):
+            if compiled is None:
+                seen.add(relative)
+                continue
 
             if not compiled.is_valid:
                 logger.warning('Skipping invalid built-in template %s: %s', relative, '; '.join(compiled.errors))
                 continue
 
-            category = relative.split('/', 1)[0] if '/' in relative else 'general'
+            folders = relative.split('/')[1 if is_community(relative) else 0:-1]
+            category = folders[0] if folders else 'general'
             values = columns_from_definition(compiled.definition, category)
             values.update({'template': template, 'source': SignatureSource.BUILTIN, 'source_path': relative})
 
             signature = existing.get(relative)
 
             if signature is None:
-                clash = await self.signatures.get_by_signature_id(values['signature_id'])
-
-                if clash is not None:
+                if values['signature_id'] in taken:
                     logger.warning('Skipping built-in %s: id "%s" is already used', relative, values['signature_id'])
                     continue
 
-                await self.signatures.create({**values, 'is_active': True})
+                taken.add(values['signature_id'])
+                added.append(Signature(**values, is_active=not is_community(relative)))
 
             else:
                 await keep(self.session, signature, template)
                 await self.signatures.update(signature, values)
 
             seen.add(relative)
+
+        self.session.add_all(added)
 
         for relative, signature in existing.items():
             if relative not in seen:

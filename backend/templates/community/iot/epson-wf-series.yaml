@@ -1,0 +1,25 @@
+id: epson-wf-series
+name: Epson WF Series Detection
+author: aashiq
+severity: info
+description: Searches for Epson WF series printers on the domain
+tags:
+- iot
+- printer
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /PRESENTATION/HTML/TOP/PRTINFO.HTML
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - SEIKO EPSON

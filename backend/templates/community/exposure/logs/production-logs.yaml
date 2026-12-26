@@ -1,0 +1,43 @@
+id: production-logs
+name: Discover production log files
+author: geeknik
+severity: info
+description: Production log file was exposed.
+tags:
+- exposure
+- logs
+- rails
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /log/production.log
+  - /logs/production.log
+  - /production.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Connecting to database specified by database.yml
+    - Started GET
+  - type: status
+    status:
+    - 200
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: last_modified
+    part: header
+    group: 0
+    regex:
+    - (?i-ms:Last-Modified:.*)

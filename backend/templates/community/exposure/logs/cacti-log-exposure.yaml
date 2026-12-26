@@ -1,0 +1,44 @@
+id: cacti-log-exposure
+name: Cacti Log - Exposure
+author: theamanrawat
+severity: medium
+description: Exposed Cacti log files (cacti.log) were detected. These files contain system statistics, error messages, and potentially sensitive information. They can also be used in log poisoning attacks.
+tags:
+- cacti
+- log
+- exposure
+- file
+- vuln
+- nuclei
+references:
+- https://docs.cacti.net/Cacti-Log.md
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cacti/log/cacti.log
+  - /log/cacti.log
+  - /cacti.log
+  - /include/cacti.log
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - '(?i-ms:SYSTEM STATS: Time:)'
+    - '(?i-ms:POLLER: Poller\[)'
+    - (?i-ms:Cacti\[[0-9]+\])
+    - (?i-ms:CMDPHP:)
+  - type: word
+    condition: and
+    words:
+    - SYSTEM STATS
+    - 'Method:'
+    - 'Processes:'
+    - 'Threads:'
+    - 'Hosts:'
+  - type: status
+    status:
+    - 200

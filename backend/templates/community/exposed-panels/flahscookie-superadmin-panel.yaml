@@ -1,0 +1,28 @@
+id: flahscookie-superadmin-panel
+name: Flahscookie Superadmin Login Panel - Detect
+author: Hardik-Solanki
+severity: info
+description: Flahscookie Superadmin login panel was detected.
+tags:
+- panel
+- flahscookie
+- superadmin
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pages/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Flahscookie Superadmin
+  - type: status
+    status:
+    - 200

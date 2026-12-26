@@ -1,0 +1,29 @@
+id: homebridge-panel
+name: Homebridge Panel - Detect
+author: rxerium
+severity: info
+description: Homebridge allows you to integrate with smart home devices that do not natively support HomeKit.
+tags:
+- panel
+- homebridge
+- detect
+- discovery
+- nuclei
+references:
+- https://homebridge.io/
+- https://github.com/homebridge
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Homebridge</title>
+  - type: status
+    status:
+    - 200

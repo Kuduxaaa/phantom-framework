@@ -1,0 +1,28 @@
+id: redmine-panel
+name: Redmine Login Panel - Detect
+author: righettod
+severity: info
+description: Redmine login panel was detected.
+tags:
+- panel
+- redmine
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.redmine.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "content=\"Redmine")

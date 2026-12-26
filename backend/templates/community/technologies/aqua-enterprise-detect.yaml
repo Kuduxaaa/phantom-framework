@@ -1,0 +1,34 @@
+id: aqua-enterprise-detect
+name: Aqua Enterprise Detect
+author: daffainfo
+severity: info
+tags:
+- tech
+- aqua
+- discovery
+- nuclei
+references:
+- https://www.aquasec.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:"version")
+    - (?-ms:"enable_sso")
+    - (?-ms:"num_protected_kube_nodes")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:{"version":"([0-9.]+)",)

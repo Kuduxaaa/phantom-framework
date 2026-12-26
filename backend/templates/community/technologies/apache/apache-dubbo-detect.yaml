@@ -1,0 +1,24 @@
+id: apache-dubbo-detect
+name: Apache dubbo detect
+author: ffffffff0x
+severity: info
+tags:
+- apache
+- dubbo
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - Basic realm="dubbo"
+    case-insensitive: true

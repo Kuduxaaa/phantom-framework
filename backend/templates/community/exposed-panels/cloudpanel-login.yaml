@@ -1,0 +1,29 @@
+id: cloudpanel-login
+name: CloudPanel Login - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- cloudpanel
+- detect
+- mgt-commerce
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - CloudPanel | Log In
+    - Forgot password
+  - type: status
+    status:
+    - 200

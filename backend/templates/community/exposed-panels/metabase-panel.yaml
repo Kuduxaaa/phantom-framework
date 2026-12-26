@@ -1,0 +1,36 @@
+id: metabase-panel
+name: Metabase Login Panel - Detect
+author: revblock,daffainfo
+severity: info
+description: Metabase login panel was detected.
+tags:
+- panel
+- metabase
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - <title>Metabase</title>
+    - window.MetabaseBootstrap
+    - window.MetabaseRoot
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"(v\d+.\d+.\d+.?\d?)")

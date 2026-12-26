@@ -1,0 +1,27 @@
+id: wiki-js-installer
+name: Wiki.js Setup - Exposure
+author: DhiyaneshDk
+severity: high
+description: Checks for the presence of a Wiki.js Setup Page.
+tags:
+- install
+- wiki-js
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Wiki.js Setup</title>
+  - type: status
+    status:
+    - 200

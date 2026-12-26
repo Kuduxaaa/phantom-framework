@@ -1,0 +1,36 @@
+id: adminbro-dashboard-exposure
+name: AdminBro Dashboard - Unauthenticated Access
+author: 0x_Akoko
+severity: high
+description: Detected AdminBro/AdminJS admin panel was exposed without authentication, allowing unauthenticated users to access the admin dashboard and potentially view, modify, or delete sensitive data. This misconfiguration occurred when developers used buildRouter() instead of buildAuthenticatedRouter().
+tags:
+- adminbro
+- adminjs
+- misconfig
+- exposure
+- unauth
+- panel
+- nuclei
+references:
+- https://docs.adminjs.co/basics/authentication
+- https://github.com/SoftwareBrothers/adminjs
+info:
+  cwe-id: CWE-306
+  cvss-score: 8.2
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin
+  - /admin/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains_all(body, "window.REDUX_STATE", "window.AdminBro", "\"session\":null", "\"resources\":[")

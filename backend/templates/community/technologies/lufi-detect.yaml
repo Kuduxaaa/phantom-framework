@@ -1,0 +1,30 @@
+id: lufi-detect
+name: Lufi - Detect
+author: rxerium
+severity: info
+description: Lufi is a self-hosted encrypted file-sharing application.
+tags:
+- tech
+- lufi
+- file-sharing
+- detect
+- nuclei
+references:
+- https://framagit.org/fiat-tux/hat-softwares/lufi
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Lufi</title>
+    - /css/lufi.css
+  - type: status
+    status:
+    - 200

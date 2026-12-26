@@ -1,0 +1,26 @@
+id: mirth-connect-detect
+name: Mirth Connect Admin Panel - Detect
+author: rxerium
+severity: info
+description: Detects Mirth Connect Administrator panel.
+tags:
+- mirth-connect
+- tech
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Mirth Connect Administrator</title>
+  - type: status
+    status:
+    - 200

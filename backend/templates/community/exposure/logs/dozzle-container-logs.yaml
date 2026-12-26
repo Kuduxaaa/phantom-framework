@@ -1,0 +1,32 @@
+id: dozzle-container-logs
+name: Dozzle - Logs Exposure
+author: theabhinavgaur
+severity: medium
+description: Dozzle is a small lightweight application with a web based interface to monitor Docker logs. It doesn’t store any log files. It is for live monitoring of your container logs only.
+tags:
+- exposure
+- logs
+- dozzle
+- docker
+- vuln
+- nuclei
+references:
+- https://github.com/amir20/dozzle
+- https://dozzle.dev/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"authorizationNeeded": "false"'
+    - Dozzle
+  - type: status
+    status:
+    - 200

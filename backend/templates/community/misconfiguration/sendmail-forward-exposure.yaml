@@ -1,0 +1,47 @@
+id: sendmail-forward-exposure
+name: Sendmail .forward File - Exposure
+author: ritikchaddha
+severity: low
+description: Sendmail .forward file is publicly accessible. This file is used to configure email forwarding and can expose sensitive information including email addresses, forwarding rules, and potentially executable commands (pipe to programs).
+tags:
+- exposure
+- sendmail
+- config
+- mail
+- mta
+- vuln
+- nuclei
+references:
+- https://www.sendmail.org/~ca/email/doc8.12/op-sh-4.html
+- https://linux.die.net/man/5/forward
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.forward
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
+    - (?-ms:\|[\s]*/[a-zA-Z0-9/_.-]+)
+    - (?-ms::include:[\s]*/[a-zA-Z0-9/_.-]+)
+    - (?-ms:^/[a-zA-Z0-9/_.-]+/[a-zA-Z0-9/_.-]+$)
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/plain")
+  - type: status
+    status:
+    - 200
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <!DOCTYPE
+    - <HTML

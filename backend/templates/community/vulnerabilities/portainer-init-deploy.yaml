@@ -1,0 +1,38 @@
+id: portainer-init-deploy
+name: Portainer - Init Deploy Discovery
+author: princechaddha
+severity: medium
+description: Portainer initialization deployment files were discovered.
+tags:
+- portainer
+- exposure
+- docker
+- devops
+- disclosure
+- vuln
+- nuclei
+references:
+- https://documentation.portainer.io/v2.0/deploy/initial/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/users/admin/check
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - No administrator account found inside the database
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 404

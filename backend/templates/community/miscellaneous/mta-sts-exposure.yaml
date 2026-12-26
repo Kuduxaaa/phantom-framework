@@ -1,0 +1,33 @@
+id: mta-sts-exposure
+name: Well-Known MTA-STS Policy
+author: rxerium
+severity: info
+description: Detects SMTP MTA-STS policy file (RFC 8461).
+tags:
+- well-known
+- email
+- security
+- rfc8461
+- miscellaneous
+- misc
+- vuln
+- nuclei
+references:
+- https://www.rfc-editor.org/rfc/rfc8461
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/mta-sts.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'version: STS'
+    - 'mode:'
+  - type: status
+    status:
+    - 200

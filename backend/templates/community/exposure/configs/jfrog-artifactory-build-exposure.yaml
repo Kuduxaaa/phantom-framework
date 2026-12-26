@@ -1,0 +1,38 @@
+id: jfrog-artifactory-build-exposure
+name: JFrog Artifactory Build - Exposure
+author: theamanrawat
+severity: medium
+description: Detected exposure of build information in JFrog Artifactory via unauthenticated API endpoints. Access to these endpoints may disclose sensitive data such as build names, numbers, CI/CD pipeline details, artifact paths, and internal infrastructure information.
+tags:
+- jfrog
+- artifactory
+- exposure
+- misconfig
+- cicd
+- vuln
+- nuclei
+references:
+- https://jfrog.com/help/r/jfrog-rest-apis/builds
+- https://jfrog.com/artifactory/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /artifactory/api/build
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"builds"'
+    - '"uri"'
+    - '"lastStarted"'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+    - contains(content_type, "application/vnd.org.jfrog")
+  - type: status
+    status:
+    - 200

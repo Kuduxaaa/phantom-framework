@@ -1,0 +1,35 @@
+id: miniflux-panel
+name: Miniflux - Login Panel
+author: ashish-cybersec
+severity: info
+description: Miniflux is a minimalist and opinionated self-hosted feed reader written in Go. The login panel was detected.
+tags:
+- panel
+- miniflux
+- rss
+- login
+- signin
+- nuclei
+references:
+- https://miniflux.app/docs/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sign In - Miniflux</title>
+  - type: word
+    condition: and
+    words:
+    - data-add-subscription-url="/subscribe"
+    - data-refresh-all-feeds-url="/feeds/refresh"
+  - type: status
+    status:
+    - 200

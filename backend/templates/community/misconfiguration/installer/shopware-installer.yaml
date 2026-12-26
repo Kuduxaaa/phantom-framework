@@ -1,0 +1,31 @@
+id: shopware-installer
+name: Shopware Installer
+author: DhiyaneshDk
+severity: high
+description: Shopware is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- shopware
+- install
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.shopware.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /public/recovery/install/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Setup | Shopware
+    - install
+  - type: status
+    status:
+    - 200

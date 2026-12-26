@@ -1,0 +1,28 @@
+id: tenda-web-master
+name: Tenda Web Master Login Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: Tenda Web Master login panel was detected.
+tags:
+- panel
+- tenda
+- router
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Tenda Web Master</title>
+  - type: status
+    status:
+    - 200

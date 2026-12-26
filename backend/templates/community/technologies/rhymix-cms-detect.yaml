@@ -1,0 +1,29 @@
+id: rhymix-cms-detect
+name: Rhymix CMS Detect
+author: gy741
+severity: info
+description: Detects Rhymix CMS
+tags:
+- tech
+- rhymix
+- discovery
+- nuclei
+references:
+- https://github.com/rhymix/rhymix
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - rx_sesskey1
+    case-insensitive: true
+  - type: word
+    words:
+    - <meta name="generator" content="Rhymix" />

@@ -1,0 +1,24 @@
+id: bmc-panel-detect
+name: BMC Discovery Outpost Admin Panel - Detect
+author: pikpikcu
+severity: info
+description: BMC Discovery Outpost admin panel was detected.
+tags:
+- panel
+- bmc
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /adminlogin
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - '<title>BMC Discovery Outpost: Login</title>'

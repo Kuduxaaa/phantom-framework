@@ -1,0 +1,35 @@
+id: express-stack-trace
+name: Express Stack Trace
+author: DhiyaneshDk
+severity: low
+description: Express Stack trace is exposed.
+tags:
+- misconfig
+- express
+- intrusive
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  randstr: D6F8sLho7ZcfS55K
+requests:
+- method: GET
+  path:
+  - /D6F8sLho7ZcfS55K
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'NotFoundError: Not Found'
+    - at Function.handle
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 404

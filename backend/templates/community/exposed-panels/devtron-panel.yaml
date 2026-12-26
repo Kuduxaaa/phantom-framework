@@ -1,0 +1,27 @@
+id: devtron-panel
+name: Devtron Panel Login Panel - Detect
+author: johnk3r
+severity: info
+description: Devtron Panel login panel was detected.
+tags:
+- panel
+- devtron
+- discovery
+- nuclei
+references:
+- https://devtron.ai/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Devtron</title>
+  - type: status
+    status:
+    - 200

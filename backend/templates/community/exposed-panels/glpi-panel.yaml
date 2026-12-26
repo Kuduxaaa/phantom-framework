@@ -1,0 +1,44 @@
+id: glpi-project_glpi
+name: GLPI Panel - Detect
+author: dogasantos,daffainfo,ricardomaia,dhiyaneshDk
+severity: info
+description: GLPI panel was detected.
+tags:
+- glpi
+- edb
+- panel
+- glpi-project
+- discovery
+- nuclei
+references:
+- https://glpi-project.org/
+- https://www.exploit-db.com/ghdb/7002
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /CHANGELOG.md
+  - /glpi/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - GLPI
+    - glpi-project.org
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:base\.min\.js\?v=([\d.|\d]+)">)
+    - (?i-ms:jquery\.min\.js\?v=([\d.|\d]+)">)
+    - (?i-ms:# GLPI changes\n\n.*\n.*\n.*\n##\s\[(\d+\.\d+|\d+\.\d+\.\d+)\])
+    - (?i-ms:GLPI.*?([\d.|\d]+).copyright)

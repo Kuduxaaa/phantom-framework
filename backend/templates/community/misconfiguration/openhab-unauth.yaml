@@ -1,0 +1,37 @@
+id: openhab-unauth
+name: openHAB REST API - Unauthenticated Access
+author: s4e-io
+severity: high
+description: Detects openHAB instances that grant the implicit user role to unauthenticated REST API requests, exposing the item model with live device states that can be read and commanded without credentials.
+tags:
+- misconfig
+- openhab
+- iot
+- unauth
+- nuclei
+references:
+- https://www.openhab.org/docs/configuration/restdocs.html#authentication
+- https://github.com/openhab/openhab-core/blob/5.2.5/bundles/org.openhab.core.io.rest.auth/src/main/java/org/openhab/core/io/rest/auth/AuthFilter.java
+info:
+  cwe-id: CWE-306
+  remediation: 'Disable Implicit User Role under Settings > API Security (org.openhab.restauth:implicitUserRole=false) and restrict network access to the openHAB HTTP port.
+
+    '
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /rest/items HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "/rest/items/", "\"groupNames\"", "\"editable\"")
+    - contains(content_type, "json")
+    - status_code == 200

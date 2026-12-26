@@ -1,0 +1,29 @@
+id: mura-cms-setup-installer
+name: Mura CMS Setup Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed Mura CMS Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- mura-cms
+- vuln
+- nuclei
+references:
+- https://www.murasoftware.com/mura-cms/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Mura CMS - Setup
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: wordpress-tmm-db-migrate
+name: WordPress ThemeMarkers DB Migration File
+author: dwisiswant0
+severity: info
+tags:
+- wordpress
+- wp-plugin
+- backup
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/uploads/tmm_db_migrate/tmm_db_migrate.zip
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - application/zip
+    case-insensitive: true
+  - type: regex
+    regex:
+    - (?-ms:[a-z0-9_]+.dat)
+  - type: status
+    status:
+    - 200
+  - type: binary
+    binary:
+    - 504B0304

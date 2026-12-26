@@ -1,0 +1,28 @@
+id: redmine-cli-detect
+name: Detect Redmine CLI Configuration File
+author: geeknik
+severity: info
+description: A small command-line utility to interact with Redmine - https://pypi.org/project/Redmine-CLI/
+tags:
+- tech
+- redmine
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.redmine-cli
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - default
+    - my_id
+    - root_url
+  - type: status
+    status:
+    - 200

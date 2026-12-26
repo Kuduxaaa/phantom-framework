@@ -1,0 +1,38 @@
+id: reactapp-env-js
+name: React App Environment Js
+author: random-robbie,rinolock
+severity: info
+tags:
+- react
+- exposure
+- config
+- js
+- javascript
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /env.js
+  - /config.js
+  - /config/env.js
+  - /config/runtime-env.js
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - REACT_APP_
+  - type: word
+    part: header
+    words:
+    - application/octet-stream
+    - application/javascript
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

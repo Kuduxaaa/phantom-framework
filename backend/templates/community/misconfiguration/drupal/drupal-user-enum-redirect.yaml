@@ -1,0 +1,35 @@
+id: drupal-user-enum-redirect
+name: Drupal User Enumeration [Redirect]
+author: 0w4ys
+severity: info
+tags:
+- drupal
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /user/0
+  - /user/1
+  - /user/2
+  - /user/3
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?i-ms:Location: https?:\/\/[\w\.\-]+[:\/\w-]*\/users\/\w+)'
+  - type: status
+    status:
+    - 301
+  extractors:
+  - type: regex
+    part: header
+    group: 0
+    regex:
+    - (?i-ms:users\/\w+)

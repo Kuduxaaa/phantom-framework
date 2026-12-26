@@ -1,0 +1,29 @@
+id: nagios-logserver-installer
+name: Nagios Log Server - Install
+author: ritikchaddha
+severity: high
+description: Detects the presence of a Nagios Log Server installation page, which can expose configuration setup information or initialization steps.
+tags:
+- misconfig
+- install
+- nagios
+- nagios-logserver
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nagioslogserver/install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Nagios Log Server
+    - Install</a>
+  - type: status
+    status:
+    - 200

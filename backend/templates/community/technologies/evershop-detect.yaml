@@ -1,0 +1,35 @@
+id: evershop-detect
+name: EverShop - Detect
+author: rxerium
+severity: info
+description: EverShop ecommerce storefront was detected.
+tags:
+- tech
+- evershop
+- commerce
+- detect
+- nuclei
+references:
+- https://evershop.io/
+- https://github.com/evershopcommerce/evershop
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - var eContext =
+    - Evershop. All Rights Reserved.
+  - type: regex
+    regex:
+    - (?-ms:<(?:script|link)[^>]+/assets/frontStore/)
+  - type: status
+    status:
+    - 200

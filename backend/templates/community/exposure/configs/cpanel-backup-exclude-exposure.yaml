@@ -1,0 +1,47 @@
+id: cpanel-backup-exclude-exposure
+name: cPanel Backup Exclusion Configuration - Exposure
+author: 0x_Akoko
+severity: info
+description: cPanel backup exclusion configuration file (cpbackup-exclude.conf) was publicly accessible, potentially exposing directory structure and system paths.
+tags:
+- cpanel
+- exposure
+- config
+- misconfig
+- vuln
+- nuclei
+references:
+- https://docs.cpanel.net/knowledge-base/backup/how-to-exclude-files-from-backups/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cpbackup-exclude.conf
+  - /.cpbackup-exclude.conf
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(content_type, 'application/octet-stream', 'text/plain', 'text/x-config')
+    - status_code == 200
+    - len(body) > 10
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <!doctype
+    - <script
+    - <meta
+    - <head
+    - <body
+    - application/json
+    - application/xml
+    - text/xml
+    - image/

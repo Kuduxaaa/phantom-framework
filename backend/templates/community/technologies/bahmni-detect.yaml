@@ -1,0 +1,36 @@
+id: bahmni-detect
+name: Bahmni - Detect
+author: rxerium
+severity: info
+description: Bahmni open-source hospital information system and electronic medical record distribution was detected.
+tags:
+- tech
+- bahmni
+- his
+- emr
+- healthcare
+- detect
+- nuclei
+references:
+- https://www.bahmni.org/
+- https://github.com/Bahmni/bahmni-core
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - '(?i-ms:<title>Bahmni(?: Home)?</title>)'
+  - type: word
+    words:
+    - ng-app="bahmni.home"
+    - /bahmni/images/bahmniLogoFull.png
+  - type: status
+    status:
+    - 200

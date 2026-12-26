@@ -1,0 +1,31 @@
+id: graphql-playground
+name: GraphQL Playground
+author: DhiyaneshDk
+severity: info
+tags:
+- misconfig
+- graphql
+- vuln
+- nuclei
+references:
+- https://github.com/graphql/graphql-playground
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>GraphQL playground</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

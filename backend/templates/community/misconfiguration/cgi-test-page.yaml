@@ -1,0 +1,26 @@
+id: cgi-test-page
+name: CGI Test page
+author: YASH ANAND @yashanand155
+severity: info
+tags:
+- cgi
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/test/test.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - HTTP_ACCEPT
+    - HTTP_ACCEPT_ENCODING
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,26 @@
+id: apple-httpserver
+name: Apple HttpServer Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- apple
+- httpserver
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - X-Apple-Jingle-Correlation-Key
+    - AppleHttpServer
+    - X-Apple-Request-UUID
+    case-insensitive: true

@@ -1,0 +1,35 @@
+id: lizmap-detect
+name: Lizmap - Detect
+author: rxerium
+severity: info
+description: Lizmap is an open-source web application for publishing QGIS projects.
+tags:
+- tech
+- detect
+- lizmap
+- geospatial
+- qgis
+- nuclei
+references:
+- https://www.lizmap.com/
+- https://github.com/3liz/lizmap-web-client
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*Lizmap[^<]*</title>)
+  - type: word
+    words:
+    - /lizmap/assets/js/view.js
+    - /assets/js/view.js
+  - type: status
+    status:
+    - 200

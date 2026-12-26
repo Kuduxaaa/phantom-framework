@@ -1,0 +1,29 @@
+id: fortimail-login
+name: Fortinet FortiMail Login Panel - Detect
+author: johnk3r
+severity: info
+description: Fortinet FortiMail login panel was detected.
+tags:
+- panel
+- fortinet
+- fortimail
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /m/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FortiMail</title>
+  - type: status
+    status:
+    - 200

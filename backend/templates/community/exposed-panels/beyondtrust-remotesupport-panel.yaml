@@ -1,0 +1,28 @@
+id: beyondtrust-remotesupport-panel
+name: BeyondTrust Remote Support Panel - Detect
+author: darses
+severity: info
+description: Detect BeyondTrust Remote Support Panel.
+tags:
+- panel
+- detect
+- beyondtrust
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - BeyondTrust Remote Support
+    - powered_by_text

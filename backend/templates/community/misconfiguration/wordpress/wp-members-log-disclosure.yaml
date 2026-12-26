@@ -1,0 +1,40 @@
+id: wp-members-log-disclosure
+name: WordPress Members Plugin - Debug/Error Log Disclosure
+author: ritikchaddha
+severity: low
+description: The WordPress Members plugin exposes error/debug log files that may contain sensitive information.
+tags:
+- wordpress
+- wp-plugin
+- members
+- exposure
+- logs
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/members/
+- https://pentest-tools.com/vulnerabilities-exploits/wordpress-members-membership-and-user-role-editor-plugin-error-log-disclosure_28354
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+- method: GET
+  path:
+  - /wp-content/debug.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - regex("[[0-9]{2}-[a-zA-Z]{3}-[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} [A-Z]{3}] PHP", body)
+    - contains_any(body, "PHP Warning:", "PHP Notice:", "Undefined array", "Undefined variable")
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_1, "/members")

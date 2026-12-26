@@ -1,0 +1,36 @@
+id: webmodule-ee-panel
+name: Webmodule Login Panel - Detect
+author: pussycat0x,daffainfo
+severity: info
+description: Webmodule login panel was detected.
+tags:
+- edb
+- panel
+- webmodule-ee
+- login
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7001
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webmodule-ee/login.seam
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Webmodule</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:Version: ([0-9.]+))'

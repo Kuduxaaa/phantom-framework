@@ -1,0 +1,27 @@
+id: quickcms-installer
+name: QuickCMS Installation Wizard
+author: DhiyaneshDK
+severity: high
+description: PMM is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- exposure
+- install
+- quickcms
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - QuickCMS Installation
+  - type: status
+    status:
+    - 200

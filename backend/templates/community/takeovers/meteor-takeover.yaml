@@ -1,0 +1,25 @@
+id: meteor-takeover
+name: Meteor subdomain takeover
+author: rivalsec
+severity: high
+description: Meteor takeover was detected.
+tags:
+- takeover
+- meteor
+- vuln
+- nuclei
+references:
+- https://rivalsec.github.io/blog/2022/12/02/meteor.html
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/321
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - '404 Not Found: No applications registered for host '''

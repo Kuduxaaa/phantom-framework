@@ -1,0 +1,36 @@
+id: glpi-directory-listing
+name: GLPI - Directory Listing and Session Exposure
+author: RedTeamBrasil,ImNightmaree,0x_Akoko
+severity: medium
+description: Detected GLPI directory listing exposed sensitive files and PHP session data, potentially allowing session hijacking or information disclosure.
+tags:
+- glpi
+- misconfig
+- exposure
+- session
+- vuln
+- nuclei
+references:
+- https://glpi-project.org/
+info:
+  cwe-id: CWE-548
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /glpi/files/
+  - /glpi/files/_sessions/
+  - /files/_sessions/
+  - /glpi/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Index of", "Parent Directory")
+    - contains_any(body, "glpi", "sess_", "_sessions", "_cron", "_dumps")

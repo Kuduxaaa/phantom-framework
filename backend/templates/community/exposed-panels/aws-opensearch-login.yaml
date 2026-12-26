@@ -1,0 +1,31 @@
+id: aws-opensearch-login
+name: AWS OpenSearch Login - Detect
+author: Higor Melgaço (eremit4)
+severity: info
+description: AWS OpenSearch login page was detected.
+tags:
+- panel
+- opensearch
+- aws
+- amazon
+- discovery
+- nuclei
+references:
+- https://aws.amazon.com/pt/blogs/opensource/introducing-opensearch/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_dashboards/app/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Please login to OpenSearch Dashboards

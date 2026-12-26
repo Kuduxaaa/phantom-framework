@@ -1,0 +1,32 @@
+id: tibco-mft-panel
+name: TIBCO Managed File Transfer - Panel
+author: Th3l0newolf
+severity: info
+description: TIBCO Managed File Transfer Login Panel was discovered.
+tags:
+- tibco
+- mft
+- login
+- web
+- panel
+- discovery
+- nuclei
+references:
+- https://www.tibco.com/products/managed-file-transfer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cfcc/login/login.jsp
+  - /login/login.jsp
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>TIBCO Managed File Transfer</title>
+  - type: status
+    status:
+    - 200

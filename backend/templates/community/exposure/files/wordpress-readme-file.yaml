@@ -1,0 +1,30 @@
+id: wordpress-readme-file
+name: WordPress Readme File
+author: tess
+severity: info
+tags:
+- exposure
+- wordpress
+- wp
+- readme
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /readme.html
+  - /wp/readme.html
+  - /blog/wp/readme.html
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - WordPress &#8250; ReadMe
+  - type: status
+    status:
+    - 200

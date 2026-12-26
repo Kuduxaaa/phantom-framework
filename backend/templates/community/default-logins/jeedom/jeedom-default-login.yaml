@@ -1,0 +1,45 @@
+id: jeedom-default-login
+name: Jeedom - Default Login
+author: ritikchaddha
+severity: high
+description: Jeedom default login has been detected.
+tags:
+- jeedom
+- default-login
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'POST /core/ajax/user.ajax.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+
+    action=login&username=admin&password=admin&twoFactorCode=&storeConnection=0'
+  - 'GET /index.php?v=d&p=dashboard HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_1, "state\":\"ok")
+    - contains(body_1, "result\":")
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_2, "logout=1")
+    - contains(body_2, "Plugins</span>")

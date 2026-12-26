@@ -1,0 +1,32 @@
+id: jaspersoft-panel
+name: TIBCO Jaspersoft Login Panel - Detect
+author: koti2,daffainfo
+severity: info
+description: TIBCO Jaspersoft login panel was detected.
+tags:
+- panel
+- jaspersoft
+- tibco
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jasperserver/login.html?error=1
+  - /jasperserver-pro/login.html?error=1
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'TIBCO Jaspersoft: Login'
+    - Could not login to JasperReports Server
+    - About TIBCO JasperReports Server
+  - type: status
+    status:
+    - 200

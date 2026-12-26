@@ -1,0 +1,26 @@
+id: picatic-api-key
+name: Picatic API Key Disclosure
+author: Ice3man
+severity: info
+tags:
+- exposure
+- token
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:sk_live_[0-9a-z]{32})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

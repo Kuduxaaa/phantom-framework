@@ -1,0 +1,35 @@
+id: imageresizer-debug-exposure
+name: ImageResizer Debug - Information Exposure
+author: ritikchaddha
+severity: low
+description: The ImageResizer debug endpoint exposes sensitive server configuration and path information.
+tags:
+- exposure
+- debug
+- imageresizer
+- config
+- vuln
+- nuclei
+references:
+- https://world.optimizely.com/blogs/Eric-Pettersson/Dates/2016/4/hide-resizer-debug-ashx-from-your-website/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /resizer.debug.ashx
+  - /resizer.debug
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ImageResizer.
+    - Diagnostics
+    - 'Configuration:'
+    - 'Registered plugins:'
+  - type: status
+    status:
+    - 200

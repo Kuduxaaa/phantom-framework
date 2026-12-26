@@ -1,0 +1,26 @@
+id: intermapper-exposure
+name: InterMapper - Exposure
+author: pussycat0x
+severity: high
+description: Detected unauthenticated InterMapper access, which could allow unauthorized users to view or interact with monitoring data without proper authentication.
+tags:
+- exposure
+- intermapper
+- unauth
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, 'Device List','Outages','Full','Statistics','InterMapper Server')

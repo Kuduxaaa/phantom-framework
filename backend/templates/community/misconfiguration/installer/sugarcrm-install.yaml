@@ -1,0 +1,27 @@
+id: sugarcrm-install
+name: SugarCRM Exposed Installation
+author: ritikchaddha
+severity: high
+description: SugarCRM is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- sugar
+- sugarcrm
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sugar Setup Wizard
+  - type: status
+    status:
+    - 200

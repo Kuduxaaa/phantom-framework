@@ -1,0 +1,29 @@
+id: aperio-eslidemanager-panel
+name: Aperio eSlideManager - Panel
+author: Th3l0newolf
+severity: info
+description: Aperio eSlideManager Login Panel was discovered.
+tags:
+- aperio
+- eslidemanager
+- login
+- panel
+- discovery
+- nuclei
+references:
+- https://www.leicabiosystems.com/digital-pathology/eslidemanager/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <TITLE>eSlideManager - Login</TITLE>
+  - type: status
+    status:
+    - 200

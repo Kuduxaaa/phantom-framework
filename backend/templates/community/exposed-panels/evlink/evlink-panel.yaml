@@ -1,0 +1,26 @@
+id: evlink-panel
+name: EVlink Local Controller - Detection
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- evlink
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - EVlink Local Controller</title>
+  - type: status
+    status:
+    - 200

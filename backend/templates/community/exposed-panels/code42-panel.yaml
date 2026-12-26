@@ -1,0 +1,27 @@
+id: code42-panel
+name: Code42 Panel - Detect
+author: Adam Crosser
+severity: info
+description: Code42 panel was detected.
+tags:
+- panel
+- code42
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /404
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 404
+  - type: word
+    words:
+    - <a href="https://code42.com">Code42 homepage</a>

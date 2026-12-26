@@ -1,0 +1,40 @@
+id: graphql-get-method
+name: GraphQL CSRF / GET method
+author: Dolev Farhi
+severity: info
+description: 'Cross Site Request Forgery happens when an external website gains ability to make API calls impersonating an user if he visits the website while being authenticated to your API.
+
+  Allowing API calls through GET requests can lead to CSRF attacks, because cookies are added automatically to GET requests by the browser.'
+tags:
+- graphql
+- misconfig
+- vuln
+- nuclei
+references:
+- https://graphql.org/learn/serving-over-http/#get-request
+- https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application
+- https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html
+- https://graphql.security/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /graphql?query={__typename}
+  - /api/graphql?query={__typename}
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"query"'
+    - '"data"'
+    - '"__typename"'
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

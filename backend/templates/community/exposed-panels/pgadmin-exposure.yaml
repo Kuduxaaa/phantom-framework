@@ -1,0 +1,34 @@
+id: pgadmin-exposure
+name: PostgreSQL pgAdmin Dashboard Panel - Detect
+author: princechaddha
+severity: info
+description: PostgreSQL pgAdmin Dashboard panel was detected.
+tags:
+- unauth
+- pgadmin
+- postgres
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /browser/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - PGADMIN_LANGUAGE=
+    case-insensitive: true
+  - type: word
+    words:
+    - <title>pgAdmin

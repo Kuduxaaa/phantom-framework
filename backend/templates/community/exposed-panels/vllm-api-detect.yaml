@@ -1,0 +1,36 @@
+id: vllm-api-detect
+name: vLLM OpenAI-Compatible Server - Detect
+author: ChrisJr404
+severity: info
+description: Detected vLLM was a high-throughput LLM serving engine that exposed an OpenAI-compatible HTTP API on TCP 8000 with no authentication by default.
+tags:
+- tech
+- vllm
+- llm
+- ai
+- ml
+- openai
+- detect
+- nuclei
+references:
+- https://github.com/vllm-project/vllm
+- https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "vLLM", "/v1/models", "/v1/chat/completions")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([^"]+)")

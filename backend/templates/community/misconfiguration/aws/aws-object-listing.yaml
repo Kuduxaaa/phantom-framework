@@ -1,0 +1,42 @@
+id: aws-object-listing
+name: AWS bucket with Object listing
+author: pdteam
+severity: low
+description: Object listing is enabled in AWS bucket.
+tags:
+- aws
+- misconfig
+- bucket
+- vuln
+- nuclei
+references:
+- https://mikey96.medium.com/cloud-based-storage-misconfigurations-critical-bounties-361647f78a29
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <ListBucketResult xmlns=
+  - type: word
+    part: header
+    words:
+    - application/xml
+    case-insensitive: true
+  - type: word
+    negative: true
+    part: header
+    words:
+    - x-goog-metageneration
+    - x-goog-generation
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<Name>([a-z0-9-._]+))

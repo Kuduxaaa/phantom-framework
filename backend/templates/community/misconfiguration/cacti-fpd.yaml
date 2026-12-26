@@ -1,0 +1,42 @@
+id: cacti-fpd
+name: Cacti - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: Detected a Full Path Disclosure (FPD) in Cacti when the log file is not writable. The error message reveals the absolute path of the log file on the server.
+tags:
+- cacti
+- fpd
+- exposure
+- path
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /cacti/
+  - /index.php
+  - /cacti/index.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - System log file is not available for writing
+    - please enable write access
+  - type: regex
+    regex:
+    - (?-ms:Log:\s+([a-zA-Z0-9/\\_.-]+cacti\.log))
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Log:\s+([a-zA-Z0-9/\\_.-]+cacti\.log))

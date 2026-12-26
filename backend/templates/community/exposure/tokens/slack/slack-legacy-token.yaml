@@ -1,0 +1,29 @@
+id: slack-legacy-token
+name: Slack Legacy Token
+author: DhiyaneshDK
+severity: info
+tags:
+- exposure
+- token
+- slack
+- vuln
+- nuclei
+references:
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/slack-legacy-token.txt
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/slack-legacy-token.yaml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:(xox[os]-\d+-\d+-\d+-[a-fA-F\d]+))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

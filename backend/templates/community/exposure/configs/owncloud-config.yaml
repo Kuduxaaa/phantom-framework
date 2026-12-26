@@ -1,0 +1,31 @@
+id: owncloud-config
+name: owncloud Config - Detect
+author: Mahendra Purbia (Mah3Sec_)
+severity: info
+description: owncloud configuration information was detected.
+tags:
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://owncloud.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /owncloud/config/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Index of
+    - owncloud/config
+  - type: status
+    status:
+    - 200

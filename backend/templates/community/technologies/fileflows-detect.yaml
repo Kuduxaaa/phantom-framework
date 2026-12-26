@@ -1,0 +1,33 @@
+id: fileflows-detect
+name: FileFlows - Detect
+author: rxerium
+severity: info
+description: FileFlows is a media file processing and automation application.
+tags:
+- fileflows
+- tech
+- detect
+- media
+- automation
+- nuclei
+references:
+- https://fileflows.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>FileFlows</title>
+    - <meta name="app-version"
+    - flow-editor/fileflows-editor.js
+  - type: status
+    status:
+    - 200

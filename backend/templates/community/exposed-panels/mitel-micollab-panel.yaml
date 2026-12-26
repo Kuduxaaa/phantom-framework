@@ -1,0 +1,36 @@
+id: mitel-micollab-panel
+name: Mitel MiCollab Login Panel - Detect
+author: righettod,darses
+severity: info
+description: Mitel MiCollab login panel was detected.
+tags:
+- panel
+- mitel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.mitel.com/products/micollab-miteam-meetings-collaboration-software
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wd/en-us/wapplink.asp
+  - /portal/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), 'micollab', 'mitel_logo', 'micollab end user portal')
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:SVR_VER=([\d.\-]+))

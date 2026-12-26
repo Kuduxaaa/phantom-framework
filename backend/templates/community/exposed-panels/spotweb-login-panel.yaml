@@ -1,0 +1,27 @@
+id: spotweb-login-panel
+name: SpotWeb Login Panel - Detect
+author: theamanrawat
+severity: info
+tags:
+- panel
+- spotweb
+- detect
+- spotweb_project
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SpotWeb - overview
+    - initSpotwebJs
+  - type: status
+    status:
+    - 200

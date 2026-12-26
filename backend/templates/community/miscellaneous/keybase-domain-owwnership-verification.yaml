@@ -1,0 +1,40 @@
+id: keybase-domain-owwnership-verification
+name: Keybase Domain Ownership Verification
+author: rxerium
+severity: info
+description: Detects presence of keybase.txt used to prove domain ownership via Keybase identity.
+tags:
+- keybase
+- identity
+- well-known
+- pgp
+- discovery
+- osint
+- misc
+- vuln
+- nuclei
+references:
+- https://book.keybase.io/account#proofs
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/keybase.txt
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 200 && contains(body, 'https://keybase.io/')
+  extractors:
+  - type: regex
+    name: keybase-username
+    group: 0
+    regex:
+    - (?-ms:([a-zA-Z0-9_-]+) \(https://keybase.io/[a-zA-Z0-9_-]+\))
+  - type: regex
+    name: pgp-message
+    group: 0
+    regex:
+    - (?-ms:-----BEGIN PGP MESSAGE-----[\s\S]+?-----END PGP MESSAGE-----)

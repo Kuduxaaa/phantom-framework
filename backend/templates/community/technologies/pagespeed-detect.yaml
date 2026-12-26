@@ -1,0 +1,23 @@
+id: pagespeed-detect
+name: Pagespeed Detection
+author: geeknik
+severity: info
+tags:
+- tech
+- pagespeed
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'X-Mod-Pagespeed:'
+    case-insensitive: true

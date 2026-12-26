@@ -1,0 +1,29 @@
+id: tenable-sc-panel
+name: Tenable Security Center - Login Panel
+author: rxerium
+severity: info
+description: Tenable Security Center, formerly Tenable.sc and SecurityCenter, web management interface was detected.
+tags:
+- panel
+- tenable
+- tenable-sc
+- securitycenter
+- vulnerability-management
+- nuclei
+references:
+- https://www.tenable.com/products/tenable-sc
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Tenable.sc</title>
+  - type: status
+    status:
+    - 200

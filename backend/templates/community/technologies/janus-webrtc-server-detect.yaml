@@ -1,0 +1,32 @@
+id: janus-webrtc-server-detect
+name: Janus WebRTC Server - Detect
+author: rxerium
+severity: info
+description: Janus is an open-source general-purpose WebRTC server and gateway.
+tags:
+- janus
+- tech
+- detect
+- webrtc
+- streaming
+- nuclei
+references:
+- https://github.com/meetecho/janus-gateway
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Janus WebRTC Server
+    - https://github.com/meetecho/janus-gateway
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,38 @@
+id: ocomon-panel
+name: OcoMon Login Panel - Detect
+author: dogasantos
+severity: info
+description: a tiny helpdesk system written in php
+tags:
+- panel
+- ocomon
+- oss
+- ocomon_project
+- discovery
+- nuclei
+references:
+- https://sourceforge.net/projects/ocomonphp/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:(OcoMon))
+  - type: word
+    words:
+    - open_form/ticket_form_open.php
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:Versão: ([0-9.]+))'
+    - (?-ms:Versão:&nbsp;([0-9.]+))

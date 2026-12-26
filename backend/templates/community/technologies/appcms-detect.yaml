@@ -1,0 +1,29 @@
+id: appcms-detect
+name: AppCms Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- appcms
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<!-- Powerd by AppCMS (.*) -->)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<!-- Powerd by AppCMS (.*) -->)

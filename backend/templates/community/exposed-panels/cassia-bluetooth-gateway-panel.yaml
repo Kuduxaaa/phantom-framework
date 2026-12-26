@@ -1,0 +1,29 @@
+id: cassia-bluetooth-gateway-panel
+name: Cassia Bluetooth Gateway Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Cassia Bluetooth Gateway Management Platform login page was discovered.
+tags:
+- cassia
+- gateway
+- login
+- panel
+- discovery
+- nuclei
+references:
+- https://www.cassianetworks.com/products/x1000-outdoor-bluetooth-router/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cassia/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Cassia Bluetooth Gateway Management Platform
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: cyberoam-firewall-panel
+name: Cyberoam Firewall - Login Panel
+author: rxerium
+severity: info
+description: Cyberoam UTM firewall login panel detected.
+tags:
+- panel
+- cyberoam
+- firewall
+- utm
+- nuclei
+references:
+- https://www.cyberoam.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cyberoam</title>
+  - type: status
+    status:
+    - 200

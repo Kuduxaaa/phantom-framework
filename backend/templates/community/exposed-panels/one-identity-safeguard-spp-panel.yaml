@@ -1,0 +1,31 @@
+id: one-identity-safeguard-spp-panel
+name: One Identity Safeguard for Privileged Passwords - Login Panel
+author: rxerium
+severity: info
+description: One Identity Safeguard for Privileged Passwords is a privileged password vault and session management platform. The login panel was detected.
+tags:
+- panel
+- oneidentity
+- safeguard
+- spp
+- pam
+- nuclei
+references:
+- https://support.oneidentity.com/technical-documents/one-identity-safeguard-for-privileged-passwords
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Safeguard for Privileged Passwords</title>
+    - /images/SafeguardLogo.png
+  - type: status
+    status:
+    - 200

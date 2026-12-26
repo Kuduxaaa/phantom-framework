@@ -1,0 +1,28 @@
+id: wondercms-detect
+name: WonderCMS Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- wondercms
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: wondercms_'
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - Powered by WonderCMS
+    - https://www.wondercms.com

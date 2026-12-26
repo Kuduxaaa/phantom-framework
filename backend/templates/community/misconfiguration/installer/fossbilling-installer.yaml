@@ -1,0 +1,27 @@
+id: fossbilling-installer
+name: FOSSBilling - Installation
+author: ritikchaddha
+severity: high
+description: FOSSBilling installation dashboard has been detected.
+tags:
+- fossbilling
+- install
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FOSSBilling setup
+    - <title>FOSSBilling Installation
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,48 @@
+id: concrete5-detect
+name: Concrete5 Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Concrete5 is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- concrete5
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /favicon.ico
+  - /index.php
+  - /concrete/js/build/
+  - /concrete/block/
+  - /dashboard/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Powered by Concrete5
+    - X-Powered-By-Concrete5
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Concrete5 ([0-9.]+))
+    - (?-ms:Powered by Concrete5 ([0-9.]+))
+  - type: regex
+    name: concrete5_id
+    group: 0
+    regex:
+    - (?-ms:concrete5-site-id=([a-z0-9]+))
+    - (?-ms:concrete5\.org/([^/]+))

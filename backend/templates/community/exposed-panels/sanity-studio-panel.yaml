@@ -1,0 +1,28 @@
+id: sanity-studio-panel
+name: Sanity Studio Panel - Detect
+author: Shivam Kamboj
+severity: info
+description: Sanity Studio panel was detected. Sanity is a headless CMS platform.
+tags:
+- panel
+- sanity
+- tech
+- discovery
+- detect
+- nuclei
+references:
+- https://www.sanity.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>Sanity Studio", "window.__sanityErrorChannel", "__sanityError")
+    - status_code == 200 || status_code == 302

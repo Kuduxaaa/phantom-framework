@@ -1,0 +1,33 @@
+id: aspnetcore-dev-env
+name: ASP.NET Core Development Environment - Exposure
+author: Mys7ic
+severity: info
+description: The ASP.NET Core application is running in Development mode, which could exposes detailed error messages and stack traces on the '/Error' page.
+tags:
+- misconfig
+- aspnetcore
+- exposure
+- vuln
+- nuclei
+references:
+- https://docs.microsoft.com/en-us/aspnet/core/fundamentals/environments
+info:
+  remediation: 'Set the ''ASPNETCORE_ENVIRONMENT'' environment variable to ''Production'' and ensure that detailed error messages are not exposed to end-users.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Error
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
+  - type: word
+    condition: and
+    words:
+    - ASPNETCORE_ENVIRONMENT
+    - <environment include="Development">

@@ -1,0 +1,36 @@
+id: wp-jetpack-fpd
+name: JetPack - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: JetPack WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- jetpack
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/jetpack/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/jetpack/jetpack.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "undefined function", "jetpack.php")
+  extractors:
+  - type: regex
+    name: disclosed-path
+    group: 0
+    regex:
+    - (?-ms:([A-Za-z]:\\[^\s<>"]+|/[^\s<>"]+)wp-content/plugins/jetpack/jetpack\.php)

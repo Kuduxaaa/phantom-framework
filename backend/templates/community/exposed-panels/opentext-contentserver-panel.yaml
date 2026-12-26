@@ -1,0 +1,34 @@
+id: opentext-contentserver-panel
+name: OpenText Content Server Login Panel - Detect
+author: righettod
+severity: info
+description: OpenText Content Server products was detected.
+tags:
+- panel
+- opentext
+- login
+- discovery
+- nuclei
+references:
+- https://www.opentext.com/products/document-management
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 4
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "opentext content server", "opentext content suite")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:login\.js\?v=([0-9.]+))
+    - (?i-ms:OpenText\s+Content\s+Server\s+version\s+([0-9.]+))

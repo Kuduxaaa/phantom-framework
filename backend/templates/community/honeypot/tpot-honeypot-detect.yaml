@@ -1,0 +1,30 @@
+id: tpot-honeypot-detect
+name: T-Pot Honeypot - Detect
+author: rxerium
+severity: info
+description: A tpot dashboard has been detected
+tags:
+- tpot
+- honeypot
+- discovery
+- nuclei
+references:
+- https://github.com/telekom-security/tpotce
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>T-Pot</title>
+    - T-Pot @ Github
+    - T-Pot ReadMe
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: hp-color-laserjet-detect
+name: HP Color LaserJet Detection
+author: idealphase,gy741
+severity: info
+description: HP color laserJet panel was detected.
+tags:
+- iot
+- hp
+- discovery
+- nuclei
+references:
+- http://www.hp.com/
+- https://www.hp.com/us-en/shop/cv/printers
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /hp/device/this.LCDispatcher
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - HP Color LaserJet
+    - <td class="mastheadTitle"><h1>HP Color LaserJet
+    - <strong class="product">HP Color LaserJet
+    - <a href="info_deviceStatus.html?
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<td class="mastheadTitle"><h1>HP Color LaserJet (.+)<\/h1><\/td>)

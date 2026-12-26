@@ -1,0 +1,28 @@
+id: framer-takeover
+name: Framer Takeover Detection
+author: Amjad Ali
+severity: high
+description: Framer takeover was detected.
+tags:
+- takeover
+- framer
+- vuln
+- nuclei
+references:
+- https://www.framer.com/developers/
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Site Not Found | Framer
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/html")

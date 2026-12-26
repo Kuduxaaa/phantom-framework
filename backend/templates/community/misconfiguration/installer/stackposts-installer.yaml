@@ -1,0 +1,29 @@
+id: stackposts-installer
+name: StackPosts Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed StackPosts installation page.
+tags:
+- misconfig
+- install
+- exposure
+- stackposts
+- vuln
+- nuclei
+references:
+- https://codecanyon.net/item/stackposts-social-marketing-tool/21747459
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Install - StackPosts - Social Marketing Tools
+  - type: status
+    status:
+    - 200

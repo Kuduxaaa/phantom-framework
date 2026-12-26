@@ -1,0 +1,29 @@
+id: ruckus-unleashed-install
+name: Ruckus Unleashed Exposed Installation
+author: ritikchaddha
+severity: high
+description: Ruckus Unleashed is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- ruckus
+- unleashed
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/wizard.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Setup Wizard
+    - /ruckus
+  - type: status
+    status:
+    - 200

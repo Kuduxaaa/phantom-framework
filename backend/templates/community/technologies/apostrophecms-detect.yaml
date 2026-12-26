@@ -1,0 +1,27 @@
+id: apostrophecms-detect
+name: ApostropheCMS - Detect
+author: Shivam Kamboj
+severity: info
+description: Detected the presence of ApostropheCMS, a full-stack content management system built on Node.js and MongoDB.
+tags:
+- tech
+- cms
+- apostrophe
+- discovery
+- nuclei
+references:
+- https://apostrophecms.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?i-ms:window\.apos\s*=)
+    - (?i-ms:/modules/apostrophe-)

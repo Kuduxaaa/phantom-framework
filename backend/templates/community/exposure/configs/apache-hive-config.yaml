@@ -1,0 +1,31 @@
+id: apache-hive-config
+name: Apache Hive Configuration - Exposure
+author: icarot
+severity: medium
+description: Detects if the config page of the Apache Hive is exposed.
+tags:
+- apache
+- hive
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/apache/hive
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /conf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - hive.conf.
+    - <configuration>
+  - type: status
+    status:
+    - 200

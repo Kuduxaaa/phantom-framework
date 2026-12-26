@@ -1,0 +1,30 @@
+id: synology-dsm-system-info
+name: Synology DSM System Info - Detect
+author: DhiyaneshDk
+severity: info
+description: Detected the disclosure of Synology DiskStation Manager (DSM) system information via the SYNO.API.Info endpoint, identifying all available APIs, versions, and installed packages returned without authentication.
+tags:
+- synology
+- dsm
+- misconfig
+- diskstation-manager
+- detect
+- nuclei
+references:
+- https://www.synology.com/en-us/dsm
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webapi/entry.cgi?api=SYNO.API.Info&version=1&method=query&query=all
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "SYNO.Core.", "SYNO.FileStation.", "SYNO.DSM.")
+    - contains(header, "application/json")
+    - contains(body, "success\":true")
+    - status_code == 200

@@ -1,0 +1,40 @@
+id: opto22-groov-panel
+name: Opto 22 groov - Panel
+author: rxerium
+severity: info
+description: 'Opto 22 groov is an IIoT and industrial automation platform providing browser-based
+
+  HMI and edge computing capabilities. The groov View and groov Admin interfaces allow
+
+  control of industrial devices and data acquisition systems. Exposed instances may
+
+  provide unauthenticated access to industrial control panels.'
+tags:
+- panel
+- ics
+- iot
+- opto22
+- groov
+- discovery
+- nuclei
+references:
+- https://www.opto22.com/products/product-container/groov-epic
+- https://www.opto22.com/products/product-container/groov-rio
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Loading - groov View
+    - groovVersion
+    - groov View
+  - type: status
+    status:
+    - 200

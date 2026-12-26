@@ -1,0 +1,27 @@
+id: airtame-device-detect
+name: Airtame Device Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- airtame
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - To access the settings of your Airtame
+    - https://airtame.com/download
+  - type: status
+    status:
+    - 200

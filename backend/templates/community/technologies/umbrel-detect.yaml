@@ -1,0 +1,33 @@
+id: umbrel-detect
+name: Umbrel - Detect
+author: rxerium
+severity: info
+description: Umbrel is a self-hosted home server operating system.
+tags:
+- tech
+- umbrel
+- detect
+- self-hosted
+- nuclei
+references:
+- https://umbrel.com/
+- https://github.com/getumbrel/umbrel
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Umbrel</title>
+  - type: word
+    words:
+    - <h1>umbrelOS</h1>
+    - Umbrel doesn't work properly without JavaScript enabled
+  - type: status
+    status:
+    - 200

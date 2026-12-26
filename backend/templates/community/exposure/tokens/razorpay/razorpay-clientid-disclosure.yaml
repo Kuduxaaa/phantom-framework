@@ -1,0 +1,30 @@
+id: razorpay-clientid-disclosure
+name: Razorpay Client ID Disclosure
+author: Devang-Solanki
+severity: high
+description: Razorpay Client ID is exposed to external users.
+tags:
+- exposure
+- token
+- razorpay
+- vuln
+- nuclei
+references:
+- https://github.com/streaak/keyhacks#Razorpay-keys
+- https://docs.gitguardian.com/secrets-detection/detectors/specifics/razorpay_apikey
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:rzp_(live|test)_.{14})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

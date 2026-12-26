@@ -1,0 +1,29 @@
+id: php-prober-exposure
+name: PHP Prober - Exposure
+author: ritikchaddha
+severity: medium
+description: PHP Prober Server exposure was detected.
+tags:
+- exposure
+- php
+- prober
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /prober.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Server Parameters
+    - PHP Prober
+    - Real-time Data
+  - type: status
+    status:
+    - 200

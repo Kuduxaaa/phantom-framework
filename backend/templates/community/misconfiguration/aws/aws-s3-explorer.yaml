@@ -1,0 +1,38 @@
+id: aws-s3-explorer
+name: Amazon Web Services S3 Explorer - Detect
+author: DhiyaneshDk
+severity: medium
+description: Amazon Web Services S3 Explorer page was detected. Page contains links to sensitive information.
+tags:
+- s3
+- edb
+- misconfig
+- aws
+- amazon
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7967
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AWS S3 Explorer</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

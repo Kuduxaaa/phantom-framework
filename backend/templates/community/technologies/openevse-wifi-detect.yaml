@@ -1,0 +1,37 @@
+id: openevse-wifi-detect
+name: OpenEVSE WiFi - Detect
+author: rxerium
+severity: info
+description: OpenEVSE WiFi provides web-based monitoring and control for OpenEVSE electric vehicle charging stations.
+tags:
+- openevse
+- tech
+- iot
+- ev
+- energy
+- detect
+- nuclei
+references:
+- https://www.openevse.com/
+- https://github.com/OpenEVSE/ESP32_WiFi_V4.x
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenEVSE WiFi</title>
+  - type: word
+    part: header
+    words:
+    - Mongoose/
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,60 @@
+id: npmignore-disclosure
+name: NPM .npmignore File Disclosure
+author: 0x_Akoko
+severity: info
+description: Detected NPM .npmignore configuration file, potentially exposing excluded files and project structure information.
+tags:
+- exposure
+- npm
+- config
+- node
+- vuln
+- nuclei
+references:
+- https://docs.npmjs.com/cli/v9/using-npm/developers#keeping-files-out-of-your-package
+- https://docs.npmjs.com/cli/v9/configuring-npm/npmignore
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.npmignore
+  - /node_modules/.npmignore
+  - /src/.npmignore
+  - /api/.npmignore
+  - /backend/.npmignore
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - node_modules
+  - type: word
+    words:
+    - .*
+    - '*~'
+    - '*.swp'
+    - '*.log'
+    - '*.md'
+    - .git
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <body
+    - <!DOCTYPE
+    - <script
+    - <?php
+  - type: dsl
+    condition: and
+    dsl:
+    - len(body) > 20 && len(body) < 5000
+    - content_type != "text/html"
+    - contains(body, "\n")
+    - '!contains(tolower(body), "error")'
+    - '!contains(tolower(body), "not found")'

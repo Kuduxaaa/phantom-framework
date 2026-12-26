@@ -1,0 +1,26 @@
+id: xp-webcam
+name: XP Webcam Viewer Page
+author: aashiq
+severity: medium
+description: Searches for exposed webcams by querying the /mobile.html endpoint and the existence of webcamXP in the body.
+tags:
+- webcam
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mobile.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - webcams and ip cameras server for windows
+  - type: word
+    negative: true
+    words:
+    - Please provide a valid username/password to access this server.

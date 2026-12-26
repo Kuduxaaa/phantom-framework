@@ -1,0 +1,29 @@
+id: zyxel-vmg1312b10d-login
+name: Zyxel VMG1312-B10D - Login Detection
+author: princechaddha
+severity: info
+tags:
+- tech
+- zyxel
+- modem
+- router
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - VMG1312-B10D
+    - Welcome to the Web-Based Configurator
+  - type: status
+    status:
+    - 401

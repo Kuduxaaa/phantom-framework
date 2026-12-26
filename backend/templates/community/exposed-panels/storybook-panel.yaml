@@ -1,0 +1,35 @@
+id: storybook-panel
+name: Storybook Panel - Detect
+author: kh4sh3i
+severity: info
+description: Storybook panel was detected.
+tags:
+- panel
+- storybook
+- workshop
+- discovery
+- nuclei
+references:
+- https://storybook.js.org/
+- https://github.com/storybookjs/storybook
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /?path=/settings/about
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Storybook</title>
+    - storybook-
+  - type: status
+    status:
+    - 200

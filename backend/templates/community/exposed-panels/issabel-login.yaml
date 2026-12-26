@@ -1,0 +1,28 @@
+id: issabel-login
+name: Issabel Login Panel - Detect
+author: pikpikcu
+severity: info
+description: Issabel login panel was detected.
+tags:
+- issabel
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <a href="http://www.issabel.org"
+    - <title>Issabel - Login page</title>
+  - type: status
+    status:
+    - 200

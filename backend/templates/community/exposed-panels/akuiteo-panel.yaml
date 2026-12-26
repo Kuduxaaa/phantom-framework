@@ -1,0 +1,37 @@
+id: akuiteo-panel
+name: Akuiteo Login Panel - Detect
+author: righettod
+severity: info
+description: Akuiteo products was detected.
+tags:
+- panel
+- akuiteo
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.akuiteo.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /akuiteo.collabs/login/login.html
+  - /akuiteo/login.html/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(to_lower(body), "akuiteo collabs</title>", "akuiteo mobile</title>", "akuiteo</title>", "<title>[akuiteo]")
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:x-akuiteo-masterhash:\s+([0-9a-f]+))

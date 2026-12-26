@@ -1,0 +1,29 @@
+id: shopify-app-installer
+name: SEO King - Shopify App — Installer
+author: tess
+severity: info
+description: Shopify App is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- shopify
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Shopify App — Installation
+    - example.myshopify.com
+  - type: status
+    status:
+    - 200

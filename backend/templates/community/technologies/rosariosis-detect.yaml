@@ -1,0 +1,29 @@
+id: rosariosis-detect
+name: Rosariosis Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- rosariosis
+- discovery
+- nuclei
+references:
+- https://github.com/francoisjacquet/rosariosis
+- https://www.rosariosis.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - RosarioSIS=
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

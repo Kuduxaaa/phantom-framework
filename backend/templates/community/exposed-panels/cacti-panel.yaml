@@ -1,0 +1,40 @@
+id: cacti-panel
+name: Cacti Login Panel - Detect
+author: geeknik,daffainfo
+severity: info
+description: Cacti login panel was detected.
+tags:
+- cacti
+- login
+- panel
+- detect
+- discovery
+- nuclei
+references:
+- https://www.cacti.net/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /cacti/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Login to Cacti</title>
+    - The Cacti Group
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:Cacti+)
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<div class='versionInfo'>Version (.*) |)

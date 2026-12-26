@@ -1,0 +1,37 @@
+id: openscada-panel
+name: OpenSCADA - Panel
+author: rxerium
+severity: info
+description: 'OpenSCADA is an open-source SCADA (Supervisory Control and Data Acquisition)
+
+  system. Exposed instances may provide access to industrial control interfaces
+
+  and operational technology (OT) data without authentication.'
+tags:
+- panel
+- ics
+- scada
+- openscada
+- discovery
+- nuclei
+references:
+- https://oscada.org
+- https://sourceforge.net/projects/oscada/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenSCADA
+    - OpenSCADA
+    - WorkStation
+  - type: status
+    status:
+    - 200

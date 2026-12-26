@@ -1,0 +1,29 @@
+id: wptouch-open-redirect
+name: WordPress WPtouch 3.x - Open Redirect
+author: 0x_Akoko
+severity: medium
+description: WordPress WPtouch plugin 3.x contains an open redirect vulnerability. The plugin fails to properly sanitize user-supplied input. An attacker can redirect a user to a malicious site and possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- wp-plugin
+- redirect
+- wordpress
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2020030114
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?wptouch_switch=desktop&redirect=https://interact.sh/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?://|//)(?:[a-zA-Z0-9\-_\.@]*)interact\.sh.*$)

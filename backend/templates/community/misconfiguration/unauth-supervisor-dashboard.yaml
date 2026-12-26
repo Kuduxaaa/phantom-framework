@@ -1,0 +1,27 @@
+id: unauth-supervisor-dashboard
+name: Unauth Supervisor Dashboard - Detect
+author: DhiyaneshDk
+severity: high
+description: Supervisor Dashboard was detected and appeared to be accessible without authentication.
+tags:
+- supervisor
+- misconfig
+- unauth
+- dashboard
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Supervisor Status","State","Action")
+    - status_code == 200

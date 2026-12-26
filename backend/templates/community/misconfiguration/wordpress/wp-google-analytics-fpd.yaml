@@ -1,0 +1,29 @@
+id: wp-google-analytics-fpd
+name: WordPress Google Analytics - Full Path Disclosure
+author: 0x_Akoko
+severity: info
+description: Detected WordPress Google Analytics Dashboard Plugin for WordPress by MonsterInsights, potentially revealing analytics data, file paths, and errors.
+tags:
+- debug
+- wordpress
+- fpd
+- wp-google-analytics
+- wp-plugin
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/google-analytics-for-wordpress/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/google-analytics-for-wordpress/lite/includes/admin/connect.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "Uncaught Error", "/google-analytics-for-wordpress/")

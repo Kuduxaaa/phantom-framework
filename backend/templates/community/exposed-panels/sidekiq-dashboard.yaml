@@ -1,0 +1,36 @@
+id: sidekiq-dashboard
+name: Sidekiq Dashboard Panel - Detect
+author: dhiyaneshDK,AmirMSafari
+severity: medium
+description: Sidekiq Dashboard panel was detected.
+tags:
+- unauth
+- panel
+- sidekiq
+- contribsys
+- discovery
+- nuclei
+references:
+- https://sidekiq.org
+- https://github.com/mperham/sidekiq
+- https://github.com/mperham/sidekiq/wiki/Monitoring
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sidekiq
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sidekiq</title>
+    - <title>Sidekiq Enterprise</title>
+  - type: status
+    status:
+    - 200

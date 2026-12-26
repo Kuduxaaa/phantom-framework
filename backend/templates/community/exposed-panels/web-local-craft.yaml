@@ -1,0 +1,29 @@
+id: weblocal-craft-login
+name: Web Local Craft Terminal Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Web Local Craft Terminal login panel was detected.
+tags:
+- panel
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6800
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /home.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - WEB Local Craft Terminal
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: nport-web-console
+name: NPort Web Console Login Panel - Detect
+author: prajiteshsingh
+severity: info
+description: NPort Web Console login panel was detected.
+tags:
+- panel
+- nport
+- discovery
+- nuclei
+references:
+- https://www.moxa.com/en/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - NPort Web Console
+  - type: status
+    status:
+    - 200

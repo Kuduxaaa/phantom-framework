@@ -1,0 +1,28 @@
+id: cae-monitor-panel
+name: CAE Monitoring - Login Panel
+author: biero-el-corridor
+severity: info
+description: Identified an exposed CAE Monitoring login panel.
+tags:
+- cae
+- login
+- panel
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - title="CAE Home Page"
+    - alt="CAE"
+  - type: status
+    status:
+    - 200

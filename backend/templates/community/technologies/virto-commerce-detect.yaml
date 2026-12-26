@@ -1,0 +1,34 @@
+id: virto-commerce-detect
+name: Virto Commerce - Detect
+author: rxerium
+severity: info
+description: Virto Commerce management interface was detected.
+tags:
+- tech
+- virto-commerce
+- commerce
+- detect
+- nuclei
+references:
+- https://virtocommerce.com/
+- https://github.com/VirtoCommerce/vc-platform
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '<title>Virto Commerce '
+  - type: word
+    words:
+    - /modules/$(VirtoCommerce.
+    - VirtoCommerce Manager
+  - type: status
+    status:
+    - 200

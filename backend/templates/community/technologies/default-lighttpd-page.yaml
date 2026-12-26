@@ -1,0 +1,24 @@
+id: lighttpd-default
+name: lighttpd Default Page
+author: dhiyaneshDK
+severity: info
+tags:
+- tech
+- lighttpd
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Powered by lighttpd</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: yarn-resourcemanager-rce
+name: Apache Hadoop YARN ResourceManager - Remote Code Execution
+author: pdteam
+severity: low
+description: Apache Hadoop YARN ResourceManager is susceptible to remote code execution. An attacker can execute malware, obtain sensitive information, modify data, and/or gain full control over a compromised system without entering necessary credentials.
+tags:
+- apache
+- rce
+- vuln
+- nuclei
+references:
+- https://neerajsabharwal.medium.com/hadoop-yarn-hack-9a72cc1328b6
+- https://www.infosecmatter.com/nessus-plugin-library/?id=117615
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /ws/v1/cluster/apps/new-application
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - application-id
+    - maximum-resource-capability
+  - type: status
+    status:
+    - 200

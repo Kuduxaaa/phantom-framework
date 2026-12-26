@@ -1,0 +1,30 @@
+id: bravia-signage
+name: BRAVIA Signage - Exposure
+author: DhiyaneshDK
+severity: medium
+description: Bravia Signage is exposed.
+tags:
+- misconfig
+- exposure
+- bravia
+- sony
+- vuln
+- nuclei
+references:
+- https://twitter.com/WhiteOakSec/status/1667197552461004800
+- https://www.whiteoaksecurity.com/blog/sony-bravia-remote-code-execution-disclosure/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/settings
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - BRAVIA Signage
+  - type: status
+    status:
+    - 200

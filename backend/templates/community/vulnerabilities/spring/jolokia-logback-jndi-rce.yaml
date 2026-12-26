@@ -1,0 +1,35 @@
+id: jolokia-logback-jndi-rce
+name: Jolokia Logback JNDI - Remote Code Execution
+author: SleepingBag945
+severity: high
+description: Jolokia Logback is vulnerable to RCE.
+tags:
+- jolokia
+- springboot
+- tomcat
+- rce
+- vuln
+- nuclei
+references:
+- https://thinkloveshare.com/hacking/ssrf_to_rce_with_jolokia_and_mbeans/
+- https://github.com/laluka/jolokia-exploitation-toolkit
+- https://github.com/LandGrey/SpringBootVulExploit#0x04jolokia-logback-jndi-rce
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jolokia/list
+  - /actuator/jolokia/list
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ch.qos.logback.classic.jmx.JMXConfigurator
+    - reloadByURL
+  - type: status
+    status:
+    - 200

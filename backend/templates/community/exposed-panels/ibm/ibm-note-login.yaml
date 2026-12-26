@@ -1,0 +1,36 @@
+id: ibm-note-login
+name: IBM iNotes Login Panel - Detect
+author: dhiyaneshDK,righettod
+severity: info
+description: IBM iNotes login panel was detected.
+tags:
+- ibm
+- edb
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7122
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /names.nsf
+  - /webredir.nsf
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>IBM iNotes Login</title>
+    - Lotus iNotes Login Screen
+  - type: status
+    status:
+    - 200

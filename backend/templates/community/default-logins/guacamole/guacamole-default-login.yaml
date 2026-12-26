@@ -1,0 +1,54 @@
+id: guacamole-default-login
+name: Guacamole Default Login
+author: r3dg33k
+severity: high
+description: Guacamole default admin login credentials were detected.
+tags:
+- guacamole
+- default-login
+- vuln
+- nuclei
+references:
+- https://wiki.debian.org/Guacamole#:~:text=You%20can%20now%20access%20the,password%20are%20both%20%22guacadmin%22
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/tokens HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Origin: {{Host}}
+
+    Referer: {{Host}}
+
+
+    username={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - guacadmin
+    password:
+    - guacadmin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"username"'
+    - '"authToken"'
+    - '"guacadmin"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

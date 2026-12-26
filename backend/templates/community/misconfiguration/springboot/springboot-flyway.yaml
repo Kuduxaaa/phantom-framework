@@ -1,0 +1,39 @@
+id: springboot-flyway
+name: Springboot Flyway API
+author: ELSFA7110
+severity: low
+description: This endpoint to retrieve the migrations
+tags:
+- misconfig
+- springboot
+- exposure
+- flyway
+- vuln
+- nuclei
+references:
+- https://docs.spring.io/spring-boot/docs/current/actuator-api/htmlsingle/#flyway
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /flyway
+  - /actuator/flyway
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - flywayBeans
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    - application/vnd.spring-boot.actuator.v2+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

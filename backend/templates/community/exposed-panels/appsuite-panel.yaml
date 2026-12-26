@@ -1,0 +1,29 @@
+id: appsuite-panel
+name: Appsuite Login Panel - Detect
+author: DhiyaneshDK
+severity: info
+tags:
+- panel
+- appsuite
+- detect
+- open-xchange
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /appsuite/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /appsuite
+    - io-ox-login
+  - type: status
+    status:
+    - 200

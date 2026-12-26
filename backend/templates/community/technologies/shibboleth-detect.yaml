@@ -1,0 +1,33 @@
+id: shibboleth-detect
+name: Shibboleth SSO Detect
+author: rxerium
+severity: info
+description: A Shibboleth SSO panel was detected
+tags:
+- shibboleth
+- sso
+- detect
+- tech
+- discovery
+- nuclei
+references:
+- https://www.shibboleth.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /shibboleth-idp
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Shibboleth IdP</title>
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

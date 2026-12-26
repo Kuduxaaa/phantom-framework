@@ -1,0 +1,41 @@
+id: erigon-server-detect
+name: Erigon JSON-RPC HTTP Server - Detect
+author: Nullfuzz
+severity: info
+description: Erigon is an implementation of Ethereum (execution layer with embeddable consensus layer). By default Erigon runs a JSON-RPC HTTP server on port 8545/TCP
+tags:
+- tech
+- erigon
+- ethereum
+- web3
+- blockchain
+- discovery
+- nuclei
+references:
+- https://github.com/ledgerwatch/erigon
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST / HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"method":"web3_clientVersion","params":[],"id":1,"jsonrpc":"2.0"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(header, "application/json")
+    - contains(body, "erigon")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:(erigon/[0-9_.]+))

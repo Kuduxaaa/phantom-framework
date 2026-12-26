@@ -1,0 +1,27 @@
+id: default-amazon-cognito
+name: Amazon Cognito Developer Authentication Sample - Detect
+author: pussycat0x
+severity: info
+tags:
+- aws
+- cognito
+- default
+- tech
+- discovery
+- nuclei
+references:
+- https://docs.aws.amazon.com/cognito/latest/developerguide/developer-authenticated-identities.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "Amazon Cognito Developer Authentication Sample") && contains(body, "Congratulations!")
+    - status_code == 200

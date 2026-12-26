@@ -1,0 +1,37 @@
+id: jaeles-lfi-param-01-lfi-param-base
+name: LFI on Parameter
+severity: high
+tags:
+- lfi
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '{{dest}}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "root:") || contains(body, "root:"))
+  - type: dsl
+    dsl:
+    - (contains(header, "/bin/bash") || contains(body, "/bin/bash"))

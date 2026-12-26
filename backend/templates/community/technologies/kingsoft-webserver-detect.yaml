@@ -1,0 +1,24 @@
+id: kingsoft-webserver-detect
+name: Kingsoft Web Server Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- kingsoft
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Welcome to Kingsoft Web Server!</title>
+  - type: status
+    status:
+    - 200

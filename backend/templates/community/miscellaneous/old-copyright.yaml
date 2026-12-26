@@ -1,0 +1,38 @@
+id: old-copyright
+name: Find Pages with Old Copyright Dates
+author: geeknik
+severity: info
+tags:
+- miscellaneous
+- misc
+- generic
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    negative: true
+    words:
+    - '2026'
+  - type: regex
+    regex:
+    - (?-ms:Copyright [1-9]\d* ?\-? ?[1-9]?\d*)
+    - (?-ms:© [1-9]\d* ?\-? ?[1-9]?\d*)
+    - (?-ms:&copy; [1-9]\d* ?\-? ?[1-9]?\d*)
+    - (?-ms:&#169; [1-9]\d* ?\-? ?[1-9]?\d*)
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:Copyright [1-9]\d* ?\-? ?[1-9]?\d*)
+    - (?-ms:© [1-9]\d* ?\-? ?[1-9]?\d*)
+    - (?-ms:&copy; [1-9]\d* ?\-? ?[1-9]?\d*)
+    - (?-ms:&#169; [1-9]\d* ?\-? ?[1-9]?\d*)

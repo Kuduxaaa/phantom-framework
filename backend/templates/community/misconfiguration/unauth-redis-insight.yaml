@@ -1,0 +1,29 @@
+id: unauth-redis-insight
+name: RedisInsight - Unauthenticated Access
+author: ggranjus
+severity: high
+description: RedisInsight was able to be accessed because no authentication was required.
+tags:
+- redis
+- redisinsight
+- unauth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://redis.com/redis-enterprise/redis-insight/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>RedisInsight</title>
+  - type: status
+    status:
+    - 200

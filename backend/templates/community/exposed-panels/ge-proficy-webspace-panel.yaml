@@ -1,0 +1,43 @@
+id: ge-proficy-webspace-panel
+name: GE Proficy WebSpace - Login Panel
+author: rxerium
+severity: info
+description: 'GE Proficy WebSpace is a thin-client delivery platform for GE Proficy
+
+  HMI/SCADA (iFIX, CIMPLICITY) applications over the web. It exposes
+
+  industrial HMI screens via browser on TCP/491 by default. The Server
+
+  header "WebSocket++/0.7.0" is a unique indicator.'
+tags:
+- panel
+- scada
+- hmi
+- ics
+- ge
+- proficy
+- webspace
+- ifix
+- cimplicity
+- discovery
+- nuclei
+references:
+- https://www.ge.com/digital/applications/hmi-scada/proficy-webspace
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Proficy WebSpace
+    - BRAND_NAME_PRODUCT
+    - brand.js
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: apache-allura-detect
+name: Apache Allura - Detection
+author: icarot
+severity: info
+description: Detects a Apache Allura server, a open source implementation of a software "forge".
+tags:
+- tech
+- allura
+- apache
+- detect
+- discovery
+- nuclei
+references:
+- https://allura.apache.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /neighborhood
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>All Neighborhoods</title>
+    - '>Apache Allura</a>'
+  - type: status
+    status:
+    - 200

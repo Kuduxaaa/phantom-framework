@@ -1,0 +1,30 @@
+id: synology-web-station
+name: Synology Web Station Page - Detect
+author: dhiyaneshDK
+severity: info
+description: Synology Web Station page was detected.
+tags:
+- tech
+- synology
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7125
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Hello! Welcome to Synology Web Station!</title>
+  - type: status
+    status:
+    - 200

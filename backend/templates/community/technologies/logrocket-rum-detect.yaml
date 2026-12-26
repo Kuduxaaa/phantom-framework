@@ -1,0 +1,29 @@
+id: logrocket-rum-detect
+name: LogRocket RUM - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects LogRocket Session Replay & Frontend Monitoring artifacts.
+tags:
+- tech
+- detect
+- rum
+- logrocket
+- discovery
+- nuclei
+references:
+- https://logrocket.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "LogRocket.min.js")

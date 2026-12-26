@@ -1,0 +1,26 @@
+id: aws-cloudfront-service
+name: AWS Cloudfront service detection
+author: jiheon-dev
+severity: info
+description: Detect websites using AWS cloudfront service
+tags:
+- aws
+- tech
+- service
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - 'contains(tolower(header), ''x-cache: hit from cloudfront'')'
+    - 'contains(tolower(header), ''x-cache: refreshhit from cloudfront'')'
+    - 'contains(tolower(header), ''x-cache: miss from cloudfront'')'
+    - 'contains(tolower(header), ''x-cache: error from cloudfront'')'

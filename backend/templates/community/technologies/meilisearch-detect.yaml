@@ -1,0 +1,27 @@
+id: meilisearch-detect
+name: Meilisearch - Detect
+author: userdehghani
+severity: info
+description: An open-source, blazingly fast, and hyper-relevant search engine that will improve your search experience.
+tags:
+- meilisearch
+- detect
+- tech
+- discovery
+- nuclei
+references:
+- https://www.meilisearch.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Meilisearch is running")

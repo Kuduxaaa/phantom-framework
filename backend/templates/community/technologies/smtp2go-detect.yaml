@@ -1,0 +1,28 @@
+id: smtp2go-detect
+name: SMTP2GO Detect
+author: pikpikcu,righettod
+severity: info
+tags:
+- tech
+- smtp2go
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SMTP2GO</title>
+    - 2022 &copy; SMTP2GO.
+    - mailto:ticket@smtp2go.com
+    - href="https://www.smtp2go.com/"
+  - type: status
+    status:
+    - 200

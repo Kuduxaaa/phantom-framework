@@ -1,0 +1,30 @@
+id: kevinlab-device-detect
+name: KevinLAB Devices Detection
+author: gy741
+severity: info
+description: KevinLab is a venture company specialized in IoT, Big Data, A.I based energy management platform. KevinLAB's BEMS (Building Energy Management System) enables efficient energy management in buildings by collecting and analyzing various information of energy usage and facilities as well as efficiency and indoor environment control.
+tags:
+- iot
+- kevinlab
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pages/
+  - /dashboard/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>BEMS</title>
+    - ../http/index.php
+  - type: word
+    condition: and
+    words:
+    - <title>HEMS</title>
+    - ../dashboard/proc.php

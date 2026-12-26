@@ -1,0 +1,52 @@
+id: squarespace-detect
+name: Squarespace Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Squarespace is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- squarespace
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /favicon.ico
+  - /_static/
+  - /squarespace.js
+  - /config.json
+  - /media-cache
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Powered by Squarespace
+    - X-Squarespace-Request-Id
+    - Squarespace Template
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+    - 403
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Squarespace ([0-9.]+))
+    - (?-ms:Powered by Squarespace ([0-9.]+))
+  - type: regex
+    name: squarespace_id
+    group: 0
+    regex:
+    - (?-ms:squarespace-site-id=([a-z0-9]+))
+    - (?-ms:siteid="([a-zA-Z0-9]+)")
+    - (?-ms:squarespace\.com/([^/]+))

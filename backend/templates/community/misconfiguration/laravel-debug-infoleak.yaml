@@ -1,0 +1,47 @@
+id: laravel-debug-infoleak
+name: Laravel Debug Info Leak
+author: pwnhxl
+severity: medium
+description: This template can be used to detect a Laravel debug information leak by making a POST-based request.
+tags:
+- misconfig
+- laravel
+- debug
+- infoleak
+- vuln
+- nuclei
+references:
+- https://github.com/dem0ns/improper/blob/master/laravel/5_debug/1.png
+info:
+  cwe-id: CWE-215
+  cvss-score: 6.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - vendor/laravel/framework/src/Illuminate/
+    - MethodNotAllowedHttpException
+  - type: word
+    words:
+    - DB_PASSWORD
+    - REDIS_PASSWORD
+    - MAIL_PASSWORD
+    - ALIYUN_ACCESSKEYSECRET
+    - ALIYUN_ACCESSKEYID
+    - SMS_AUTH_TOKEN
+    - APP_KEY
+  - type: status
+    status:
+    - 405

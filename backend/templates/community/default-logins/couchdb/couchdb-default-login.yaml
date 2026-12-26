@@ -1,0 +1,58 @@
+id: couchdb-default-login
+name: CouchDB - Default Login
+author: thefoggiest
+severity: high
+description: CouchDB weak admin credentials were discovered.
+tags:
+- default-login
+- couchdb
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /_session HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    name={{username}}&password={{password}}'
+  attack: clusterbomb
+  payloads:
+    username:
+    - admin
+    - administrator
+    - couchdb
+    - root
+    password:
+    - admin
+    - test
+    - password
+    - couchdb
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '{"ok":true'
+    - '"name":"'
+    - '"roles":['
+  - type: word
+    condition: and
+    part: header
+    words:
+    - application/json
+    - AuthSession=
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

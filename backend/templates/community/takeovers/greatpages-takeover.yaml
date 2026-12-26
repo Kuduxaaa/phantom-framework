@@ -1,0 +1,25 @@
+id: greatpages-takeover
+name: GreatPages - Takeover Detection
+author: juliosmelo
+severity: high
+description: Detects potential subdomain takeover on GreatPages.com.br by identifying the default error message shown on unclaimed pages.
+tags:
+- takeover
+- greatpages
+- vuln
+- nuclei
+references:
+- https://greatpages.com.br
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Página não encontrada (Erro 404)

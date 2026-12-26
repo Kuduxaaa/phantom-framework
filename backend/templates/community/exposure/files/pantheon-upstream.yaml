@@ -1,0 +1,32 @@
+id: pantheon-upstream
+name: Pantheon upstream.yml Disclosure
+author: DhiyaneshDK
+severity: low
+description: Public Pantheon YAML Configuration Files might include sensitive info
+tags:
+- exposure
+- devops
+- patheon
+- config
+- files
+- vuln
+- nuclei
+references:
+- https://pantheon.io/docs/pantheon-yml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pantheon.upstream.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'database:'
+    - 'protected_web_paths:'
+  - type: status
+    status:
+    - 200

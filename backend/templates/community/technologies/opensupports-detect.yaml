@@ -1,0 +1,31 @@
+id: opensupports-detect
+name: OpenSupports - Detect
+author: rxerium
+severity: info
+description: OpenSupports is an open-source support ticket system.
+tags:
+- tech
+- opensupports
+- helpdesk
+- detect
+- nuclei
+references:
+- https://www.opensupports.com/
+- https://github.com/opensupports/opensupports
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>OpenSupports</title>
+    - opensupports_version
+  - type: status
+    status:
+    - 200

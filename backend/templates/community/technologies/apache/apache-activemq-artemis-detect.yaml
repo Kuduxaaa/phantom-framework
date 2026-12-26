@@ -1,0 +1,35 @@
+id: apache-activemq-artemis-detect
+name: Apache ActiveMQ Artemis - Detection
+author: icarot
+severity: info
+description: Detects a Apache ActiveMQ Artemis Console, the next generation message broker by ActiveMQ.
+tags:
+- tech
+- activemq
+- artemis
+- apache
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/apache/activemq-artemis/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console/hawtconfig.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - img/activemq.png
+    - ActiveMQ Artemis
+    - Apache Artemis
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:"productInfo":.*"value":\s*"(.*)")

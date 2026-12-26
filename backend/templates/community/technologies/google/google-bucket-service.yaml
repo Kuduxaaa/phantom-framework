@@ -1,0 +1,28 @@
+id: google-bucket-service
+name: Detect websites using Google bucket storage
+author: pdteam
+severity: info
+tags:
+- google
+- tech
+- bucket
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(tolower(header), 'x-goog-component-count')
+    - contains(tolower(header), 'x-goog-expiration')
+    - contains(tolower(header), 'x-goog-generation')
+    - contains(tolower(header), 'x-goog-metageneration')
+    - contains(tolower(header), 'x-goog-stored-content-encoding')
+    - contains(tolower(header), 'x-goog-stored-content-length')
+    - contains(tolower(header), 'x-guploader-uploadid')

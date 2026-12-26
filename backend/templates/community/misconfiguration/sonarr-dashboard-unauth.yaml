@@ -1,0 +1,31 @@
+id: sonarr-dashboard-unauth
+name: Sonarr Dashboard - Unauthenticated
+author: ProjectDiscoveryAI
+severity: medium
+description: Exposure of Sonarr dashboard which can lead to sensitive information disclosure.
+tags:
+- sonarr
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sonarr</title>
+  - type: word
+    negative: true
+    words:
+    - Login - Sonarr
+  - type: status
+    status:
+    - 200

@@ -9,7 +9,7 @@ import { Plain, parseYamlDoc } from '../yamlLite'
 const TEMPLATES = join(__dirname, '../../../../backend/templates')
 
 function walk(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
+  return readdirSync(dir).filter((name) => name !== 'community').flatMap((name) => {
     const path = join(dir, name)
 
     return statSync(path).isDirectory() ? walk(path) : name.endsWith('.yaml') ? [path] : []

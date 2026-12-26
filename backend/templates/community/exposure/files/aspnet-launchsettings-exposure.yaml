@@ -1,0 +1,41 @@
+id: aspnet-launchsettings-exposure
+name: ASP.NET Launch Settings - Exposure
+author: theamanrawat
+severity: medium
+description: Detected exposed launchSettings.json files in ASP.NET Core applications. This file contains environment variables and launch configurations that may leak sensitive information.
+tags:
+- aspnet
+- config
+- exposure
+- json
+- dotnet
+- vuln
+- nuclei
+references:
+- https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Properties/launchSettings.json
+  - /launchSettings.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - profiles
+    - iisSettings
+    - commandName
+    - launchBrowser
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

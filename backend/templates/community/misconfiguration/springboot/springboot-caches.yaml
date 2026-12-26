@@ -1,0 +1,38 @@
+id: springboot-caches
+name: Springboot Actuator Caches
+author: ELSFA7110
+severity: low
+description: The caches endpoint provides access to the application's caches.
+tags:
+- misconfig
+- springboot
+- exposure
+- vuln
+- nuclei
+references:
+- https://docs.spring.io/spring-boot/docs/current/actuator-api/htmlsingle/#caches
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /caches
+  - /actuator/caches
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - cacheManagers
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    - application/vnd.spring-boot.actuator.v2+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

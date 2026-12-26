@@ -1,0 +1,31 @@
+id: plik-detect
+name: Plik - Detect
+author: rxerium
+severity: info
+description: Plik is a self-hosted temporary file upload and sharing system.
+tags:
+- tech
+- plik
+- file-sharing
+- detect
+- nuclei
+references:
+- https://github.com/root-gg/plik
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Plik</title>
+    - ng-app="plik"
+    - github.com/root-gg/plik
+  - type: status
+    status:
+    - 200

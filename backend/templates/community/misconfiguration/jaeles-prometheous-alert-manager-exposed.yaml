@@ -1,0 +1,51 @@
+id: jaeles-prometheous-alert-manager-exposed
+name: Prometheus Alertmanager Exposure
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also asks ports 9090,8080; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - /
+  - /alertmanager/
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>Alertmanager</title>
+  - type: word
+    words:
+    - Elm
+- method: GET
+  path:
+  - /api/v2/status
+  - /alertmanager/api/v2/status
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - cluster
+  - type: word
+    words:
+    - goVersion
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

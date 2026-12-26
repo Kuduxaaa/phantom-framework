@@ -1,0 +1,28 @@
+id: zoraxy-panel
+name: Zoraxy Login Panel - Detect
+author: righettod
+severity: info
+description: Zoraxy products was detected.
+tags:
+- panel
+- zoraxy
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/tobychui/zoraxy
+- https://zoraxy.aroz.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web/login.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "zoraxy</title>", "zoraxy.csrf.token")

@@ -1,0 +1,29 @@
+id: device42-panel
+name: Device42 Panel - Detect
+author: righettod
+severity: info
+description: Device42 was detected — a Discovery, Asset Management and Dependency Mapping for Data Center and Cloud.
+tags:
+- panel
+- device42
+- login
+- discovery
+- nuclei
+references:
+- https://www.device42.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login/?next=/
+  - /
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "device42</title>", "<title>device42")

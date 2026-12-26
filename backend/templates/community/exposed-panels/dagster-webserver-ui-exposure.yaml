@@ -1,0 +1,34 @@
+id: dagster-webserver-ui-exposure
+name: Dagster - Webserver UI Exposure
+author: 0x_Akoko
+severity: medium
+description: Detected an exposed Dagster data orchestration webserver UI, potentially allowing unauthorized access to data pipelines, job configurations, and execution history.
+tags:
+- dagster
+- data
+- exposure
+- panel
+- discovery
+- nuclei
+references:
+- https://dagster.io/
+- https://github.com/dagster-io/dagster
+info:
+  cwe-id: CWE-200
+  cvss-score: 6.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Dagster</title>", "initialization-data", "instanceId")
+    - contains_any(body, "liveDataPollRate", "telemetryEnabled", "pathPrefix") || contains(header, "X-Dagster")

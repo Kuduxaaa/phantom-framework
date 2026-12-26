@@ -1,0 +1,62 @@
+id: crypto-address-detect
+name: Exposed Cryptocurrency Wallet Address
+author: rxerium
+severity: info
+description: Detected Bitcoin, Monero, Ethereum, XRP, or Nano (XNO) wallet addresses were identified in webpage content.
+tags:
+- crypto
+- bitcoin
+- monero
+- ethereum
+- xrp
+- ripple
+- nano
+- xno
+- osint
+- discovery
+- nuclei
+references:
+- https://bitcoin.org/
+- https://xrpl.org/
+- https://www.getmonero.org/
+- https://en.wikipedia.org/wiki/Ethereum
+- https://docs.nano.org/integration-guides/the-basics/#account-public-address
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    name: bitcoin-address
+    condition: and
+    dsl:
+    - regex("([13][a-km-zA-HJ-NP-Z1-9]{25,34})", body)
+    - status_code == 200
+  - type: dsl
+    name: monero-address
+    condition: and
+    dsl:
+    - regex("(4[0-9AB][1-9A-HJ-NP-Za-km-z]{93})", body)
+    - status_code == 200
+  - type: dsl
+    name: ethereum-address
+    condition: and
+    dsl:
+    - regex("(0x[a-fA-F0-9]{40})", body)
+    - status_code == 200
+  - type: dsl
+    name: xrp-address
+    condition: and
+    dsl:
+    - regex("(r[0-9a-zA-Z]{24,34})", body)
+    - status_code == 200
+  - type: dsl
+    name: nano-address
+    condition: and
+    dsl:
+    - regex("((nano|xrb)_[13][13-9a-km-uw-z]{59})", body)
+    - status_code == 200

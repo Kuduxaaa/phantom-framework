@@ -1,0 +1,34 @@
+id: islandora-detect
+name: Islandora - Detect
+author: rxerium
+severity: info
+description: Islandora open-source digital asset management and institutional repository platform was detected.
+tags:
+- tech
+- islandora
+- repository
+- library
+- detect
+- nuclei
+references:
+- https://www.islandora.ca/
+- https://github.com/Islandora/islandora
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - '(contains(body, "islandora: http://islandora.ca/") && contains(body, "fedora: http://fedora.info/definitions/v4/repository#")) || (contains(body, "/islandora-") && contains(body, "islandora_solr"))'
+  - type: word
+    words:
+    - 'content="Drupal '
+  - type: status
+    status:
+    - 200

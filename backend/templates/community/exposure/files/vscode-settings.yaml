@@ -1,0 +1,47 @@
+id: vscode-settings
+name: Visual Studio Code Settings - Credential Exposure
+author: DhiyaneshDk
+severity: low
+description: Detected exposed Visual Studio Code configuration files that were accessible over HTTP, which could have led to credential leakage or sensitive workspace disclosure.
+tags:
+- exposure
+- config
+- vscode
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.vscode/settings.json
+  - /settings.json
+  - /.vscode/launch.json
+  - /.vscode/tasks.json
+  - /.vscode-server/data/Machine/settings.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    name: launch
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "launch", "configurations")
+  - type: dsl
+    name: settings
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_any(body, "ignoreLimitWarning", "yaml.schemas", "search.exclude", "sqltools.connections", "python", "livePreview", "multipliers", "matchCommandLine", "errorSquiggles", "editor")
+  - type: dsl
+    name: task
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "version", "tasks")

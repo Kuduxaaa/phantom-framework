@@ -1,0 +1,27 @@
+id: enablix-panel
+name: Enablix Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Enablix panel was detected.
+tags:
+- enablix
+- login
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html#/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Enablix</title>
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: invoice-ninja-installer
+name: Invoice Ninja Setup Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed Invoice Ninja Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- invoice
+- vuln
+- nuclei
+references:
+- https://invoiceninja.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Invoice Ninja Setup
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,36 @@
+id: vanna-panel
+name: Vanna AI Panel - Detect
+author: rxerium
+severity: info
+description: Vanna AI is a chat interface for text-to-SQL generation using natural language. This template detects the presence of a Vanna AI chat panel.
+tags:
+- panel
+- vanna
+- ai
+- sql
+- chat
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/vanna-ai/vanna
+- https://vanna.ai
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*Vanna[^<]*</title>)
+  - type: word
+    words:
+    - vanna-
+  - type: status
+    status:
+    - 200

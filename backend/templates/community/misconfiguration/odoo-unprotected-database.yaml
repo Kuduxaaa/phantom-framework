@@ -1,0 +1,34 @@
+id: odoo-unprotected-database
+name: Odoo - Unprotected Database
+author: pdteam
+severity: critical
+description: The system has an Odoo application whose database manager is unprotected, indicating potential unauthorized access.
+tags:
+- odoo
+- database
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  remediation: 'Implement and enforce proper authentication and access control measures to protect the Odoo database manager.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web/database/manager
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Warning, your Odoo database manager is not protected.
+  - type: word
+    negative: true
+    words:
+    - The database manager has been disabled by the administrator
+  - type: status
+    status:
+    - 200

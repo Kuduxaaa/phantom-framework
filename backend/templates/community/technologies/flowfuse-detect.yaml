@@ -1,0 +1,40 @@
+id: flowfuse-detect
+name: FlowFuse - Detect
+author: rxerium
+severity: info
+description: FlowFuse is an industrial application platform built around Node-RED for edge data collection, integration, and operational workflows.
+tags:
+- flowfuse
+- flowforge
+- tech
+- node-red
+- industrial
+- iot
+- detect
+- nuclei
+references:
+- https://flowfuse.com/
+- https://github.com/FlowFuse/flowfuse
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FlowFuse</title>
+    - <title>Log in - FlowFuse</title>
+    - <title>FlowFuse Dashboard</title>
+  - type: word
+    words:
+    - FlowFuse doesn't work properly without JavaScript enabled
+    - meta name="description" content="FlowFuse Dashboard"
+    - theme&#x2F;css&#x2F;forge-common.css
+  - type: status
+    status:
+    - 200

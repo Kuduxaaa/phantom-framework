@@ -1,0 +1,35 @@
+id: apprise-api-detect
+name: Apprise API - Detect
+author: rxerium
+severity: info
+description: Apprise API, a REST interface for the Apprise notification library, was detected.
+tags:
+- tech
+- apprise
+- api
+- notification
+- detect
+- nuclei
+references:
+- https://github.com/caronc/apprise-api
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>\s*Apprise API\s*</title>)
+  - type: word
+    condition: and
+    words:
+    - /s/favicon.ico
+    - Apprise Logo
+  - type: status
+    status:
+    - 200

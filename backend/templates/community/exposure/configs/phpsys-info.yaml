@@ -1,0 +1,30 @@
+id: phpsys-info
+name: phpSysInfo Exposure
+author: fpatrik
+severity: low
+description: 'phpSysInfo: a customizable PHP script that displays information about your system nicely'
+tags:
+- config
+- exposure
+- phpsysinfo
+- vuln
+- nuclei
+references:
+- https://phpsysinfo.github.io/phpsysinfo/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /phpsysinfo/index.php?disp=bootstrap
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - phpSysInfo
+    - Hardware Information
+  - type: status
+    status:
+    - 200

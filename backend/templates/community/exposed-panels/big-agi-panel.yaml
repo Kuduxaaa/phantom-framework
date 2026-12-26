@@ -1,0 +1,36 @@
+id: big-agi-panel
+name: big-AGI Panel - Detect
+author: rxerium
+severity: info
+description: 'big-AGI is a generative AI suite for power users, teams, and developers. It provides
+
+  an AI chat interface with support for multiple LLM providers'
+tags:
+- panel
+- big-agi
+- llm
+- ai
+- chat
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/enricoros/big-AGI
+- https://big-agi.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - big-AGI
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

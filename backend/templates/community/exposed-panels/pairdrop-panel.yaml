@@ -1,0 +1,31 @@
+id: pair-drop-panel
+name: Pair Drop Panel - Detect
+author: rxerium
+severity: info
+description: Local file sharing in your browser. Inspired by Apple's AirDrop. Fork of Snapdrop.
+tags:
+- panel
+- pairdrop
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/schlagmichdoch/pairdrop
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>PairDrop
+    - Peer2Peer
+  - type: status
+    status:
+    - 200

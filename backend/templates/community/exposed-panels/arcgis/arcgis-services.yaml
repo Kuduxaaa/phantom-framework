@@ -1,0 +1,38 @@
+id: arcgis-api-service
+name: ArcGIS REST Services Directory - Detect
+author: HeeresS
+severity: info
+description: Check for the existence of the "/arcgis/rest/services" path on an ArcGIS server.
+tags:
+- panel
+- arcgis
+- rest
+- api
+- detect
+- esri
+- discovery
+- nuclei
+references:
+- https://enterprise.arcgis.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /arcgis/rest/services
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - REST Services Directory
+    - ArcGIS
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Current Version:\s*<\/b>\s*([0-9.]+))

@@ -70,8 +70,17 @@ requests:
     assert any('request 1, matcher 1: `encoding` is not supported' in error for error in compiled.errors)
 
 
+def own_templates() -> list:
+    """
+    Phantom's own signatures; the community ones are checked when they
+    are converted (`scripts/convert_templates.py`).
+    """
+
+    return [path for path in TEMPLATES.rglob('*.yaml') if 'community' not in path.parts]
+
+
 def test_every_built_in_signature_uses_supported_keys() -> None:
-    invalid = {path.name: compile_signature(path.read_text(encoding='utf-8')).errors for path in TEMPLATES.rglob('*.yaml')}
+    invalid = {path.name: compile_signature(path.read_text(encoding='utf-8')).errors for path in own_templates()}
 
     assert {name: errors for name, errors in invalid.items() if errors} == {}
 
@@ -88,7 +97,7 @@ def test_every_built_in_signature_maps_to_a_weakness() -> None:
     missing = []
     unmapped = []
 
-    for path in TEMPLATES.rglob('*.yaml'):
+    for path in own_templates():
         cwe = (SignatureParser.parse_yaml(path.read_text(encoding='utf-8')).get('metadata') or {}).get('cwe_id')
 
         if not cwe:

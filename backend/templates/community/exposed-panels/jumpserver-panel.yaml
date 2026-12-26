@@ -1,0 +1,53 @@
+id: jumpserver-panel
+name: JumpServer Login Panel - Detect
+author: lu4nx,righettod
+severity: info
+description: JumpServer Open Source Bastion Host login panel was detected.
+tags:
+- panel
+- jumpserver
+- login
+- discovery
+- nuclei
+references:
+- https://www.jumpserver.org/
+- https://github.com/jumpserver/jumpserver
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /core/auth/login/
+  - /users/login/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - '(?i-ms:<title>(
+
+      .*)JumpServer Open Source Bastion Host(
+
+      .*)</title>)'
+    - '(?i-ms:<title>(
+
+      .*)JumpServer 开源堡垒机(
+
+      .*)</title>)'
+    - '(?i-ms:<title>
+
+      *Jumpserver.*?
+
+      *</title>)'
+    - (?i-ms:>Welcome to the Jumpserver.*?</h2>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:&copy;\s+([0-9-]+))

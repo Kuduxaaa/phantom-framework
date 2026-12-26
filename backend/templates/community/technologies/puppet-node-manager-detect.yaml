@@ -1,0 +1,24 @@
+id: puppet-node-manager-detect
+name: Puppet Node Manager
+author: pussycat0x
+severity: info
+tags:
+- node
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Puppet Node Manager</title>
+  - type: status
+    status:
+    - 200

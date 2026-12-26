@@ -1,0 +1,30 @@
+id: stirling-pdf-detect
+name: Stirling PDF - Detect
+author: s4e-io
+severity: info
+description: Stirling PDF was detected.
+tags:
+- tech
+- stirling-pdf
+- discovery
+- nuclei
+references:
+- https://github.com/Stirling-Tools/Stirling-PDF
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Stirling PDF
+    - <title>Stirling-PDF
+    - content="Stirling PDF
+    - window.stirlingPDF
+  - type: status
+    status:
+    - 200

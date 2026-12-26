@@ -1,0 +1,29 @@
+id: pingaccess-detect
+name: PingAccess - Detect
+author: rxerium
+severity: info
+description: PingAccess is an identity-aware access management proxy. A PingAccess response page was detected.
+tags:
+- tech
+- pingaccess
+- identity
+- nuclei
+references:
+- https://www.pingidentity.com/en/resources/downloads/pingaccess.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /pingaccess/assets/css/main.css
+    - /pingaccess/assets/images/favicon.ico
+  - type: status
+    status:
+    - 403

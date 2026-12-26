@@ -1,0 +1,47 @@
+id: opennms-dashboard-exposure
+name: OpenNMS Dashboard - Exposure Detection
+author: ritikchaddha
+severity: medium
+description: OpenNMS Dashboard exposure was detected. OpenNMS is an enterprise-grade network monitoring platform. Exposed dashboards may reveal sensitive network infrastructure information, monitoring data, alarms, and potentially allow unauthorized access.
+tags:
+- panel
+- opennms
+- exposure
+- dashboard
+- network-monitoring
+- misconfig
+- vuln
+- nuclei
+references:
+- https://docs.opennms.com/horizon/35/operation/deep-dive/visualizations/dashboard.html
+- https://docs.opennms.com/horizon/30/operation/user-management/introduction.html
+- https://www.opennms.com/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /opennms/index.jsp
+  - /opennms/dashboard.jsp
+  - /opennms/
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - OpenNMS Web Console
+    - OpenNMS
+  - type: word
+    condition: and
+    words:
+    - Status
+    - Dashboard
+    - Home
+    - Maps
+  - type: status
+    status:
+    - 200

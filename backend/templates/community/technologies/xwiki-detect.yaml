@@ -1,0 +1,33 @@
+id: xwiki-detect
+name: XWiki - Detection
+author: matejsmycka
+severity: info
+description: XWiki Platform was discovered.
+tags:
+- xwiki
+- detect
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /xwiki/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 401
+    - contains(body, "xwikiplatformversion")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<html.*?data-xwiki-page="(.*?)")

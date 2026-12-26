@@ -1,0 +1,31 @@
+id: versa-director-login
+name: Versa Director Login Panel - Detect
+author: c-sh0,darses
+severity: info
+description: Versa Director login panel was detected.
+tags:
+- panel
+- versa
+- director
+- discovery
+- nuclei
+references:
+- https://versa-networks.com/products/components/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /versa/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - versa-login-logo
+    - VERSA DIRECTOR
+  - type: status
+    status:
+    - 200

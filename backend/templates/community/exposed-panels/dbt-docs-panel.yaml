@@ -1,0 +1,25 @@
+id: dbt-docs-panel
+name: dbt Docs Panel - Detect
+author: johnk3r
+severity: info
+description: dbt Docs panel was detected.
+tags:
+- panel
+- dbt
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>dbt Docs</title>
+  - type: status
+    status:
+    - 200

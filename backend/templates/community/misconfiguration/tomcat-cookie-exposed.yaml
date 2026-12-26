@@ -1,0 +1,31 @@
+id: tomcat-cookie-exposed
+name: Tomcat Cookie Exposed
+author: tess,dk999
+severity: low
+description: Tomcat Cookie is exposed.
+tags:
+- misconfig
+- apache
+- tomcat
+- exposure
+- vuln
+- nuclei
+references:
+- https://medium.com/bugbountywriteup/apache-example-servlet-leads-to-61a2720cac20
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /examples/servlets/servlet/CookieExample
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Cookies Example
+    - 'Your browser is sending the following cookies:'
+  - type: status
+    status:
+    - 200

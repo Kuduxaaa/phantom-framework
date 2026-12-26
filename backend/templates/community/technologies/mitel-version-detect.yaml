@@ -1,0 +1,32 @@
+id: mitel-version-detect
+name: Mitel MiCollab Unified Communications Server (UCS) - Detect
+author: aushack
+severity: info
+description: Mitel MiCollab UCS version disclosure via the /ucs/micollab/version.json endpoint.
+tags:
+- mitel
+- micollab
+- ucs
+- version
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ucs/micollab/version.json
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "{\"version\":")
+  extractors:
+  - type: json
+    name: version
+    json:
+    - version

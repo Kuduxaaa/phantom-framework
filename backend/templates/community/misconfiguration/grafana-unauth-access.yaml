@@ -1,0 +1,85 @@
+id: grafana-unauth-access
+name: Grafana Unauthenticated Access
+author: ritikchaddha
+severity: high
+description: Detects Grafana instances configured with anonymous access enabled, allowing unauthenticated users to access dashboards, data sources, organization info, and potentially sensitive monitoring data without any credentials.
+tags:
+- grafana
+- misconfig
+- unauth
+- exposure
+- dashboard
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-306
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/search?type=dash-db
+  - /api/dashboards/home
+  - /dashboard
+  - /api/org
+  - /api/users
+  - /api/datasources
+  - /api/frontend/settings
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    name: dashboards-exposed
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "dashboards:read", "name\":\"Dashboard list")
+  - type: dsl
+    name: dashboard-search-exposed
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"uid\"", "\"title\"")
+    - contains_any(body, "\"type\":\"dash-db\"", "\"folderTitle\"")
+  - type: dsl
+    name: home-dashboard-exposed
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"dashboard\"", "\"meta\"")
+  - type: dsl
+    name: organization-info-exposed
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"id\"", "\"name\"")
+    - contains_any(body, "\"address\"", "\"orgId\"")
+  - type: dsl
+    name: users-list-exposed
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_any(body, "\"login\"", "\"email\"")
+    - contains_any(body, "\"isAdmin\"", "\"authLabels\"")
+  - type: dsl
+    name: datasources-exposed
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"type\"", "\"url\"")
+    - contains_any(body, "\"database\"", "\"access\"")
+  - type: dsl
+    name: frontend-settings-exposed
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_any(body, "\"allowOrgCreate\"", "\"authProxyEnabled\"")
+    - contains_any(body, "\"buildInfo\"", "\"datasources\"")

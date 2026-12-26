@@ -1,0 +1,34 @@
+id: graphql-tartiflette-detect
+name: Graphql Tartiflette Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- graphql
+- tartiflette
+- discovery
+- nuclei
+references:
+- https://github.com/dolevf/graphw00f/blob/main/graphw00f/lib.py
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /graphql
+  - /api/graphql
+  - /query
+  - /
+  headers:
+    Content-Type: application/json
+  body: '{"query":"query @a { __typename }"}'
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+    - 400
+  - type: word
+    words:
+    - Unknow Directive < @a >.

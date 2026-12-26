@@ -1,0 +1,36 @@
+id: cockroachdb-information-disclosure
+name: CockroachDB Information Disclosure
+author: pussycat0x
+severity: medium
+description: CockroachDB exposed the Statements Admin UI page and the HTTP endpoint /_status/statements in ways that let non-admin users (and in some builds, unauthenticated callers) see SQL text executed across the cluster.
+tags:
+- cockroachdb
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/cockroachdb/cockroach/issues/44348
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /_status/statements
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "statements", "planLat","keyData","stats")
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(body_1, "<title>Cockroach Console"))

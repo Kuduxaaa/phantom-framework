@@ -1,0 +1,43 @@
+id: codeigniter-env
+name: Codeigniter - .env File Discovery
+author: emenalf
+severity: high
+description: Codeigniter .env file was discovered.
+tags:
+- config
+- exposure
+- codeigniter
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-552
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - .env
+    - .env.dev.local
+    - .env.development.local
+    - .env.prod.local
+    - .env.production.local
+    - .env.local
+    - .env.example
+    - .env.stage
+    - .env.live
+    - .env_1
+    - .env.old
+    - .env_sample
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:^APP_(NAME|ENV|KEY|DEBUG|URL|PASSWORD))
+    - (?m-s:^DB_(HOST|PASSWORD|DATABASE))
+  - type: status
+    status:
+    - 200

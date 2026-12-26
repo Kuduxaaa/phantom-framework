@@ -1,0 +1,25 @@
+id: hadoop-exposure
+name: Apache Hadoop Panel - Detect
+author: pdteam
+severity: info
+description: Apache Hadoop panel was detected.
+tags:
+- panel
+- apache
+- hadoop
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dfshealth.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <div class="navbar-brand">Hadoop</div>

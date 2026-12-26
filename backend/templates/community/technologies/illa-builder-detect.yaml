@@ -1,0 +1,34 @@
+id: illa-builder-detect
+name: ILLA Builder - Detect
+author: rxerium
+severity: info
+description: ILLA Builder is an open-source low-code platform for building internal tools and automating workflows.
+tags:
+- tech
+- illa
+- illa-builder
+- low-code
+- workflow
+- automation
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/illacloud/illa-builder
+- https://www.illacloud.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>ILLA Cloud</title>", "ILLA Builder - An open-source low-code Platform for Developers.")
+    - contains(body, "@illa-design-")

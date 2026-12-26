@@ -1,0 +1,28 @@
+id: bagisto-installer
+name: Bagisto Installer Exposure
+author: ritikchaddha
+severity: high
+description: Bagisto is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- bagisto
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installer
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Bagisto Installer
+  - type: status
+    status:
+    - 200

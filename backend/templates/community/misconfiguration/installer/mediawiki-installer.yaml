@@ -1,0 +1,56 @@
+id: mediawiki-installer
+name: MediaWiki - Installer Exposure
+author: s4e-io
+severity: high
+description: MediaWiki contains an installer exposure caused by the mw-config web installer staying reachable without authentication until LocalSettings.php is created, letting remote attackers finish the setup with SQLite and create the first administrator account.
+tags:
+- misconfig
+- exposure
+- install
+- mediawiki
+- vuln
+- nuclei
+references:
+- https://www.mediawiki.org/wiki/Manual:Installing_MediaWiki
+- https://www.mediawiki.org/wiki/Manual:Config_script
+info:
+  remediation: 'Complete the installation and place LocalSettings.php, or restrict access to the site until setup is finished.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET /index.php HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'GET /mw-config/index.php HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - regex("<title>[^<]*MediaWiki [0-9][^<]*</title>", body)
+    - contains_all(body, "name=\"LanguageRequestTime\"", "index.php?page=Language", "config-page-list")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(content_type_1, "text/html") && regex("<title>MediaWiki [0-9][^<]*</title>", body_1) && contains_all(body_1, "LocalSettings.php not found.", "mw-config/index.php"))
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<title>[^<]*MediaWiki ([0-9][0-9a-z.-]*))

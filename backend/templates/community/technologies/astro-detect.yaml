@@ -1,0 +1,38 @@
+id: astro-detect
+name: Astro Framework - Detect
+author: iamkunal9
+severity: info
+description: Detects Astro framework sites via generator meta tag, component islands, and static asset paths, and extracts the version when present.
+tags:
+- tech
+- astro
+- discovery
+- nuclei
+references:
+- https://astro.build
+- https://github.com/withastro/astro
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "content=\"Astro v", "content='Astro v", "data-astro-cid", "<astro-island", "/_astro/")
+    - status_code == 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:content=["']Astro v([^"']+)["'])

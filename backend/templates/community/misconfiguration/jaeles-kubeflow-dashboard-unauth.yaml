@@ -1,0 +1,30 @@
+id: jaeles-kubeflow-dashboard-unauth
+name: Kubeflow Dashboard unauth
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://github.com/kubeflow/kubeflow
+info:
+  imported-from: jaeles
+  limitations: Jaeles also asks ports 8080; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - /pipeline/apis/v1beta1/runs?page_size=5&sort_by=created_at%20desc
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "application/json") || contains(body, "application/json"))
+  - type: word
+    words:
+    - '{"runs":[{"id":'
+  - type: word
+    words:
+    - resource_references

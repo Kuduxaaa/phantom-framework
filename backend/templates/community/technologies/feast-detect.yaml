@@ -1,0 +1,31 @@
+id: feast-detect
+name: Feast Feature Store - Detect
+author: rxerium
+severity: info
+description: Detected Feast, an open-source feature store for managing and serving ML features.
+tags:
+- tech
+- feast
+- feature-store
+- ml
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/feast-dev/feast
+- https://feast.dev/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /p/automl_pipeline
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Feast Feature Store
+  - type: status
+    status:
+    - 200

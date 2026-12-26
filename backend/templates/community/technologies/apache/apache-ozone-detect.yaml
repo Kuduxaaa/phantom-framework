@@ -1,0 +1,27 @@
+id: apache-ozone-detect
+name: Apache Ozone - Detect
+author: icarot
+severity: info
+description: Detects a Apache Ozone web application, a scalable, redundant, and distributed object store for Hadoop and Cloud-native environments.
+tags:
+- tech
+- ozone
+- apache
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /static/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Apache Ozone</title>
+  - type: status
+    status:
+    - 200

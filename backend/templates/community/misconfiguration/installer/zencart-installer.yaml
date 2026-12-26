@@ -1,0 +1,29 @@
+id: zencart-installer
+name: Zen Cart Installer
+author: DhiyaneshDk
+severity: high
+description: Zen Cart is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- zencart
+- install
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.zen-cart.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /zc_install/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Zen Cart&reg; Installer</title>
+  - type: status
+    status:
+    - 200

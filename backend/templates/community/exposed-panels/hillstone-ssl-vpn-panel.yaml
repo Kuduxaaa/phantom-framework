@@ -1,0 +1,36 @@
+id: hillstone-ssl-vpn-panel
+name: Hillstone Networks SSL VPN - Login Panel
+author: rxerium
+severity: info
+description: 'Hillstone Networks SSL VPN (SG-6000 series) is an enterprise network security
+
+  gateway with SSL VPN capabilities. The web login portal is frequently exposed
+
+  on standard HTTPS ports.'
+tags:
+- panel
+- hillstone
+- ssl-vpn
+- vpn
+- ics
+- network
+- nuclei
+references:
+- https://www.hillstonenet.com/products/next-generation-firewalls/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Hillstone Networks
+    - hillstonenet.com
+    - HILLSTONE NETWORKS
+  - type: status
+    status:
+    - 200

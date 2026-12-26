@@ -1,0 +1,30 @@
+id: horde-webmail-login
+name: Horde Webmail Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Horde Webmail login panel was detected.
+tags:
+- horde
+- webmail
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /horde/imp/login.php
+  - /imp/login.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to Horde
+  - type: status
+    status:
+    - 200

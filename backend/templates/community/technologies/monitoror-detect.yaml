@@ -1,0 +1,33 @@
+id: monitoror-detect
+name: Monitoror - Detect
+author: rxerium
+severity: info
+description: Monitoror, a self-hosted unified monitoring wallboard, was detected.
+tags:
+- tech
+- monitoror
+- monitoring
+- observability
+- detect
+- nuclei
+references:
+- https://monitoror.com/
+- https://github.com/monitoror/monitoror
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - content="Monitoror — Unified monitoring wallboard"
+    - Monitoror doesn't work properly without JavaScript enabled
+  - type: status
+    status:
+    - 200

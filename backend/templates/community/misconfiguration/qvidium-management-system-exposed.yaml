@@ -1,0 +1,33 @@
+id: qvidium-management-system-exposed
+name: QVidium Management System Exposed
+author: tess
+severity: medium
+description: QVidium Management System is Exposed.
+tags:
+- misconfig
+- qvidium
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - QVidium Management
+    - src="/cgi-bin/banner.cgi
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

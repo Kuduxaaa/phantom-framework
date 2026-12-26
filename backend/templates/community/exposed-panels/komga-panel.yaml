@@ -1,0 +1,34 @@
+id: komga-panel
+name: Komga Panel - Detect
+author: ChrisJr404
+severity: info
+description: Komga (komga.org / github.com/gotson/komga) is a self-hosted media server for comics, mangas, BDs and eBooks. Default Docker port 25600. Exposed instances present a login panel and may reveal hosted library contents.
+tags:
+- panel
+- komga
+- media
+- manga
+- comics
+- selfhosted
+- detect
+- discovery
+- login
+- nuclei
+references:
+- https://github.com/gotson/komga
+- https://komga.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>komga</title>")

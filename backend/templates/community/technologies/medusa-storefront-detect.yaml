@@ -1,0 +1,32 @@
+id: medusa-storefront-detect
+name: Medusa Storefront - Detect
+author: rxerium
+severity: info
+description: Medusa commerce storefront starter was detected.
+tags:
+- tech
+- medusa
+- commerce
+- detect
+- nuclei
+references:
+- https://medusajs.com/
+- https://github.com/medusajs/medusa
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Medusa Next.js Starter Template</title>
+    - A performant frontend ecommerce starter template with Next.js
+  - type: status
+    status:
+    - 200

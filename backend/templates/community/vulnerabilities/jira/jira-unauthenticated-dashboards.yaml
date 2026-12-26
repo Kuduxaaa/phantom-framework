@@ -1,0 +1,24 @@
+id: jira-unauthenticated-dashboards
+name: Jira Unauthenticated Dashboards
+author: TechbrunchFR
+severity: info
+tags:
+- atlassian
+- jira
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /rest/api/2/dashboard?maxResults=100
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - dashboards
+    - startAt
+    - maxResults

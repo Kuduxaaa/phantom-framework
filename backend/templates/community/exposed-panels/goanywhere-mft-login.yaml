@@ -1,0 +1,32 @@
+id: goanywhere-mft-login
+name: GoAnywhere Managed File Transfer Login Panel - Detect
+author: ritikchaddha,righettod
+severity: info
+description: GoAnywhere Managed File Transfer login panel was detected.
+tags:
+- panel
+- goanywhere
+- login
+- filetransfer
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /goanywhere/auth/Login.xhtml
+  - /webclient/Login.xhtml
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - GoAnywhere Managed File Transfer
+    - GoAnywhere Web Client
+  - type: status
+    status:
+    - 200

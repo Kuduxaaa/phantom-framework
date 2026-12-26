@@ -1,0 +1,33 @@
+id: apdisk-disclosure
+name: Apdisk - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Apdisk internal file is exposed.
+tags:
+- exposure
+- files
+- apdisk
+- vuln
+- nuclei
+references:
+- https://discussions.apple.com/thread/250354761
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.apdisk
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <plist version=
+    - <key>
+    - <string>
+  - type: word
+    part: header
+    words:
+    - text/xml
+    case-insensitive: true

@@ -1,0 +1,49 @@
+id: ivanti-endpoint-manager
+name: Ivanti Endpoint Manager - Detect
+author: ritikchaddha
+severity: info
+description: Detects the presence of Ivanti Endpoint Manager (formerly LANDesk Management Suite) servers.
+tags:
+- tech
+- ivanti
+- epm
+- detect
+- landdesk
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /ldlogon.dll
+  - /core/login
+  - /webaccess
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Ivanti Endpoint Manager
+    - LANDesk Management
+    - Ivanti(R) Cloud Services
+    - Ivanti Cloud Services Appliance
+    - LANDesk(R) Cloud Services Appliance
+    - LANDesk(R) Management
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - LANDesk
+    - Ivanti EPM
+    case-insensitive: true
+  - type: regex
+    part: all
+    regex:
+    - (?i-ms:landdesk.*management)
+    - (?i-ms:ivanti.*endpoint\s*manager)

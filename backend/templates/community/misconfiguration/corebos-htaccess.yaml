@@ -1,0 +1,31 @@
+id: corebos-htaccess
+name: CoreBos - .htaccess File Exposure
+author: arafatansari
+severity: info
+description: CoreBos was discovered to have .htaccess file exposed to public which includes sensitive information.
+tags:
+- exposure
+- corebos
+- huntr
+- misconfig
+- vuln
+- nuclei
+references:
+- https://huntr.dev/bounties/5b0fe6e3-4ca1-44ae-8875-d7e6c065432e/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /htaccess.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Options -Indexes
+    - <FilesMatch
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: amatera-stealer-panel
+name: Amatera Stealer C2 Panel - Detect
+author: pussycat0x
+severity: info
+description: Amatera Stealer C2 Login Panel was discovered.
+tags:
+- c2
+- amatera
+- stealer
+- panel
+- login
+- vuln
+- nuclei
+references:
+- https://x.com/solostalking/status/1930844795330761206
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sign-in
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Amatera App
+    - Amatera Stealer
+  - type: status
+    status:
+    - 200

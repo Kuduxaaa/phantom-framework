@@ -1,0 +1,48 @@
+id: cobbler-default-login
+name: Cobbler Default Login
+author: c-sh0
+severity: high
+description: Cobbler default login credentials for the testing module (testing/testing) were discovered.
+tags:
+- cobbler
+- default-login
+- api
+- seclists
+- vuln
+- nuclei
+references:
+- https://seclists.org/oss-sec/2022/q1/146
+- https://github.com/cobbler/cobbler/issues/2307
+- https://github.com/cobbler/cobbler/issues/2909
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+requests:
+- raw:
+  - "POST {{BaseURL}}/cobbler_api HTTP/1.1\nHost: {{Host}}\nContent-Type: text/xml\nAccept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\n\n<?xml version='1.0'?>\n<methodCall>\n  <methodName>login</methodName>\n  <params>\n    <param>\n      <value>\n        <string>{{username}}</string>\n      </value>\n    </param>\n    <param>\n      <value>\n        <string>{{password}}</string>\n      </value>\n    </param>\n  </params>\n</methodCall>"
+  attack: pitchfork
+  payloads:
+    username:
+    - cobbler
+    - testing
+    password:
+    - cobbler
+    - testing
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - text/xml
+    case-insensitive: true
+  - type: dsl
+    dsl:
+    - '!contains(tolower(body), ''<name>faultCode</name>'')'
+    - '!contains(tolower(body), ''login failed'')'
+  - type: regex
+    regex:
+    - (?-ms:(.*[a-zA-Z0-9].+==)</string></value>)

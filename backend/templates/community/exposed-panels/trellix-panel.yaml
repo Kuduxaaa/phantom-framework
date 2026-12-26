@@ -1,0 +1,31 @@
+id: trellix-panel
+name: Trellix Login Panel
+author: johnk3r
+severity: info
+description: Trellix login panel was detected.
+tags:
+- trellix
+- panel
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:Trellix)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - Server

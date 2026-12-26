@@ -1,0 +1,34 @@
+id: dataverse-detect
+name: Dataverse - Detect
+author: rxerium
+severity: info
+description: Dataverse is an open-source platform for publishing and preserving research data.
+tags:
+- tech
+- detect
+- dataverse
+- research
+- data
+- nuclei
+references:
+- https://github.com/IQSS/dataverse
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*Dataverse[^<]*</title>)
+  - type: word
+    words:
+    - /jakarta.faces.resource/
+    - /javax.faces.resource/
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,43 @@
+id: nocobase-config
+name: Nocobase - Config
+author: icarot
+severity: medium
+description: The path /api/v1/db/meta/nocodb/info of the NocoBase web application was exposed, revealing internal information. NocoBase was an extensibility-first, open-source no-code/low-code platform for building business applications and enterprise solutions.
+tags:
+- nocobase
+- config
+- exposed
+- vuln
+- nuclei
+references:
+- https://github.com/nocobase/nocobase/
+- https://www.nocobase.com/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/v1/db/meta/nocodb/info HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"authType":'
+    - '"env":'
+    - '"version":'
+    - '"ncSiteUrl":'
+    - '"mainSubDomain":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

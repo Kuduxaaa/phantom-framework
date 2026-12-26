@@ -1,0 +1,30 @@
+id: picoshare-detect
+name: PicoShare - Detect
+author: rxerium
+severity: info
+description: PicoShare is a minimalist self-hosted service for sharing images and other files.
+tags:
+- tech
+- picoshare
+- file-sharing
+- detect
+- nuclei
+references:
+- https://github.com/mtlynch/picoshare
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>PicoShare</title>
+    - github.com/mtlynch/picoshare
+  - type: status
+    status:
+    - 200

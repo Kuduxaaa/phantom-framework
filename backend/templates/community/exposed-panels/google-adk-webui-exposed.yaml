@@ -1,0 +1,29 @@
+id: google-adk-webui-exposed
+name: Google ADK Development UI Exposure
+author: princechaddha
+severity: info
+description: Detects the exposure of the Google Agent Development Kit (ADK) Development UI, which may lead to sensitive information disclosure or unauthorized access.
+tags:
+- adk
+- exposure
+- google
+- ai
+- agent
+- devops
+- discovery
+- nuclei
+references:
+- https://google.github.io/adk-docs/
+- https://github.com/google/adk-samples
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dev-ui/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Agent Development Kit Dev UI</title>

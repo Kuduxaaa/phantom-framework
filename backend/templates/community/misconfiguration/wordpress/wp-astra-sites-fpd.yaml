@@ -1,0 +1,37 @@
+id: wp-astra-sites-fpd
+name: WordPress Astra Sites - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress Starter Templates plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- astra-sites
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/astra-sites/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/astra-sites/inc/classes/class-astra-sites.php
+  - /wp-content/plugins/astra-sites/inc/classes/class-astra-sites-importer.php
+  - /wp-content/plugins/astra-sites/inc/lib/starter-templates-importer/starter-templates-importer.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - plugins/astra-sites
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

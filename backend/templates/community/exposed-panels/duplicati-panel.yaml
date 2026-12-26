@@ -1,0 +1,30 @@
+id: duplicati-panel
+name: Duplicati - Panel
+author: HaroonArshad-53
+severity: info
+description: Duplicati is an open-source backup client with a web-based interface. An exposed panel means the backup server's web UI is reachable from the network; the root page serves Duplicati's client-chooser shell and its sign-in token page without authentication.
+tags:
+- panel
+- duplicati
+- backup
+- detect
+- discovery
+- nuclei
+references:
+- https://duplicati.com/
+- https://github.com/duplicati/duplicati
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Duplicati web UI relies on JavaScript")
+    - contains(body, "oem/root/index/oem.js")

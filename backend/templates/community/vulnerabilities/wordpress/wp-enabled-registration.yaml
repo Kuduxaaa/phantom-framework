@@ -1,0 +1,25 @@
+id: wp-enabled-registration
+name: WordPress user registration enabled
+author: Ratnadip Gajbhiye,ritikchaddha
+severity: info
+tags:
+- wordpress
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-login.php?action=register
+  - /wp-signup.php
+  redirects: true
+  max-redirects: 4
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "Register For This", "register_form_message", "registerform", "signup-form", "signup_form", "login-action-register","-register")
+    - contains_any(body, "/wp-includes", "/wp-content")
+    - status_code == 200

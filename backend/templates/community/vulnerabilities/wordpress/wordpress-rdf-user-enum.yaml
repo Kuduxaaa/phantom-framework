@@ -1,0 +1,37 @@
+id: wordpress-rdf-user-enum
+name: Wordpress RDF User Enumeration
+author: r3dg33k
+severity: info
+description: Leaked Wordpress RDF leads to User Emumeration.
+tags:
+- wordpress
+- enum
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /feed/rdf
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - application/rdf+xml
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - <rdf:RDF
+    - <dc:creator>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<dc\:creator><\!\[CDATA\[(.*?)\]\]></dc)

@@ -1,0 +1,35 @@
+id: cradlepoint-gateway-panel
+name: CradlePoint Gateway - Login Panel
+author: rxerium
+severity: info
+description: 'CradlePoint (an Ericsson company) produces cellular-connected SD-WAN and VPN
+
+  gateway appliances. The web administration interface is commonly exposed on
+
+  port 8080.'
+tags:
+- panel
+- cradlepoint
+- gateway
+- vpn
+- router
+- detect
+- nuclei
+references:
+- https://cradlepoint.com/products/netcloud-manager/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - CradlePoint
+    - cradlepoint.com
+  - type: status
+    status:
+    - 200

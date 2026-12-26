@@ -1,0 +1,29 @@
+id: kaseya-vsa-login-panel
+name: Kaseya VSA - Login Panel
+author: rxerium
+severity: info
+description: Kaseya Virtual System Administrator (VSA) login panel was detected.
+tags:
+- panel
+- kaseya
+- vsa
+- login
+- detect
+- nuclei
+references:
+- https://www.kaseya.com/products/vsa/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /vsapres/web20/core/login.aspx
+  - type: status
+    status:
+    - 200

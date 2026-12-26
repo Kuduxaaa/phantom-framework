@@ -1,0 +1,28 @@
+id: filestash-admin-config
+name: Filestash Admin Password Configuration
+author: DhiyaneshDK
+severity: high
+description: Filestash is susceptible to the Admin Password Configuration page exposure due to misconfiguration.
+tags:
+- exposure
+- filestash
+- config
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/setup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Admin Console</title>
+    - component-loader
+  - type: status
+    status:
+    - 200

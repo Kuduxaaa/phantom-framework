@@ -1,0 +1,30 @@
+id: khoj-detect
+name: Khoj - Detect
+author: s4e-io
+severity: info
+description: Khoj was detected.
+tags:
+- tech
+- khoj
+- discovery
+- nuclei
+references:
+- https://github.com/khoj-ai/khoj
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Khoj AI
+    - content="Khoj AI
+    - khoj.dev
+  - type: status
+    status:
+    - 200

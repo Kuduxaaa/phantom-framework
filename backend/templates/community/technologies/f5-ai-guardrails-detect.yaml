@@ -1,0 +1,32 @@
+id: f5-ai-guardrails-detect
+name: F5 AI Guardrails and Red Team - Detect
+author: rxerium,shadowserver
+severity: info
+description: Detects the F5 AI Guardrails and Red Team (formerly CalypsoAI) web interface.
+tags:
+- tech
+- f5
+- ai-guardrails
+- calypsoai
+- detect
+- nuclei
+references:
+- https://my.f5.com/manage/s/article/K000163962
+- https://docs.aisecurity.f5.com/guardrails/guardrails-dashboard.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>F5 AI Security
+    - /theme-init.js
+  - type: status
+    status:
+    - 200

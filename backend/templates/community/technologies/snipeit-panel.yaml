@@ -1,0 +1,28 @@
+id: snipeit-panel
+name: Snipe-IT Panel - Detect
+author: pikpikcu
+severity: info
+description: Snipe-IT panel was detected.
+tags:
+- panel
+- snipeit
+- tech
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - window.snipeit
+  - type: status
+    status:
+    - 200

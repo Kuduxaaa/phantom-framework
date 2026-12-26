@@ -1,0 +1,29 @@
+id: saltbo-zpan-panel
+name: Saltbo/zpan Panel - Detect
+author: ritikchaddha
+severity: info
+description: Detects the presence of the Saltbo/zpan file management panel.
+tags:
+- panel
+- zpan
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/saltbo/zpan
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ZPan
+  - type: status
+    status:
+    - 200

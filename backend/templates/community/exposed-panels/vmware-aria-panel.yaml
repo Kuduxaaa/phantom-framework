@@ -1,0 +1,27 @@
+id: vmware-aria-panel
+name: VMware Aria Operations Login - Detect
+author: rxerium
+severity: info
+description: Detects VMware Aria Operations Panel.
+tags:
+- panel
+- aria
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/login.action
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>VMware Aria Operations</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: amcrest-login
+name: Amcrest Login
+author: DhiyaneshDK
+severity: info
+description: An Amcrest LDAP user login was discovered.
+tags:
+- panel
+- camera
+- amcrest
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7273
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Amcrest Technologies
+    - LDAPUser
+  - type: status
+    status:
+    - 200

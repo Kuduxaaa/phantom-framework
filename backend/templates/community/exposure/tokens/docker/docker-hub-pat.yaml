@@ -1,0 +1,30 @@
+id: docker-hub-pat
+name: Docker Hub Personal Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- docker
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/dockerhub.yml
+- https://docs.docker.com/security/for-developers/access-tokens/
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(dckr_pat_[a-zA-Z0-9_-]{27})(?:$|[^a-zA-Z0-9_-]))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

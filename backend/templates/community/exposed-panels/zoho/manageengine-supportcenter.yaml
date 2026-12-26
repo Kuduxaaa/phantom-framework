@@ -1,0 +1,29 @@
+id: manageengine-supportcenter
+name: ZOHO ManageEngine SupportCenter Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: ZOHO ManageEngine SupportCenter panel was detected.
+tags:
+- panel
+- zoho
+- manageengine
+- zohocorp
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ManageEngine SupportCenter Plus</title>
+  - type: status
+    status:
+    - 200

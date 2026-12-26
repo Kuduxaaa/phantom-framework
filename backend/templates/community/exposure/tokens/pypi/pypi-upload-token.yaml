@@ -1,0 +1,31 @@
+id: pypi-upload-token
+name: PyPI Upload Token
+author: DhiyaneshDK
+severity: info
+tags:
+- pypi
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/pypi.yml
+- https://github.com/pypa/warehouse/issues/6051
+- https://pypi.org/project/pypitoken/
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:(pypi-AgEIcHlwaS5vcmc[a-zA-Z0-9_-]{50,}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,31 @@
+id: dynatrace-api-token
+name: Dynatrace API Token
+author: DhiyaneshDK
+severity: info
+tags:
+- dynatrace
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/dynatrace.yml
+- https://www.dynatrace.com/support/help/dynatrace-api
+- https://www.dynatrace.com/support/help/dynatrace-api/basics/dynatrace-api-authentication
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(dt0[a-zA-Z]{1}[0-9]{2}\.[A-Z0-9]{24}\.[A-Z0-9]{64})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

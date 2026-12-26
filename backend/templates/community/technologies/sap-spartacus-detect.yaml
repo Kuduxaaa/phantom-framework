@@ -1,0 +1,27 @@
+id: sap-spartacus-detect
+name: SAP Spartacus detect
+author: TechbrunchFR
+severity: info
+description: Spartacus is a lean, Angular-based JavaScript storefront for SAP Commerce Cloud that communicates exclusively through the Commerce REST API.
+tags:
+- tech
+- sap
+- hybris
+- angular
+- spartacus
+- discovery
+- nuclei
+references:
+- https://github.com/SAP/spartacus
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <cx-storefront

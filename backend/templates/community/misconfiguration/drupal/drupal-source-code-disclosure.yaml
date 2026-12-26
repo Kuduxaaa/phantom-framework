@@ -1,0 +1,37 @@
+id: drupal-source-code-disclosure
+name: Drupal - Source Code Disclosure
+author: pussycat0x
+severity: medium
+description: Detected exposed Drupal source code, backup files, and sensitive configurations, potentially disclosing database credentials and API keys. This exposure revealed internal system paths and critical site metadata, increasing the risk of full system compromise.
+tags:
+- drupal
+- exposure
+- disclosure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.drupal.org/docs/security-in-drupal
+- https://www.drupal.org/project/drupal/issues/3457781
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sites/default/settings.php
+  - /sites/default/settings.php~
+  - /sites/default/settings.php.bak
+  - /sites/default/settings.php.old
+  - /sites/default/settings.php.orig
+  - /sites/default/settings.php.save
+  - /sites/default/settings.php.swp
+  - /sites/default/settings.local.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, 'Drupal database driver', 'drupal_initialize_variables()', 'allow_authorize_operations')

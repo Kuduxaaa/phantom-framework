@@ -1,0 +1,35 @@
+id: dompdf-config
+name: DomPDF - Configuration Page
+author: kazet
+severity: low
+description: DOMPDF Configuration page was detected, which contains paths, library versions and other potentially sensitive information
+tags:
+- config
+- exposure
+- dompdf
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /www/setup.php
+  - /dompdf/dompdf/www/setup.php
+  - /js/dompdf/www/setup.php
+  - /portal/application/libraries/dompdf/www/setup.php
+  - /sites/all/libraries/dompdf/www/setup.php
+  - /vendor/dompdf/dompdf/www/setup.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - HTML to PDF Converter</title>
+    - <td class="title">DOMPDF_PDF_BACKEND</td>
+  - type: status
+    status:
+    - 200

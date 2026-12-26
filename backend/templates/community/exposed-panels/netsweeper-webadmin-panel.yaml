@@ -1,0 +1,29 @@
+id: netsweeper-webadmin-panel
+name: Netsweeper WebAdmin - Login Panel
+author: rxerium
+severity: info
+description: Netsweeper is an internet content filtering and web policy management platform used by ISPs, governments, educational institutions, and enterprises to enforce acceptable use policies and restrict access to harmful content.
+tags:
+- panel
+- netsweeper
+- webfilter
+- vpn
+- nuclei
+references:
+- https://www.netsweeper.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Netsweeper WebAdmin
+  - type: status
+    status:
+    - 200

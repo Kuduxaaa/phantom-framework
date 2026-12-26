@@ -1,0 +1,39 @@
+id: caobox-cms-detect
+name: Caobox CMS - Detect
+author: Chirag Mistry
+severity: info
+description: Detects instances of Caobox CMS based on unique fingerprints and identifiers.
+tags:
+- detect
+- caobox
+- cms
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  attack: batteringram
+  payloads:
+    paths:
+    - /
+    - /admin/
+    - /index.php
+    - /admin/login.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Caobox CMS
+    - powered by Caobox
+    - Welcome to Caobox
+    - Caobox version
+  - type: regex
+    regex:
+    - (?i-ms:caobox)
+    - (?i-ms:caobox\s+(v[0-9.]+))
+    - (?i-ms:<title>Caobox CMS)

@@ -1,0 +1,30 @@
+id: fortinet-fortiddos-panel
+name: Fortinet FortiDDoS Panel
+author: johnk3r
+severity: info
+description: Fortinet FortiDDoS panel was detected.
+tags:
+- panel
+- fortinet
+- fortiddos
+- login
+- discovery
+- nuclei
+references:
+- https://www.fortinet.com/products/ddos/fortiddos
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 1
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FortiDDoS</title>
+  - type: status
+    status:
+    - 200

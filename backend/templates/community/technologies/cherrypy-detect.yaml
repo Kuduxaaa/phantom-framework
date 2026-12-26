@@ -1,0 +1,32 @@
+id: cherrypy-detect
+name: CherryPy Web Server - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects servers running the CherryPy web server by identifying the Server header in HTTP responses.
+tags:
+- tech
+- cherrypy
+- detect
+- discovery
+- nuclei
+references:
+- https://cherrypy.dev/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - 'contains(header, "Server: CherryPy")'
+  extractors:
+  - type: regex
+    name: cherrypy_version
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:CherryPy/([0-9.]+))

@@ -1,0 +1,25 @@
+id: uwsgi-ini
+name: uwsgi.ini File Exposure
+author: DhiyaneshDK
+severity: info
+tags:
+- exposure
+- uwsgi
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /uwsgi.ini
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '[uwsgi]'
+  - type: status
+    status:
+    - 200

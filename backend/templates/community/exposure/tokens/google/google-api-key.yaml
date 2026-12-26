@@ -1,0 +1,30 @@
+id: google-api-key
+name: Google API Key
+author: Swissky
+severity: low
+tags:
+- exposure
+- token
+- google
+- vuln
+- nuclei
+references:
+- https://cloud.google.com/docs/authentication/api-keys#securing
+- https://support.google.com/googleapi/answer/6310037
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /hopfully404
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:AIza[0-9A-Za-z\-_]{35})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

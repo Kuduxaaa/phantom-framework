@@ -1,0 +1,39 @@
+id: jenkins-login
+name: Jenkins Login Detected
+author: pdteam,bhutch
+severity: info
+description: Jenkins is an open source automation server.
+tags:
+- panel
+- jenkins
+- discovery
+- nuclei
+references:
+- https://www.jenkins.io/doc/book/security/
+info:
+  cwe-id: CWE-200
+  remediation: Ensure proper access.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - j_spring_security_check
+    - j_acegi_security_check
+  - type: dsl
+    dsl:
+    - contains(tolower(all_headers), 'x-jenkins')
+    - contains_any(body, 'resURL=', 'data-rooturl')
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    name: version
+    kval:
+    - x-jenkins

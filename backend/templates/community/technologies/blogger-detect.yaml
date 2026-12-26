@@ -1,0 +1,50 @@
+id: blogger-detect
+name: Blogger Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Blogger is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- blogger
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /favicon.ico
+  - /blogger.js
+  - /feeds/posts/default
+  - /search
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Powered by Blogger
+    - blogspot.com
+    - X-Powered-By-Blogger
+    - blogger.com
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Blogger ([0-9.]+))
+    - (?-ms:Powered by Blogger ([0-9.]+))
+  - type: regex
+    name: blogger_id
+    group: 0
+    regex:
+    - (?-ms:blogger-id=([a-z0-9]+))
+    - (?-ms:blogspot\.com/([^/]+))

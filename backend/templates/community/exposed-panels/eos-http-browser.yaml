@@ -1,0 +1,29 @@
+id: eos-http-browser
+name: EOS HTTP Browser
+author: DhiyaneshDk
+severity: medium
+tags:
+- exposure
+- eos
+- httpbrowser
+- panel
+- discovery
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=634930085344181&set=pcb.634929508677572
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /eos/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - STAT TEST
+  - type: status
+    status:
+    - 200

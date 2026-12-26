@@ -1,0 +1,33 @@
+id: sap-directory-listing
+name: SAP Directory Listing
+author: dhiyaneshDK
+severity: medium
+description: SAP Directory Listing is enabled.
+tags:
+- sap
+- listing
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /irj/go/km/navigation/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - title="~system"
+    - NetWeaver
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

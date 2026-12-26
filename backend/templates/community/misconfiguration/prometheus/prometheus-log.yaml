@@ -1,0 +1,28 @@
+id: prometheus-log
+name: Exposed Prometheus
+author: dhiyaneshDK,thevillagehacker
+severity: low
+description: Prometheus instance is exposed.
+tags:
+- prometheus
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /prometheus
+  - /actuator/prometheus
+  - /actuator/prometheus;%2f..%2f..%2f
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - gateway_request_total
+    - logback_events_total
+  - type: status
+    status:
+    - 200

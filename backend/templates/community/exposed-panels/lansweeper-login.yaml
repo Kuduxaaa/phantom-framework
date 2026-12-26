@@ -1,0 +1,34 @@
+id: lansweeper-login
+name: Lansweeper Login Panel - Detect
+author: divya_mudgal
+severity: info
+description: Lansweeper login panel was detected.
+tags:
+- lansweeper
+- tech
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    name: login
+    words:
+    - Lansweeper - Login
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"\/js\/CustomControls\.js\?([0-9.]+)" type="text\/javascript")

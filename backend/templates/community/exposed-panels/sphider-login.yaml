@@ -1,0 +1,33 @@
+id: sphider-login
+name: Sphider Admin Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Sphider admin login panel was detected.
+tags:
+- edb
+- panel
+- sphider
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6641
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/spider.php
+  - /sphider/admin/admin.php
+  - /search/admin/admin.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sphider Admin Login</title>
+  - type: status
+    status:
+    - 200

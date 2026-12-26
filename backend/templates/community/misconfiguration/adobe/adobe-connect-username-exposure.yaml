@@ -1,0 +1,31 @@
+id: adobe-connect-username-exposure
+name: Adobe Connect Username Exposure
+author: dhiyaneshDk
+severity: low
+description: Adobe Connect Username is exposed.
+tags:
+- adobe
+- disclosure
+- packetstorm
+- misconfig
+- vuln
+- nuclei
+references:
+- https://packetstormsecurity.com/files/161345/Adobe-Connect-10-Username-Disclosure.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /system/help/support
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'Administrators name:'
+    - 'Support Administrators email address:'
+  - type: status
+    status:
+    - 200

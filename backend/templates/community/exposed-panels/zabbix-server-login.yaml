@@ -1,0 +1,27 @@
+id: zabbix-server-login
+name: Zabbix Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Zabbix login panel was detected.
+tags:
+- panel
+- zabbix
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '<title>zabbix-server: Zabbix</title>'
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,26 @@
+id: vugex-source-detect
+name: Vugex Framework Source Code - Detect
+author: ProjectDiscoveryAI,pdteam
+severity: medium
+description: Detects the presence of exposed Vugex Framework source code by identifying common files and directories associated with the framework.
+tags:
+- vugex
+- framework
+- disclosure
+- info-leak
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:@framework\s+Vugex Framework)
+    - (?-ms:require_once\s+'?/var/www/scripts/help.php'?)

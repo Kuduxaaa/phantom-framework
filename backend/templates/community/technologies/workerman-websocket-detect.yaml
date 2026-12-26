@@ -1,0 +1,31 @@
+id: workerman-websocket-detect
+name: Workerman Websocket Detection
+author: geeknik
+severity: info
+tags:
+- tech
+- workerman
+- websocket
+- discovery
+- nuclei
+references:
+- https://www.workerman.net/en/
+- https://github.com/walkor/Workerman
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - workerman/
+    case-insensitive: true
+  extractors:
+  - type: kval
+    kval:
+    - Server

@@ -1,0 +1,25 @@
+id: default-apache-shiro
+name: Apache Shiro Default Page
+author: DhiyaneshDK
+severity: info
+tags:
+- tech
+- apache
+- shiro
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Apache Shiro Quickstart</title>
+  - type: status
+    status:
+    - 200

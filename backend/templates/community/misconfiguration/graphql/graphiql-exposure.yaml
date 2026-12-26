@@ -1,0 +1,38 @@
+id: graphiql-exposure
+name: GraphiQL - Exposure
+author: Vincent Olagbemide
+severity: low
+description: Detected publicly exposed GraphiQL consoles.
+tags:
+- misconfig
+- graphql
+- graphiql
+- exposure
+- nuclei
+references:
+- https://github.com/graphql/graphiql
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /graphiql
+  - /graphql
+  - /api/graphql
+  - /v1/graphql
+  - /query
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - graphiql.createFetcher
+    - id="graphiql"
+    - id='graphiql'
+    - /graphiql.css
+  - type: status
+    status:
+    - 200

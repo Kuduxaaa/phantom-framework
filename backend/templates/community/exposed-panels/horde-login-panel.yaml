@@ -1,0 +1,29 @@
+id: horde-login-panel
+name: Horde Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Horde login panel was detected.
+tags:
+- horde
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /horde/login.php
+  - /login.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - HordeLogin.user
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,42 @@
+id: prodigy-panel
+name: Prodigy Annotation Tool - Unauthenticated Exposure
+author: rxerium
+severity: medium
+description: Prodigy, a commercial scriptable annotation tool by Explosion AI used to label training data for machine learning and NLP models, was detected. Its local web server (default port 8080, built on uvicorn/FastAPI) ships with no built-in authentication or user accounts by default and is designed to run on localhost or a trusted network. The annotation UI was found directly reachable to unauthenticated visitors.
+tags:
+- panel
+- prodigy
+- ai
+- data-annotation
+- misconfig
+- exposure
+- detect
+- discovery
+- nuclei
+references:
+- https://prodi.gy
+- https://prodi.gy/docs
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Prodigy</title>
+    - id="root"
+    - src="bundle.js"
+  - type: word
+    part: header
+    words:
+    - uvicorn
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

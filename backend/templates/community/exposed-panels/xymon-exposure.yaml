@@ -1,0 +1,39 @@
+id: xymon-exposure
+name: Xymon - Exposure
+author: theamanrawat
+severity: low
+description: Detected the exposure of the Xymon monitoring system interface.
+tags:
+- xymon
+- exposure
+- monitoring
+- panel
+- discovery
+- nuclei
+references:
+- https://xymon.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /xymon/
+  - /xymon-se/xymon/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Xymon
+    - xymon-se
+    - xymon-cgi
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

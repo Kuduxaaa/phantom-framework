@@ -1,0 +1,32 @@
+id: wp-intuitive-custom-post-order-fpd
+name: WordPress Plugin Intuitive Custom Post Order - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Widget Logic plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- intuitive-custom-post-order
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/intuitive-custom-post-order/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/intuitive-custom-post-order/admin/settings.php
+  - /wp-content/plugins/intuitive-custom-post-order/admin/settings-network.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "plugins/intuitive-custom-post-order/")
+    - contains_all(body, "Fatal error", "Uncaught Error:") || contains_all(body, "Warning:","failed to open stream")

@@ -1,0 +1,25 @@
+id: jaeles-host-header-injection
+name: Host Header Injection
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    Host: '{{payload}}'
+  attack: batteringram
+  payloads:
+    payload:
+    - phantom-check.example.com
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^(L|l)ocation: ((http|https)://)?phantom-check.example.com)'

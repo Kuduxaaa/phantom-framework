@@ -1,0 +1,35 @@
+id: parameters-config
+name: Parameters.yml - File Discovery
+author: DhiyaneshDK
+severity: high
+description: Parameters.yml was discovered.
+tags:
+- exposure
+- cloud
+- devops
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5986
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /parameters.yml
+  - /app/config/parameters.yml
+  - /parameters.yml.dist
+  - /app/config/parameters.yml.dist
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'parameters:'
+    - database_user
+    - database_password
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,38 @@
+id: chirpstack-default-login
+name: ChirpStack - Default Login
+author: t3l3machus
+severity: high
+description: Fresh ChirpStack installations use the default credentials (admin/admin), allowing attackers to easily access the admin console.
+tags:
+- default-login
+- chirpstack
+- vuln
+- nuclei
+references:
+- https://www.chirpstack.io/docs/chirpstack/use/login.html
+info:
+  cwe-id: CWE-1392
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api.InternalService/Login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/grpc-web-text
+
+    Accept: application/grpc-web-text
+
+
+    AAAAAA4KBWFkbWluEgVhZG1pbg=='
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(content_type, 'application/grpc-web-text+proto')
+    - status_code==200
+    - contains(body, 'AAAAA')

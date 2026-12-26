@@ -1,0 +1,45 @@
+id: circarlife-installer
+name: CirCarLife - Installer
+author: geeknik
+severity: critical
+description: A CirCarLife admin panel was accessed. CirCarLife is an internet-connected electric vehicle charging station
+tags:
+- scada
+- circontrol
+- circarlife
+- setup
+- exposure
+- panel
+- installer
+- misconfig
+- vuln
+- nuclei
+references:
+- https://circontrol.com/
+info:
+  cwe-id: CWE-284
+  cvss-score: 9.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /html/setup.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - CirCarLife Scada
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - <title>- setup</title>
+    - Network setup
+    - Modem setup
+    - Security setup
+  - type: status
+    status:
+    - 200

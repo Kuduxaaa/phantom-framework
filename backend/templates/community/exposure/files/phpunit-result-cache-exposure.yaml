@@ -1,0 +1,27 @@
+id: phpunit-result-cache-exposure
+name: PHPUnit Result Cache File Exposure
+author: DhiyaneshDk
+severity: low
+description: PHPUnit cache file is exposed.
+tags:
+- config
+- exposure
+- devops
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.phpunit.result.cache
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"defects"'
+  - type: status
+    status:
+    - 200

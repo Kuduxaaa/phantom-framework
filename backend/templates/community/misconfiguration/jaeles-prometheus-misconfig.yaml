@@ -1,0 +1,71 @@
+id: jaeles-prometheus-misconfig
+name: Prometheus Misconfigured
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also asks ports 9090,8080; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - /status
+  - /prometheus/status
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && contains(body, "Runtime Information") && contains(body, "Revision"))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && contains(body, "<title>Prometheus") && contains(body, "Status"))
+- method: GET
+  path:
+  - /api/v1/status/runtimeinfo
+  - /prometheus/api/v1/status/runtimeinfo
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - reloadConfigSuccess
+  - type: word
+    words:
+    - corruptionCount
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+- method: GET
+  path:
+  - /api/v2/status
+  - /prometheus/api/v2/status
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - '{"cluster":{"name":'
+  - type: word
+    words:
+    - versionInfo
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

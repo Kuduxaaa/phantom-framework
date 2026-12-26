@@ -1,0 +1,32 @@
+id: pghero-dashboard-exposure
+name: PgHero Dashboard Exposure Panel - Detect
+author: DhiyaneshDk
+severity: medium
+description: PgHero Dashboard Exposure panel was detected.
+tags:
+- exposure
+- panel
+- pghero
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/ankane/pghero
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /connections
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PgHero / Connections</title>
+  - type: status
+    status:
+    - 200

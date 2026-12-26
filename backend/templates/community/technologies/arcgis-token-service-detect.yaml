@@ -1,0 +1,30 @@
+id: arcgis-token-service-detect
+name: ArcGIS Token Service - Detect
+author: HeeresS
+severity: info
+description: Check for the existence of the ArcGIS Token Service on an ArcGIS server.
+tags:
+- tech
+- arcgis
+- tokens
+- detect
+- esri
+- discovery
+- nuclei
+references:
+- https://enterprise.arcgis.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /arcgis/tokens/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - alt="ArcGIS Token Service
+  - type: status
+    status:
+    - 200

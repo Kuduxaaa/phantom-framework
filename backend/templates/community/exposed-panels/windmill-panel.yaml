@@ -1,0 +1,39 @@
+id: windmill-panel
+name: Windmill Panel - Detect
+author: ChrisJr404
+severity: info
+description: Windmill panel was detected. Windmill (windmill.dev) is an open-source developer platform for workflows, scripts and internal apps, often self-hosted as a Postgres-backed UI. Exposed instances may reveal scripts, secrets and connected resources, and provide an authenticated path to script execution.
+tags:
+- panel
+- windmill
+- workflow
+- automation
+- detect
+- discovery
+- login
+- nuclei
+references:
+- https://github.com/windmill-labs/windmill
+- https://windmill.dev/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /api/version
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 200 && contains(to_lower(body), "<title>windmill</title>")
+    - status_code == 200 && contains(to_lower(body), "windmill_labs")
+    - status_code == 200 && regex("^v[0-9]+\\.[0-9]+\\.[0-9]+", body)
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:v[0-9]+\.[0-9]+\.[0-9]+)

@@ -1,0 +1,39 @@
+id: springboot-trace
+name: Detect Springboot Trace Actuator
+author: that_juan_,dwisiswant0,wdahlenb
+severity: low
+description: View recent HTTP requests and responses
+tags:
+- misconfig
+- springboot
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /trace
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"timestamp"'
+    - '"info"'
+    - '"method"'
+    - '"path"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    - application/vnd.spring-boot.actuator.v2+json
+    - application/vnd.spring-boot.actuator.v3+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

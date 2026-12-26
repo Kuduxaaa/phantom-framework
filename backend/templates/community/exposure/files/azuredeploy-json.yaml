@@ -1,0 +1,37 @@
+id: azuredeploy-json
+name: Azure Resource Manager Template - File Exposure
+author: DhiyaneshDk
+severity: medium
+description: Azure Resource Manager deploy file is disclosed.
+tags:
+- azure
+- exposure
+- files
+- vuln
+- nuclei
+references:
+- https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/parameter-files
+- https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/template-tutorial-use-template-reference?tabs=CLI
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /azuredeploy.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"$schema":'
+    - '"contentVersion":'
+    - '"parameters":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

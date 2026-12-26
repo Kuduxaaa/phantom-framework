@@ -1,0 +1,30 @@
+id: sparklighter-detect
+name: Spark Lighter Detection
+author: icarot
+severity: info
+description: Detects a Spark Lighter server, a REST API for Apache Spark on K8S or YARN.
+tags:
+- tech
+- lighter
+- spark
+- detect
+- apache
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /lighter/api
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Lighter</title>
+    - /lighter/favicon.svg
+  - type: status
+    status:
+    - 200

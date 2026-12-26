@@ -1,0 +1,43 @@
+id: cisco-ucm-cluster-enum
+name: Cisco Unified Communications Manager - Cluster Enumeration
+author: Morgan Robertson
+severity: low
+description: Enumerated Cisco UCM cluster nodes (servers) using the unauthenticated UDS API (XML), allowing identification of backend servers without authentication.
+tags:
+- cisco
+- ucm
+- misconfig
+- vuln
+- nuclei
+references:
+- https://developer.cisco.com/site/user-data-services/develop-and-test/api-reference/#servers
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cucm-uds/servers
+  headers:
+    Accept: application/xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - text/xml
+    - application/xml
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - <servers uri
+    - <server>
+  extractors:
+  - type: xpath
+    name: cluster_nodes
+    xpath:
+    - /servers/server

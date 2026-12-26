@@ -1,0 +1,24 @@
+id: jeecg-boot-swagger
+name: Jeecg Boot Swagger Bootstrap UI - Detect
+author: ritikchaddha
+severity: info
+description: Jeecg Swagger Bootstrap UI exposed.
+tags:
+- jeecg
+- swagger
+- detect
+- exposure
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jeecg-boot/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Swagger-Bootstrap-UI</title>

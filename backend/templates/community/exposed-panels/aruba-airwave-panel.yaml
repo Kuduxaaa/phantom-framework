@@ -1,0 +1,30 @@
+id: aruba-airwave-panel
+name: Aruba AirWave Management Platform - Login Panel
+author: rxerium
+severity: info
+description: Aruba AirWave Management Platform web management interface was detected.
+tags:
+- panel
+- aruba
+- airwave
+- network-management
+- nuclei
+references:
+- https://www.arubanetworks.com/products/network-management-operations/airwave/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"short_product_name" : "AMP"'
+    - '"product_name" : "AirWave Management Platform"'
+  - type: status
+    status:
+    - 200

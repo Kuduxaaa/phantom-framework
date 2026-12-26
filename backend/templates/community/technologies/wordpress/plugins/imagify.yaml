@@ -1,0 +1,33 @@
+id: wordpress-imagify
+name: Imagify Image Optimization – Optimize Images | Compress Images | Convert WebP | Convert AVIF Detection
+author: ricardomaia
+severity: info
+tags:
+- tech
+- wordpress
+- wp-plugin
+- top-100
+- top-200
+- discovery
+- nuclei
+references:
+- https://wordpress.org/plugins/imagify/
+info:
+  imported-from: nuclei
+  limitations: It reports the installed version and does not compare it with the newest one.
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/imagify/readme.txt
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))
+  extractors:
+  - type: regex
+    name: detected_version
+    group: 1
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))

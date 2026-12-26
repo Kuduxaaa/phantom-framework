@@ -1,0 +1,34 @@
+id: aws-xray-application
+name: AWS X-Ray Sample Application
+author: DhiyaneshDk
+severity: info
+description: AWS X-Ray is a service that helps developers analyze and debug distributed applications.
+tags:
+- misconfig
+- aws
+- x-ray
+- amazon
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/ExWareLabs/photos/a.361854183878462/5566269380103557/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AWS X-Ray Sample Application</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

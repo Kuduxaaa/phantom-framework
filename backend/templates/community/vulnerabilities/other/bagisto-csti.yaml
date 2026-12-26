@@ -1,0 +1,33 @@
+id: bagisto-csti
+name: Bagisto 2.1.2 Client-Side Template Injection
+author: s4e-io
+severity: medium
+description: Bagisto is vulnerable to Client-Side Template Injection (CSTI), which allows an attacker to execute arbitrary code on the server.
+tags:
+- bagisto
+- csti
+- packetstorm
+- ssti
+- vuln
+- nuclei
+references:
+- https://packetstormsecurity.com/files/179153/Bagisto-2.1.2-Client-Side-Template-Injection.html
+- https://demo.bagisto.com/
+info:
+  cwe-id: CWE-94
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /bagisto-common/search?query=22596288.0
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '22596288'
+    - bagisto
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/html")

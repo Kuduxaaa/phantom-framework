@@ -1,0 +1,37 @@
+id: jaeles-fuzz-reflect-xss-in-js-code
+name: Reflect XSS in js code
+severity: high
+tags:
+- common
+- xss
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  - /{{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - aaa\"xssHere
+    - aaa\'xssHere
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - (contains(body, "\"aaa\"xssHere") && !(status_code == 301) && !(status_code == 302))
+  - type: dsl
+    dsl:
+    - (contains(body, "'aaa'xssHere") && !(status_code == 301) && !(status_code == 302))

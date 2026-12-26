@@ -1,0 +1,35 @@
+id: milesight-system-log
+name: Milesight Industrial Cellular Routers - Information Disclosure
+author: ritikchaddha
+severity: high
+description: A critical security vulnerability has been identified in Milesight Industrial Cellular Routers, compromising the security discovered that it was publicly disclosing system logs, which included internal information.
+tags:
+- milesight
+- log
+- exposure
+- vuln
+- nuclei
+references:
+- https://medium.com/@win3zz/inside-the-router-how-i-accessed-industrial-routers-and-reported-the-flaws-29c34213dfdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /lang/log/system.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - daemon.info
+    - authpriv.info
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

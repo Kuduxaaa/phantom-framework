@@ -1,0 +1,50 @@
+id: prisma-schema-exposure
+name: Exposed Prisma Database Schema - Exposure
+author: Umut ÖZEN
+severity: medium
+description: Prisma is a modern ORM extremely popular in the Node.js and TypeScript (Next.js/Express) ecosystems. Developers often accidentally expose the `prisma/` folder in web directories during deployments or Docker builds. This template checks for the exposure of the `schema.prisma` file, which typically contains the complete internal database table definitions, architectures, and the database connection strings (URLs) pointing to AWS RDS, PostgreSQL, or SQLite databases.
+tags:
+- exposure
+- prisma
+- database
+- config
+- custom
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /schema.prisma
+  - /prisma/schema.prisma
+  - /src/prisma/schema.prisma
+  - /db/schema.prisma
+  - /.prisma/schema.prisma
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - generator
+    - 'datasource '
+    - provider =
+    - 'model '
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: db_provider
+    group: 0
+    regex:
+    - (?-ms:provider\s*=\s*"([^"]+)")
+  - type: regex
+    name: db_url
+    group: 0
+    regex:
+    - (?-ms:url\s*=\s*(env\([^)]+\)|"[^"]+"))
+    - (?i-ms:postgre(sql|s)?:\/\/[^"\n]+)
+    - (?i-ms:mysql:\/\/[^"\n]+)
+    - (?i-ms:mongodb:\/\/[^"\n]+)

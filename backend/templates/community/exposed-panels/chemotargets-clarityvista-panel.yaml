@@ -1,0 +1,28 @@
+id: chemotargets-clarityvista-panel
+name: Chemotargets Clarity Vista Login Panel - Detect
+author: righettod
+severity: info
+description: Chemotargets Clarity Vista login panel was detected.
+tags:
+- panel
+- chemotargets
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://chemotargets.com/clarityvista/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>clarityvista", "content=\"clarity pharmacovigilance")

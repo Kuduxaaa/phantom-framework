@@ -1,0 +1,38 @@
+id: keycloak-admin-panel
+name: Keycloak Admin Login Panel - Detect
+author: incogbyte,righettod,daffainfo
+severity: info
+description: Keycloak admin login panel was detected.
+tags:
+- panel
+- keycloak
+- redhat
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /auth/admin
+  - /auth/admin/master/console/
+  - /admin
+  - /admin/master/console/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <span>Keycloak</span>
+    - alt="Keycloak
+    - kc-form-buttons
+    - /keycloak/img/favicon.ico
+    - /admin/keycloak/
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: get-access-token-json
+name: Get Access Token Json
+author: DhiyaneshDK
+severity: low
+description: Internal file is exposed in Constant Contact Forms wordpress plugin.
+tags:
+- exposure
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/constant-contact-forms/vendor/constantcontact/constantcontact/test/Json/Auth/get_access_token.json
+  - /wp-content/plugins/constant-contact-api-old/vendor/constantcontact/constantcontact/test/Json/Auth/get_access_token.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"access_token":'
+    - '"token_type":'
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: unauth-celery-flower
+name: Celery Flower - Unauthenticated Access
+author: DhiyaneshDK
+severity: high
+description: Celery Flower was able to be accessed with no authentication requirements in place.
+tags:
+- celery
+- flower
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /dashboard
+    - /tasks
+    - github.com/mher/flower
+  - type: status
+    status:
+    - 200

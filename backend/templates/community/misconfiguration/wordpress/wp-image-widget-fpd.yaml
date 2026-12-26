@@ -1,0 +1,30 @@
+id: wp-image-widget-fpd
+name: Image Widget - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: Image Widget WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- image-widget
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/image-widget/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /plugins/image-widget/image-widget.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "Uncaught Error", "image-widget")

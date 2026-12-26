@@ -1,0 +1,28 @@
+id: cleo-detect
+name: Cleo Technology - Detect
+author: rxerium
+severity: info
+description: This template detects Cleo technologies, including VLTrader, Harmony, and LexiCom, by inspecting response headers.It also extracts version information for each identified technology.
+tags:
+- tech
+- detect
+- cleo
+- discovery
+- nuclei
+references:
+- https://www.cleo.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(server, "Cleo VLTrader")
+    - contains(server, "Cleo Harmony")
+    - contains(server, "Cleo LexiCom")

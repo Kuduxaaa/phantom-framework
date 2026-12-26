@@ -1,0 +1,32 @@
+id: php-composer-binary
+name: PHP Composer Binary - Exposure
+author: mayank_pandey01
+severity: info
+description: This Nuclei template checks if the specified endpoints have publically accessible PHP Composer Binary.
+tags:
+- php
+- composer
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  remediation: 'Restrict access to the PHP Composer binary by implementing proper access controls and permissions.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /composer
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /usr/bin/env php
+    - <?php
+  - type: status
+    status:
+    - 200

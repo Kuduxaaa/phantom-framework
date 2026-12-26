@@ -1,0 +1,27 @@
+id: launchdarkly-detect
+name: LaunchDarkly - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects the presence of LaunchDarkly, a feature management and feature flag platform.
+tags:
+- tech
+- discovery
+- launchdarkly
+- nuclei
+references:
+- https://launchdarkly.com/
+- https://launchdarkly.com/docs/sdk/client-side/javascript
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - LDClient.initialize
+    - ldclient.min.js
+    - launchdarkly-js-client-sdk

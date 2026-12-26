@@ -1,0 +1,29 @@
+id: simplesamlphp-detect
+name: SimpleSAMLphp - Detect
+author: righettod
+severity: info
+description: SimpleSAMLphp was detected.
+tags:
+- tech
+- simplesamlphp
+- detect
+- discovery
+- nuclei
+references:
+- https://simplesamlphp.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /simplesaml/module.php/core/frontpage_welcome.php
+  - /module.php/core/frontpage_welcome.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "you have successfully installed simplesamlphp", "simplesamlphp installation page", "/module.php/core/login-admin.php")

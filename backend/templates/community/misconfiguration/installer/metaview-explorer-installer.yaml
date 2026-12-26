@@ -1,0 +1,28 @@
+id: metaview-explorer-installer
+name: MetaView Explorer Installer
+author: theamanrawat
+severity: info
+description: MetaView Explorer is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- metaview
+- installer
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - MetaView Explorer
+    - (InstallAnywhere Web Installer)
+  - type: status
+    status:
+    - 200

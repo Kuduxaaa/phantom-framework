@@ -1,0 +1,35 @@
+id: google-api-private-key
+name: Google Api Private Key
+author: DhiyaneshDK
+severity: medium
+description: Google API private keys are exposed in files.
+tags:
+- exposure
+- cloud
+- google
+- devops
+- files
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6037
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /google-api-private-key.json
+  - /app/config/pimcore/google-api-private-key.json
+  - /pimcore/app/config/pimcore/google-api-private-key.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - private_key_id
+    - private_key
+  - type: status
+    status:
+    - 200

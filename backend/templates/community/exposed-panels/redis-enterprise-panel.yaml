@@ -1,0 +1,27 @@
+id: redis-enterprise-panel
+name: Redis Enterprise - Detect
+author: tess
+severity: info
+tags:
+- panel
+- redis
+- enterprise
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Enterprise-Class Redis for Developers
+    - cm/config/environment
+  - type: status
+    status:
+    - 200

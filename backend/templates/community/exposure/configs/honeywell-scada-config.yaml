@@ -1,0 +1,31 @@
+id: honeywell-scada-config
+name: Honeywell Scada Configuration File - Detect
+author: alperenkesk
+severity: low
+description: Honeywell Scada configuration file was detected. The downloaded file opens with the file name and contains critical information about the destination address.
+tags:
+- scada
+- config
+- exposure
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/44734
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web_caps/webCapsConfig
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - DeviceSubClass
+    - IPAddress
+  - type: status
+    status:
+    - 200

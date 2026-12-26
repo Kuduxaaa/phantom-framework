@@ -1,0 +1,24 @@
+id: jspxcms-detect
+name: Jspxcms Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- jspxcms
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Jspxcms
+  - type: status
+    status:
+    - 200

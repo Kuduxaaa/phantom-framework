@@ -1,0 +1,44 @@
+id: bwapp-default-login
+name: bWAPP Default Login
+author: ayoubbuilds
+severity: critical
+description: bWAPP (buggy Web Application) is a deliberately vulnerable test application for security training. The default credentials (bee:bug) are part of the intended security testing scenario and grant access to all vulnerable modules.
+tags:
+- bwapp
+- default-login
+- vuln
+- nuclei
+references:
+- https://itsecgames.com/
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Connection: close
+
+
+    login={{username}}&password={{password}}&form=login'
+  attack: pitchfork
+  payloads:
+    username:
+    - bee
+    password:
+    - bug
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Welcome Bee
+    - Change Password</a>
+  - type: status
+    status:
+    - 200

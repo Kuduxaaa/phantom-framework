@@ -1,0 +1,32 @@
+id: sharepoint-site-metadata-disclosure
+name: Microsoft SharePoint - Site Metadata Disclosure
+author: 0x_Akoko
+severity: low
+description: Detected exposed SharePoint site metadata endpoints.
+tags:
+- sharepoint
+- microsoft
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/get-to-know-the-sharepoint-rest-service
+- https://medium.com/@ujmalhotra95/tales-of-sharepoint-api-misconfigurations-11073ad384fd
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_api/site
+  - /_api/web
+  headers:
+    Accept: application/json;odata=verbose
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "__metadata","WelcomePage") || contains_all(body, "ServerRelativeUrl","Upgrading")

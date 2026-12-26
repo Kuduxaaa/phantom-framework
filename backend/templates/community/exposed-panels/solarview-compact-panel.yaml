@@ -1,0 +1,29 @@
+id: solarview-compact-panel
+name: SolarView Compact Panel - Detect
+author: princechaddha
+severity: info
+description: SolarView Compact panel was detected.
+tags:
+- panel
+- solarview
+- iot
+- contec
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Solar_Menu.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SolarViewCompact
+  - type: status
+    status:
+    - 200

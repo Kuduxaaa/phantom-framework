@@ -1,0 +1,29 @@
+id: qlikview-accesspoint-panel
+name: QlikView AccessPoint Login Panel - Detect
+author: righettod
+severity: info
+description: QlikView AccessPoint login panel was detected.
+tags:
+- panel
+- qlikview
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://help.qlik.com/en-US/qlikview/May2023/Subsystems/QMC/Content/QV_QMC/QMC_System_Setup_QlikViewWebServers_AccessPoint.htm
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /qlikview/FormLogin.htm
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>qlikview - accesspoint", "alt=\"qlikview")

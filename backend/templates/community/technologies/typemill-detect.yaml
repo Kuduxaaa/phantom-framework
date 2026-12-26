@@ -1,0 +1,29 @@
+id: typemill-detect
+name: TypeMill - Detect
+author: rxerium
+severity: info
+description: TypeMill is an open-source flat-file content management system designed for text-driven websites.
+tags:
+- tech
+- detect
+- typemill
+- cms
+- nuclei
+references:
+- https://typemill.net/
+- https://github.com/typemill/typemill
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - 'contains(tolower(all_headers), ''x-powered-by: typemill'')'
+    - status_code == 200

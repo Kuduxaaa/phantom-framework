@@ -1,0 +1,29 @@
+id: pentagi-detect
+name: PentAGI - Detect
+author: rxerium
+severity: info
+description: Detected PentAGI, an open-source autonomous AI-powered penetration testing platform with a Go/Gin backend serving a React single-page application. Matching was anchored on the exact HTML title element to avoid false positives on third-party articles merely mentioning PentAGI.
+tags:
+- tech
+- pentagi
+- detect
+- ai
+- nuclei
+references:
+- https://github.com/vxcontrol/PentAGI
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PentAGI</title>
+  - type: status
+    status:
+    - 200

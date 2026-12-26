@@ -1,0 +1,43 @@
+id: exist-db-dashboard-access
+name: eXist-DB Dashboard Access
+author: ritikchaddha
+severity: high
+description: Detects eXist DB dashboard login endpoint access. eXist DB is a document-oriented database that allows you to store and query XML data. The dashboard is a web interface that allows you to manage the database and view the data.
+tags:
+- misconfig
+- exist-db
+- dashboard
+- login
+- exposure
+- vuln
+- nuclei
+references:
+- https://exist-db.org/
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+requests:
+- raw:
+  - 'POST /exist/apps/dashboard/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    user=admin&password='
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:user"\s*:\s*"admin")
+    - (?-ms:dba"\s*:\s*"true")
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/xml")
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: adguard-panel
+name: AdGuard Panel - Detect
+author: ritikchaddha
+severity: info
+description: AdGuard panel has been detected.
+tags:
+- adguard
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - AdGuard Home</title>
+  - type: status
+    status:
+    - 200

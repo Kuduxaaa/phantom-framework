@@ -1,0 +1,34 @@
+id: ollama-improper-authorization
+name: Ollama - Improper Authorization
+author: 0x_Akoko
+severity: medium
+description: Detected an exposed Ollama API without proper authorization, allowing unauthorized access to AI models and operations.
+tags:
+- ollama
+- exposure
+- misconfig
+- ai
+- unauth
+- vuln
+- nuclei
+references:
+- https://ollama.ai/
+- https://github.com/ollama/ollama
+info:
+  cwe-id: CWE-862
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/tags
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "models", "modified_at", "digest", "size")

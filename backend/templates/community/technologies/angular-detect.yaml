@@ -1,0 +1,29 @@
+id: angular-detect
+name: Angular detect
+author: TechbrunchFR
+severity: info
+description: Angular is a development platform for building mobile and desktop web applications using Typescript/JavaScript and other languages.
+tags:
+- tech
+- angular
+- discovery
+- nuclei
+references:
+- https://github.com/angular/angular
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ng-version=
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:ng-version="([0-9.]+)")

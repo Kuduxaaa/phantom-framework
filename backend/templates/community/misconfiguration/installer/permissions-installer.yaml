@@ -1,0 +1,27 @@
+id: permissions-installer
+name: Permissions Installer Exposure
+author: pussycat0x
+severity: high
+description: Permissions Installer is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- permissions
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title> Permissions | Installer
+  - type: status
+    status:
+    - 200

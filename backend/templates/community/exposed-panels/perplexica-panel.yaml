@@ -1,0 +1,34 @@
+id: perplexica-panel
+name: Perplexica Panel - Detect
+author: rxerium
+severity: info
+description: 'Perplexica is an open-source AI-powered search engine that uses SearXNG to search
+
+  the web and provides AI-generated answers.'
+tags:
+- panel
+- perplexica
+- ai
+- search
+- llm
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/ItzCrazyKns/Perplexica
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Perplexica
+  - type: status
+    status:
+    - 200

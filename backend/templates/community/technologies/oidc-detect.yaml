@@ -1,0 +1,27 @@
+id: oidc-detect
+name: Detect OpenID Connect provider
+author: jarijaas
+severity: info
+description: Detects OpenID Connect providers. See https://en.wikipedia.org/wiki/OpenID_Connect
+tags:
+- tech
+- oidc
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/openid-configuration
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - issuer
+    - authorization_endpoint

@@ -1,0 +1,37 @@
+id: outline-panel
+name: Outline Panel - Detect
+author: ChrisJr404
+severity: info
+description: Outline (getoutline.com / github.com/outline/outline) is a popular open-source team knowledge base / wiki, often self-hosted as a Notion alternative. Exposed self-hosted instances may reveal team documents and provide a path to login enumeration if SSO is misconfigured.
+tags:
+- panel
+- outline
+- wiki
+- knowledge-base
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/outline/outline
+- https://www.getoutline.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>outline</title>") || contains(body, "data-outline-team")
+    - contains(body, "outline")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<meta name="outline-version" content="([^"]+)")

@@ -1,0 +1,29 @@
+id: processwire-installer
+name: ProcessWire 3.x Installer Exposure
+author: pussycat0x
+severity: high
+description: ProcessWire 3.x is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- processwire
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /install.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ProcessWire 3.x Installer
+  - type: status
+    status:
+    - 200

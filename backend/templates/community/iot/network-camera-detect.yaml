@@ -1,0 +1,22 @@
+id: network-camera-detect
+name: Various Online Devices Detection (Network Camera)
+author: iamthefrogy
+severity: info
+description: Network camera panel was detected.
+tags:
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /CgiStart?page=Single
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <TITLE>Network Camera</TITLE>

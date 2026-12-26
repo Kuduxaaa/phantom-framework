@@ -1,0 +1,46 @@
+id: chroma-api-exposure
+name: ChromaDB - Unauthenticated API Exposure
+author: pussycat0x,DevamShah
+severity: medium
+description: ChromaDB runs without authentication by default, exposing the API edpoint to anyone and allowing unauthorized access to read.
+tags:
+- chromadb
+- exposure
+- misconfig
+- unauth
+- ai
+- ml
+- vectordb
+- nuclei
+references:
+- https://github.com/chroma-core/chroma
+- https://docs.trychroma.com/docs/run-chroma/chroma-server/security
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/v2/tenants/default_tenant/databases/default_database/collections HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: application/json
+
+
+    '
+  - 'GET /api/v1/collections HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: application/json
+
+
+    '
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "configuration_json","hnsw_configuration","log_position")

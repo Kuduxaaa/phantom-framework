@@ -1,0 +1,28 @@
+id: ecessa-panel
+name: Ecessa WANworX - Login Panel
+author: rxerium
+severity: info
+description: Ecessa WANworX management panel detected.
+tags:
+- panel
+- ecessa
+- sdwan
+- wanworx
+- nuclei
+references:
+- https://www.ecessa.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - webmaster@ecessa.com
+  - type: status
+    status:
+    - 200

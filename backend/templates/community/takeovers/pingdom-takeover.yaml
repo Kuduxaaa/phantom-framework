@@ -1,0 +1,26 @@
+id: pingdom-takeover
+name: Pingdom Takeover Detection
+author: pdteam
+severity: high
+description: Pingdom takeover was detected.
+tags:
+- takeover
+- pingdom
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/144
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Public Report Not Activated
+    - This public report page has not been activated by the user

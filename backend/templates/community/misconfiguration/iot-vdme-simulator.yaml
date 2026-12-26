@@ -1,0 +1,38 @@
+id: iot-vdme-simulator
+name: IoT vDME Simulator Panel - Detect
+author: tess
+severity: medium
+description: loT vDME Simulator panel was detected. Exposure IoT vDME Simulator panel allows anonymous access to create new Items.
+tags:
+- exposure
+- misconfig
+- panel
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>IoT vDME Simulator</title>
+    - Configuration Repository
+    - Current configuration
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

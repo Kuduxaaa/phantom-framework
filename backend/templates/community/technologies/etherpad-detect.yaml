@@ -1,0 +1,30 @@
+id: etherpad-detect
+name: Etherpad - Detect
+author: rxerium
+severity: info
+description: Etherpad, a real-time collaborative text editor, was detected.
+tags:
+- tech
+- etherpad
+- collaboration
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/ether/etherpad-lite
+- https://etherpad.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Etherpad</title>", "type=\"application/l10n+json\" href=\"locales.json\"")

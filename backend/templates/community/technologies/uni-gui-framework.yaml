@@ -1,0 +1,40 @@
+id: uni-gui-framework
+name: UniGUI Framework - Detect
+author: serrapa
+severity: info
+description: Checks for the presence of UniGUI framework and extracts its version along with the Sencha Ext JS version.
+tags:
+- tech
+- unigui
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - uni-xtheme-
+    - ext-all.js
+    - uniVars._extVer=
+  - type: regex
+    regex:
+    - (?-ms:uni-(\d+\.\d+\.\d+\.\d+)/)
+    - (?-ms:uniVars._extVer="(\d+\.\d+\.\d+)")
+  extractors:
+  - type: regex
+    name: uni_gui_version
+    group: 0
+    regex:
+    - (?-ms:uni-(\d+\.\d+\.\d+\.\d+))
+  - type: regex
+    name: ext_js_version
+    group: 0
+    regex:
+    - (?-ms:uniVars._extVer="(\d+\.\d+\.\d+)")

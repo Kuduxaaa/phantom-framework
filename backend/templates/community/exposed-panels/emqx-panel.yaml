@@ -1,0 +1,33 @@
+id: emqx-panel
+name: EMQX Login Panel - Detect
+author: righettod
+severity: info
+description: EMQX login panel was detected.
+tags:
+- panel
+- emqx
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.emqx.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>emqx dashboard", "emqx-dashboard")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:but\s+(emqx\-dashboard[0-9a-z\-]+))

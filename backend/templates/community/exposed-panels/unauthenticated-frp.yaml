@@ -1,0 +1,30 @@
+id: unauthenticated-frp
+name: FRPS Dashboard - Detect
+author: pikpikcu
+severity: info
+description: FRPS Dashboard panel was detected.
+tags:
+- frp
+- unauth
+- panel
+- discovery
+- nuclei
+references:
+- https://github.com/fatedier/frp/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /static/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>frps dashboard</title>
+  - type: status
+    status:
+    - 200

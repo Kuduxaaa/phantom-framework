@@ -1,0 +1,28 @@
+id: freescout-panel
+name: FreeScout Panel - Detect
+author: s4e-io
+severity: info
+description: FreeScout panel was discovered.
+tags:
+- panel
+- login
+- freescout
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/freescout-help-desk/freescout
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>FreeScout</title>")
+    - status_code == 200

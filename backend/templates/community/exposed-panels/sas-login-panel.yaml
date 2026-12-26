@@ -1,0 +1,27 @@
+id: sas-login-panel
+name: SAS Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: SAS login panel has been detected.
+tags:
+- sas
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /SASLogon/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SAS&reg; Logon Manager
+  - type: status
+    status:
+    - 200

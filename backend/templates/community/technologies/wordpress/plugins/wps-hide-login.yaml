@@ -1,0 +1,33 @@
+id: wordpress-wps-hide-login
+name: WPS Hide Login Detection
+author: ricardomaia
+severity: info
+tags:
+- tech
+- wordpress
+- wp-plugin
+- top-100
+- top-200
+- discovery
+- nuclei
+references:
+- https://wordpress.org/plugins/wps-hide-login/
+info:
+  imported-from: nuclei
+  limitations: It reports the installed version and does not compare it with the newest one.
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wps-hide-login/readme.txt
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))
+  extractors:
+  - type: regex
+    name: detected_version
+    group: 1
+    regex:
+    - (?i-ms:Stable.tag:\s?([\w.]+))

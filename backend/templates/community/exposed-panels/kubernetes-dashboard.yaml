@@ -1,0 +1,25 @@
+id: kubernetes-dashboard
+name: Kubernetes Dashboard Panel - Detect
+author: pdteam
+severity: info
+description: Kubernetes Dashboard panel was detected.
+tags:
+- panel
+- kubernetes
+- devops
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Kubernetes Dashboard</title>

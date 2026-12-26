@@ -1,0 +1,30 @@
+id: weaviate-console-detect
+name: Weaviate Console - Detect
+author: rxerium
+severity: info
+description: Detected Weaviate Console interface. Weaviate was open-source vector database that stores data objects and vector embeddings for AI applications.
+tags:
+- tech
+- weaviate
+- vector-database
+- ai
+- ml
+- database
+- nuclei
+references:
+- https://weaviate.io/
+- https://github.com/weaviate/weaviate
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Weaviate Console", "webpackJsonpweaviate-console")

@@ -1,0 +1,27 @@
+id: ids-skills-installer
+name: IDP Skills Installer - Exposure
+author: DhiyaneshDk
+severity: high
+description: Checks for the presence of an IDS Skills Installer page.
+tags:
+- install
+- ids
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/install/main
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>IDP Skills Installer</title>
+  - type: status
+    status:
+    - 200

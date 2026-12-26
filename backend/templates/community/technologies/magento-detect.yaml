@@ -1,0 +1,33 @@
+id: magento-detect
+name: Magento Detect
+author: TechbrunchFR
+severity: info
+description: Identify Magento
+tags:
+- magento
+- tech
+- discovery
+- nuclei
+references:
+- https://devdocs.magento.com/guides/v2.4/graphql/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /graphql?query=+{customerDownloadableProducts+{+items+{+date+download_url}}+}
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(tolower(header), "x-magento")
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "graphql-authorization")
+    - contains(body, "The current customer")
+    - status_code == 200

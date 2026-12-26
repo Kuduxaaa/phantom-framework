@@ -1,0 +1,32 @@
+id: couchbase-sync-gateway
+name: Couchbase Sync Gateway
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- couchbase
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Couchbase Sync Gateway
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version":"Couchbase Sync Gateway\/([0-9.(;a-z)]+))

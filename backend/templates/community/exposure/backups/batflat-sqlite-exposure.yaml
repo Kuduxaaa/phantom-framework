@@ -1,0 +1,33 @@
+id: batflat-sqlite-exposure
+name: Batflat SQLite Database - Exposure
+author: DhiyaneshDk
+severity: high
+description: Detected exposed Batflat CMS SQLite database files that may contain sensitive information including admin credentials, user data, site configuration, and content. Batflat stores its database in the /inc/data/ directory by default.
+tags:
+- batflat
+- database
+- sqlite
+- unauth
+- backup
+- exposure
+- vuln
+- nuclei
+references:
+- https://batflat.org/
+- https://github.com/sruupl/batflat
+info:
+  cwe-id: CWE-219
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /inc/data/database.sdb
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: binary
+    binary:
+    - 53514c69746520666f726d6174203300
+  - type: status
+    status:
+    - 200

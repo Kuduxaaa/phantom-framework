@@ -1,0 +1,29 @@
+id: announcekit-takeover
+name: Announcekit Takeover Detection
+author: melbadry9
+severity: high
+description: Announcekit takeover was detected.
+tags:
+- takeover
+- announcekit
+- vuln
+- nuclei
+references:
+- https://blog.melbadry9.xyz/dangling-dns/xyz-services/dangling-dns-announcekit
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/228
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Error 404 - AnnounceKit
+  - type: status
+    status:
+    - 404

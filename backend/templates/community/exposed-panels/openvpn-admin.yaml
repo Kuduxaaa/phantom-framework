@@ -1,0 +1,33 @@
+id: openvpn-admin
+name: OpenVPN Admin Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: OpenVPN Admin login panel was detected.
+tags:
+- panel
+- openvpn
+- admin
+- config
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  - /index.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenVPN-Admin
+    - <title>OpenVPN Admin
+  - type: status
+    status:
+    - 200

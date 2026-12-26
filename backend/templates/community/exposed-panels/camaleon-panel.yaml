@@ -1,0 +1,29 @@
+id: camaleon-panel
+name: Camaleon CMS Login - Panel
+author: DhiyaneshDK
+severity: info
+description: Camaleon CMS admin login panel was discovered.
+tags:
+- camaleon
+- panel
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - camaleon_cms
+    - Forgot your password
+  - type: status
+    status:
+    - 200

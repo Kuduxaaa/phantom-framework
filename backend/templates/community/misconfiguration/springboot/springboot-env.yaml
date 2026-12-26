@@ -1,0 +1,45 @@
+id: springboot-env
+name: Springboot Env Actuator - Detect
+author: that_juan_,dwisiswant0,wdahlenb,philippedelteil,stupidfish
+severity: low
+description: Sensitive environment variables may not be masked
+tags:
+- misconfig
+- springboot
+- env
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /env
+  - /actuator/env
+  - /actuator;/env;
+  - /message-api/actuator/env
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - applicationConfig
+    - activeProfiles
+  - type: word
+    words:
+    - server.port
+    - local.server.port
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    - application/vnd.spring-boot.actuator.v2+json
+    - application/vnd.spring-boot.actuator.v3+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

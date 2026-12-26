@@ -1,0 +1,38 @@
+id: atlassian-bamboo-panel
+name: Atlassian Bamboo Login Panel - Detect
+author: righettod
+severity: info
+description: Atlassian Bamboo login panel was detected.
+tags:
+- panel
+- bamboo
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.atlassian.com/software/bamboo
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /userlogin!doDefault.action?os_destination=%2Fstart.action
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Log in as a Bamboo user
+    - content="Bamboo
+    - atlassian.bamboo.plugins
+    - Atlassian Bamboo</a>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version\s+([0-9A-Za-z\s\.]+)\s+-)
+    - (?-ms:pvpVersion = "([a-z0-9.]+)";)

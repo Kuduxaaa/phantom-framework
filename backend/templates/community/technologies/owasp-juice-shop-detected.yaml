@@ -1,0 +1,24 @@
+id: owasp-juice-shop-detect
+name: OWASP Juice Shop
+author: pikpikcu
+severity: info
+tags:
+- tech
+- owasp
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OWASP Juice Shop</title>
+  - type: status
+    status:
+    - 200

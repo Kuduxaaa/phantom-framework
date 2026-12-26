@@ -1,0 +1,32 @@
+id: nakivo-backup-replication-panel
+name: NAKIVO Backup & Replication - Login Panel
+author: rxerium
+severity: info
+description: NAKIVO Backup & Replication web management login panel was detected. NAKIVO provides backup, recovery, replication, and disaster recovery capabilities for virtual, physical, cloud, and SaaS workloads.
+tags:
+- panel
+- nakivo
+- backup
+- replication
+- disaster-recovery
+- login
+- discovery
+- nuclei
+references:
+- https://www.nakivo.com/
+- https://helpcenter.nakivo.com/User-Guide/Content/Home.htm
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /c/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>NAKIVO Backup & Replication v
+  - type: status
+    status:
+    - 200

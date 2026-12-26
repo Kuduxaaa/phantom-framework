@@ -1,0 +1,27 @@
+id: xerox-workcentre-detect
+name: Xerox Workcentre Detect
+author: pussycat0x
+severity: info
+tags:
+- tech
+- xerox
+- workcentre
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.dhtml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - XEROX WORKCENTRE
+    - /header.php?tab=status
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,26 @@
+id: icecast-server-detect
+name: Icecast Streaming Media Server Detection
+author: theamanrawat
+severity: info
+tags:
+- tech
+- icecast
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - Icecast
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

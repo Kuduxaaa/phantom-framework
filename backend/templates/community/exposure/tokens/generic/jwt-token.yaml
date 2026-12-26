@@ -1,0 +1,26 @@
+id: jwt-token
+name: JWT Token Disclosure
+author: Ice3man
+severity: info
+tags:
+- exposure
+- token
+- generic
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:eyJ[a-zA-Z0-9]{10,}\.eyJ[a-zA-Z0-9]{10,}\.[a-zA-Z0-9_\-]{10,})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

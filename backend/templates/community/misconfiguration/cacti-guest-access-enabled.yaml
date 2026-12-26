@@ -1,0 +1,36 @@
+id: cacti-guest-access-enabled
+name: Cacti - Guest User Access Enabled
+author: DhiyaneshDk
+severity: medium
+description: Cacti instance has guest user access enabled, allowing unauthenticated users to access graph_view.php and potentially other resources.
+tags:
+- cacti
+- misconfig
+- unauth
+- guest-access
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /graph_view.php
+  - /cacti/graph_view.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Tree Mode
+    - List Mode
+    - Preview Mode
+  - type: word
+    negative: true
+    words:
+    - Login to Cacti
+    - Please enter your Cacti
+  - type: status
+    status:
+    - 200

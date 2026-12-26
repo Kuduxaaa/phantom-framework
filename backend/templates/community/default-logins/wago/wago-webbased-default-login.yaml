@@ -1,0 +1,37 @@
+id: wago-webbased-default-login
+name: WAGO Web based Management - Default Login
+author: biero-el-corridor
+severity: high
+description: Identified WAGO Web-Based Management interfaces that were accessible using default credentials (admin:wago).These interfaces are used to configure and monitor WAGO programmable logic controllers (PLCs) and automation systems. Use of factory-default credentials exposed critical OT infrastructure to unauthorized access.
+tags:
+- wago
+- default-login
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /wbm/login.php HTTP/1.1
+
+    Host: {{Host}}
+
+    X-Requested-With: XMLHttpRequest
+
+    Origin: {{RootURL}}
+
+    Referer: {{RootURL}}/wbm/index.php
+
+
+    {"username":"admin","password":"wago"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"username":"admin"'
+    - '"isDefaultPW":"1"'
+  - type: status
+    status:
+    - 200

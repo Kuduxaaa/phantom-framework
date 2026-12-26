@@ -1,0 +1,36 @@
+id: x-backend-server-header-detect
+name: X-Backend-Server Header - Exposure
+author: pussycat0x
+severity: low
+description: Detected that the website returned the X-Backend-Server header, which included potentially internal or hidden IP addresses or hostnames. By exposing these values, attackers might have attempted to circumvent security proxies and access these hosts directly.
+tags:
+- headers
+- misconfig
+- exposure
+- vuln
+- nuclei
+references:
+- https://docs.gitlab.com/user/application_security/dast/browser/checks/16.4/
+- https://www.zaproxy.org/docs/alerts/10039/
+info:
+  remediation: disable revealing the X-Backend-Server header value.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /en
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - X-Backend-Server
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: hostname
+    part: header
+    group: 1
+    regex:
+    - '(?i-ms:X-Backend-Server: ([A-Za-z0-9.-]+))'

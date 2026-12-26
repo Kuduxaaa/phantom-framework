@@ -1,0 +1,31 @@
+id: domcfg-page
+name: Lotus Domino Configuration Page
+author: gevakun
+severity: low
+description: Lotus Domino configuration file is exposed.
+tags:
+- exposure
+- lotus
+- files
+- vuln
+- nuclei
+references:
+- https://twitter.com/Wh11teW0lf/status/1295594085445709824
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /domcfg.nsf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Web Server Configuration
+    - Mapping
+    - Mappings
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,26 @@
+id: netdisco-unauth
+name: Netdisco - Unauth Access
+author: ritikchaddha
+severity: critical
+description: Detects an unauth dashboard access of Netdisco.
+tags:
+- netdisco
+- misconfig
+- unauth
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /inventory
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "User Management", "/admin/discoverall", "Logged in as")
+    - status_code == 200

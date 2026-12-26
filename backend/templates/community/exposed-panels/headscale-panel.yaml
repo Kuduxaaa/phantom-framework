@@ -1,0 +1,32 @@
+id: headscale-panel
+name: Headscale - Login Panel
+author: rxerium
+severity: info
+description: 'Headscale is an open-source, self-hosted implementation of the Tailscale control server.
+
+  It manages WireGuard-based mesh VPN networks and exposes a web UI for administration.'
+tags:
+- panel
+- headscale
+- vpn
+- wireguard
+- detect
+- nuclei
+references:
+- https://github.com/juanfont/headscale
+- https://headscale.net
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Headscale
+  - type: status
+    status:
+    - 200

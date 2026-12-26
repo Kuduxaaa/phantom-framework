@@ -1,0 +1,29 @@
+id: ejbca-enterprise-installer
+name: EJBCA Enterprise Cloud Configuration Wizard - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed EJBCA Enterprise Cloud Installation page.
+tags:
+- misconfig
+- install
+- exposure
+- ejbca
+- vuln
+- nuclei
+references:
+- https://aws.amazon.com/marketplace/pp/prodview-u2xdo5mkuilke
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - EJBCA Enterprise Cloud Configuration Wizard
+  - type: status
+    status:
+    - 200

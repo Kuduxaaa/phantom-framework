@@ -1,0 +1,47 @@
+id: renovate-config-exposure
+name: Renovate Configuration Exposure
+author: ritikchaddha
+severity: info
+description: Detects exposed Renovate configuration files that may contain sensitive tokens or credentials.
+tags:
+- exposure
+- config
+- renovate
+- vuln
+- nuclei
+references:
+- https://github.com/renovatebot/renovate
+- https://docs.renovatebot.com/configuration-options/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /renovate.json
+  - /renovate.json5
+  - /.github/renovate.json
+  - /.github/renovate.json5
+  - /.gitlab/renovate.json
+  - /.gitlab/renovate.json5
+  - /.renovaterc
+  - /.renovaterc.json
+  - /.renovaterc.json5
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'extends":'
+    - 'packageRules":'
+    - 'hostRules":'
+    - 'registryAliases":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

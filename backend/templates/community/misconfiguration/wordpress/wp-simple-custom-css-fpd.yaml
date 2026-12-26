@@ -1,0 +1,34 @@
+id: wp-simple-custom-css-fpd
+name: WordPress Simple Custom CSS Plugin - Full Path Disclosure
+author: 0x_Akoko
+severity: low
+description: Detected WordPress Simple Custom CSS plugin internal file system path was exposed through direct file access.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- simple-custom-css
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/simple-custom-css/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/simple-custom-css/simple-custom-css.php
+  - /wp-content/plugins/simple-custom-css/includes/admin.php
+  - /wp-content/plugins/simple-custom-css/includes/public.php
+  - /wp-content/plugins/simple-custom-css/includes/customizer.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "plugins/simple-custom-css/")
+    - contains_all(body, "Fatal error", "Uncaught Error:") || contains_all(body, "Warning:","failed to open stream")

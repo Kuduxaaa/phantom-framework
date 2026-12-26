@@ -1,0 +1,34 @@
+id: fortiadc-panel
+name: FortiADC Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: FortiADC login panel was detected.
+tags:
+- panel
+- fortinet
+- discovery
+- nuclei
+references:
+- https://www.fortinet.com/products/application-delivery-controller/fortiadc
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/#navigate/Login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FortiADC</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -61,6 +61,7 @@ from app.schemas.scan import ScanRead
 from app.services.finding_service import FindingService
 from app.services.session_login import SessionLoginService
 from app.services.session_profile_service import SessionProfileService
+from app.services.signature_service import is_community
 from app.services.target_service import TargetService
 from app.services.upstream_tls_service import UpstreamTLSService
 from app.utils.logger import logger
@@ -937,7 +938,7 @@ class ScanRunner:
             if definition is None:
                 counts['missing_collection'] += 1
             else:
-                prepared.append({'pk': signature.id, 'builtin': signature.source == SignatureSource.BUILTIN, 'definition': definition})
+                prepared.append({'pk': signature.id, 'builtin': signature.source == SignatureSource.BUILTIN and not is_community(signature.source_path), 'definition': definition})
 
         return prepared
 

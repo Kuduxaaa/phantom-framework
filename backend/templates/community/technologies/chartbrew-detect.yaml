@@ -1,0 +1,35 @@
+id: chartbrew-detect
+name: Chartbrew - Detect
+author: rxerium
+severity: info
+description: Chartbrew is an open-source data visualisation and dashboard platform.
+tags:
+- chartbrew
+- analytics
+- visualization
+- data
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/chartbrew/chartbrew
+- https://chartbrew.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <meta property="og:site_name" content="Chartbrew"
+    - Chartbrew allows you to connect all your databases and APIs
+    - <title>Chartbrew - Visuali
+  - type: status
+    status:
+    - 200

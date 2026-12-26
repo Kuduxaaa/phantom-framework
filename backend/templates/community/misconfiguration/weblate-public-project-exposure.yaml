@@ -1,0 +1,36 @@
+id: weblate-public-project-exposure
+name: Weblate Public Project - Exposure
+author: ritikchaddha
+severity: info
+description: Weblate instance is publicly accessible. Public exposure of Weblate may lead to unauthorized access to translation projects, potential data leaks, credential exposure, or manipulation of open source localization data. Attackers can view available projects and access sensitive information if proper access controls are not implemented.
+tags:
+- misconfig
+- exposure
+- weblate
+- public
+- vuln
+- nuclei
+references:
+- https://docs.weblate.org/en/latest/admin/security.html
+- https://github.com/WeblateOrg/weblate
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /projects/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Weblate
+    - Untranslated
+    - Browse all projects
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/html")
+  - type: status
+    status:
+    - 200

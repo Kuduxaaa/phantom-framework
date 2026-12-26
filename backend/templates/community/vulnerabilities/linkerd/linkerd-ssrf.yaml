@@ -1,0 +1,33 @@
+id: linkerd-service-detect
+name: Linkerd Service detection
+author: dudez
+severity: info
+tags:
+- tech
+- linkerd
+- service
+- vuln
+- nuclei
+references:
+- https://twitter.com/nirvana_msu/status/1084144955034165248
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    l5d-dtab: /svc/* => /$/inet/interact.sh/443
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^l5d-err:.*$)
+    - '(?im-s:^l5d-success-class: 0.*$)'
+    - (?im-s:^Via\s*?:.*?linkerd.*$)
+  - type: regex
+    regex:
+    - (?im-s:Exceeded .*? binding timeout while resolving name)
+    - (?im-s:exceeded .*? to unspecified while dyn binding)

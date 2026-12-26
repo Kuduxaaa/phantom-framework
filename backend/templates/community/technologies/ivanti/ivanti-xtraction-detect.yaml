@@ -1,0 +1,32 @@
+id: ivanti-xtraction-detect
+name: Ivanti Xtraction - Detect
+author: rxerium
+severity: info
+description: Detects Ivanti Xtraction, a reporting and dashboard platform used with Ivanti products.
+tags:
+- tech
+- ivanti
+- xtraction
+- detect
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /xtraction
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Xtraction</title>
+    - application-name" content="Xtraction
+    - dev-extreme-ivanti.css
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,50 @@
+id: roundcube-log-disclosure
+name: Roundcube Log Disclosure
+author: dhiyaneshDk,kazet
+severity: medium
+description: Roundcube Log file was disclosed.
+tags:
+- exposure
+- logs
+- vuln
+- nuclei
+references:
+- https://github.com/detectify/ugly-duckling/blob/master/modules/crowdsourced/roundcube-log-disclosure.json
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{roundcube_path}}
+  attack: batteringram
+  payloads:
+    roundcube_path:
+    - roundcube/logs/sendmail
+    - roundcube/logs/sendmail.log
+    - roundcube/logs/errors.log
+    - roundcube/logs/errors
+    - webmail/logs/sendmail
+    - webmail/logs/sendmail.log
+    - webmail/logs/errors.log
+    - webmail/logs/errors
+    - mail/logs/sendmail
+    - mail/logs/sendmail.log
+    - mail/logs/errors.log
+    - mail/logs/errors
+    - logs/sendmail
+    - logs/sendmail.log
+    - logs/errors.log
+    - logs/errors
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'IMAP Error:'
+    - Message for
+    - 'DB Error:'
+    - 'PHP Error:'
+    - 'PHP Warning:'
+  - type: status
+    status:
+    - 200

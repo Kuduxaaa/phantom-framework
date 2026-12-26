@@ -1,0 +1,31 @@
+id: kiwitcms-login
+name: Kiwi TCMS Login Panel - Detect
+author: pdteam
+severity: info
+description: Kiwi TCMS login panel was detected.
+tags:
+- kiwitcms
+- panel
+- discovery
+- nuclei
+references:
+- https://kiwitcms.org
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /accounts/login/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Kiwi TCMS
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Version ([0-9.]+))

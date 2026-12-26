@@ -1,0 +1,29 @@
+id: canon-c3325-unauth
+name: Canon R-ADV C3325 - Unauth
+author: ritikchaddha
+severity: high
+description: Canon R-ADV C3325 unauthenticated dashboard has been exposed.
+tags:
+- canon
+- c3325
+- unauth
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - writeln('Log Out
+    - 'Remote UI : Portal'
+  - type: status
+    status:
+    - 200

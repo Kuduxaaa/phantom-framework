@@ -1,0 +1,38 @@
+id: arcgis-detect
+name: ArcGIS - Detect
+author: righettod
+severity: info
+description: ArcGIS products was detected.
+tags:
+- tech
+- arcgis
+- detect
+- discovery
+- nuclei
+references:
+- https://enterprise.arcgis.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /portal/sharing/rest
+  - /portal/portalhelp/en/rest/
+  - /arcgis/rest/services
+  - /server/rest/services
+  - /arcgis/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>arcgis portal directory", "search arcgis enterprise help", "<title>arcgis</title>", "arcgis rest services directory", "<title>arcgis hub</title>")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:&copy;\s+([0-9]+)\s+Esri\.)
+    - (?-ms:<b>Current\s+Version:\s+<\/b>([0-9.]+))

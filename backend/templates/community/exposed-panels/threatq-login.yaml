@@ -1,0 +1,35 @@
+id: threatq-login
+name: ThreatQ Login Panel - Detect
+author: idealphase
+severity: info
+description: ThreatQ login panel was detected.
+tags:
+- panel
+- threatq
+- discovery
+- nuclei
+references:
+- https://www.threatq.com/threat-intelligence-platform/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title ng-bind="PageTitle.getTitle()">ThreatQ</title>
+    - <script src="/assets/js/threatq.min.js
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<script src="/assets/js/threatq.min.js\?(.*))

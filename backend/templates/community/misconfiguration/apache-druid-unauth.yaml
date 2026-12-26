@@ -1,0 +1,27 @@
+id: apache-druid-unauth
+name: Apache Druid Unauth
+author: DhiyaneshDk
+severity: low
+description: Apache Druid is exposed to external users.
+tags:
+- misconfig
+- druid
+- unauth
+- apache
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /unified-console.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Apache Druid</title>
+  - type: status
+    status:
+    - 200

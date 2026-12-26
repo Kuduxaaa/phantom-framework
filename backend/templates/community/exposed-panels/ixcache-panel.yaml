@@ -1,0 +1,30 @@
+id: ixcache-panel
+name: iXCache Login Panel - Detect
+author: ffffffff0x
+severity: info
+description: iXCache login panel was detected.
+tags:
+- ixcache
+- panel
+- discovery
+- nuclei
+references:
+- https://www.panabit.com/cn/product/iXCache/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>iXCache</title>
+  - type: status
+    status:
+    - 302

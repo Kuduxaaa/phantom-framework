@@ -1,0 +1,41 @@
+id: security-txt
+name: security.txt File
+author: bad5ect0r,noraj
+severity: info
+description: File similar to robots.txt but intended to be read by humans wishing to contact a website’s owner about security issues. Often defines a security policy and contact details.
+tags:
+- miscellaneous
+- misc
+- generic
+- vuln
+- nuclei
+references:
+- https://securitytxt.org/
+- https://community.turgensec.com/security-txt-progress-in-ethical-security-research/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - '{{RootURL}}/.well-known/security.txt'
+  - '{{RootURL}}/security.txt'
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Contact:'
+    - 'Expires:'
+  - type: dsl
+    dsl:
+    - len(body) <= 4096 && len(body) > 0
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?im-s:Contact:(.*))

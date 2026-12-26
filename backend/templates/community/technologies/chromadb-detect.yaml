@@ -1,0 +1,43 @@
+id: chromadb-detect
+name: ChromaDB Vector Database - Detect
+author: rxerium
+severity: info
+description: Detected ChromaDB vector database instance publicly exposed. ChromaDB is an open-source AI-native vector database. Unauthenticated instances expose stored embeddings, collections, and metadata to unauthorized access.
+tags:
+- chromadb
+- vector-database
+- ai
+- exposure
+- detect
+- discovery
+- nuclei
+references:
+- https://docs.trychroma.com/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/v1/heartbeat HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - nanosecond heartbeat
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:"nanosecond heartbeat":\s*([0-9]+))

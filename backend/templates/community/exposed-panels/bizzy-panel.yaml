@@ -1,0 +1,27 @@
+id: bizzy-panel
+name: BIZZY Login - Panel
+author: Kazgangap
+severity: info
+description: BIZZY login Panel was detected. BIZZY is a vulnerability management platform.
+tags:
+- panel
+- bizzy
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(to_lower(body), "login - bizzy")
+    - status_code == 200

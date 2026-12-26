@@ -1,0 +1,31 @@
+id: coroot-detect
+name: Coroot - Detect
+author: rxerium
+severity: info
+description: Coroot is an open-source observability and troubleshooting platform.
+tags:
+- tech
+- coroot
+- detect
+- observability
+- nuclei
+references:
+- https://coroot.com/
+- https://github.com/coroot/coroot
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Coroot</title>
+    - window.coroot = {
+  - type: status
+    status:
+    - 200

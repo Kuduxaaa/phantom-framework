@@ -1,0 +1,31 @@
+id: sap-public-admin
+name: SAP ICM Admin Web Interface
+author: t3l3machus
+severity: low
+description: The SAP ICM (Internet Communication Manager) admin monitor interface is often set to public and can be accessed without authentication. The interface discloses version information about the underlying operating system, a brief SAP patch level overview, running services including their corresponding ports and more.
+tags:
+- sap
+- misconfig
+- admin
+- dashboard
+- vuln
+- nuclei
+references:
+- https://www.saptechnicalguru.com/information-disclosure-sap-web-administration-interface/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sap/admin/public/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Administration</title>
+    - sap.ui
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,35 @@
+id: checkpoint-panel
+name: Checkpoint Login Panel - Detect
+author: 0x240x23elu
+severity: info
+description: Checkpoint login panel was detected.
+tags:
+- panel
+- checkpoint
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sslvpn/Login/Login
+  - /Login/Login
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - Check Point Software Technologies Ltd. All rights reserved.
+    - /Login/images/CompanyLogo.png
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

@@ -1,0 +1,49 @@
+id: wowza-streaming-engine-detect
+name: Wowza Streaming Engine - Detect
+author: DhiyaneshDk
+severity: info
+description: Wowza Streaming Engine was detected based on server response headers, body content, or management interface.
+tags:
+- wowza
+- streaming
+- tech
+- detect
+- nuclei
+references:
+- https://www.wowza.com/docs/wowza-streaming-engine-rest-api-overview
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'GET /enginemanager/ftu/welcome.htm HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'GET /connectioncounts HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, "WowzaStreamingEngine") || contains(header, "Restlet-Framework") || contains(body, "Wowza Streaming Engine") || contains(body, "WowzaMediaServer")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:WowzaStreamingEngine/([^\s]+))
+    - (?-ms:Wowza Streaming Engine \d+ .+? ([0-9][0-9.+-]+) build)

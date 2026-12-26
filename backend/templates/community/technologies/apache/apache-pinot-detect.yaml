@@ -1,0 +1,27 @@
+id: apache-pinot-detect
+name: Apache Pinot - Detect
+author: icarot
+severity: info
+description: Detects a Apache Pinot web application, A realtime distributed OLAP datastore.
+tags:
+- tech
+- pinot
+- apache
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Apache Pinot</title>
+  - type: status
+    status:
+    - 200

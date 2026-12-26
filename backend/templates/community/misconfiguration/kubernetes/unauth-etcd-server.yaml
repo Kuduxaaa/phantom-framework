@@ -1,0 +1,41 @@
+id: unauth-etcd-server
+name: Etcd Server - Unauthenticated Access
+author: sharath,pussycat0x
+severity: high
+description: A Kubernetes etcd server stores the cluster secrets and configurations files. Anonymous access on etcd allows unauthenticated access the data without providing any authentication credentials.
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- etcd
+- unauth
+- anonymous
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.optiv.com/insights/source-zero/blog/kubernetes-attack-surface
+info:
+  remediation: https://etcd.io/docs/v2.3/authentication
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v2/keys/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"node":'
+    - '"key":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

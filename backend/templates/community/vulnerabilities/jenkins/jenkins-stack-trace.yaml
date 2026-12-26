@@ -1,0 +1,29 @@
+id: jenkins-stack-trace
+name: Detect Jenkins in Debug Mode with Stack Traces Enabled
+author: Dheerajmadhukar
+severity: low
+description: Module identified that the affected host is running an instance of Jenkins in debug mode, as a result stack traces are enabled.
+tags:
+- jenkins
+- hackerone
+- vuln
+- nuclei
+references:
+- https://hackerone.com/reports/221833
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /adjuncts/3a890183/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - java.lang.StringIndexOutOfBoundsException
+    - String index out of range
+  - type: status
+    status:
+    - 500

@@ -1,0 +1,32 @@
+id: kimai-detect
+name: Kimai - Detect
+author: rxerium
+severity: info
+description: Kimai is an open-source time-tracking application.
+tags:
+- tech
+- kimai
+- time-tracking
+- detect
+- nuclei
+references:
+- https://www.kimai.org/
+- https://github.com/kimai/kimai
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Kimai
+    - kimai_profile
+  - type: status
+    status:
+    - 200

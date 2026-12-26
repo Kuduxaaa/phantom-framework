@@ -1,0 +1,35 @@
+id: dawarich-detect
+name: Dawarich - Detect
+author: ChrisJr404
+severity: info
+description: Dawarich is a self-hosted location history and timeline application (Google Timeline alternative). The unauthenticated /api/v1/health endpoint returns a status payload together with the X-Dawarich-Response and X-Dawarich-Version headers, which identify the instance and disclose its version.
+tags:
+- tech
+- dawarich
+- location
+- selfhosted
+- detect
+- nuclei
+references:
+- https://github.com/Freika/dawarich
+- https://dawarich.app/
+- https://github.com/Freika/dawarich/blob/master/app/controllers/api/v1/health_controller.rb
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/health
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(header, "X-Dawarich-Version")
+    - contains(body, "\"status\":\"ok\"")
+  extractors:
+  - type: kval
+    kval:
+    - x-dawarich-version

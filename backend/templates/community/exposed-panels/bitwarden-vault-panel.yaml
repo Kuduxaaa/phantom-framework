@@ -1,0 +1,30 @@
+id: bitwarden-vault-panel
+name: Bitwarden Web Vault Login Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- bitwarden
+- vault
+- detect
+- discovery
+- nuclei
+references:
+- https://bitwarden.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Bitwarden Web Vault</title>
+    - alt="Bitwarden
+  - type: status
+    status:
+    - 200

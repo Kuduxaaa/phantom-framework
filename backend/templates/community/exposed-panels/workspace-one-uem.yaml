@@ -1,0 +1,28 @@
+id: workspace-one-uem
+name: VMware Workspace ONE UEM Airwatch Login Panel - Detect
+author: gevakun,hanlaomo
+severity: info
+description: VMware Workspace ONE UEM Airwatch login panel was detected.
+tags:
+- panel
+- workspaceone
+- vmware
+- discovery
+- nuclei
+references:
+- https://twitter.com/Jhaddix/status/1295861505963909120
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /AirWatch/Login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - About VMware AirWatch
+    - /AirWatch/Images

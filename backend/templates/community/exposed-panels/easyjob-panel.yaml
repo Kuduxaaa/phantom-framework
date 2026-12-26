@@ -1,0 +1,32 @@
+id: easyjob-panel
+name: EasyJOB Login Panel - Detect
+author: righettod
+severity: info
+description: EasyJOB login panel was detected.
+tags:
+- panel
+- easyjob
+- login
+- discovery
+- nuclei
+references:
+- https://www.en.because-software.com/software/easyjob/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /easy/app/Account/Login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "easyJOB") && contains(body, "/easy/app/") && contains(body, "because-software.com")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:easyJOB\s+([0-9.]+))

@@ -1,0 +1,31 @@
+id: exposed-filezilla-config
+name: Exposed FileZilla Configuration File - Exposure
+author: pussycat0x
+severity: medium
+description: Detected publicly accessible FileZilla client configuration files (sitemanager.xml, recentservers.xml, filezilla.xml).
+tags:
+- exposure
+- config
+- filezilla
+- ftp
+- vuln
+- nuclei
+references:
+- https://wiki.filezilla-project.org/Xml_files
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /files/FileZilla.xml
+  - /recentservers.xml
+  - /filezilla.xml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, '<filezilla','<User>','<Pass>','<Logontype>')

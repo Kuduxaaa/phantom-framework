@@ -1,0 +1,38 @@
+id: servicenow-panel
+name: ServiceNow Login Panel - Detect
+author: righettod
+severity: info
+description: ServiceNow Login Panel was detected.
+tags:
+- panel
+- servicenow
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.servicenow.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.do
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ServiceNow
+    - window.NOW.
+    - NOW.user.userID
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:g_builddate\s+=\s+"([0-9._-]+)")

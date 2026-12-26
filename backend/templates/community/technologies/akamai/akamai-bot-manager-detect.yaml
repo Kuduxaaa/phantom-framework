@@ -1,0 +1,32 @@
+id: akamai-bot-manager-detect
+name: Akamai Bot Manager Protection - Detect
+author: Fazle Arefin
+severity: info
+description: Checks if the website is protected by Akamai Bot Manager
+tags:
+- akamai
+- bot
+- security
+- detect
+- discovery
+- nuclei
+references:
+- https://www.akamai.com/legal/manage-cookie-preferences
+- https://techdocs.akamai.com/identity-cloud/docs/hosted-login-cookies-and-local-storage-1
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:Set-Cookie:\s*_abck=)
+    - (?i-ms:Set-Cookie:\s*bm_sv=)
+    - (?i-ms:Set-Cookie:\s*ak_bmsc=)
+    - (?i-ms:Set-Cookie:\s*bm_sz=)
+    - (?i-ms:Set-Cookie:\s*bm_mi=)

@@ -1,0 +1,34 @@
+id: magento-downloader-fpd
+name: Magento Downloader - Full Path Disclosure
+author: 0x_Akoko
+severity: low
+description: Detected Magento Downloader component exposed internal file system paths through direct file access.
+tags:
+- magento
+- fpd
+- exposure
+- disclosure
+- vuln
+- nuclei
+references:
+- https://magento.com
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /downloader/lib/Mage/Backup/Nomedia.php
+  - /downloader/lib/Mage/Archive/Tar.php
+  - /downloader/lib/Mage/Archive/Gz.php
+  - /downloader/lib/Mage/Archive/Bz.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "not found", "downloader/lib/Mage/")
+    - contains_any(body, "Mage_Backup", "Mage_Archive")

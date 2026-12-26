@@ -1,0 +1,31 @@
+id: rport-detect
+name: RPort - Detect
+author: rxerium
+severity: info
+description: RPort is an open-source remote access and remote management platform.
+tags:
+- tech
+- rport
+- remote-access
+- remote-management
+- discovery
+- nuclei
+references:
+- https://github.com/realvnc-labs/rport
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>rport</title>
+    - This browser is not supported
+  - type: status
+    status:
+    - 200

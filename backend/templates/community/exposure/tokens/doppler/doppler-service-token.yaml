@@ -1,0 +1,30 @@
+id: doppler-service-token
+name: Doppler Service Token
+author: DhiyaneshDK
+severity: info
+tags:
+- doppler
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/doppler.yml
+- https://docs.doppler.com/reference/api
+- https://docs.doppler.com/reference/auth-token-formats
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(dp\.st\.(?:[a-z0-9\-_]{2,35}\.)?[a-zA-Z0-9]{40,44})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

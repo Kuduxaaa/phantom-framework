@@ -1,0 +1,27 @@
+id: workresources-rdp
+name: RDWeb RemoteApp and Desktop Connections - Web Access
+author: dhiyaneshDK
+severity: info
+description: RDWeb RemoteApp and Desktop Connections does not display.
+tags:
+- panel
+- workresources
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /RDWeb/Pages/en-US/login.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '<title>Error: Unable to display RD Web Access</title>'
+  - type: status
+    status:
+    - 200

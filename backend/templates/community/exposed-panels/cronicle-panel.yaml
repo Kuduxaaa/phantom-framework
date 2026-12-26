@@ -1,0 +1,32 @@
+id: cronicle-panel
+name: Cronicle Panel - Detect
+author: ZweeTy23
+severity: info
+description: Cronicle is a distributed task scheduler and runner with a web UI. An exposed login page identifies a Cronicle server that can schedule and run shell commands for authenticated users.
+tags:
+- panel
+- cronicle
+- detect
+- scheduler
+- discovery
+- nuclei
+references:
+- https://github.com/jhuckaby/Cronicle
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - A simple distributed task scheduler and runner.
+    - id="d_header_clock_hour"
+  - type: status
+    status:
+    - 200

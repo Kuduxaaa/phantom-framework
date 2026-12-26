@@ -1,0 +1,36 @@
+id: hermes-agent-panel
+name: Hermes Agent Login Panel - Detect
+author: rxerium
+severity: info
+description: Hermes Agent is a self-improving AI agent built by Nous Research. Its web dashboard exposes a sign-in panel.
+tags:
+- panel
+- hermes-agent
+- login
+- detect
+- discovery
+- ai
+- nuclei
+references:
+- https://github.com/NousResearch/hermes-agent
+- https://hermes-agent.nousresearch.com/docs/
+- https://nousresearch.com
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "<title>Sign in — Hermes Agent", "/auth/password-login")
+    - status_code == 200

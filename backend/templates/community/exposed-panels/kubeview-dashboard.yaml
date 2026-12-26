@@ -1,0 +1,32 @@
+id: kubeview-dashboard
+name: KubeView Dashboard - Detect
+author: ja1sh
+severity: info
+description: KubeView dashboard was detected.
+tags:
+- exposure
+- k8s
+- kubernetes
+- kubeview
+- dashboard
+- panel
+- kubeview_project
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>KubeView</title>
+  - type: status
+    status:
+    - 200

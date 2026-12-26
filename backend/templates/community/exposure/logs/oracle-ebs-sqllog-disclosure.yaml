@@ -1,0 +1,38 @@
+id: oracle-ebs-sqllog-disclosure
+name: Oracle EBS - SQL Log Disclosure
+author: dhiyaneshDk
+severity: medium
+description: An Oracle EBS SQL log was discovered.
+tags:
+- oracle
+- ebs
+- logs
+- exposure
+- vuln
+- nuclei
+references:
+- https://the-infosec.com/2017/03/29/do-you-know-what-your-erp-is-telling-us/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /OA_HTML/bin/sqlnet.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - DESCRIPTION=
+    - USER=
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: graphite-browser
+name: Graphite Browser Login Panel - Detect
+author: 0x_Akoko
+severity: info
+description: Graphite Browser login panel was detected.
+tags:
+- graphite
+- panel
+- discovery
+- nuclei
+references:
+- https://graphiteapp.org/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Graphite Browser</title>
+  - type: status
+    status:
+    - 200

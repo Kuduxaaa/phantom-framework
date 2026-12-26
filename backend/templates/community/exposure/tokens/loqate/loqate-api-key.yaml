@@ -1,0 +1,30 @@
+id: loqate-api-key
+name: Loqate API Key
+author: realexp3rt
+severity: low
+description: Loqate API Key is leaked.
+tags:
+- exposure
+- token
+- loqate
+- vuln
+- nuclei
+references:
+- https://www.loqate.com/en-gb/home/
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:[A-Z]{2}[0-9]{2}-[A-Z]{2}[0-9]{2}-[A-Z]{2}[0-9]{2}-[A-Z]{2}[0-9]{2})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

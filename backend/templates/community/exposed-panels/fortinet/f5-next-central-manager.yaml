@@ -1,0 +1,31 @@
+id: f5-next-central-manager
+name: F5 Next Central Manager Panel - Detect
+author: EgemenKochisarli
+severity: info
+description: F5 Next Central Manager login panel was detected.
+tags:
+- panel
+- fortinet
+- login
+- f5
+- discovery
+- nuclei
+references:
+- https://clouddocs.f5.com/bigip-next/latest/use_cm/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /gui/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>BIG-IP Next | Central Manager
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: grafana-key
+name: Grafana API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- grafana
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/grafana-api-key.yaml
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/grafana-api-key.go
+- https://grafana.com/docs/grafana/latest/developers/http_api/auth/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:\b(eyJrIjoi[A-Za-z0-9]{70,400}={0,2})(?:['|\"|\n|\r|\s|\x60|;]|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

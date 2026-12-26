@@ -1,0 +1,39 @@
+id: http-etcd-unauthenticated-api-data-leak
+name: etcd Unauthenticated HTTP API Leak
+author: dhiyaneshDk
+severity: high
+description: etcd HTTP API is exposed.
+tags:
+- misconfig
+- hackerone
+- unauth
+- etcd
+- vuln
+- nuclei
+references:
+- https://hackerone.com/reports/1088429
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v2/auth/roles
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"roles"'
+    - '"permissions"'
+    - '"role"'
+    - '"kv"'
+  - type: word
+    part: header
+    words:
+    - text/plain
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

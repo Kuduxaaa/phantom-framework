@@ -1,0 +1,32 @@
+id: wp-super-cache-fpd
+name: WordPress WP Super Cache - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress WP Super Cache plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- wp-super-cache
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/super-cache/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wp-super-cache/ossdl-cdn.php
+  - /wp-content/plugins/wp-super-cache/rest/load.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "plugins/wp-super-cache")
+    - contains_all(body, "Fatal error", "Uncaught Error:") || contains_all(body, "Warning:","failed to open stream")

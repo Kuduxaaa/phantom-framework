@@ -1,0 +1,30 @@
+id: mailgun-api-token
+name: Mailgun API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- mailgun
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/mailgun.yml
+- https://documentation.mailgun.com/en/latest/api-intro.html#authentication-1
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:(?:mailgun|mg).{0,20}key-([a-z0-9]{32})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

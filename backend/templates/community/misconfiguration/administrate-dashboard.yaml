@@ -1,0 +1,31 @@
+id: administrate-dashboard
+name: Administrate Dashboard Exposure
+author: DhiyaneshDk
+severity: high
+description: Administrate Dashboard was exposed.
+tags:
+- exposure
+- administrate
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/thoughtbot/administrate
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Search Customers
+    - Administrate
+    - New customer</a>
+  - type: status
+    status:
+    - 200

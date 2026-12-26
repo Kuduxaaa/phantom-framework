@@ -1,0 +1,35 @@
+id: xinference-panel
+name: Xinference Panel - Detect
+author: rxerium
+severity: info
+description: 'Xinference (Xorbits Inference) is a powerful and versatile library designed to
+
+  serve language, speech recognition, and multimodal models'
+tags:
+- panel
+- xinference
+- llm
+- ai
+- inference
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/xorbitsai/inference
+- https://inference.readthedocs.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Xinference
+  - type: status
+    status:
+    - 200

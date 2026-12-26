@@ -1,0 +1,33 @@
+id: axxon-client-panel
+name: Axxon Next Client Login - Detect
+author: irshadahamed
+severity: info
+description: Axxon One is a limitlessly scalable video management software
+tags:
+- panel
+- axxon
+- vms
+- login
+- detect
+- axxonsoft
+- discovery
+- nuclei
+references:
+- https://www.axxonsoft.com/products/video-management-software
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Axxon Next client
+  - type: status
+    status:
+    - 200

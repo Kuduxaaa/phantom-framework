@@ -1,0 +1,44 @@
+id: graphql-hasura-detect
+name: Graphql Hasura Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- graphql
+- hasura
+- discovery
+- nuclei
+references:
+- https://github.com/dolevf/graphw00f/blob/main/graphw00f/lib.py
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /graphql
+  - /api/graphql
+  - /query
+  - /
+  headers:
+    Content-Type: application/json
+  body: '{"query":"query {aa}"}'
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - 'field "aa" not found in type: ''query_root'''
+  - type: word
+    negative: true
+    part: header
+    words:
+    - 'Content-Type: text/html'
+    case-insensitive: true
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <body

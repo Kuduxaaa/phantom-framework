@@ -1,0 +1,29 @@
+id: dradis-pro-panel
+name: Dradis Professional Edition Login Panel - Detect
+author: righettod
+severity: info
+description: Dradis Professional Edition login panel was detected.
+tags:
+- panel
+- dradis
+- discovery
+- nuclei
+references:
+- https://dradisframework.com/ce/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pro/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Dradis Professional Edition
+  - type: status
+    status:
+    - 200

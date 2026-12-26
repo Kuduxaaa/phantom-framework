@@ -1,0 +1,37 @@
+id: laravel-ignition-log-viewer
+name: Laravel Ignition - Log Viewer Information Disclosure
+author: moamenbasel
+severity: medium
+description: Laravel Ignition's log viewer endpoint is publicly accessible and exposes application logs. These logs may contain stack traces, SQL queries, environment variables, API keys, user data, and other sensitive information.
+tags:
+- laravel
+- ignition
+- logs
+- exposure
+- nuclei
+references:
+- https://github.com/spatie/laravel-ignition
+- https://laravel.com/docs/10.x/errors#configuration
+info:
+  remediation: 'Disable Ignition in production by setting APP_DEBUG=false. If Ignition must remain enabled, configure it to disable the log viewer endpoint via the ignition config file.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_ignition/logs
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '{"log_messages"'
+    - exception
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

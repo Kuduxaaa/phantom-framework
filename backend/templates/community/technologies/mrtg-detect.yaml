@@ -1,0 +1,32 @@
+id: mrtg-detect
+name: Detect MRTG
+author: geeknik
+severity: info
+description: The Multi Router Traffic Grapher
+tags:
+- tech
+- mrtg
+- discovery
+- nuclei
+references:
+- https://oss.oetiker.ch/mrtg/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /mrtg/
+  - /MRTG/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - MRTG Index Page
+    - Multi Router Traffic Grapher

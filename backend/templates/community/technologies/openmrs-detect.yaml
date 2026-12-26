@@ -1,0 +1,34 @@
+id: openmrs-detect
+name: OpenMRS - Detect
+author: rxerium
+severity: info
+description: OpenMRS open-source electronic medical record platform was detected.
+tags:
+- tech
+- openmrs
+- emr
+- healthcare
+- detect
+- nuclei
+references:
+- https://openmrs.org/
+- https://github.com/openmrs/openmrs-core
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*OpenMRS[^<]*</title>)
+  - type: word
+    words:
+    - /openmrs/
+  - type: status
+    status:
+    - 200

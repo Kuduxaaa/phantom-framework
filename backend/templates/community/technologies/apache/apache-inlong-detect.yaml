@@ -1,0 +1,31 @@
+id: apache-inlong-detect
+name: Apache InLong - Detect
+author: icarot
+severity: info
+description: Detects a Apache InLong server, a one-stop, full-scenario integration framework for massive data.
+tags:
+- tech
+- apache
+- inlong
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/apache/inlong/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - InLong</title>
+    - webpackJsonpinlong
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

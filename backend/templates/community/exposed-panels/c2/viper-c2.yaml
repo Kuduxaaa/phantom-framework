@@ -1,0 +1,30 @@
+id: viper-c2
+name: Viper C2 - Detect
+author: pussycat0x
+severity: info
+description: Viper is a graphical intranet penetration tool, which modularizes and weaponizes the tactics and technologies commonly used in the process of Intranet penetration.
+tags:
+- tech
+- viper
+- c2
+- malware
+- ir
+- panel
+- vuln
+- nuclei
+references:
+- https://twitter.com/MichalKoczwara/status/1635724410274414596
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 404
+    - ("057f3b5488605b4d224d038e340866e2cdfed4a3" == sha1(body))

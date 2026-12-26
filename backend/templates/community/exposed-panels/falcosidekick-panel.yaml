@@ -1,0 +1,28 @@
+id: falcosidekick-panel
+name: Falcosidekick UI Login Panel - Detect
+author: righettod
+severity: info
+description: Falcosidekick UI login panel was detected.
+tags:
+- panel
+- falco
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/falcosecurity/falcosidekick-ui
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "falcosidekick ui", "falcosidekick-ui")

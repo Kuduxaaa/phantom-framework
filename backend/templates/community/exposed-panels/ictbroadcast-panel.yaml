@@ -1,0 +1,28 @@
+id: ictbroadcast-panel
+name: ICTBroadcast Login Panel - Detect
+author: rxerium
+severity: info
+description: ICTBroadcast login panel was detected.
+tags:
+- panel
+- ictbroadcast
+- login
+- discovery
+- nuclei
+references:
+- https://www.ictbroadcast.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, '<title>ICT Broadcast')

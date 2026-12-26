@@ -1,0 +1,30 @@
+id: teradici-pcoip
+name: Teradici PCoIP Detection
+author: pdteam
+severity: info
+description: Teradici PColP was detected.
+tags:
+- tech
+- pcoip
+- discovery
+- nuclei
+references:
+- https://www.teradici.com/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /info/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - PCoIP Connection Manager
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:PCoIP Connection Manager\/([0-9.]+)\.)

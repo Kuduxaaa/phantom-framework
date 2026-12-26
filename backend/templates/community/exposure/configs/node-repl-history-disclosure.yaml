@@ -1,0 +1,33 @@
+id: node-repl-history-disclosure
+name: Node.js REPL History Disclosure
+author: pussycat0x
+severity: low
+description: The Node.js REPL history file (.node_repl_history) was exposed, which had contained a log of commands entered into the Node.js interactive shell.
+tags:
+- exposure
+- nodejs
+- history
+- disclosure
+- misconfiguration
+- vuln
+- nuclei
+references:
+- https://nodejs.org/api/repl.html#persistent-history
+- https://joshtronic.com/2022/12/18/nodejs-repl-history/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.node_repl_history
+  - /node_repl_history
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "require(",".exit","module.exports","let","process.","console.log(")
+    - contains(header, "application/octet-stream")

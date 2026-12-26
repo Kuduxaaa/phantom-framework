@@ -1,0 +1,31 @@
+id: segment-public-token
+name: Segment Public API Token
+author: DhiyaneshDK
+severity: info
+tags:
+- segment
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/segment.yml
+- https://segment.com/docs/api/public-api/
+- https://segment.com/blog/how-segment-proactively-protects-customer-api-tokens/
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:(sgp_[a-zA-Z0-9]{64}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,29 @@
+id: microsoft-azure-error
+name: Microsoft Azure Web App - Error 404
+author: dhiyaneshDK
+severity: info
+tags:
+- error
+- azure
+- microsoft
+- misc
+- takeover
+- miscellaneous
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Microsoft Azure Web App - Error 404</title>
+    - Custom domain has not been configured inside Azure. See how to map an existing domain to resolve this.
+  - type: status
+    status:
+    - 404

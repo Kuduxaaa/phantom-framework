@@ -1,0 +1,32 @@
+id: jira-setup
+name: Atlassian JIRA Setup - Installer
+author: ritikchaddha
+severity: high
+description: Atlassian JIRA is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- jira
+- atlassian
+- installer
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /secure/SetupMode!default.jspa
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - JIRA - JIRA setup
+    - jira.webresources:jira-setup"
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

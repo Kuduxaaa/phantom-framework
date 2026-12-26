@@ -1,0 +1,39 @@
+id: qualys-cloud-platform-login
+name: Qualys Cloud Platform Login Panel - Detect
+author: rxerium
+severity: info
+description: Qualys Cloud Platform login panel was detected.
+tags:
+- panel
+- qualys
+- cloud
+- login
+- discovery
+- nuclei
+references:
+- https://www.qualys.com/cloud-platform/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /fo/login.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Qualys - Login</title>
+    - <title>Qualys&reg;</title>
+  - type: word
+    words:
+    - top.location='fo/user_login.php'
+    - /fo/user_login.php
+    - id="myform_UserLogin"
+    - /images/qualys/product.png
+  - type: status
+    status:
+    - 200

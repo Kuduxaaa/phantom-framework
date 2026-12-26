@@ -1,0 +1,28 @@
+id: gocron-panel
+name: Gocron Panel - Detect
+author: ffffffff0x
+severity: info
+description: Gocron panel was detected.
+tags:
+- gocron
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>gocron - (.*)</title>)
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: cisco-ucs-kvm-login
+name: Cisco UCS Manager KVM Login Panel - Detect
+author: idealphase
+severity: info
+description: Cisco UCS Manager KVM login panel was detected.
+tags:
+- panel
+- cisco
+- ucs
+- kvm
+- discovery
+- nuclei
+references:
+- https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Admin-Management/3-1/b_Cisco_UCS_Admin_Mgmt_Guide_3_1/b_Cisco_UCSM_GUI_Admin_Mgmt_Guide_3_1_chapter_01111.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cisco UCS KVM Direct</title>
+  - type: status
+    status:
+    - 200

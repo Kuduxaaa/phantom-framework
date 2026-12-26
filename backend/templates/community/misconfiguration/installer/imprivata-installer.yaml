@@ -1,0 +1,30 @@
+id: imprivata-installer
+name: Imprivata Appliance Installation Exposure
+author: ritikchaddha
+severity: medium
+description: Imprivata Appliance is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- imprivata
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wizard/base.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Appliance Setup Wizard
+    - Imprivata
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: project-insight-login
+name: Project Insight Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Project Insight login panel was detected.
+tags:
+- panel
+- edb
+- helpproject
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7413
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Project Insight - Login</title>
+  - type: status
+    status:
+    - 200

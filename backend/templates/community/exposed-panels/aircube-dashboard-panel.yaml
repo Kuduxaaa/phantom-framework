@@ -1,0 +1,27 @@
+id: aircube-dashboard-panel
+name: airCube Dashboard Login Panel - Detect
+author: theamanrawat
+severity: info
+description: airCube Dashboard login panel was detected.
+tags:
+- panel
+- aircube
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - AirCube Dashboard
+  - type: status
+    status:
+    - 200

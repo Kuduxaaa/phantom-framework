@@ -1,0 +1,33 @@
+id: global-traffic-statistics
+name: Global Traffic Statistics Exposure
+author: tess
+severity: low
+description: Global Traffic Statistics page is exposed.
+tags:
+- misconfig
+- global
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Global Traffic Statistics
+    - Listening on
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

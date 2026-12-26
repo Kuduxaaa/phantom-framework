@@ -1,0 +1,32 @@
+id: mythic-c2
+name: Mythic C2 - Detect
+author: pussycat0x
+severity: info
+description: 'A cross-platform, post-exploit, red teaming framework built with python3, docker, docker-compose, and a web browser UI.
+
+  It''s designed to provide a collaborative and user friendly interface for operators, managers, and reporting throughout red teaming.'
+tags:
+- c2
+- ir
+- osint
+- mythic
+- panel
+- vuln
+- nuclei
+references:
+- https://www.socinvestigation.com/shodan-filters-to-hunt-adversaries-infrastructure-and-c2/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /new/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Mythic</title><
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,44 @@
+id: vmware-detect
+name: VMware Detection
+author: elouhi
+severity: info
+description: Sends a POST request containing a SOAP payload to a vCenter server to obtain version information
+tags:
+- tech
+- vcenter
+- vmware
+- discovery
+- nuclei
+references:
+- https://www.pwndefend.com/2021/09/23/exposed-vmware-vcenter-servers-around-the-world-cve-2021-22005/
+- https://svn.nmap.org/nmap/scripts/vmware-version.nse
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - "POST /sdk/ HTTP/1.1\nHost: {{Host}}\n\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n   <soap:Header>\n      <operationID>00000001-00000001</operationID>\n   </soap:Header>\n   <soap:Body>\n      <RetrieveServiceContent xmlns=\"urn:internalvim25\">\n         <_this xsi:type=\"ManagedObjectReference\" type=\"ServiceInstance\">ServiceInstance</_this>\n      </RetrieveServiceContent>\n   </soap:Body>\n</soap:Envelope>"
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - ha-folder-root
+    - RetrieveServiceContentResponse
+  - type: word
+    part: header
+    words:
+    - text/xml
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<name>(.*?)</name>)
+    - (?-ms:<version>(.*?)</version>)
+    - (?-ms:<build>(.*?)</build>)
+    - (?-ms:<osType>(.*?)</osType>)
+    - (?-ms:<productLineId>(.*?)</productLineId>)
+    - (?-ms:<apiType>(.*?)</apiType>)

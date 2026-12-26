@@ -1,0 +1,27 @@
+id: mongod-exposure
+name: MongoD Server - Exposure
+author: DhiyaneshDk
+severity: low
+tags:
+- mongod
+- exposure
+- info-leak
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>mongod
+    - List all commands
+  - type: status
+    status:
+    - 200

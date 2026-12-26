@@ -1,0 +1,26 @@
+id: hcpanywhere-detect
+name: HCP Anywhere - Detect
+author: righettod
+severity: info
+description: HCP Anywhere was detected.
+tags:
+- tech
+- hcpanywhere
+- discovery
+- nuclei
+references:
+- https://hcpanywhere.hds.com/portal/public/help-complete/en/cp_hcpaw_what_is.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /userportal/documentation/mapping.json
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "brandedUrl", "helpId", "url") && contains(body, "hcpaw")

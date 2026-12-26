@@ -1,0 +1,65 @@
+id: jaeles-oracle-ebs-config-disclosure
+name: Oracle EBS Config Disclosure
+severity: medium
+tags:
+- common
+- jaeles
+references:
+- https://www.blackhat.com/docs/us-16/materials/us-16-Litchfield-Hackproofing-Oracle-eBusiness-Suite-wp-4.pdf
+- https://www.blackhat.com/docs/us-16/materials/us-16-Litchfield-Hackproofing-Oracle-eBusiness-Suite.pdf
+- http://www.davidlitchfield.com/AssessingOraclee-BusinessSuite11i.pdf
+info:
+  imported-from: jaeles
+  confidence: tentative
+requests:
+- method: GET
+  path:
+  - '{{prefix}}/bin/appsweb.cfg'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    prefix:
+    - /html
+    - //html/
+    - //OA_HTML/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Web CGI Configuration
+  - type: word
+    words:
+    - OA_JAVA
+- method: GET
+  path:
+  - '{{prefix}}/bin/pasta.cfg'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    prefix:
+    - /html
+    - //html/
+    - //OA_HTML/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Pasta configuration file
+  - type: word
+    words:
+    - '%%'
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true

@@ -1,0 +1,35 @@
+id: salesforce-aura
+name: Salesforce Lightning - API Detection
+author: aaron_costello (@ConspiracyProof),Ph33rr
+severity: info
+description: A Salesforce Lightning aura API was detected.
+tags:
+- aura
+- unauth
+- salesforce
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.enumerated.de/index/salesforce
+- https://github.com/Ph33rr/cirrusgo
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /aura
+  - /s/sfsites/aura
+  - /sfsites/aura
+  - /s/aura
+  - /s/fact
+  body: '{}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - aura:invalidSession

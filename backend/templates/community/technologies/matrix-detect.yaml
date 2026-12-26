@@ -1,0 +1,36 @@
+id: matrix-detect
+name: Matrix Server Detect
+author: erethon
+severity: info
+description: Detects Matrix servers based on .well-known entries. See https://en.wikipedia.org/wiki/Matrix_(protocol)
+tags:
+- tech
+- matrix
+- discovery
+- nuclei
+references:
+- https://spec.matrix.org/v1.3/server-server-api/#getwell-knownmatrixserver
+- https://spec.matrix.org/v1.3/client-server-api/#getwell-knownmatrixclient
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/matrix/server
+  - /.well-known/matrix/client
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:"m\.([a-z]+)":)
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

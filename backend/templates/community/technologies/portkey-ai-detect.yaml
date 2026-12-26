@@ -1,0 +1,31 @@
+id: portkey-ai-detect
+name: Portkey AI Detection
+author: rxerium
+severity: info
+description: Detected Portkey AI interface. Portkey was an AI gateway that provided observability, governance, and reliability for LLM applications.
+tags:
+- tech
+- portkey
+- ai
+- llm
+- gateway
+- nuclei
+references:
+- https://portkey.ai/
+- https://github.com/Portkey-AI/gateway
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Portkey AI
+  - type: status
+    status:
+    - 200

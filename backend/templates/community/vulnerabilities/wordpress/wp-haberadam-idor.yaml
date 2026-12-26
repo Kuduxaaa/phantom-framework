@@ -1,0 +1,40 @@
+id: wp-haberadam-idor
+name: WordPress Themes Haberadam JSON API - IDOR and Path Disclosure
+author: pussycat0x
+severity: low
+description: This template is designed to detect a misconfiguration vulnerability in WordPress themes that use the Haberadam JSON API. This vulnerability can lead to an Insecure Direct Object Reference (IDOR) and path disclosure, potentially exposing sensitive information.
+tags:
+- wordpress
+- idor
+- wp-theme
+- disclosure
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2021090078
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/themes/haberadam/api/mobile-info.php?id=
+  - /blog/wp-content/themes/haberadam/api/mobile-info.php?id=
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"status"'
+    - '"hava"'
+    - '"degree"'
+    - '"icon"'
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

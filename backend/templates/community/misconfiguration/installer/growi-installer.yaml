@@ -1,0 +1,27 @@
+id: growi-installer
+name: GROWI Installer - Exposure
+author: DhiyaneshDk
+severity: high
+description: Checks for the presence of a GROWI Installer.
+tags:
+- install
+- growi
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installer
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Installer - GROWI</title>
+  - type: status
+    status:
+    - 200

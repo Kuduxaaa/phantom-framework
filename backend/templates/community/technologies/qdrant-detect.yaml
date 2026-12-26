@@ -1,0 +1,28 @@
+id: qdrant-detect
+name: Qdrant - Detect
+author: rxerium
+severity: info
+description: Qdrant, an open-source vector database and vector similarity search engine, was detected.
+tags:
+- tech
+- qdrant
+- database
+- vector
+- nuclei
+references:
+- https://qdrant.tech/documentation/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"title":"qdrant - vector search engine"'
+  - type: status
+    status:
+    - 200

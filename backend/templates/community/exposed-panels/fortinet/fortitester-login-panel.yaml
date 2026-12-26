@@ -1,0 +1,36 @@
+id: fortitester-login-panel
+name: Fortinet FortiTester Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Fortinet FortiTester login panel was detected.
+tags:
+- panel
+- fortinet
+- discovery
+- nuclei
+references:
+- https://www.fortinet.com/products/fortitester
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  - /index.html
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FortiTester</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

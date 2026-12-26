@@ -1,0 +1,28 @@
+id: wordpress-popup-listing
+name: WordPress Popup Plugin Directory Listing
+author: aashiq
+severity: info
+description: Searches for sensitive directories present in the wordpress-popup plugin.
+tags:
+- wordpress
+- listing
+- plugin
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wordpress-popup/views/admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - Index of
+    - /wp-content/plugins/wordpress-popup/views/admin

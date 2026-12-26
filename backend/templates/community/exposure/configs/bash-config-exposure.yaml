@@ -1,0 +1,48 @@
+id: bash-config-exposure
+name: Bash Configuration - Exposure
+author: theamanrawat
+severity: low
+description: Detected exposed bash configuration on web servers that could have contained sensitive information such as credentials, API keys, database connection strings, or internal paths.
+tags:
+- exposure
+- config
+- misconfig
+- bash
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.bashrc
+  - /.bash_profile
+  - /.profile
+  - /.zshrc
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:usr/(local|bin)/)
+  - type: word
+    words:
+    - 'export '
+    - 'source '
+    - if [
+    - then
+    - 'echo '
+    - 'for '
+    - do
+    - done
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <!DOCTYPE
+    - '404'
+    - Not Found
+  - type: status
+    status:
+    - 200

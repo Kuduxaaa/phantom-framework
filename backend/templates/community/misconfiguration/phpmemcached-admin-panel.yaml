@@ -1,0 +1,31 @@
+id: phpmemcached-admin-panel
+name: phpMemcachedAdmin Panel
+author: tess
+severity: medium
+description: phpMemcachedAdmin Panel is exposed.
+tags:
+- phpmemcached
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - phpMemcachedAdmin
+    - Execute Commands on Servers
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:MemcachedAdmin ([0-9.]+))

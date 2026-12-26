@@ -1,0 +1,29 @@
+id: spring-detect
+name: Java Spring Detection
+author: Adam Crosser
+severity: info
+tags:
+- tech
+- java
+- spring
+- discovery
+- nuclei
+references:
+- https://mkyong.com/spring-boot/spring-rest-error-handling-example/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /error
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"status":999'
+    case-insensitive: true
+  - type: status
+    status:
+    - 500

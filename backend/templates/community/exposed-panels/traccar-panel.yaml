@@ -1,0 +1,26 @@
+id: traccar-panel
+name: Traccar Panel - Detect
+author: s4e-io
+severity: info
+description: Traccar panel was discovered.
+tags:
+- panel
+- login
+- traccar
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>Traccar</title>", "Traccar GPS Tracking System")
+    - status_code == 200

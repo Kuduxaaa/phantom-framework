@@ -1,0 +1,56 @@
+id: sql-server-dump
+name: SQL Server - Dump Files
+author: userdehghani
+severity: medium
+description: A SQL Server dump file was found
+tags:
+- exposure
+- backup
+- sql-server
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  headers:
+    Range: bytes=0-500
+  attack: batteringram
+  payloads:
+    paths:
+    - sa.bak
+    - wwwroot.bak
+    - backup.bak
+    - database.bak
+    - data.bak
+    - db_backup.bak
+    - dbdump.bak
+    - db.bak
+    - dump.bak
+    - '{{Host}}.bak'
+    - '{{Host}}_db.bak'
+    - localhost.bak
+    - mysqldump.bak
+    - mysql.bak
+    - site.bak
+    - sql.bak
+    - temp.bak
+    - translate.bak
+    - users.bak
+    - www.bak
+    - wp-content/uploads/dump.bak
+    - wp-content/mysql.bak
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: binary
+    binary:
+    - '54415045'
+  - type: status
+    status:
+    - 200

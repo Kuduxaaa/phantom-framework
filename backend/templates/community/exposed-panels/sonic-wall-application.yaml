@@ -1,0 +1,28 @@
+id: sonic-wall-application
+name: SonicWall Appliance Management Console Login Panel - Detect
+author: DhiyaneshDk,Tess
+severity: info
+description: SonicWall Appliance Management Console login panel was detected.
+tags:
+- panel
+- sonicwall
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.do
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Appliance Management Console Login</title>
+  - type: status
+    status:
+    - 200

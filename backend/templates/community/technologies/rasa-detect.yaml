@@ -1,0 +1,36 @@
+id: rasa-detect
+name: Rasa Open Source - Detect
+author: rxerium
+severity: info
+description: Rasa Open Source, an open-source conversational AI framework used to build chatbots and voice assistants that exposes a REST server (default port 5005) for intent parsing and webhook-driven conversations, was detected. Exposed unauthenticated instances may have allowed interaction with the assistant's conversation endpoints and disclosed internal version and configuration information.
+tags:
+- tech
+- rasa
+- ai
+- chatbot
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/RasaHQ/rasa
+- https://rasa.com/docs/rasa/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /version
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"minimum_compatible_version"'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([0-9a-zA-Z\.\-]+)")

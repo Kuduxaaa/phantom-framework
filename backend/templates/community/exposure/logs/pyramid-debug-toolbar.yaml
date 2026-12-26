@@ -1,0 +1,30 @@
+id: pyramid-debug-toolbar
+name: Pyramid Debug Toolbar
+author: geeknik
+severity: medium
+description: Pyramid Debug Toolbar provides a debug toolbar useful while you are developing your Pyramid application.
+tags:
+- pyramid
+- logs
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/Pylons/pyramid_debugtoolbar
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_debug_toolbar/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Pyramid Debug Toolbar</title>
+    - Pyramid DebugToolbar</a>
+  - type: status
+    status:
+    - 200

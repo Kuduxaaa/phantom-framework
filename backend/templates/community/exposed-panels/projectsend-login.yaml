@@ -1,0 +1,39 @@
+id: projectsend-login
+name: ProjectSend Login Panel - Detect
+author: idealphase
+severity: info
+description: ProjectSend login panel was detected.
+tags:
+- panel
+- projectsend
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7380
+- https://github.com/projectsend/projectsend
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:Provided by <a href="https?:\/\/www\.projectsend\.org\/" target="_blank">ProjectSend<\/a>)
+  - type: word
+    words:
+    - id="login_form"
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version (.*) - Free software)

@@ -1,0 +1,29 @@
+id: bitbucket-takeover
+name: Bitbucket Takeover Detection
+author: pdteam
+severity: high
+description: Bitbucket takeover was detected.
+tags:
+- takeover
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Repository not found
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true

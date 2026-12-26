@@ -1,0 +1,28 @@
+id: ansible-awx-detect
+name: Ansible AWX Detection
+author: Adam Crosser
+severity: info
+description: Detects Ansible AWX Instance
+tags:
+- tech
+- ansible
+- awx
+- discovery
+- nuclei
+references:
+- https://github.com/ansible/awx
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"description":"AWX REST API"'
+  - type: status
+    status:
+    - 200

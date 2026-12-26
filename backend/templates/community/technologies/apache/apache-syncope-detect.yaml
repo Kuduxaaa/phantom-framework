@@ -1,0 +1,33 @@
+id: apache-syncope-detect
+name: Apache Syncope - Detect
+author: icarot
+severity: info
+description: Detected an Apache Syncope server, an enterprise digital identity management platform built with Java EE and licensed under Apache 2.0.
+tags:
+- tech
+- apache
+- syncope
+- detect
+- nuclei
+references:
+- https://github.com/apache/syncope
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /syncope-enduser/
+  - /syncope-wa/
+  - /syncope-console/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Apache Syncope
+    - org.apache.syncope
+  - type: status
+    status:
+    - 200

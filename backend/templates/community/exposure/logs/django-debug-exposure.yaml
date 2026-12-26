@@ -1,0 +1,31 @@
+id: django-debug-exposure
+name: Django Debug Exposure
+author: geeknik
+severity: high
+description: Django debug mode enabled exposes internal information.
+tags:
+- django
+- exposure
+- vuln
+- nuclei
+references:
+- https://twitter.com/Alra3ees/status/1397660633928286208
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /admin/login/?next=/admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 500
+  - type: word
+    condition: and
+    words:
+    - DB_HOST
+    - DB_NAME
+    - DJANGO
+    - ADMIN_PASSWORD

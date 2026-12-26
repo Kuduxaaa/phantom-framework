@@ -1,0 +1,29 @@
+id: mochiweb-detect
+name: MochiWeb - Detect
+author: Shivam Kamboj
+severity: info
+description: Detected servers using the MochiWeb framework through the Server header.
+tags:
+- tech
+- mochiweb
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:MochiWeb)
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:MochiWeb/([0-9.]+))

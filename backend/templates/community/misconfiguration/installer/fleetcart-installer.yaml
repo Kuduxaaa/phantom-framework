@@ -1,0 +1,29 @@
+id: fleetcart-installer
+name: FleetCart Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed FleetCart setup installation pages which could allow unauthorized access or information disclosure.
+tags:
+- misconfig
+- install
+- exposure
+- fleetcart
+- vuln
+- nuclei
+references:
+- https://codecanyon.net/item/fleetcart-laravel-ecommerce-system/23014826
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - FleetCart - Installation
+  - type: status
+    status:
+    - 200

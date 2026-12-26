@@ -1,0 +1,42 @@
+id: homebox-detect
+name: Homebox - Detect
+author: ChrisJr404
+severity: info
+description: Homebox, a self-hosted home inventory and organization system, was detected via its unauthenticated /api/v1/status endpoint.
+tags:
+- tech
+- homebox
+- inventory
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/sysadminsmedia/homebox
+- https://homebox.software
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/status
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"title":"Homebox"'
+    - '"build":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"build":\{"version":"([^"]+)")

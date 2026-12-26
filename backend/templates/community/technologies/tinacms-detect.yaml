@@ -1,0 +1,29 @@
+id: tinacms-detect
+name: TinaCMS - Detect
+author: rxerium
+severity: info
+description: TinaCMS is an open-source headless content management system with a visual editing interface.
+tags:
+- tech
+- detect
+- tinacms
+- cms
+- nuclei
+references:
+- https://tina.io/
+- https://github.com/tinacms/tinacms
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, '<title>TinaCMS</title>', 'body class="tina-tailwind"', '/admin/assets/')
+    - status_code == 200

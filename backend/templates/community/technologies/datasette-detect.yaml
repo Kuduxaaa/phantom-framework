@@ -1,0 +1,32 @@
+id: datasette-detect
+name: Datasette - Detect
+author: rxerium
+severity: info
+description: Datasette is an open-source tool for exploring and publishing structured data through a web interface and API.
+tags:
+- tech
+- datasette
+- database
+- data
+- detect
+- nuclei
+references:
+- https://datasette.io/
+- https://github.com/simonw/datasette
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '<title>Datasette:'
+    - href="https://datasette.io/" title="Datasette v
+  - type: status
+    status:
+    - 200

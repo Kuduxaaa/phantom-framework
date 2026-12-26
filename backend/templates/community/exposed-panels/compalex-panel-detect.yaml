@@ -1,0 +1,41 @@
+id: compalex-panel-detect
+name: Compalex Panel - Detect
+author: MaStErCho
+severity: medium
+tags:
+- tech
+- php
+- compalex
+- sql
+- panel
+- discovery
+- nuclei
+references:
+- http://compalex.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /{{paths}}/
+  attack: batteringram
+  payloads:
+    paths:
+    - db
+    - sql
+    - compalex
+    - _db
+    - dbdiff
+  redirects: true
+  max-redirects: 3
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>COMPALEX
+    - <h1>Compalex
+  - type: status
+    status:
+    - 200

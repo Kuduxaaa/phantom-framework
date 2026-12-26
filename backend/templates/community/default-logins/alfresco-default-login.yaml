@@ -1,0 +1,55 @@
+id: alfresco-default-login
+name: Alfresco - Default Admin Credentials
+author: 0x_Akoko
+severity: high
+description: Detected Alfresco Content Services was found to have been using the default administrator credentials (admin:admin). An attacker could have gained full administrative access to manage content, users, and repository configuration.
+tags:
+- alfresco
+- default-login
+- auth
+- vuln
+- nuclei
+references:
+- https://docs.alfresco.com/content-services/community/admin/admin-console/
+- https://docs.alfresco.com/community5.0/references/RESTful-RepositoryLoginPost.html
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'GET /alfresco/ HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: text/html
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /alfresco/service/api/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+    Accept: application/json
+
+
+    {"username":"admin","password":"admin"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "ticket", "TICKET_")
+  - type: dsl
+    condition: and
+    dsl:
+    - (((status_code_1 == 200) || (status_code_1 == 302)) && (contains_any(body_1, "Alfresco", "alfresco") || contains_any(to_lower(header_1), "alfresco", "/share")))

@@ -1,0 +1,31 @@
+id: express-default-page
+name: Express Default Page
+author: DhiyaneshDk
+severity: info
+tags:
+- tech
+- express
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Express</title>
+    - Welcome to Express
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

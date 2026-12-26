@@ -1,0 +1,39 @@
+id: tolgee-api
+name: Tolgee API - Detect
+author: matejsmycka
+severity: info
+description: Tolgee API was detected.
+tags:
+- exposure
+- api
+- tolgee
+- discovery
+- nuclei
+references:
+- https://docs.tolgee.io/api
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/public/configuration
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Tolgee
+    - version
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([^"]+)")

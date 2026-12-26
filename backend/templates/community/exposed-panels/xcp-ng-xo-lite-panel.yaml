@@ -1,0 +1,32 @@
+id: xcp-ng-xo-lite-panel
+name: XCP-ng XO Lite - Login Panel
+author: rxerium
+severity: info
+description: XO Lite local management interface hosted directly by an XCP-ng server was detected.
+tags:
+- panel
+- xcp-ng
+- xo-lite
+- vates
+- virtualization
+- login
+- discovery
+- nuclei
+references:
+- https://docs.xcp-ng.org/management/manage-locally/xo-lite/
+- https://github.com/vatesfr/xen-orchestra
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>XO Lite</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: lvm-exporter-metrics
+name: LVM Exporter Metrics
+author: DhiyaneshDk
+severity: low
+description: LVM Exporter Metrics is exposed.
+tags:
+- lvm
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '# HELP'
+  - type: word
+    words:
+    - lvm_
+  - type: status
+    status:
+    - 200

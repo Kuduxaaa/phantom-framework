@@ -1,0 +1,27 @@
+id: open-web-analytics-panel
+name: Open Web Analytics Login - Detect
+author: DhiyaneshDK
+severity: info
+description: Detects the presence of Open Web Analytics login page.
+tags:
+- open-web-analytics
+- login
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?owa_do=base.loginForm
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - OWA.config.main_url
+  - type: status
+    status:
+    - 200

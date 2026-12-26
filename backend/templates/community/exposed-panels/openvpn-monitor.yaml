@@ -1,0 +1,40 @@
+id: openvpn-monitor
+name: OpenVPN Monitor - Detect
+author: geeknik
+severity: info
+description: openvpn-monitor was discovered. OpenVPN Monitor is a simple python program to generate html that displays the status of an OpenVPN server, including all its current connections.
+tags:
+- openvpn
+- disclosure
+- panel
+- discovery
+- nuclei
+references:
+- https://openvpn-monitor.openbytes.ie/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /openvpn-monitor/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - OpenVPN Status Monitor
+    - Username
+    - VPN IP
+    - Remote IP
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

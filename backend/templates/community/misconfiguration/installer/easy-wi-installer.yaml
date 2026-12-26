@@ -1,0 +1,27 @@
+id: easy-wi-installer
+name: Easy-WI Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Easy-WI is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- exposure
+- install
+- easy-wi
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to the Easy-WI installer!
+  - type: status
+    status:
+    - 200

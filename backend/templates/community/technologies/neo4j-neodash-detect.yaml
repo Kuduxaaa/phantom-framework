@@ -1,0 +1,26 @@
+id: neo4j-neodash-detect
+name: Neo4j Neodash - Detect
+author: icarot
+severity: info
+description: Detects a Neo4j Neodash web application, a Dashboard Builder for Neo4j.
+tags:
+- tech
+- neodash
+- neo4j
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>NeoDash - Neo4j Dashboard Builder")
+    - status_code == 200

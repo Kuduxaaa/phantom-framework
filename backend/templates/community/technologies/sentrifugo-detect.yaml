@@ -1,0 +1,32 @@
+id: sentrifugo-detect
+name: Sentrifugo - Detect
+author: rxerium
+severity: info
+description: Sentrifugo is an open-source human resource management system.
+tags:
+- tech
+- sentrifugo
+- hrms
+- detect
+- nuclei
+references:
+- https://www.sentrifugo.com/
+- https://github.com/sapplica/sentrifugo
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Sentrifugo
+    - /public/media/
+  - type: status
+    status:
+    - 200

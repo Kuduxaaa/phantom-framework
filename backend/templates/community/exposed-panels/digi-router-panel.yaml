@@ -1,0 +1,33 @@
+id: digi-router-panel
+name: Digi International Router - Login Panel
+author: rxerium
+severity: info
+description: Digi International cellular routers expose a web management interface used in industrial IoT and remote connectivity applications.
+tags:
+- panel
+- ics
+- digi
+- router
+- industrial
+- discovery
+- nuclei
+references:
+- https://www.digi.com/products/networking/cellular-routers
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Digi Router</title>
+    - __meteor_runtime_config__
+    - meteorRelease
+  - type: status
+    status:
+    - 200

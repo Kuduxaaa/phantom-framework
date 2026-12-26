@@ -1,0 +1,40 @@
+id: mindsdb-detect
+name: MindsDB - Detect
+author: rxerium
+severity: info
+description: MindsDB was detected through its status API.
+tags:
+- tech
+- mindsdb
+- ai
+- ml
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/mindsdb/mindsdb
+- https://docs.mindsdb.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/status
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"mindsdb_version"'
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:"mindsdb_version":\s*"([0-9]+(?:\.[0-9]+)+)")

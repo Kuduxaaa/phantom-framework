@@ -1,0 +1,40 @@
+id: outsystems-servicecenter-panel
+name: OutSystems Service Center Login Panel - Detect
+author: righettod
+severity: info
+description: OutSystems Service Center login panel was detected.
+tags:
+- panel
+- outsystems
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.outsystems.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Login.aspx
+  - /ServiceCenter/Login.aspx
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Enter your OutSystems credentials")
+  - type: dsl
+    dsl:
+    - contains(set_cookie, "osVisitor=")
+    - contains(set_cookie, "osVisit=")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:environmentName:.?([a-z0-9A-Z\s]+).?)

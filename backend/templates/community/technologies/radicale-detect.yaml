@@ -1,0 +1,36 @@
+id: radicale-detect
+name: Radicale CalDAV/CardDAV Server - Detect
+author: MrCyberDuck
+severity: info
+description: Radicale CalDAV/CardDAV server was detected through the Basic authentication realm it sends on WebDAV requests. This also finds servers that have the web interface turned off, which is common when Radicale is only used by calendar and contact clients.
+tags:
+- tech
+- radicale
+- caldav
+- carddav
+- detect
+- discovery
+- nuclei
+references:
+- https://radicale.org/v3.html#auth
+- https://github.com/Kozea/Radicale
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'PROPFIND / HTTP/1.1
+
+    Host: {{Host}}
+
+    Depth: 0
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 401
+    - regex("(?mi)^WWW-Authenticate:\\s*Basic realm=\"Radicale - Password Required\"", header)

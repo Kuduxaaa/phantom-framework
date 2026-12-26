@@ -1,0 +1,38 @@
+id: satis-repository
+name: Satis Composer Repository - Detect
+author: FlorianMaak
+severity: info
+description: Satis composer repository was detected
+tags:
+- panel
+- exposure
+- composer
+- satis
+- discovery
+- nuclei
+references:
+- https://github.com/composer/satis
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - This is a private repository
+    - https://github.com/composer/satis
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:\d+\.\d+\.\d+-dev)

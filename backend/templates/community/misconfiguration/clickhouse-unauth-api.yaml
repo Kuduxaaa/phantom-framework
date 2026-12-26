@@ -1,0 +1,37 @@
+id: clickhouse-unauth-api
+name: ClickHouse API Database Interface - Improper Authorization
+author: DhiyaneshDk
+severity: high
+description: Clickhouse API Database is exposed.
+tags:
+- misconfig
+- clickhouse
+- unauth
+- disclosure
+- vuln
+- nuclei
+references:
+- https://github.com/luck-ying/Library-POC/blob/master/ClickHouse%E6%95%B0%E6%8D%AE%E5%BA%93/ClickHouse%E6%95%B0%E6%8D%AE%E5%BA%93%208123%E7%AB%AF%E5%8F%A3%E7%9A%84%E6%9C%AA%E6%8E%88%E6%9D%83%E8%AE%BF%E9%97%AE.py
+- https://github.com/PeiQi0/PeiQi-WIKI-Book/blob/main/docs/redteam/vulnerability/unauthorized/ClickHouse%208123%E7%AB%AF%E5%8F%A3.md?plain=1
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?query=SHOW%20DATABASES
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - default
+    - system
+  - type: word
+    part: header
+    words:
+    - text/tab-separated-values
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

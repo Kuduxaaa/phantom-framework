@@ -1,0 +1,29 @@
+id: ligolo-ng-panel
+name: Ligolo-ng Panel - Detect
+author: Kazgangap
+severity: info
+description: Ligolo-ng panel was detected.
+tags:
+- panel
+- ligolo-ng
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/nicocha30/ligolo-ng
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "<title>Ligolo-ng</title>", "Ligolo-ng WebUI")
+    - status_code == 200

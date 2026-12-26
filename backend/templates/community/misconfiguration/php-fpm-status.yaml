@@ -1,0 +1,28 @@
+id: php-fpm-status
+name: PHP-FPM Status
+author: geeknik
+severity: info
+tags:
+- config
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /status?full
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'pool:'
+    - 'process manager:'
+    - 'start time:'
+    - 'pid:'
+  - type: status
+    status:
+    - 200

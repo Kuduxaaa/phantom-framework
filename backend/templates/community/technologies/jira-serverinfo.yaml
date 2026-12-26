@@ -1,0 +1,38 @@
+id: jira-serverinfo
+name: Jira Rest API Server Information
+author: pdteam,0x_Akoko
+severity: info
+description: Detected Jira REST API serverInfo endpoint is accessible without authentication, exposing sensitive server information including version, build number, server title, base URL, and server time.
+tags:
+- jira
+- tech
+- discovery
+- nuclei
+references:
+- https://developer.atlassian.com/cloud/jira/platform/rest/v2/api-group-server-info/
+- https://support.atlassian.com/jira/kb/restrict-unauthenticated-access-for-some-jira-endpoints/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /rest/api/latest/serverInfo
+  - /rest/api/2/serverInfo
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"baseUrl"'
+    - '"deploymentType"'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    json:
+    - baseUrl
+    - version

@@ -1,0 +1,33 @@
+id: codeigniter-errorpage
+name: CodeIgniter - Error Page
+author: j4vaovo
+severity: low
+description: CodeIgniter error debug are enabled.
+tags:
+- codeigniter
+- misconfig
+- error
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Error</title>
+    - <title>ErrorException</title>
+    - <title>Database Error</title>
+  - type: word
+    words:
+    - CodeIgniter
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+    - 500

@@ -1,0 +1,31 @@
+id: evse-web-panel
+name: EVSE Web Interface Panel - Detection
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- evlink
+- evse
+- login
+- detect
+- schneider-electric
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /cgi-bin/cgiServer?worker=LoginForm
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - EVSE Web Interface</title>
+    - Charging station</title>
+  - type: status
+    status:
+    - 200

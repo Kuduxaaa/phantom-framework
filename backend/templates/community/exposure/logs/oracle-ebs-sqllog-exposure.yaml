@@ -1,0 +1,39 @@
+id: oracle-ebs-sqllog-exposure
+name: Oracle EBS SQL Log - Exposure
+author: theamanrawat
+severity: medium
+description: Detected exposure of the sqlnet.log file in Oracle E-Business Suite (EBS), which often contained sensitive information such as database connection details, TNS entries, usernames, and error logs.
+tags:
+- oracle
+- ebs
+- exposure
+- log
+- sensitive
+- vuln
+- nuclei
+references:
+- https://the-infosec.com/2017/03/29/do-you-know-what-your-erp-is-telling-us/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /html/bin/sqlnet.log
+  - /OA_HTML/bin/sqlnet.log
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - DESCRIPTION=
+    - USER=
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

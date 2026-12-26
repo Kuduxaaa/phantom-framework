@@ -1,0 +1,29 @@
+id: posteio-admin-panel
+name: Poste.io Admin Panel - Detect
+author: ritikchaddha
+severity: info
+description: Poste.io login panel was detected.
+tags:
+- panel
+- poste
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - poste<span
+    - Administration login
+  - type: status
+    status:
+    - 200

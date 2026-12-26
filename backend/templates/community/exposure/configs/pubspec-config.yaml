@@ -1,0 +1,38 @@
+id: pubspec-config
+name: Pubspec YAML Configuration File - Detect
+author: DhiyaneshDk
+severity: info
+description: Pubspec YAML configuration file was detected.
+tags:
+- exposure
+- devops
+- pubsec
+- config
+- cicd
+- vuln
+- nuclei
+references:
+- https://docs.flutter.dev/development/tools/pubspec
+- https://xeladu.medium.com/the-flutter-pubspec-yaml-in-detail-eee5729d9df7
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pubspec.yaml
+  - /assets/pubspec.yaml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'version:'
+    - 'environment:'
+    - 'dependencies:'
+  - type: status
+    status:
+    - 200

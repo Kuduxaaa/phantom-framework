@@ -1,0 +1,35 @@
+id: gitness-default-login
+name: Gitness - Default Login
+author: 0x_Akoko
+severity: high
+description: Detected Gitness instance was found using default admin credentials (admin/changeit).
+tags:
+- gitness
+- default-login
+- nuclei
+references:
+- https://docs.gitness.com/
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: changeit
+requests:
+- raw:
+  - 'POST /api/v1/login?include_cookie=true HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"login_identifier":"admin","password":"changeit"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "access_token", "principal_id", "session")
+    - contains(content_type, "application/json")
+    - status_code == 200

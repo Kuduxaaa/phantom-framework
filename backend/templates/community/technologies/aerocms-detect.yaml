@@ -1,0 +1,24 @@
+id: aerocms-detect
+name: AeroCMS Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- aerocms
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:content="(.*)AeroCMS(.*))
+  - type: status
+    status:
+    - 200

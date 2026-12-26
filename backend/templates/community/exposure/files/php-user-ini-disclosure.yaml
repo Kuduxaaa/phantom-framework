@@ -1,0 +1,35 @@
+id: php-user-ini-disclosure
+name: Php User.ini Disclosure
+author: dhiyaneshDk
+severity: medium
+description: PHP user.ini file is exposed.
+tags:
+- exposure
+- config
+- files
+- vuln
+- nuclei
+references:
+- https://github.com/detectify/ugly-duckling/blob/master/modules/crowdsourced/php-user-ini-disclosure.json
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /user.ini
+  - /.user.ini
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - assert
+    - highlight
+    - opcache
+    - mssql
+    - oci8
+    - agent
+  - type: status
+    status:
+    - 200

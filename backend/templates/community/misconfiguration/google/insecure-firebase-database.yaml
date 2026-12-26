@@ -1,0 +1,48 @@
+id: insecure-firebase-database
+name: Insecure Firebase Database
+author: rafaelwdornelas
+severity: high
+description: If the owner of the app have set the security rules as true for both "read" & "write" an attacker can probably dump database and write his own data to firebase database.
+tags:
+- firebase
+- google
+- misconfig
+- intrusive
+- vuln
+- nuclei
+references:
+- https://blog.securitybreached.org/2020/02/04/exploiting-insecure-firebase-database-bugbounty
+info:
+  imported-from: nuclei
+variables:
+  randstr: SiJBW3fhMfcwc7Rg
+requests:
+- raw:
+  - 'PUT /SiJBW3fhMfcwc7Rg.json HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"id":"insecure-firebase-database"}'
+  - 'GET /SiJBW3fhMfcwc7Rg.json HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(body_2, "{\"id\":\"insecure-firebase-database\"}")
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

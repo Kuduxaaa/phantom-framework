@@ -1,0 +1,30 @@
+id: kanidm-detect
+name: Kanidm - Detect
+author: rxerium
+severity: info
+description: Kanidm is a self-hosted identity management platform and identity provider.
+tags:
+- tech
+- detect
+- kanidm
+- iam
+- idp
+- nuclei
+references:
+- https://kanidm.com/
+- https://github.com/kanidm/kanidm
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(tolower(all_headers), 'x-kanidm-version:')
+    - contains(tolower(all_headers), 'x-kanidm-opid:')
+    - status_code == 303

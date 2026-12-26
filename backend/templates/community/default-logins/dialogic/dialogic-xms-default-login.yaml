@@ -1,0 +1,42 @@
+id: dialogic-xms-default-login
+name: Dialogic XMS Admin Console - Default Login
+author: ritikchaddha
+severity: high
+description: Dialogic XMS Admin Console was using default credentials and it was discovered.
+tags:
+- dialogic
+- admin
+- default-login
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /index.php/verifyLogin/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    usernameId={{username}}&passwordId={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - DialogicDojo
+    - 'userId">user:'
+    - var downloads
+    - onclick="logout
+  - type: status
+    status:
+    - 200

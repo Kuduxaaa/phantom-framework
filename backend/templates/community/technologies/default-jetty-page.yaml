@@ -1,0 +1,21 @@
+id: default-jetty-page
+name: Jetty Default Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- jetty
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <TITLE>Powered By Jetty</TITLE>

@@ -1,0 +1,36 @@
+id: wpml-xss
+name: WordPress Plugin WPML Version < 4.6.1 Cross-Site Scripting
+author: bugvsme
+severity: medium
+description: WordPress Plugin WPML Version < 4.6.1  is vulnerable to RXSS via wp_lang parameter.
+tags:
+- xss
+- wp
+- wordpress
+- wpml
+- wp-plugin
+- vuln
+- nuclei
+references:
+- https://wpml.org/fr/changelog/2023/03/wpml-4-6-1-important-security-update/
+- https://twitter.com/bug_vs_me/status/1652789903766200320
+info:
+  remediation: 'Update the WPML plugin to 4.6.1 version.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-login.php?wp_lang=en_US%27
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '#039;"='
+    - wpml_lang

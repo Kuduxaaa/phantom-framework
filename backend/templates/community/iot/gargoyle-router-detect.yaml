@@ -1,0 +1,30 @@
+id: gargoyle-router-detect
+name: Gargoyle Router Management Utility - Detect
+author: K3ysTr0K3R
+severity: info
+description: Detected Gargoyle router management interfaces.
+tags:
+- tech
+- router
+- gargoyle
+- detect
+- nuclei
+references:
+- https://www.gargoyle-router.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Gargoyle Router Management Utility</title>
+    - gargoyle
+  - type: status
+    status:
+    - 200

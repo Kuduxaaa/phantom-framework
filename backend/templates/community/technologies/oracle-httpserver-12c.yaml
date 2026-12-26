@@ -1,0 +1,30 @@
+id: oracle-httpserver12c
+name: Oracle HTTPServer12c
+author: tess,dhiyaneshDK
+severity: info
+tags:
+- tech
+- oracle
+- httpserver
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Oracle HTTP Server 12c</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

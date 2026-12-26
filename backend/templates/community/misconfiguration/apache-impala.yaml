@@ -1,0 +1,31 @@
+id: apache-impala
+name: Apache Impala - Exposure
+author: DhiyaneshDk
+severity: medium
+description: Apache Impala is exposed.
+tags:
+- misconfig
+- apache
+- impala
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=627585602745296&set=pcb.627585619411961
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Apache Impala
+    - Process Info
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,25 @@
+id: nexus-detect
+name: Nexus Repository Manager (NRM) Instance Detection Template
+author: righettod
+severity: info
+description: Try to detect the presence of a NRM instance via the REST API OpenDocument descriptor.
+tags:
+- tech
+- nexus
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /service/rest/swagger.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Nexus Repository Manager
+  - type: status
+    status:
+    - 200

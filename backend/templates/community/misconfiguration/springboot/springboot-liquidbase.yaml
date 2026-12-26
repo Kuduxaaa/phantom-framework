@@ -1,0 +1,41 @@
+id: springboot-liquidbase
+name: Springboot Liquidbase API
+author: ELSFA7110
+severity: low
+description: This liquibase endpoint provides information about database changes
+tags:
+- misconfig
+- springboot
+- exposure
+- liquibase
+- vuln
+- nuclei
+references:
+- https://docs.spring.io/spring-boot/docs/current/actuator-api/htmlsingle/#liquibase
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /liquibase
+  - /actuator/liquibase
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - liquibase
+    - '"FILENAME":"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    - application/vnd.spring-boot.actuator.v2+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: minio-aistor-detect
+name: MinIO AIStor Console - Detect
+author: r3dg33k
+severity: info
+description: MinIO AIStor console was detected. AIStor is MinIO's commercial object storage platform.
+tags:
+- panel
+- minio
+- aistor
+- storage
+- detect
+- nuclei
+references:
+- https://www.min.io/product/aistor
+- https://docs.min.io/aistor/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(tolower(body), '<title>minio aistor')
+    - status_code==200

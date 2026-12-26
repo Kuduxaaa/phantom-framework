@@ -1,0 +1,27 @@
+id: seagate-nas-login
+name: Seagate NAS Login - Detect
+author: JustaAcat
+severity: info
+description: Seagate NAS - SEAGATE Login was detected.
+tags:
+- panel
+- seagate
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Seagate NAS - SEAGATE
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

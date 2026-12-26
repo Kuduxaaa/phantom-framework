@@ -1,0 +1,32 @@
+id: citrix-hypervisor-page
+name: Citrix Hypervisor Page Detection
+author: pussycat0x
+severity: info
+tags:
+- tech
+- citrix
+- default-page
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Welcome to Citrix Hypervisor
+    - XenCenter
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Welcome to Citrix Hypervisor ([0-9. ]+))

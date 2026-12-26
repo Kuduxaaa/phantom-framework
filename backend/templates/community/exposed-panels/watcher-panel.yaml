@@ -1,0 +1,25 @@
+id: watcher-panel
+name: Watcher Panel - Detect
+author: DhiyaneshDK
+severity: info
+tags:
+- panel
+- watcher
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /vsaas/v2/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Watcher</title>
+  - type: status
+    status:
+    - 200

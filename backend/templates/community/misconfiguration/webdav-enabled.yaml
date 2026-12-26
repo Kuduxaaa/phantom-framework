@@ -1,0 +1,51 @@
+id: webdav-enabled
+name: WebDAV Protocol - Detect
+author: tess
+severity: info
+description: WebDAV protocol was detected.
+tags:
+- webdav
+- misconfig
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/webdav-enabled/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  remediation: 'Recommended disabling if not currently in use.
+
+    '
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'OPTIONS / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'OPTIONS / HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YW5vbnltb3VzOmFub255bW91cw==
+
+
+    '
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Ms-Author-Via: DAV'
+    case-insensitive: true

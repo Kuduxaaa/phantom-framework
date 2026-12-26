@@ -1,0 +1,33 @@
+id: browserconfig-xml
+name: Browser Configuration "browserconfig.xml" Exposure
+author: DhiyaneshDk
+severity: info
+description: Browser Configuration "browserconfig.xml" File was exposed.
+tags:
+- browserconfig
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.sygnal.com/lessons/browserconfig-xml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /browserconfig.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <browserconfig>
+    - </msapplication>
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/xml")
+    - contains(content_type, "application/xml")
+  - type: status
+    status:
+    - 200

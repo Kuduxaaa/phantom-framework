@@ -1,0 +1,33 @@
+id: pulse-secure-panel
+name: Pulse Secure VPN Login Panel - Detect
+author: bsysop
+severity: info
+description: Pulse Secure VPN login panel was detected.
+tags:
+- panel
+- pulse
+- vpn
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dana-na/auth/url_default/welcome.cgi
+  - /dana-na/auth/url_2/welcome.cgi
+  - /dana-na/auth/url_3/welcome.cgi
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - /dana-na/auth/welcome.cgi
+    case-insensitive: true
+  - type: regex
+    regex:
+    - (?i-ms:/dana-na/css/ds(_[a-f0-9]{64})?.css)

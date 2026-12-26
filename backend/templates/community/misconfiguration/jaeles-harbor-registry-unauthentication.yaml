@@ -1,0 +1,53 @@
+id: jaeles-harbor-registry-unauthentication
+name: Harbor Registry Unauthentication
+severity: low
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /api/v2.0/search
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: word
+    words:
+    - project_id
+  - type: word
+    words:
+    - artifact_count
+- method: GET
+  path:
+  - /api/search
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: word
+    words:
+    - project_id
+  - type: word
+    words:
+    - artifact_count

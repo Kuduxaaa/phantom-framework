@@ -1,0 +1,23 @@
+id: kafka-cruise-control
+name: Kafka Cruise Control UI
+author: dhiyaneshDK
+severity: medium
+description: Kafka Cruise Control UI is exposed.
+tags:
+- kafka
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Kafka Cruise Control UI</title>

@@ -1,0 +1,43 @@
+id: ispconfig-hcp-default-login
+name: ISPConfig Hosting Control Panel - Default Login
+author: ritikchaddha
+severity: high
+description: ISPConfig Hosting Control Panel Default Password Vulnerability exposes systems to unauthorized access, compromising data integrity and security.
+tags:
+- ispconfig
+- hsp
+- default-login
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /content.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username={{username}}&passwort={{password}}&s_mod=login&s_pg=index'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - LOGIN_REDIRECT:dashboard/dashboard.php
+  - type: word
+    part: header
+    words:
+    - Set-Cookie
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

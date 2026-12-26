@@ -1,0 +1,30 @@
+id: eyoucms-installer
+name: EyouCMS - Installation
+author: ritikchaddha
+severity: high
+description: EyouCMS installation is exposed.
+tags:
+- misconfig
+- eyoucms
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - EyouCms
+    - /install/index.php?step=2
+    - 使用协议</p>
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

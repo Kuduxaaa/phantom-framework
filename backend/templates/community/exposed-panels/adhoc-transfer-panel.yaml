@@ -1,0 +1,30 @@
+id: adhoc-transfer-panel
+name: WS-FTP Ad Hoc Transfer Panel - Detect
+author: johnk3r
+severity: info
+description: WS_FTP Ad Hoc panel was detected.
+tags:
+- panel
+- wsftp
+- ad-hoc
+- detect
+- login
+- progress
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /AHT/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Ad Hoc Transfer
+  - type: status
+    status:
+    - 200

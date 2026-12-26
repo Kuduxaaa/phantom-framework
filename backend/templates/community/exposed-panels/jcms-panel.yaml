@@ -1,0 +1,33 @@
+id: jalios-jcms-panel
+name: Jalios JCMS Login Panel - Detect
+author: righettod
+severity: info
+description: Jalios JCMS login panel was detected.
+tags:
+- panel
+- jalios
+- jcms
+- discovery
+- nuclei
+references:
+- https://www.jalios.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /front/privateLogin.jsp
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="Jalios JCMS
+    - jalios-login
+    - JCMS_login
+    - /jcms/

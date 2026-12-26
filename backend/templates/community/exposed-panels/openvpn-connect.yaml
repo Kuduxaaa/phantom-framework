@@ -1,0 +1,28 @@
+id: openvpn-connect
+name: OpenVPN Connect Panel - Detect
+author: ritikchaddha
+severity: info
+description: OpenVPN Connect panel was detected.
+tags:
+- panel
+- openvpn
+- connect
+- vpn
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?src=connect
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - content="OpenVPN Connect
+    - <title>OpenVPN Connect</title>

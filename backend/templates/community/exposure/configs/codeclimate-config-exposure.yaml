@@ -1,0 +1,31 @@
+id: codeclimate-config-exposure
+name: CodeClimate Configuration File - Exposure
+author: 0x_Akoko
+severity: info
+description: Detected CodeClimate configuration file, exposing code quality settings and excluded paths.
+tags:
+- exposure
+- config
+- codeclimate
+- vuln
+- nuclei
+references:
+- https://docs.codeclimate.com/docs/configuring-your-workflow
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.codeclimate.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'languages:'
+    - 'engines:'
+    - 'exclude_paths:'
+  - type: status
+    status:
+    - 200

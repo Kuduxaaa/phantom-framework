@@ -1,0 +1,26 @@
+id: dockwatch-panel
+name: Dockwatch Panel - Detect
+author: s4e-io
+severity: info
+description: Dockwatch panel was discovered
+tags:
+- panel
+- login
+- dockwatch
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "dockwatch-maintenance", "Restart Dockwatch")
+    - status_code == 200

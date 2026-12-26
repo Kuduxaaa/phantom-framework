@@ -1,0 +1,29 @@
+id: apache-licenserc
+name: Apache License File
+author: DhiyaneshDk
+severity: low
+description: Apache License file is exposed.
+tags:
+- exposure
+- file
+- apache
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.licenserc.yaml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'header:'
+    - 'license:'
+    - 'copyright-owner:'
+  - type: status
+    status:
+    - 200

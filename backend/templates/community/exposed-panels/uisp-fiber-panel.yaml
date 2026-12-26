@@ -1,0 +1,29 @@
+id: uisp-fiber-panel
+name: UISP Fiber Panel - Detect
+author: Th3l0newolf
+severity: info
+description: UISP Fiber login interface was discovered.
+tags:
+- panel
+- login
+- uisp
+- fiber
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>UISP Fiber - Login</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: swetrix-detect
+name: Swetrix - Detect
+author: rxerium
+severity: info
+description: Swetrix is an open-source, privacy-first web analytics platform.
+tags:
+- swetrix
+- analytics
+- privacy
+- tech
+- detect
+- nuclei
+references:
+- https://swetrix.com/
+- https://github.com/Swetrix/swetrix
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Swetrix Community Edition</title>
+    - <meta name="twitter:site" content="@swetrix"
+    - href="/favicon-ce.ico"
+  - type: word
+    part: header
+    words:
+    - 'x-powered-by: Mountain Dew'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

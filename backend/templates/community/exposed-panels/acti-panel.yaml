@@ -1,0 +1,29 @@
+id: acti-panel
+name: ACTi Video Monitoring Panel - Detection
+author: DhiyaneshDk
+severity: info
+tags:
+- acti
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/videoconfiguration.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Web Configurator
+    - ACTi
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,48 @@
+id: dify-installer
+name: Dify - Installer Exposure
+author: s4e-io
+severity: high
+description: Dify contains an installer exposure caused by the console setup endpoint accepting unauthenticated requests until the first admin account is created when INIT_PASSWORD is not set, letting remote attackers create the admin account and take over the workspace, its apps, model provider keys and datasets.
+tags:
+- misconfig
+- exposure
+- install
+- dify
+- ai
+- nuclei
+references:
+- https://github.com/langgenius/dify/blob/1.20.0/api/controllers/console/setup.py
+- https://github.com/langgenius/dify/blob/1.20.0/api/controllers/console/init_validate.py
+- https://docs.dify.ai/en/getting-started/install-self-hosted/docker-compose
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET /console/api/init HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'GET /console/api/setup HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\"step\"\\s*:\\s*\"not_started\"", body)
+    - contains(content_type, "json")
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (regex("\"status\"\\s*:\\s*\"finished\"", body_1) && contains(content_type_1, "json") && (status_code_1 == 200))

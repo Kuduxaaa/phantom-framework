@@ -1,0 +1,30 @@
+id: aviatrix-panel
+name: Aviatrix Cloud Controller Panel
+author: pikpikcu,philippedelteil,daffainfo
+severity: info
+description: An Aviatrix Cloud Controller login panel was detected.
+tags:
+- panel
+- aviatrix
+- discovery
+- nuclei
+references:
+- https://docs.aviatrix.com/HowTos/controller_config.html
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Aviatrix
+    - Controller</title>
+  - type: status
+    status:
+    - 200

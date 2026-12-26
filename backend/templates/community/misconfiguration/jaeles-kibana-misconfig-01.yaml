@@ -1,0 +1,40 @@
+id: jaeles-kibana-misconfig-01
+name: Kibana No Authentication
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /api/console/proxy?uri=_mapping
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "cluster_uuid") || contains(body, "cluster_uuid"))
+  - type: dsl
+    dsl:
+    - '(contains(header, "Content-Type: application/json") || contains(body, "Content-Type: application/json"))'
+- method: GET
+  path:
+  - /app/kibana
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "kibanaWelcomeView") || contains(body, "kibanaWelcomeView"))

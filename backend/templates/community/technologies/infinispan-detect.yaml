@@ -1,0 +1,45 @@
+id: infinispan-detect
+name: Infinispan Console - Detection
+author: DhiyaneshDk
+severity: info
+description: Infinispan is an open-source in-memory data grid by Red Hat that exposes a management console under `/console/welcome` and a REST API under `/rest/v2/` on the default port 11222. This template fingerprints Infinispan by matching the unique HTML console markers and the Digest authentication challenge from the REST API.
+tags:
+- tech
+- detect
+- infinispan
+- redhat
+- nuclei
+references:
+- https://infinispan.org/
+- https://infinispan.org/docs/stable/titles/rest/rest.html
+- https://github.com/infinispan/infinispan
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console/welcome
+  - /rest/v2/cache-managers/default
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    name: console
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Console</title>", "/console/main.bundle.js", "pf-m-redhat-font")
+  - type: dsl
+    name: rest-api
+    condition: and
+    dsl:
+    - status_code == 401
+    - contains_all(tolower(header), "www-authenticate", "digest realm=\"default\"")
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([0-9.]+(?:\.[A-Za-z0-9-]+)?)")

@@ -1,0 +1,45 @@
+id: nzbget-default-login
+name: NZBGet - Default Login
+author: s4e-io
+severity: high
+description: NZBGet contains a default login caused by the shipped nzbget.conf setting the control user nzbget with the password tegbzn6789, which the official Docker image keeps unless NZBGET_USER and NZBGET_PASS are set, letting remote attackers use the web interface and JSON-RPC API to change settings, read stored news-server credentials and run extension scripts.
+tags:
+- nzbget
+- default-login
+- nuclei
+references:
+- https://github.com/nzbgetcom/nzbget/blob/v26.3/nzbget.conf
+- https://github.com/nzbgetcom/nzbget/blob/v26.3/docker/README.md
+- https://nzbget.com/documentation/api/
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+variables:
+  username: nzbget
+  password: tegbzn6789
+requests:
+- raw:
+  - 'POST /jsonrpc HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic bnpiZ2V0OnRlZ2J6bjY3ODk=
+
+    Content-Type: application/json
+
+
+    {"method":"status","params":[],"id":1}'
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\"result\"\\s*:\\s*\\{", body)
+    - contains_all(body, "\"ServerStandBy\"", "\"DownloadPaused\"")
+    - 'contains(to_lower(header), "server: nzbget-")'
+    - contains(content_type, "json")
+    - status_code == 200

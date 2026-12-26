@@ -1,0 +1,33 @@
+id: winrm-detect
+name: Windows Remote Management - Detection
+author: pussycat0x
+severity: info
+description: Detects Windows Remote Management (WinRM) by checking HTTP response headers on ports 5985 (HTTP) and 5986 (HTTPS).
+tags:
+- network
+- winrm
+- windows
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /wsman
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 401
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:Microsoft-HTTPAPI\/[0-9\.]+)
+  - type: word
+    part: header
+    words:
+    - 'Www-Authenticate: NTLM'
+    - 'Www-Authenticate: Negotiate'
+    case-insensitive: true

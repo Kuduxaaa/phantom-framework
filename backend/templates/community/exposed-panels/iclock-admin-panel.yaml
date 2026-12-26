@@ -1,0 +1,37 @@
+id: iclock-admin-panel
+name: iClock Automatic Data Master Server Admin Panel - Detect
+author: deFr0ggy
+severity: info
+description: An iClock Automatic Data Master Server Admin login panel was detected.
+tags:
+- panel
+- iclock
+- login
+- admin
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /iclock/accounts/login/
+  - /iclock/accounts/login/?next=/iclock/data/iclock/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"site-name">iClock Automatic Data Master Server'
+    - <title> | Django site admin</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<span style="float:right">\(v([0-9.-]+)\)</span>)

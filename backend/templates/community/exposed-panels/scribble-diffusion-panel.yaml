@@ -1,0 +1,31 @@
+id: scribble-diffusion-panel
+name: Scribble Diffusion Panel - Detect
+author: rxerium
+severity: info
+description: A tool to turn your rough sketch into a refined image using AI.
+tags:
+- panel
+- scribble
+- detect
+- discovery
+- ai
+- nuclei
+references:
+- https://scribblediffusion.com/
+- https://github.com/replicate/scribble-diffusion
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Scribble Diffusion
+    - content="Scribble Diffusion
+  - type: status
+    status:
+    - 200

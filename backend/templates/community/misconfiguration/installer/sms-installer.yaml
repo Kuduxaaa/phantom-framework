@@ -1,0 +1,26 @@
+id: sms-installer
+name: SMS Gateway Installation
+author: ritikchaddha
+severity: high
+description: SMS Gateway is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- sms
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SMS Gateway | Installation
+  - type: status
+    status:
+    - 200

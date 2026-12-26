@@ -1,0 +1,29 @@
+id: open-game-panel
+name: Open Game Panel Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Open Game Panel login panel was detected.
+tags:
+- panel
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7418
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Open Game Panel</title>
+  - type: status
+    status:
+    - 200

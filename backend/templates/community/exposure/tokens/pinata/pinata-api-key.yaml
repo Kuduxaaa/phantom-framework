@@ -1,0 +1,45 @@
+id: pinata-api-key
+name: Pinata API Key - Expose
+author: 0xpugal
+severity: info
+tags:
+- pinata
+- exposure
+- api-keys
+- tokens
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - pinata_api_key
+    - pinata_api_secret
+    - pinataKey
+    - pinataSecret
+    - pinata-key
+    - pinata_secret
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?i-ms:pinata[_\-.]?(?:api[_\-.]?)?key\s*[:=]\s*['"]?([A-Za-z0-9_\-]+)['"]?)
+    - (?i-ms:pinata[_\-.]?(?:api[_\-.]?)?secret\s*[:=]\s*['"]?([A-Za-z0-9_\-]+)['"]?)
+    - (?i-ms:PINATA[_\-.]?(?:API[_\-.]?)?KEY\s*=\s*['"]?([A-Za-z0-9_\-]+)['"]?)
+    - (?i-ms:PINATA[_\-.]?(?:API[_\-.]?)?SECRET\s*=\s*['"]?([A-Za-z0-9_\-]+)['"]?)
+    - (?i-ms:pinata(?:[_\-. ]|)(?:api|Api|API|)?(?:[_\-. ]|)(?:key|Key)\s*[:=]\s*['"]?([A-Za-z0-9_\-]+)['"]?)
+    - (?i-ms:pinata(?:[_\-. ]|)(?:api|Api|API|)?(?:[_\-. ]|)(?:secret|Secret)\s*[:=]\s*['"]?([A-Za-z0-9_\-]+)['"]?)
+    - (?i-ms:"?pinata[_\-.]?(?:api[_\-.]?)?key\"?\s*[:]\s*\"([A-Za-z0-9_\-]+)\")
+    - (?i-ms:"?pinata[_\-.]?(?:api[_\-.]?)?secret\"?\s*[:]\s*\"([A-Za-z0-9_\-]+)\")
+    - (?i-ms:(?:const|let|var)?\s*pinata[_\-.]?(?:api[_\-.]?)?key\s*=\s*['"]([A-Za-z0-9_\-]+)['"])
+    - (?i-ms:(?:const|let|var)?\s*pinata[_\-.]?(?:api[_\-.]?)?secret\s*=\s*['"]([A-Za-z0-9_\-]+)['"])
+    - (?i-ms:pinata[^A-Za-z0-9]{0,8}([A-Za-z0-9_\-]{16,128}))

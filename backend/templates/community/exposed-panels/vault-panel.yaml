@@ -1,0 +1,36 @@
+id: vault-panel
+name: Vault Login Panel - Detect
+author: DhiyaneshDK,righettod
+severity: info
+description: Vault login panel was detected.
+tags:
+- panel
+- vault
+- detect
+- hashicorp
+- discovery
+- nuclei
+references:
+- https://developer.hashicorp.com/vault
+- https://developer.hashicorp.com/vault/api-docs
+- https://developer.hashicorp.com/vault/api-docs#help
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v1/sys/health
+  - /ui/vault/auth
+  - /ui/auth
+  - /v1/sys/health?help=1
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 429
+    - contains_any(to_lower(body), "vault-cluster", "vault/config/environment", "<title>vault</title>", "hashicorp vault api")

@@ -1,0 +1,24 @@
+id: wp-license-file
+name: WordPress license file disclosure
+author: yashgoti
+severity: info
+description: Leaked WordPress license file.
+tags:
+- wordpress
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /license.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - WordPress - Web publishing software
+  - type: status
+    status:
+    - 200

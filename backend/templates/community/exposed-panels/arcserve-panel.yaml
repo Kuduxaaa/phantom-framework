@@ -1,0 +1,30 @@
+id: arcserve-panel
+name: ArcServe Panel - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- arcserve
+- detect
+- discovery
+- nuclei
+references:
+- https://twitter.com/HunterMapping/status/1674267368359444480
+- https://github.com/mdsecactivebreach/CVE-2023-26258-ArcServe
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Arcserve UDP
+    - /arcserve.js
+  - type: status
+    status:
+    - 200

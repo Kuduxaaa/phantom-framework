@@ -1,0 +1,28 @@
+id: ntop-detect
+name: Ntop Detect Panel - Detect
+author: pussycat0x
+severity: info
+description: Ntop Detect panel was detected.
+tags:
+- tech
+- ntop
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to ntop
+  - type: status
+    status:
+    - 200

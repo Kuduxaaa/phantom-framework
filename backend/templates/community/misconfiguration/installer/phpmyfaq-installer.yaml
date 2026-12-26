@@ -1,0 +1,30 @@
+id: phpmyfaq-installer
+name: phpMyFAQ Installation - Exposure
+author: ritikchaddha
+severity: high
+description: phpMyFAQ installation is exposed.
+tags:
+- misconfig
+- phpmyfaq
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/index.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>phpMyFAQ
+    - Setup</title>
+  - type: word
+    part: header
+    words:
+    - phpmyfaq-setup
+    case-insensitive: true

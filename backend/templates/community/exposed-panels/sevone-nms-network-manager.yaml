@@ -1,0 +1,27 @@
+id: sevone-nms-network-manager
+name: SevOne NMS Network Manager
+author: pussycat0x
+severity: info
+tags:
+- sevone
+- manager
+- login
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SevOne NMS - Network Manager
+  - type: status
+    status:
+    - 200

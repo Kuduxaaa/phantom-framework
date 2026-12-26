@@ -1,0 +1,44 @@
+id: supermicro-default-login
+name: Supermicro Ipmi - Default Admin Login
+author: For3stCo1d
+severity: high
+description: Supermicro Ipmi default admin login credentials were successful.
+tags:
+- supermicro
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.gearprimer.com/wiki/supermicro-ipmi-default-username-pasword/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /cgi/login.cgi HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    name={{user}}&pwd={{pass}}'
+  attack: pitchfork
+  payloads:
+    user:
+    - ADMIN
+    - admin
+    pass:
+    - ADMIN
+    - admin
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - self.location=
+    - /cgi/url_redirect.cgi?url_name=mainmenu
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: zebra-printer-detect
+name: Zebra Printer Detect
+author: gy741
+severity: info
+description: Zebra Printer panel was detected.
+tags:
+- iot
+- zebra
+- printer
+- discovery
+- nuclei
+references:
+- https://www.zebra.com/kr/ko/products/printers.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Zebra Technologies
+    - PrintServer
+  - type: status
+    status:
+    - 200

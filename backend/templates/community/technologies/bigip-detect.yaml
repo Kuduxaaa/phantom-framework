@@ -1,0 +1,43 @@
+id: bigip-detect
+name: BIGIP - Detection
+author: PR3R00T,0x240x23elu
+severity: info
+tags:
+- bigip
+- tech
+- f5
+- discovery
+- nuclei
+references:
+- https://www.intelisecure.com/how-to-decode-big-ip-f5-persistence-cookie-values
+- https://support.f5.com/csp/article/K23254150
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /my.policy
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - BIGipServer
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - BigIP
+    case-insensitive: true
+  - type: word
+    words:
+    - F5 Networks.
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:(BIGipServer[a-z\_\.\-\~0-9A-Z]*)=([!a-z0-9A-Z/.=]+))

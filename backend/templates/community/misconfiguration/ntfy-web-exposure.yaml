@@ -1,0 +1,27 @@
+id: ntfy-web-exposure
+name: NTFY Web - Exposure
+author: DhiyaneshDk
+severity: medium
+description: Publicly exposed NTFY web interface allowing unauthorized publish or subscribe access.
+tags:
+- exposure
+- ntfy
+- web
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /settings
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ntfy web</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: opencats-panel
+name: OpenCATS Login Panel - Detect
+author: arafatansari
+severity: info
+description: OpenCATS login panel was detected.
+tags:
+- panel
+- opencats
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /opencats/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>opencats - Login</title>
+    - <!-- CATS_LOGIN -->
+  - type: status
+    status:
+    - 200

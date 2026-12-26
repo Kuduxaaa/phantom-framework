@@ -1,0 +1,33 @@
+id: identity-server-v3-detect
+name: Identity Server V3 - Detect
+author: righettod
+severity: info
+description: Identity Server V3 technology was detected.
+tags:
+- tech
+- identityserver
+- detect
+- discovery
+- nuclei
+references:
+- https://identityserver.github.io/Documentation/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "IdentityServer v3") && contains(body, "identityserver.github.io")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:build\s+([a-z0-9.-]+))

@@ -1,0 +1,31 @@
+id: payloadcms-detect
+name: PayloadCMS - Detect
+author: Shivam Kamboj
+severity: info
+description: PayloadCMS panel was detected. PayloadCMS is an open-source, headless CMS and application framework built with Node.js, React, and TypeScript.
+tags:
+- tech
+- detect
+- payloadcms
+- cms
+- discovery
+- nuclei
+references:
+- https://payloadcms.com/
+- https://github.com/payloadcms/payload
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /admin/login
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, '<title>Login - Payload', '<title>Payload Admin')
+    - status_code == 200

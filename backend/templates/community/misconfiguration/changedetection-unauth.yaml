@@ -1,0 +1,29 @@
+id: changedetection-unauth
+name: Changedetection.io Dashboard - Exposure
+author: ritikchaddha
+severity: medium
+description: Changedetection.io unauth panel detected.
+tags:
+- changedetection
+- unauth
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - SETTINGS</a>
+    - Change Detection
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

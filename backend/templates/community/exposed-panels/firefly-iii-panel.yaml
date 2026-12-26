@@ -1,0 +1,35 @@
+id: firefly-iii-panel
+name: Firefly III - Panel
+author: HaroonArshad-53
+severity: info
+description: Firefly III is a self-hosted personal finance manager. An exposed login panel means the finance app's authentication surface is reachable from the network.
+tags:
+- panel
+- firefly-iii
+- firefly
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/firefly-iii/firefly-iii
+- https://www.firefly-iii.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - <strong>Firefly</strong> III
+    - Login to Firefly III
+    - <b>Firefly</b> III</a>
+    - title="Firefly III
+    - firefly_session=
+    case-insensitive: true

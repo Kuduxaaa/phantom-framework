@@ -1,0 +1,29 @@
+id: remote-ui-login
+name: Canon Remote UI Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Canon Remote UI login panel was detected.
+tags:
+- panel
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6815
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <th>System Manager ID:</th>
+  - type: status
+    status:
+    - 200

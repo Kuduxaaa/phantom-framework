@@ -1,0 +1,38 @@
+id: justboil-me-image-upload
+name: JustBoil.me Images Plugin - Exposed Image Upload
+author: 0xr2r
+severity: medium
+description: JustBoil.me Images Plugin for TinyMCE contains an exposed dialog interface that could lead to potential security vulnerabilities. The plugin's dialog-v4.htm file is accessible without proper access controls, which may allow unauthorized access to image upload functionality.
+tags:
+- justboil
+- tinymce
+- plugin
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2019050108
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /plugins/generic/tinymce/plugins/justboil.me/dialog-v4.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - JustBoil.me Images Plugin
+    - TinyMCE
+    - upload_infobar
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,21 @@
+id: sql-server-reporting
+name: Detect Microsoft SQL Server Reporting
+author: puzzlepeaches
+severity: info
+tags:
+- tech
+- microsoft
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Reports/Pages/Folder.aspx
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Report Manager

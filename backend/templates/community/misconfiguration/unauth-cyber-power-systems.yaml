@@ -1,0 +1,27 @@
+id: unauth-cyber-power-systems
+name: Cyber Power Systems - Unauthenticated
+author: DhiyaneshDK
+severity: high
+description: Detects unauthenticated access to Cyber Power Systems, which could lead to unauthorized control or information disclosure.
+tags:
+- unauth
+- cyber-power
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/devices
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PDNU</title>
+  - type: status
+    status:
+    - 200

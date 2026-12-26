@@ -1,0 +1,32 @@
+id: google-service-info-plist
+name: GoogleService-Info.plist - Detect
+author: cyberguy-somnath
+severity: info
+description: The GoogleService-Info.plist file contains sensitive information about the Firebase project, including the Google App ID, Project ID, Client ID, Client Secret, and Reversed Client ID. This file is used to authenticate the Firebase SDK in iOS applications.
+tags:
+- config
+- exposure
+- firebase
+- ios
+- nuclei
+references:
+- https://firebase.google.com/docs/ios/setup
+info:
+  cwe-id: CWE-200
+  remediation: 'Remove the GoogleService-Info.plist file from the web root and restrict public access.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /GoogleService-Info.plist
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(content_type, "application/octet-stream")
+    - contains_all(body, "<key>GOOGLE_APP_ID</key>", "<key>PROJECT_ID</key>", "<key>API_KEY</key>")
+    - status_code == 200

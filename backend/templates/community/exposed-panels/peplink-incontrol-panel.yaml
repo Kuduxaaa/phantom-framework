@@ -1,0 +1,30 @@
+id: peplink-incontrol-panel
+name: Peplink InControl - Login Panel
+author: rxerium
+severity: info
+description: Peplink InControl is a centralised cloud-based SD-WAN and device management platform for Peplink routers and access points, enabling remote configuration, monitoring, and SpeedFusion VPN management across distributed sites.
+tags:
+- panel
+- peplink
+- incontrol
+- sd-wan
+- vpn
+- nuclei
+references:
+- https://www.peplink.com/products/incontrol2/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Peplink InControl
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: brickcom-camera-default-login
+name: Brickcom Camera - Default Login
+author: 0x_Akoko
+severity: high
+description: Detected Brickcom IP cameras accessible using default credentials (admin/admin). Successful authentication exposed full camera configuration, live video streams, LED control, and network settings to remote attackers.
+tags:
+- iot
+- camera
+- default-login
+- nuclei
+references:
+- https://www.brickcom.com/support/faq_contents.php?id=48
+- https://cxsecurity.com/issue/WLB-2026020031
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /index_mjpg.html HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YWRtaW46YWRtaW4=
+
+    Connection: close
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - var viewer='admin'
+    - Brickcom Corporation
+    - wledctl.cgi

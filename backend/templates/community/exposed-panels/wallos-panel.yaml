@@ -1,0 +1,37 @@
+id: wallos-panel
+name: Wallos Panel - Detect
+author: ChrisJr404
+severity: info
+description: Wallos is an open source, self hosted personal subscription tracker. The login panel exposes the product title and a version string on its static asset references.
+tags:
+- panel
+- wallos
+- subscription
+- selfhosted
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/ellite/Wallos
+- https://wallosapp.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>Wallos - Subscription", "content=\"Wallos", "title=\"Wallos")
+    - contains(body, "styles/login.css")
+    - status_code == 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:styles/theme\.css\?v([0-9.]+))

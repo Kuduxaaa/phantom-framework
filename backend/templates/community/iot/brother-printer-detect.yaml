@@ -1,0 +1,28 @@
+id: brother-printer-detect
+name: Brother Printer
+author: pussycat0x
+severity: low
+description: Brother Printer panel was detected.
+tags:
+- iot
+- printer
+- tech
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6889
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /general/status.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Brother Industries
+  - type: status
+    status:
+    - 200

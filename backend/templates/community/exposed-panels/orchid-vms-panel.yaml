@@ -1,0 +1,28 @@
+id: orchid-vms-panel
+name: Orchid Core VMS Panel - Detect
+author: princechaddha
+severity: info
+description: Orchid Core VMS panel was detected.
+tags:
+- panel
+- orchid
+- ipconfigure
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Orchid Core VMS - IPConfigure, Inc.</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: danfoss-ak-sm-800a-panel
+name: Danfoss AK-SM 800A Web Management - Detect
+author: flukes86
+severity: info
+description: Identifies the Danfoss AK-SM 800A / AK-SM 8xxA web management interface only. This is product/interface detection, not vulnerability or CVE detection, and does not prove a CVE, firmware version, authentication bypass, or exploitability.
+tags:
+- panel
+- danfoss
+- iot
+- scada
+- detect
+- tech
+- nuclei
+references:
+- https://github.com/msuiche/fromagegate
+- https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers
+- https://raw.githubusercontent.com/msuiche/fromagegate/main/emulator/aksm800a_emulator.py
+- https://raw.githubusercontent.com/msuiche/fromagegate/main/captures/http-requests.jsonl
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "StoreView - Login", "StoreView Web", "Danfoss - StoreView") && contains(body, "AK-SM 800A")
+    - status_code == 200

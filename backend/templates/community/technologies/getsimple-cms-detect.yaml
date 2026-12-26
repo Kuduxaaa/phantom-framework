@@ -1,0 +1,28 @@
+id: getsimple-cms-detect
+name: GetSimple CMS Detection
+author: pikpikcu,philippedelteil
+severity: info
+description: Template to detect a running GetSimple CMS instance
+tags:
+- tech
+- getsimple
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /readme.txt
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Powered by  GetSimple
+    - GetSimple CMS is a flatfile CMS

@@ -1,0 +1,67 @@
+id: jira-servicedesk-signup
+name: Atlassian Jira Service Desk Signup
+author: TechbrunchFR
+severity: medium
+description: This instance of Atlassian JIRA is misconfigured to allow an attacker to sign up (create a new account) just by navigating to the signup page that is accessible at the URL /servicedesk/customer/user/signup. After the attacker has created a new account it's possible for him/her to access the support portal.
+tags:
+- atlassian
+- servicedesk
+- jira
+- confluence
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/atlassian-jira-servicedesk-misconfiguration/
+info:
+  cwe-id: CWE-287
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+variables:
+  randstr: FJsWrwsRGKWRG4n7
+requests:
+- raw:
+  - 'GET /servicedesk/customer/user/signup HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'POST /servicedesk/customer/user/signup HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+    Origin: {{RootURL}}
+
+    Referer: {{RootURL}}/servicedesk/customer/user/signup
+
+
+    {"email":"","fullname":"FJsWrwsRGKWRG4n7","password":"","captcha":"","secondaryEmail":""}'
+  - 'GET /secure/Signup!default.jspa HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'POST /secure/Signup.jspa HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Origin: {{RootURL}}
+
+    Referer: {{RootURL}}/secure/Signup.jspa
+
+
+    email=&fullname=FJsWrwsRGKWRG4n7&username=&password=&Signup=Sign+up'
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - signup.validation.errors
+    - signup-username-error

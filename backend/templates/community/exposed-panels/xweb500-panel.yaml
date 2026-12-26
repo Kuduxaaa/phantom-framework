@@ -1,0 +1,27 @@
+id: xweb500-panel
+name: Xweb500 Login Panel - Detect
+author: princechaddha
+severity: info
+description: Xweb500 login panel was detected.
+tags:
+- panel
+- xweb500
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/xweb500.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Xweb500</title>
+  - type: status
+    status:
+    - 200

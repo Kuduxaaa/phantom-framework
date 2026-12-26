@@ -1,0 +1,38 @@
+id: pixelfed-detect
+name: Pixelfed - Detect
+author: rxerium
+severity: info
+description: Pixelfed is a federated image-sharing platform.
+tags:
+- pixelfed
+- fediverse
+- social
+- photos
+- tech
+- detect
+- nuclei
+references:
+- https://pixelfed.org/
+- https://github.com/pixelfed/pixelfed
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - window.pfl = {
+    - /css/landing.css?id=
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^set-cookie:\s*pxfs=)
+  - type: status
+    status:
+    - 200

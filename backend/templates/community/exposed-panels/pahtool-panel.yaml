@@ -1,0 +1,33 @@
+id: pahtool-panel
+name: PAHTool Login Panel - Detect
+author: righettod
+severity: info
+description: PAHTool login panel was detected.
+tags:
+- panel
+- pahtool
+- login
+- detect
+- discovery
+- nuclei
+references:
+- http://www.inovultus.com/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, ">PAHTool")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:id="appVersion"\s+value="([0-9\.]+)")

@@ -1,0 +1,28 @@
+id: axigen-webadmin
+name: Axigen Web Admin Detection
+author: dhiyaneshDk
+severity: info
+description: An Axigen Web Admin panel was discovered.
+tags:
+- axigen
+- panel
+- discovery
+- nuclei
+references:
+- https://www.axigen.com/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Axigen WebAdmin</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: ruoyi-detect
+name: RuoYi Detect
+author: xiangdangloser
+severity: info
+description: RuoYi (若依) admin framework was detected.
+tags:
+- tech
+- ruoyi
+- detect
+- nuclei
+references:
+- https://github.com/yangzongzhuan/RuoYi
+- https://doc.ruoyi.vip/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 若依管理系统
+    - /static/ruoyi
+  - type: status
+    status:
+    - 200

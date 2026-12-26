@@ -1,0 +1,32 @@
+id: jaeger-ui-dashboard
+name: Jaeger UI
+author: dhiyaneshDK,righettod
+severity: low
+description: Jaeger UI dashboard is exposed.
+tags:
+- misconfig
+- discovery
+- nuclei
+references:
+- https://www.jaegertracing.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /search
+  - /api/services
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>jaeger ui", "jaeger_version", "jaeger_config_js", "jaeger-ui-root", "jaeger-query")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:"gitVersion":\s*"([a-z0-9.]+)")

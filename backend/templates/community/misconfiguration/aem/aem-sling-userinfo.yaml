@@ -1,0 +1,35 @@
+id: aem-sling-userinfo
+name: Adobe AEM Sling User Info Servlet Exposure
+author: DhiyaneshDk
+severity: info
+tags:
+- misconfig
+- aem
+- adobe
+- exposure
+- vuln
+- nuclei
+references:
+- https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/Web-Content/aem2.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /system/sling/info.sessionInfo.json
+  - /system/sling/info.sessionInfo.txt
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'userID:'
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

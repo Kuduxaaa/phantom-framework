@@ -1,0 +1,33 @@
+id: cvat-panel
+name: CVAT Computer Vision Annotation Tool - Detect
+author: rxerium
+severity: info
+description: CVAT (Computer Vision Annotation Tool) was detected. CVAT is a widely used open-source annotation platform for labelling images, video, and 3D point clouds used to train AI/ML computer vision models.
+tags:
+- panel
+- cvat
+- annotation
+- ml
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/cvat-ai/cvat
+- https://cvat.ai/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Computer Vision Annotation Tool</title>
+  - type: status
+    status:
+    - 200

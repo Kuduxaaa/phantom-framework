@@ -1,0 +1,28 @@
+id: pritunl-installer
+name: Pritunl - Installation
+author: DhiyaneshDk
+severity: high
+description: Pritunl is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- pritunl
+- misconfig
+- installer
+- vuln
+- nuclei
+references:
+- https://pritunl.com/
+- https://docs.pritunl.com/docs/installation
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, '<title>Pritunl Database Setup</title>')
+    - status_code == 200

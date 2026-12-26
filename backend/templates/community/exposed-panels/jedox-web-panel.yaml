@@ -1,0 +1,32 @@
+id: jedox-web-panel
+name: Jedox Web Login Panel - Detect
+author: Team Syslifters / Christoph MAHRL,Aron MOLNAR,Patrick PIRKER,Michael WEDL
+severity: info
+description: Jedox is an Enterprise Performance Management software which is used for planning, analytics and reporting  in finance and other areas such as sales, human resources and procurement.
+tags:
+- panel
+- jedox
+- detect
+- discovery
+- nuclei
+references:
+- https://www.jedox.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /ui/login/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Jedox Web - Login
+    - guide-jedox-software
+  - type: status
+    status:
+    - 200

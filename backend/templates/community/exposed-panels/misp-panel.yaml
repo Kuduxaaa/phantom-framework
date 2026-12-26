@@ -1,0 +1,26 @@
+id: misp-panel
+name: MISP Threat Intelligence Sharing Platform Panel - Detect
+author: johnk3r,darses
+severity: info
+tags:
+- panel
+- misp
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /users/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - https://github.com/MISP/MISP
+    - <title>Users - MISP</title>
+  - type: status
+    status:
+    - 200
+    - 500

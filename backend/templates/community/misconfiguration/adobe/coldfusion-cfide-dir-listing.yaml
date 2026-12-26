@@ -1,0 +1,34 @@
+id: coldfusion-cfide-dir-listing
+name: Adobe ColdFusion CFIDE - Directory Listing
+author: 0x_Akoko
+severity: medium
+description: Detected Adobe ColdFusion CFIDE directory listing was exposed. This can reveal sensitive files and subdirectories including administrator interfaces, scripts, and application components.
+tags:
+- misconfig
+- coldfusion
+- adobe
+- exposure
+- listing
+- vuln
+- nuclei
+references:
+- https://helpx.adobe.com/coldfusion/kb/securing-coldfusion.html
+- https://www.carnal0wnage.com/papers/LARES-ColdFusion.pdf
+info:
+  cwe-id: CWE-548
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /CFIDE/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Index of", "CFIDE")
+    - contains_any(body, "administrator", "scripts", "componentutils", "wizards", "adminapi")

@@ -1,0 +1,34 @@
+id: ansible-tower-exposure
+name: Ansible Tower - Detect
+author: pdteam,idealphase
+severity: info
+description: Ansible Tower was detected. Ansible Tower is a commercial offering that helps teams manage complex multi-tier deployments by adding control, knowledge, and delegation to Ansible-powered environments.
+tags:
+- panel
+- ansible
+- redhat
+- discovery
+- nuclei
+references:
+- https://docs.ansible.com/ansible-tower/3.8.4/html/administration/
+- https://docs.ansible.com/ansible-tower/latest/html/release-notes/index.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Ansible Tower</title>
+    - ansible-bootstrap
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:href="\/static\/assets\/favicon\.ico\?v=(.+)" \/>)

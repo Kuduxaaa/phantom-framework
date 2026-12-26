@@ -1,0 +1,39 @@
+id: ibm-security-access-manager
+name: IBM Security Access Manager Login Panel - Detect
+author: geeknik,righettod
+severity: info
+description: IBM Security Access Manager login panel was detected.
+tags:
+- panel
+- ibm
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.ibm.com/docs/en/sva/9.0.7?topic=overview-introduction-security-access-manager
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>IBM Security Access Manager</title>
+    - IBM Security <em>Access Manager</em>
+  - type: word
+    part: header
+    words:
+    - IBM Security Access Manager for Web
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - /mga/sps/authsvc/policy/forgot_username
+    - /mga/sps/authsvc/policy/forgot_password

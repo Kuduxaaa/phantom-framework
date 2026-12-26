@@ -1,0 +1,58 @@
+id: huawei-holosense-panel
+name: Huawei HoloSens SDC - Panel
+author: darses
+severity: info
+description: Huawei HoloSens SDC Panel was discovered.
+tags:
+- panel
+- detect
+- huawei
+- holosens
+- iot
+- discovery
+- nuclei
+references:
+- https://www.huawei.com/en/products/intelligent-devices/holosens-sdc
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: POST
+  path:
+  - /cgi-bin/main.cgi
+  body: 'action=LoginState&glToken=null&stChannelId=101&channelId=101&para=
+
+    '
+  redirects: false
+- method: POST
+  path:
+  - /cgi-bin/main.cgi
+  body: 'action=WebTransterToRestLogout&url=GET+%2FSDCAPI%2FV1.0%2FCustomization%2FElement%0D%0A%0D%0A
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, 'brand', 'HoloSens SDC')
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (contains_any(server_1, "SDC Server", "WebServer/1.0.0") && contains(body_1, "cmcc-login") && (status_code_1 == 200))
+    - (contains(body_2, "LOGIN_NORMAL") && (status_code_2 == 200))
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"model"\s*:\s*"([^"]+)")
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([^"]+)")

@@ -1,0 +1,29 @@
+id: cube-105-install
+name: Cube-105 - Exposed Installation
+author: ritikchaddha
+severity: high
+description: Cube-105 is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- cube
+- cube105
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wizard/wizard.cs
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Cube-105 Setup Wizard
+    - initial setup
+  - type: status
+    status:
+    - 200

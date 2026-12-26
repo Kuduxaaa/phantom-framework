@@ -1,0 +1,38 @@
+id: wordpress-git-config
+name: Wordpress Git Config
+author: nerrorsec
+severity: info
+description: Searches for the pattern /.git/config inside themes and plugins folder.
+tags:
+- hackerone
+- config
+- git
+- exposure
+- wordpress
+- wp-plugin
+- wp-theme
+- vuln
+- nuclei
+references:
+- https://hackerone.com/reports/248693
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/.git/config
+  - /wp-content/themes/.git/config
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '[core]'
+  - type: dsl
+    condition: and
+    dsl:
+    - '!contains(tolower(body), ''<html'')'
+    - '!contains(tolower(body), ''<body'')'
+  - type: status
+    status:
+    - 200

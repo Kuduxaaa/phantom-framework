@@ -1,0 +1,40 @@
+id: google-adk-api-exposed
+name: Google ADK API Exposure
+author: princechaddha
+severity: info
+description: Detects the exposure of the Google Agent Development Kit (ADK) API, which may lead to sensitive information disclosure or unauthorized access.
+tags:
+- adk
+- exposure
+- google
+- ai
+- agent
+- api
+- devops
+- discovery
+- nuclei
+references:
+- https://google.github.io/adk-docs/
+- https://github.com/google/adk-samples
+info:
+  imported-from: nuclei
+variables:
+  randstr: mpNEwHKy2WSeFXDe
+requests:
+- raw:
+  - 'POST /apps/my_sample_agent/users/mpNEwHKy2WSeFXDe/sessions/s_123 HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"state": {"key1": "value1", "key2": 42}}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '","userId":"mpNEwHKy2WSeFXDe"'
+    - '{"id":"'

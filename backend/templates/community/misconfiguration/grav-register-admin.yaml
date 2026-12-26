@@ -1,0 +1,29 @@
+id: grav-register-admin
+name: Grav Register Admin User - Detect
+author: DhiyaneshDk
+severity: high
+description: Exposed Grav admin user register page.
+tags:
+- grav
+- register
+- admin
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Grav Register Admin User | Grav
+    - admin accounts
+  - type: status
+    status:
+    - 200

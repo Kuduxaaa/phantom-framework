@@ -1,0 +1,34 @@
+id: cisco-servicegrid
+name: Cisco ServiceGrid Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Cisco ServiceGrid login panel was detected.
+tags:
+- panel
+- cisco
+- servicegrid
+- eol
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pages/sdcall/Login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:^<title>Cisco ServiceGrid (.*)<\/title>$)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<div class="top\-margin">Version ([0-9.]+)<\/div>)

@@ -1,0 +1,31 @@
+id: datagerry-panel
+name: Datagerry Panel - Detect
+author: s4e-io
+severity: info
+description: Datagerry panel was discovered.
+tags:
+- panel
+- login
+- datagerry
+- detect
+- discovery
+- nuclei
+references:
+- https://datagerry.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(tolower(body), "<title>datagerry", "content=\"datagerry")
+    - status_code == 200

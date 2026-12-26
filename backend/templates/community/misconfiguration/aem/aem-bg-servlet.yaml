@@ -1,0 +1,26 @@
+id: aem-bg-servlet
+name: AEM BG-Servlets
+author: DhiyaneshDk
+severity: info
+tags:
+- aem
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.slideshare.net/0ang3el/hunting-for-security-bugs-in-aem-webapps-129262212
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /system/bgservlets/test.css
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <br/>Flushing output<br/>

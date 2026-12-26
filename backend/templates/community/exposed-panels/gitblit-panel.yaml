@@ -1,0 +1,37 @@
+id: gitblit-panel
+name: Gitblit Login Panel - Detect
+author: tess,righettod
+severity: info
+description: Gitblit login panel was detected — a pure Java stack for managing, viewing, and serving Git repositories.
+tags:
+- panel
+- gitblit
+- discovery
+- nuclei
+references:
+- https://www.gitblit.com/
+- https://github.com/gitblit-org/gitblit
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Gitblit</title>
+    - Welcome to Gitblit
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<span>v([0-9\.]+)</span>)

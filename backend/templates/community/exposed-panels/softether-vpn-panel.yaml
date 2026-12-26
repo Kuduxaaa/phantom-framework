@@ -1,0 +1,26 @@
+id: softether-vpn-panel
+name: SoftEther VPN Panel - Detect
+author: bhutch
+severity: info
+description: SoftEther VPN panel was detected.
+tags:
+- panel
+- vpn
+- softether
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SoftEther VPN Server</title>
+  - type: status
+    status:
+    - 202

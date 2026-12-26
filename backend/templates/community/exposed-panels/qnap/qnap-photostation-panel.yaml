@@ -1,0 +1,30 @@
+id: qnap-photostation-panel
+name: QNAP Photo Station Panel - Detect
+author: idealphase
+severity: info
+description: QNAP Photo Station panel was detected.
+tags:
+- panel
+- photostation
+- qnap
+- discovery
+- nuclei
+references:
+- https://www.qnap.com/th-th/software/photo-station
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /photo/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:<title>(.*)Photo Station(.*)<\/title>)
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: bynder-panel
+name: Bynder Login Panel - Detect
+author: righettod
+severity: info
+description: Bynder login panel was detected.
+tags:
+- panel
+- bynder
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.bynder.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "bynder.", "bynder brand portal", "bynder login")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:http-equiv="version"\s+content="([0-9\.]+)")

@@ -1,0 +1,26 @@
+id: jhipster-detect
+name: JHipster Detect
+author: righettod
+severity: info
+tags:
+- tech
+- jhipster
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /i18n/en.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - JHipster
+    - '@jhipster'
+    - Welcome, Java Hipster!
+    - jhipster-error

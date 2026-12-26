@@ -1,0 +1,37 @@
+id: ilo-detect
+name: HP iLO
+author: milo2012
+severity: info
+description: Version of HP iLO
+tags:
+- tech
+- ilo
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /xmldata?item=all
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - text/xml
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - <RIMP>
+    - <HSI>
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<FWRI>([0-9.]+)</FWRI>)

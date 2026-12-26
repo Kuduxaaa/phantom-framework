@@ -1,0 +1,70 @@
+id: jolokia-info-disclosure
+name: Jolokia - Information disclosure
+author: pussycat0x
+severity: medium
+description: Jolokia - Information is exposed.
+tags:
+- jolokia
+- springboot
+- mbean
+- misconfig
+- vuln
+- nuclei
+references:
+- https://thinkloveshare.com/hacking/ssrf_to_rce_with_jolokia_and_mbeans/
+- https://github.com/laluka/jolokia-exploitation-toolkit
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{jolokia_paths}}{{mbean_paths}}
+  attack: clusterbomb
+  payloads:
+    jolokia_paths:
+    - jolokia
+    - actuator/jolokia
+    mbean_paths:
+    - /read/JMImplementation:type=MBeanServerDelegate/ImplementationName
+    - /read/JMImplementation:type=MBeanServerDelegate/ImplementationVendor
+    - /read/JMImplementation:type=MBeanServerDelegate/ImplementationVersion
+    - /read/JMImplementation:type=MBeanServerDelegate/MBeanServerId
+    - /read/JMImplementation:type=MBeanServerDelegate/SpecificationName
+    - /read/JMImplementation:type=MBeanServerDelegate/SpecificationVendor
+    - /read/JMImplementation:type=MBeanServerDelegate/SpecificationVersion
+    - /read/java.lang:type=Memory
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    name: memory
+    words:
+    - '"mbean":"java.lang:type=Memory"'
+  - type: word
+    name: implementation-vendor
+    words:
+    - '"attribute":"ImplementationVendor"'
+  - type: word
+    name: implementation-version
+    words:
+    - '"attribute":"ImplementationVersion"'
+  - type: word
+    name: implementation-name
+    words:
+    - '"attribute":"ImplementationName"'
+  - type: word
+    name: specification-vendor
+    words:
+    - '"attribute":"SpecificationVendor"'
+  - type: word
+    name: mbean-serverid
+    words:
+    - '"attribute":"MBeanServerId"'
+  - type: word
+    name: specification-name
+    words:
+    - '"attribute":"SpecificationName"'
+  - type: word
+    name: specification-version
+    words:
+    - '"attribute":"SpecificationVersion'

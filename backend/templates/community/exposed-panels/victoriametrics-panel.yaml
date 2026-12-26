@@ -1,0 +1,28 @@
+id: victoriametrics-panel
+name: VictoriaMetrics Panel - Detect
+author: Shivam Kamboj
+severity: info
+description: A VictoriaMetrics panel was discovered.
+tags:
+- victoriametrics
+- login
+- panel
+- discovery
+- nuclei
+references:
+- https://victoriametrics.com/
+- https://docs.victoriametrics.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /vmui/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "VM UI", "VictoriaMetrics")

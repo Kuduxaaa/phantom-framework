@@ -1,0 +1,49 @@
+id: casdoor-default-login
+name: Casdoor - Default Admin Credentials
+author: 0x_Akoko
+severity: high
+description: Detected Casdoor platform was found to have been using the default administrator credentials (admin:123). An attacker could have gained full administrative access to manage organizations, users, applications, and OAuth providers.
+tags:
+- casdoor
+- default-login
+- auth
+- vuln
+- nuclei
+references:
+- https://casdoor.org/docs/basic/core-concepts/
+- https://github.com/casdoor/casdoor
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: admin
+  password: '123'
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /api/login HTTP/1.1
+
+    Host: {{Host}}
+
+
+    {"application":"app-built-in","organization":"built-in","username":"admin","password":"123","autoSignin":true,"signinMethod":"Password","type":"login"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"status\":\"ok\"", "\"data\":\"built-in/")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains_any(to_lower(body_1), "casdoor", "casbin", "app-built-in"))

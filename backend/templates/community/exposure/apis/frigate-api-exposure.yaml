@@ -1,0 +1,33 @@
+id: frigate-api-exposure
+name: Frigate NVR - API Exposure
+author: 0x_Akoko
+severity: medium
+description: Detected an exposed Frigate NVR API, potentially allowing unauthorized access to camera feeds, internal network configuration, and MQTT credentials.
+tags:
+- frigate
+- nvr
+- iot
+- exposure
+- camera
+- config
+- vuln
+- nuclei
+references:
+- https://frigate.video/
+- https://github.com/blakeblackshear/frigate
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/config
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"cameras\"", "\"version\"", "\"detectors\"")
+    - contains_any(body, "\"mqtt\"", "\"frigate\"", "\"birdseye\"", "\"record\"")

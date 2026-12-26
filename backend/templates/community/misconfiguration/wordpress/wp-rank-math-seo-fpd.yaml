@@ -1,0 +1,34 @@
+id: wp-rank-math-seo-fpd
+name: WordPress SEO Plugin Rank Math - Full Path Disclosure
+author: ritikchaddha,DhiyaneshDK
+severity: low
+description: WordPress Rank Math SEO plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- rank-math
+- seo
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/seo-by-rank-math/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/seo-by-rank-math/vendor/developer/developer.php
+  - /wp-content/plugins/seo-by-rank-math/vendor/woocommerce/action-scheduler/classes/ActionScheduler_AdminView.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Fatal error", "Uncaught Error") || contains_all(body, "Warning:", "failed to open stream")
+    - status_code == 200 || status_code == 500
+    - contains(body, "seo-by-rank-math")

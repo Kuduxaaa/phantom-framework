@@ -1,0 +1,32 @@
+id: excalidraw-detect
+name: Excalidraw - Detect
+author: rxerium
+severity: info
+description: Excalidraw, an open-source virtual whiteboard for collaborative diagrams, was detected.
+tags:
+- tech
+- excalidraw
+- detect
+- discovery
+- nuclei
+references:
+- https://excalidraw.com/
+- https://github.com/excalidraw/excalidraw
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - property="og:site_name" content="Excalidraw"
+    - window.EXCALIDRAW_ASSET_PATH =
+  - type: status
+    status:
+    - 200

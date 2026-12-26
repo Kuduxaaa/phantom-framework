@@ -1,0 +1,33 @@
+id: nexus-panel
+name: Nexus Login Panel - Detect
+author: righettod
+severity: info
+description: Nexus login panel was detected.
+tags:
+- panel
+- nexus
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.sonatype.com/products/sonatype-nexus-repository
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>sonatype nexus repository", "content=\"sonatype nexus repository", "nexus-coreui-bundle")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:_v=([0-9\.\-]+))

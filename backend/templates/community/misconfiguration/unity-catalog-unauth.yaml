@@ -1,0 +1,42 @@
+id: unity-catalog-unauth
+name: Unity Catalog - Unauthenticated API Access
+author: s4e-io
+severity: high
+description: Unity Catalog OSS ships with server.authorization set to disable by default. In this mode the server does not register its authentication decorators, so the Unity Catalog REST API is reachable without a token. An unauthenticated GET /api/2.1/unity-catalog/catalogs returns the catalog listing, and the same access allows reading and changing schemas, tables, volumes, functions and models.
+tags:
+- unity-catalog
+- exposure
+- misconfig
+- unauth
+- nuclei
+references:
+- https://docs.unitycatalog.io/server/auth/
+- https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/etc/conf/server.properties
+info:
+  cwe-id: CWE-306
+  cvss-score: 8.2
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N
+  remediation: 'Set server.authorization=enable in etc/conf/server.properties, configure the identity provider settings, and restrict network access to the Unity Catalog server.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/2.1/unity-catalog/catalogs
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"catalogs":'
+    - '"next_page_token":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

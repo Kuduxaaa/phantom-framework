@@ -1,0 +1,36 @@
+id: searchreplacedb2-exposure
+name: Safe Search Replace Exposure
+author: kazet
+severity: high
+description: Safe Search Replace is exposed leaking internal info.
+tags:
+- misconfig
+- searchreplacedb2
+- exposure
+- vuln
+- nuclei
+references:
+- https://interconnectit.com/search-and-replace-for-wordpress-databases/
+- https://github.com/interconnectit/Search-Replace-DB
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /searchreplacedb2.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Database details
+    - Safe Search Replace
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

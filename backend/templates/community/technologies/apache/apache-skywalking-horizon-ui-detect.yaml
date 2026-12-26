@@ -1,0 +1,29 @@
+id: apache-skywalking-horizon-ui-detect
+name: Apache SkyWalking Horizon UI - Detect
+author: icarot
+severity: info
+description: Detects an SkyWalking Horizon UI server, using the next-generation UI (Horizon).
+tags:
+- apache
+- skywalking-horizon-ui
+- detect
+- nuclei
+references:
+- https://github.com/apache/skywalking-horizon-ui
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SkyWalking Horizon UI
+  - type: status
+    status:
+    - 200

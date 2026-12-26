@@ -1,0 +1,32 @@
+id: smartstore-detect
+name: SmartStore Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- smartstore
+- oss
+- discovery
+- nuclei
+references:
+- https://github.com/smartstore/SmartStoreNET
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<meta name="generator" content="Smartstore (.*)" />)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<meta name="generator" content="Smartstore (.*)" />)

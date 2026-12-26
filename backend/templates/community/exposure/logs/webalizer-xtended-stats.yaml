@@ -1,0 +1,31 @@
+id: webalizer-xtended-stats
+name: Webalizer Xtended Statistics Exposed
+author: ritikchaddha
+severity: low
+description: Webalizer Xtended Statistics is exposed.
+tags:
+- exposure
+- stats
+- webalizer
+- vuln
+- nuclei
+references:
+- https://www.patrickfrei.ch/webalizer/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /usage/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <TITLE>Webalizer</TITLE>
+    - SRC=menu.html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

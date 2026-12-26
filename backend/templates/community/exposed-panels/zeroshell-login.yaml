@@ -1,0 +1,27 @@
+id: zeroshell-login
+name: ZeroShell Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: ZeroShell panel was detected.
+tags:
+- panel
+- zeroshell
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ZeroShell</title>
+  - type: status
+    status:
+    - 200

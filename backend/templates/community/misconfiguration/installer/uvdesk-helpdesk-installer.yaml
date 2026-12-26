@@ -1,0 +1,30 @@
+id: uvdesk-helpdesk-installer
+name: UVDesk Helpdesk Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed UVDesk Helpdesk Installation page.
+tags:
+- misconfig
+- install
+- exposure
+- uvdesk
+- helpdesk
+- vuln
+- nuclei
+references:
+- https://www.uvdesk.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#welcome
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - UVDesk Helpdesk Community Edition - Installation Wizard
+  - type: status
+    status:
+    - 200

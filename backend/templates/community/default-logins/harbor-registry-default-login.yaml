@@ -1,0 +1,56 @@
+id: harbor-default-login
+name: Harbor Registry - Default Admin Credentials
+author: 0x_Akoko
+severity: high
+description: 'Detected: The Harbor container registry was found to be using default administrator credentials (admin:Harbor12345). An attacker could have gained full administrative access to manage registries, projects, users, and stored container images.'
+tags:
+- harbor
+- default-login
+- auth
+- registry
+- vuln
+- nuclei
+references:
+- https://goharbor.io/docs/1.10/install-config/run-installer-script/
+- https://goharbor.io/docs/latest/administration/managing-users/
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: admin
+  password: Harbor12345
+requests:
+- raw:
+  - 'GET /api/v2.0/systeminfo HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: application/json
+
+
+    '
+  redirects: false
+- raw:
+  - 'GET /api/v2.0/users/current HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YWRtaW46SGFyYm9yMTIzNDU=
+
+    Accept: application/json
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"username\"", "\"admin\"", "\"sysadmin_flag\"")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(content_type_1, "application/json") && contains(body_1, "auth_mode"))

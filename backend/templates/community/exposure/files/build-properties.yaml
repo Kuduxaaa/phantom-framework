@@ -1,0 +1,29 @@
+id: build-properties
+name: Build Properties File Exposure
+author: DhiyaneshDk
+severity: info
+tags:
+- exposure
+- config
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /build.properties
+  - /build/build.properties
+  - /manual/style/build.properties
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - manpages.8 = \
+    - manpages.1 = \
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: securepoint-utm
+name: Securepoint UTM Admin Panel - Detect
+author: pussycat0x
+severity: info
+description: Securepoint UTM admin panel was detected.
+tags:
+- securepoint
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?-ms:<title>Securepoint UTM v11 - (.*)</title>)
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:\- Admin Interface \- ([0-9. (a-z)]+)<\/title>)

@@ -1,0 +1,27 @@
+id: wordpress-xmlrpc-listmethods
+name: Wordpress XML-RPC List System Methods
+author: 0ut0fb4nd
+severity: info
+tags:
+- wordpress
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /xmlrpc.php
+  body: <?xml version="1.0" encoding="utf-8"?><methodCall><methodName>system.listMethods</methodName><params></params></methodCall>
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - system.multicall
+    - system.listMethods
+    - demo.sayHello

@@ -1,0 +1,52 @@
+id: activemq-artemis-default-login
+name: Apache ActiveMQ Artemis Console Default Login
+author: pdteam
+severity: high
+description: Detected Apache ActiveMQ Artemis console default login credentials were discovered.
+tags:
+- apache
+- activemq
+- artemis
+- default-login
+- vuln
+- nuclei
+references:
+- https://activemq.apache.org/components/artemis/documentation/latest/management-console.html
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /console/auth/login
+  headers:
+    Content-Type: application/json
+    X-Requested-With: XMLHttpRequest
+  body: '{"username":"{{username}}","password":"{{password}}"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - artemis
+    password:
+    - artemis
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: word
+    condition: and
+    words:
+    - '{"credentials"'
+    - '"principals":['
+    - org.apache.activemq
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: credential
+    group: 0
+    regex:
+    - (?-ms:{"credentials":.*})

@@ -1,0 +1,25 @@
+id: zapier-webhook-token
+name: Zapier Webhook Disclosure
+author: Ice3man
+severity: info
+tags:
+- exposure
+- token
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:https://(?:www.)?hooks\.zapier\.com/hooks/catch/[A-Za-z0-9]+/[A-Za-z0-9]+/)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

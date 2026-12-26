@@ -1,0 +1,31 @@
+id: documenso-panel
+name: Documenso Panel - Detect
+author: ChrisJr404
+severity: info
+description: Documenso, an open source document signing platform and self-hosted DocuSign alternative built with React Router and a Prisma backend, was identified.
+tags:
+- panel
+- documenso
+- docusign
+- signing
+- selfhosted
+- detect
+- nuclei
+references:
+- https://github.com/documenso/documenso
+- https://documenso.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Documenso - The Open Source DocuSign Alternative", "@documenso")

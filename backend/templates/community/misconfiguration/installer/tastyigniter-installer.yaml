@@ -1,0 +1,29 @@
+id: tastyigniter-installer
+name: TastyIgniter Setup Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed TastyIgniter Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- tastyigniter
+- vuln
+- nuclei
+references:
+- https://tastyigniter.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - TastyIgniter - Setup
+  - type: status
+    status:
+    - 200

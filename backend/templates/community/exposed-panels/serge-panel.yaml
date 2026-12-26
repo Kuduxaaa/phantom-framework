@@ -1,0 +1,33 @@
+id: serge-panel
+name: Serge Panel - Detect
+author: rxerium
+severity: info
+description: Serge is a web interface for chatting with Alpaca through llama.cpp. This template detects the presence of a Serge chat interface.
+tags:
+- panel
+- serge
+- llm
+- ai
+- chat
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/serge-chat/serge
+- https://serge.chat
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Serge - Powered by LLaMA
+  - type: status
+    status:
+    - 200

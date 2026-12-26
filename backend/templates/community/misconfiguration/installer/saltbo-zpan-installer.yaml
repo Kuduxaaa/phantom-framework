@@ -1,0 +1,31 @@
+id: saltbo-zpan-installer
+name: Saltbo/zpan Installer - Exposure
+author: ritikchaddha
+severity: high
+description: Detects the exposure of the Saltbo/zpan installer page, which could allow unauthorized setup or reinstallation of the application.
+tags:
+- saltbo
+- zpan
+- installer
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/saltbo/zpan
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/system/options/core.email
+  - /install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(body_2, "<title>ZPan")
+  - type: dsl
+    dsl:
+    - contains(body_1, "system is not initialized")

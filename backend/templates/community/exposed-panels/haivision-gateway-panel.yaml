@@ -1,0 +1,28 @@
+id: haivision-gateway-panel
+name: Haivision Gateway Login Panel - Detect
+author: righettod
+severity: info
+description: Haivision Gateway login panel was detected.
+tags:
+- panel
+- haivision
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.haivision.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Haivision Gateway", "content=\"Haivision Gateway")

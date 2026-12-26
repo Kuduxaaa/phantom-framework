@@ -1,0 +1,54 @@
+id: jaeles-open-rediect-lite
+name: Open Redirect Lite
+severity: low
+tags:
+- open-redirect
+- redirect
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{prefix}}bing.com'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    prefix:
+    - /
+    - /@
+    - ///
+    - /%00/
+    - /%0a/
+    - /%0d/
+    - /%5c/%2f%2e%2e
+    - /〱%2f%2e%2e
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - '((status_code >= 300) && (status_code < 400) && (contains(header, "Location: http://bing.com") || contains(header, "Location: https://bing.com") || contains(header, "Location: bing.com") || contains(header, "Location: https:///bing.com")))'
+- method: GET
+  path:
+  - '{{prefix}}https://bing.com'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    prefix:
+    - /
+    - /@
+    - ///
+    - /%00/
+    - /%0a/
+    - /%0d/
+    - /%5c/%2f%2e%2e
+    - /〱%2f%2e%2e
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - '((status_code >= 300) && (status_code < 400) && (contains(header, "Location: http://bing.com") || contains(header, "Location: https://bing.com") || contains(header, "Location: bing.com") || contains(header, "Location: https:///bing.com")))'

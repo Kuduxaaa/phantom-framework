@@ -1,0 +1,30 @@
+id: cox-business-panel
+name: Cox Business Dominion Gateway Login Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: Cox Business Dominion Gateway Login page was discovered.
+tags:
+- cox
+- gateway
+- login
+- panel
+- discovery
+- nuclei
+references:
+- https://samcurry.net/hacking-millions-of-modems
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Cox Business Dominion Gateway - Login
+  - type: status
+    status:
+    - 200

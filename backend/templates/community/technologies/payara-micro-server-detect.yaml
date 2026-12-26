@@ -1,0 +1,24 @@
+id: payara-micro-detect
+name: Payara Micro Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- payara
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Payara Micro #badassfish - Error report'
+  - type: status
+    status:
+    - 404

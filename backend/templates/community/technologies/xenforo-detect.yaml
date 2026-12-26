@@ -1,0 +1,25 @@
+id: xenforo-detect
+name: XenForo Forum Detection
+author: dhiyaneshDk,daffainfo
+severity: info
+tags:
+- tech
+- xenforo
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <html id="XenForo"
+    - <html id="XF"
+  - type: status
+    status:
+    - 200

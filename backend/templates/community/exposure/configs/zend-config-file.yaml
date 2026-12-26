@@ -1,0 +1,51 @@
+id: zend-config-file
+name: Zend Configuration File
+author: pdteam,geeknik,Akokonunes
+severity: high
+description: Zend configuration file was exposed.
+tags:
+- config
+- exposure
+- zend
+- php
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - application/configs/application.ini
+    - admin/configs/application.ini
+    - application.ini
+    - aplicacao/application/configs/application.ini
+    - cloudexp/application/configs/application.ini
+    - cms/application/configs/application.ini
+    - moto/application/configs/application.ini
+    - Partners/application/configs/application.ini
+    - radio/application/configs/application.ini
+    - seminovos/application/configs/application.ini
+    - shop/application/configs/application.ini
+    - site_cg/application/configs/application.ini
+    - slr/application/configs/application.ini
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:db.*(.password).*=)
+    - (?-ms:db.*(.username).*=)
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

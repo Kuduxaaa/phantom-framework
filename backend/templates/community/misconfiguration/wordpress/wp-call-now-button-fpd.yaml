@@ -1,0 +1,33 @@
+id: wp-call-now-button-fpd
+name: WordPress Call Now Button - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Plugin Call Now Button files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- call-now-button
+- misconfig
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/call-now-button/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/call-now-button/call-now-button.php
+  - /wp-content/plugins/call-now-button/src/renderers/noop/class-nooprenderer.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Fatal error", "Uncaught Error") || contains_all(body, "Warning:", "failed to open stream")
+    - status_code == 200 || status_code == 500
+    - contains(body, "call-now-button")

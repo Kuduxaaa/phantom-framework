@@ -1,0 +1,28 @@
+id: mailchimp-access-key-value
+name: Mailchimp API Value
+author: puzzlepeaches
+severity: info
+tags:
+- exposure
+- token
+- mailchimp
+- vuln
+- nuclei
+references:
+- https://mailchimp.com/help/about-api-keys/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:[0-9a-f]{32}-us[0-9]{1,2})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

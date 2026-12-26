@@ -1,0 +1,39 @@
+id: ds-store-file
+name: DS_Store File - Exposed
+author: 0w4ys,pwnhxl
+severity: low
+description: A .DS_Store file was found. This file may contain names of files that exist on the server, including backups or other files that aren't meant to be publicly available.
+tags:
+- exposure
+- files
+- ds_store
+- config
+- vuln
+- nuclei
+references:
+- https://github.com/lijiejie/ds_store_exp
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.DS_Store
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(hex_encode(body), '44534442')
+    - contains(hex_encode(body), '0000000142756431')
+  - type: dsl
+    negative: true
+    dsl:
+    - "contains(to_lower(body), '\0<\0h\0t\0m\0l')"
+    - "contains(to_lower(body), '\0<\0b\0o\0d\0y')"
+  - type: dsl
+    dsl:
+    - status_code == 200
+  - type: dsl
+    dsl:
+    - 'contains(to_lower(header), "accept-ranges: bytes")'
+    - contains(to_lower(header), "octet-stream")

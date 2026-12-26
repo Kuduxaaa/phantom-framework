@@ -1,0 +1,33 @@
+id: fluidd-detect
+name: Fluidd - Detect
+author: rxerium
+severity: info
+description: Fluidd is a web interface for managing Klipper-based 3D printers.
+tags:
+- fluidd
+- tech
+- iot
+- 3d-printing
+- detect
+- nuclei
+references:
+- https://github.com/fluidd-core/fluidd
+- https://docs.fluidd.xyz/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>fluidd</title>
+    - content="The Klipper web interface for managing your 3d printer"
+  - type: status
+    status:
+    - 200

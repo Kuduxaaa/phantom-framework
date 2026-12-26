@@ -1,0 +1,38 @@
+id: msmtp-config
+name: Msmtp - Config Exposure
+author: geeknik
+severity: high
+description: Msmtp configuration was discovered.
+tags:
+- exposure
+- msmtp
+- vuln
+- nuclei
+references:
+- https://wiki.archlinux.org/title/Msmtp
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.msmtprc
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - account
+    - host
+    - from
+    - auth
+    - tls
+  - type: word
+    part: header
+    words:
+    - text/plain
+    - octet-stream
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

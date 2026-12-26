@@ -1,0 +1,30 @@
+id: fcm-server-key
+name: FCM Server Key
+author: absshax
+severity: high
+description: FCM Server Key is leaked.
+tags:
+- exposure
+- token
+- google
+- vuln
+- nuclei
+references:
+- https://abss.me/posts/fcm-takeover
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:AAAA[a-zA-Z0-9_-]{7}:[a-zA-Z0-9_-]{140})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

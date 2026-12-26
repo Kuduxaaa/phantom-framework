@@ -1,0 +1,33 @@
+id: postal-detect
+name: Postal - Detect
+author: rxerium
+severity: info
+description: Postal, an open-source mail delivery platform, was detected.
+tags:
+- tech
+- postal
+- mail
+- detect
+- nuclei
+references:
+- https://postalserver.io/
+- https://github.com/postalserver/postal
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Login - Postal</title>
+    - Welcome to Postal
+    - class="loginForm" action="/login"
+  - type: status
+    status:
+    - 200

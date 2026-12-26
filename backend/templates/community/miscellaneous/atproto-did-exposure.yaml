@@ -1,0 +1,35 @@
+id: atproto-did-exposure
+name: Well-Known ATProto DID
+author: rxerium
+severity: info
+description: Detects AT Protocol DID reference used by Bluesky.
+tags:
+- well-known
+- atproto
+- bluesky
+- misc
+- identity
+- miscellaneous
+- vuln
+- nuclei
+references:
+- https://atproto.com/specs/did
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/atproto-did
+  - /well-known-atproto-did
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - atproto
+    - did:plc
+  - type: status
+    status:
+    - 200

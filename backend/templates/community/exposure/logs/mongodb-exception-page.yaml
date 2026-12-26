@@ -1,0 +1,23 @@
+id: mongodb-exception-page
+name: MongoDB Exception - Page
+author: DhiyaneshDk
+severity: info
+tags:
+- error
+- mongodb
+- log
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - MongoDB Exception

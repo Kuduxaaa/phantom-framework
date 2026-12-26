@@ -1,0 +1,30 @@
+id: elastic-kibana-config
+name: Elastic Kibana Config - File Disclosure
+author: DhiyaneshDk
+severity: medium
+description: Elastic Kibana Config file is exposed.
+tags:
+- exposure
+- elastic
+- kibana
+- files
+- config
+- vuln
+- nuclei
+references:
+- https://www.elastic.co/guide/en/kibana/current/settings.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /kibana.yml
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/octet-stream")
+    - contains_all(body, "elasticsearch.username:","elasticsearch.password:")

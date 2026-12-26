@@ -1,0 +1,39 @@
+id: couchbase-buckets-api
+name: Couchbase Buckets Unauthenticated REST API - Detect
+author: geeknik
+severity: medium
+description: Couchbase Buckets REST API without authentication was detected.
+tags:
+- exposure
+- couchbase
+- discovery
+- nuclei
+references:
+- https://docs.couchbase.com/server/current/rest-api/rest-bucket-intro.html
+- https://www.elastic.co/guide/en/beats/metricbeat/current/metricbeat-metricset-couchbase-bucket.html
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pools/default/buckets
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"couchbase":'
+    - '"bucket":'
+    - '"data":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

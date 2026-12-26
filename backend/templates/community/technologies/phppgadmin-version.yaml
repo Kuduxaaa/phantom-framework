@@ -1,0 +1,32 @@
+id: phppgadmin-version
+name: PhpPgAdmin Version Information - Detect
+author: dr0pd34d
+severity: info
+description: PhpPgAdmin version information was detected via the intro.php file.
+tags:
+- tech
+- phppgadmin
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /phppgadmin/intro.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<span class="appname">phpPgAdmin</span> <span class="version">.*</span>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:phpPgAdmin.*\(.*\))

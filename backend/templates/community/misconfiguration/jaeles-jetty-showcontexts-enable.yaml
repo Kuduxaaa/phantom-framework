@@ -1,0 +1,24 @@
+id: jaeles-jetty-showcontexts-enable
+name: Jetty showContexts Enable in DefaultHandler
+severity: low
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also asks ports 8080; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 404
+  - type: word
+    words:
+    - 'Contexts known to this server are:'

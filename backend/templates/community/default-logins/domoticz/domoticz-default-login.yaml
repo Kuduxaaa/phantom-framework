@@ -1,0 +1,43 @@
+id: domoticz-default-login
+name: Domoticz - Default Login
+author: s4e-io
+severity: high
+description: Domoticz 2023.1 to 2025.2 contains a default login caused by the database setup creating the admin user with the password domoticz and only logging a warning when it is not changed, letting remote attackers sign in as admin and control devices, scripts and settings.
+tags:
+- domoticz
+- default-login
+- iot
+- nuclei
+references:
+- https://github.com/domoticz/domoticz/blob/2025.2/main/SQLHelper.cpp
+- https://github.com/domoticz/domoticz/blob/2025.2/SECURITY_SETUP.md
+- https://github.com/domoticz/domoticz/issues/6601
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+variables:
+  username: admin
+  password: domoticz
+requests:
+- raw:
+  - 'POST /json.htm?type=command&param=logincheck HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username=YWRtaW4%3D&password=59515f6b193071e263f14bfa94bef645&rememberme=false'
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "logincheck", "status", "admin")
+    - contains(to_lower(header), "dmzsid=")
+    - contains(content_type, "json")
+    - status_code == 200

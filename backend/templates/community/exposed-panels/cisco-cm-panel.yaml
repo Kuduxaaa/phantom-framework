@@ -1,0 +1,29 @@
+id: cisco-cm-panel
+name: Cisco Unified CM Console - Panel
+author: rxerium
+severity: info
+description: Cisco Unified CM Console panel was discovered.
+tags:
+- cisco
+- ciscocm
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://www.cisco.com/c/en_uk/products/unified-communications/unified-communications-manager-callmanager/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ccmadmin/showHome.do
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cisco Unified CM Console
+  - type: status
+    status:
+    - 200

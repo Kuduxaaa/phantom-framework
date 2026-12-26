@@ -1,0 +1,33 @@
+id: jaeles-common-jaeger-misconfig
+name: Jaeger UI Misconfig
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also asks ports 8080,16686; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - /api/services
+  - /jaeger/api/services
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: dsl
+    dsl:
+    - (contains(header, "{\"data\":[") || contains(body, "{\"data\":["))
+  - type: dsl
+    dsl:
+    - (contains(header, "\"errors\":null}") || contains(body, "\"errors\":null}"))

@@ -1,0 +1,34 @@
+id: jaeles-go-pprof-exposed
+name: go pprof exposed
+severity: medium
+tags:
+- common
+- jaeles
+references:
+- https://github.com/google/pprof
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{end}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    end:
+    - /
+    - /debug/pprof/heap?debug=1
+    - /_debug/pprof/heap?debug=1
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "cmdline") || contains(body, "cmdline"))
+  - type: dsl
+    dsl:
+    - (contains(header, "goroutine") || contains(body, "goroutine"))

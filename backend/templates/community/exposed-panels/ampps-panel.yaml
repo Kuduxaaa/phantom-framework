@@ -1,0 +1,36 @@
+id: ampps-panel
+name: AMPPS Login Panel
+author: deFr0ggy
+severity: info
+description: An AMPPS login panel was detected.
+tags:
+- panel
+- ampps
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ampps/index.php?act=login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <a href="http://www.ampps.com">
+    - <title>Login</title>
+    - themes/default/images/ampps/favicon.ico
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:mpps\.com">Powered By FREE ([A-Z 0-9.]+)<\/a>)

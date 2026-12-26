@@ -1,0 +1,29 @@
+id: redis-commander-exposure
+name: Redis Commander Panel - Detect
+author: dahse89
+severity: info
+description: Redis Commander panel was detected.
+tags:
+- panel
+- redis
+- discovery
+- nuclei
+references:
+- https://joeferner.github.io/redis-commander/
+- https://github.com/joeferner/redis-commander
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Redis Commander
+    - redisCommanderBearerToken

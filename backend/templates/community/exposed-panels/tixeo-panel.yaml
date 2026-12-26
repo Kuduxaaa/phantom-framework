@@ -1,0 +1,35 @@
+id: tixeo-panel
+name: Tixeo Login Panel - Detect
+author: righettod
+severity: info
+description: Tixeo login panel was detected.
+tags:
+- panel
+- tixeo
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.tixeo.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /meet/services/json/v1/settings
+  - /meet/login.html
+  - /meet/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, "Tixeo")
+    - contains_any(to_lower(body), "tixeo-button", "tixeoclient")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"applicationVersion"\s*:\s*"([0-9.]+)")

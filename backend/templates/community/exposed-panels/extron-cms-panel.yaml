@@ -1,0 +1,30 @@
+id: ektron-cms-panel
+name: Ektron CMS Login Panel - Detect
+author: pikpikcu
+severity: info
+description: Ektron CMS login panel was detected.
+tags:
+- panel
+- ektron
+- cms
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - EktronClientManager
+    - ektronTheme
+    - Ektron.ready
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: koel-panel
+name: Koel Panel - Detect
+author: rxerium
+severity: info
+description: Personal audio streaming service that works.
+tags:
+- panel
+- koel
+- login
+- discovery
+- nuclei
+references:
+- https://koel.dev/
+- https://github.com/koel/koel
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Koel</title>
+    - Personal audio streaming service that works.
+  - type: status
+    status:
+    - 200

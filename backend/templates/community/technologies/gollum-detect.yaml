@@ -1,0 +1,33 @@
+id: gollum-detect
+name: Gollum - Detect
+author: rxerium
+severity: info
+description: Gollum is a Git-powered wiki with support for multiple markup formats.
+tags:
+- tech
+- detect
+- gollum
+- wiki
+- nuclei
+references:
+- https://github.com/gollum/gollum
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /gollum/assets/
+  - type: word
+    words:
+    - var pageFullPath =
+    - var pageFullPath   =
+  - type: status
+    status:
+    - 200

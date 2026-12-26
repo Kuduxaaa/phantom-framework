@@ -1,0 +1,42 @@
+id: shaarli-installer
+name: Shaarli - Installer Exposure
+author: s4e-io
+severity: high
+description: Shaarli contains an installer exposure caused by the /install setup form staying reachable without authentication until the first configuration is saved, letting remote attackers set the administrator credentials and take over the instance.
+tags:
+- misconfig
+- exposure
+- install
+- shaarli
+- vuln
+- nuclei
+references:
+- https://github.com/shaarli/Shaarli
+- https://shaarli.readthedocs.io/en/master/Installation/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /install HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'GET /?do=install HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 4
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains_all(body, "installform", "setlogin", "setpassword", "Install Shaarli")

@@ -1,0 +1,30 @@
+id: solr-admin-query
+name: Solr - Admin Page Access
+author: dhiyaneshDK
+severity: high
+description: Solr's admin page was able to be accessed with no authentication requirements in place.
+tags:
+- solr
+- unauth
+- edb
+- misconfig
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5856
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/
+  - /solr/admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Solr admin page</title>
+  - type: status
+    status:
+    - 200

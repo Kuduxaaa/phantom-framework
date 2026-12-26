@@ -1,0 +1,28 @@
+id: odoo-database-manager
+name: Odoo - Database Manager Discovery
+author: __Fazal,R3dg33k
+severity: low
+description: Odoo database manager was discovered.
+tags:
+- panel
+- odoo
+- backup
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web/database/manager
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Odoo</title>
+    - .o_database_delete
+  - type: status
+    status:
+    - 200

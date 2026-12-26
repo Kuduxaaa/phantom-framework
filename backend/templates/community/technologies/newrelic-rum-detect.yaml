@@ -1,0 +1,28 @@
+id: newrelic-rum-detect
+name: New Relic Browser Monitoring (RUM) - Tech Detect
+author: Shivam Kamboj
+severity: info
+description: Detected New Relic Browser Monitoring (RUM) agent artifacts
+tags:
+- tech
+- discovery
+- rum
+- newrelic
+- nuclei
+references:
+- https://docs.newrelic.com/docs/browser/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 400
+    - contains_any(body, 'nreum.loader_config','newrelic-browser-agent','js-agent.newrelic.com','nreum','nr-data')

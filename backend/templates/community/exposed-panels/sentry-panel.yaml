@@ -1,0 +1,34 @@
+id: sentry-panel
+name: Sentry Login Panel
+author: righettod
+severity: info
+description: Sentry login panel was detected.
+tags:
+- panel
+- sentry
+- login
+- discovery
+- nuclei
+references:
+- https://sentry.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "/sentry/") && contains(body, "Login")
+    - regex("(?i)<title>[^<]*sentry[^<]*</title>", body)
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:"current":\s*"([0-9a-z.-]+)")

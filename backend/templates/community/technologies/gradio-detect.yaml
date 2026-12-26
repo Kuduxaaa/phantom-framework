@@ -1,0 +1,27 @@
+id: gradio-detect
+name: Gradio - Detect
+author: s4e-io
+severity: info
+description: An instance running Gradio was detected.
+tags:
+- gradio
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/gradio-app/gradio
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "gradio-app", "gradio-app/gradio", "__gradio_mode__")
+    - status_code == 200

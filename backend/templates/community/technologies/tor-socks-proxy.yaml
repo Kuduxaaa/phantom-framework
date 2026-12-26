@@ -1,0 +1,28 @@
+id: tor-socks-proxy
+name: Detect tor SOCKS proxy
+author: geeknik
+severity: info
+tags:
+- tech
+- tor
+- proxy
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - This is a SOCKS Proxy
+    - HTTPTunnelPort
+    - SOCKSPort
+  - type: status
+    status:
+    - 501

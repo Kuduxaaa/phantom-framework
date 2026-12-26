@@ -1,0 +1,30 @@
+id: sharepoint-masterpage-disclosure
+name: Microsoft SharePoint - Master Page Disclosure
+author: DhiyaneshDk
+severity: low
+description: Detected exposed SharePoint Master Page endpoints.
+tags:
+- sharepoint
+- microsoft
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://sharepointstuff.com/2021/03/30/useful-sharepoint-urls/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_catalogs/masterpage/Forms/AllItems.aspx
+  - /_catalogs/15/masterpage/Forms/AllItems.aspx
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Master Page Gallery", "Recycle")

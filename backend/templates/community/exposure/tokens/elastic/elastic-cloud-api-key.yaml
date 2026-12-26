@@ -1,0 +1,34 @@
+id: elastic-cloud-api-key
+name: Elastic Cloud API Key Detection
+author: Chemo850
+severity: high
+description: Detects Elastic Cloud API keys used for programmatic access to the Elastic Cloud and serverless APIs.
+tags:
+- elastic
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://www.elastic.co/docs/deploy-manage/api-keys/elastic-cloud-api-keys
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - essu_
+  - type: regex
+    regex:
+    - (?-ms:essu_[A-Za-z0-9+/]{80}AAAAA[A-Za-z0-9+/=]{7})
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:essu_[A-Za-z0-9+/]{80}AAAAA[A-Za-z0-9+/=]{7})

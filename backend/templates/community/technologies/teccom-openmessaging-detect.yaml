@@ -1,0 +1,38 @@
+id: teccom-openmessaging-detect
+name: TecConnect OpenMessaging Webservice Detection
+author: lunarcowboy
+severity: info
+description: TecCom TecConnect OpenMessaging webservice was detected.
+tags:
+- tech
+- teccom
+- tecconnect
+- eol
+- wsdl
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /openmessaging.asmx?wsdl
+  - /tecopenmessaging/openmessaging.asmx?wsdl
+  - /tomconnect/openmessaging.asmx?wsdl
+  - /tomconnect_apo/openmessaging.asmx?wsdl
+  - /tompreprod/openmessaging.asmx?wsdl
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ProcessRequestResponse
+    - ProcessRequestResult
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/xml")
+  - type: status
+    status:
+    - 200

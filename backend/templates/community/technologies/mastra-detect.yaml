@@ -1,0 +1,32 @@
+id: mastra-detect
+name: Mastra Server - Detect
+author: NamhyeonKo
+severity: info
+description: Detected a Mastra server, which serves AI agents and workflows built with the Mastra TypeScript framework.
+tags:
+- tech
+- mastra
+- agent
+- ai
+- llm
+- detect
+- discovery
+- nuclei
+references:
+- https://mastra.ai
+- https://github.com/mastra-ai/mastra
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Mastra Server</title>", "<title>Mastra Studio</title>", "<title>Welcome to Mastra</title>")

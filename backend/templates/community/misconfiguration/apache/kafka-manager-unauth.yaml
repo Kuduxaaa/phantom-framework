@@ -1,0 +1,30 @@
+id: kafka-manager-unauth
+name: Kafka Manager Panel - Unauthorized Access
+author: Paper-Pen
+severity: low
+description: A kafka manager unauthorized access was discovered.
+tags:
+- misconfig
+- apache
+- kafka
+- unauth
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/yahoo/CMAK
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Kafka Manager</title>
+  - type: status
+    status:
+    - 200

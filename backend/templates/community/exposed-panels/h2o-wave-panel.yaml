@@ -1,0 +1,34 @@
+id: h2o-wave-panel
+name: H2O Wave ML Application Server - Detect
+author: rxerium
+severity: info
+description: H2O Wave was detected. H2O Wave was an open-source Python development framework for building real-time interactive AI and ML web applications. The Wave server hosted applications built on the platform.
+tags:
+- panel
+- h2o-wave
+- h2o
+- ml
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/h2oai/wave
+- https://wave.h2o.ai/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - h2o-wave
+    - H2O Wave
+  - type: status
+    status:
+    - 200

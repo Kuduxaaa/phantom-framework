@@ -1,0 +1,33 @@
+id: jaeles-pinpoint-unauth-01
+name: PinPoint Unauth
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://github.com/naver/pinpoint
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /applications.pinpoint
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: dsl
+    dsl:
+    - (contains(header, "applicationName") || contains(body, "applicationName"))
+  - type: dsl
+    dsl:
+    - (contains(header, "serviceType") || contains(body, "serviceType"))

@@ -1,0 +1,34 @@
+id: totemomail-panel
+name: Totemomail Login Panel - Detect
+author: johnk3r,daffainfo
+severity: info
+description: Totemomail login panel was detected.
+tags:
+- totemomail
+- panel
+- totemo
+- discovery
+- nuclei
+references:
+- https://www.totemo.com/en/products/email-encryption
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /responsiveUI/
+  - /responsiveUI/webmail/folder.xhtml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /responsiveUI/javax.faces.resource/images/totemomail_logo.svg.xhtml
+    - /responsiveUI/javax.faces.resource/css/custom.css.xhtml?con=totemo
+    - '<title>WebMail login: totemomail® WebMail</title>'
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,35 @@
+id: atlassian-bamboo-setup
+name: Atlassian Bamboo Setup Wizard
+author: pussycat0x
+severity: info
+description: Atlassian Bamboo is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- atlassian
+- bamboo
+- setup
+- installer
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/setupLicense.action
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Bamboo setup wizard - Atlassian Bamboo
+    - Bamboo evaluation license
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

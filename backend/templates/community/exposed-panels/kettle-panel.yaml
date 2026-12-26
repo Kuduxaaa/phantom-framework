@@ -1,0 +1,26 @@
+id: kettle-panel
+name: Kettle Panel - Detect
+author: For3stCo1d
+severity: info
+description: Kettle panel was detected.
+tags:
+- panel
+- kettle
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - basic realm="Kettle"
+    case-insensitive: true

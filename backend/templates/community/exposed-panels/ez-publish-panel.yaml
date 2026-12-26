@@ -1,0 +1,31 @@
+id: ez-publish-panel
+name: eZ Publish Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: eZ Publish login panel was detected.
+tags:
+- panel
+- ez
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - content="eZ Publish
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - eZ Publish
+    case-insensitive: true

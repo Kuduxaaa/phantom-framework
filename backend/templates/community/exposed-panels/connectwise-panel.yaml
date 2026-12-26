@@ -1,0 +1,34 @@
+id: connectwise-panel
+name: ConnectWise Control Remote Support Software Panel - Detect
+author: johnk3r
+severity: info
+tags:
+- screenconnect
+- panel
+- connectwise
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, "ScreenConnect")
+    - contains(body, "ConnectWise Control Remote Support")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - Server

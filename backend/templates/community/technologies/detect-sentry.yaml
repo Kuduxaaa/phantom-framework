@@ -1,0 +1,34 @@
+id: detect-sentry
+name: Detect Sentry Instance
+author: Sicksec,Shivam Kamboj
+severity: info
+tags:
+- ssrf
+- sentry
+- tech
+- discovery
+- nuclei
+references:
+- https://hackerone.com/reports/374737
+- https://twitter.com/itsecurityguard/status/1127893545619218432?lang=en
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Sentry.init
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:https://[0-9a-f]*@[a-z0-9]+\.[a-z.]+.?[0-9]+)

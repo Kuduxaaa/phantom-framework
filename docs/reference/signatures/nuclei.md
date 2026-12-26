@@ -50,6 +50,25 @@ each is on, and keeps the earlier text in its
 out. Limits: 50 MB, 20,000 files, 500 KB each. Check the licence of the
 templates you import.
 
+## A folder, and Jaeles
+
+A script in the backend folder converts a whole folder of Nuclei and
+Jaeles templates to files, and can add them to the library:
+
+```
+python -m scripts.convert_templates SOURCE OUTPUT
+python -m scripts.convert_templates SOURCE OUTPUT --install
+```
+
+It takes more Nuclei templates than the upload does: payload lists in
+files, a `flow` that only chains HTTP steps, and matchers on `body_2`.
+Every step of a chain is sent, and it is reported only when all of them
+matched. What differs from the original is in a signature's
+`limitations`; `report.json` in OUTPUT lists what was left out and why.
+
+New signatures start off; `--active` turns on those that do not change,
+load or fuzz a target. They are in the groups `nuclei` and `jaeles`.
+
 ## REST
 
 User only: agents and requests with agent headers are refused.

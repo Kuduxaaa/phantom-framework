@@ -1,0 +1,45 @@
+id: klog-server-default-login
+name: KLog Server - Default Login
+author: s4e-io
+severity: high
+description: KLog Server contains a default login vulnerability. An attacker can obtain access to user accounts and access sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- default-login
+- klog-server
+- vuln
+- nuclei
+references:
+- https://www.klogserver.com/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /actions/entree.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    user={{username}}&pswd={{password}}&action=login'
+  - 'GET /index.php HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "<title>KLog Server", "ADMIN", "Dashboard")
+    - status_code == 200

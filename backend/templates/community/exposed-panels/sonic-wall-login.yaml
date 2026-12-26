@@ -1,0 +1,29 @@
+id: sonicwall-security-login
+name: SonicWall Network Security Login - Detect
+author: JustaAcat
+severity: info
+description: SonicWall Network Security Login panel was detected.
+tags:
+- panel
+- sonicwall
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /sonicui/7/login/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SonicWall Network Security Login
+  - type: status
+    status:
+    - 200

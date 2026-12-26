@@ -1,0 +1,29 @@
+id: pterodactyl-wings-detect
+name: Pterodactyl Wings - Detect
+author: nycolazsec
+severity: info
+description: Detects Pterodactyl Wings, the daemon that runs game servers for the Pterodactyl panel. Its API answers an unauthenticated request with its own error message.
+tags:
+- tech
+- pterodactyl
+- wings
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/pterodactyl/wings
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/system
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 401
+  - type: word
+    words:
+    - The required authorization heads were not present in the request

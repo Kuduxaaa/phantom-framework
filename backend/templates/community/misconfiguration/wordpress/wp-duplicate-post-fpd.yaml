@@ -1,0 +1,36 @@
+id: wp-duplicate-post-fpd
+name: Duplicate Post - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: Duplicate Post WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- duplicate-post
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/duplicate-post/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/duplicate-post/duplicate-post.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "undefined function", "wp-content/plugins/duplicate-post/duplicate-post.php")
+  extractors:
+  - type: regex
+    name: disclosed-path
+    group: 0
+    regex:
+    - (?-ms:([A-Za-z]:\\[^\s<>"]+|/[^\s<>"]+)wp-content/plugins/duplicate-post/duplicate-post\.php)

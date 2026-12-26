@@ -1,0 +1,30 @@
+id: wagtail-login
+name: Wagtail Login - Detect
+author: kishore-hariram
+severity: info
+description: The Wagtail panel has been detected.
+tags:
+- panel
+- wagtail
+- torchbox
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/?next=/
+  - /admin/login/?next=/admin/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Wagtail - Sign in
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: tibco-spotfire-panel
+name: TIBCO Spotfire Login Panel - Detect
+author: righettod
+severity: info
+description: TIBCO Spotfire login panel was detected.
+tags:
+- panel
+- tibco
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.tibco.com/products/tibco-spotfire
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /spotfire/login.html
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>TIBCO Spotfire Server
+    - content="TIBCO Spotfire
+    - /spotfire/ui/

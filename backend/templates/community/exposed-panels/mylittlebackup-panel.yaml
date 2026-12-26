@@ -1,0 +1,34 @@
+id: mylittlebackup-panel
+name: myLittleBackup Panel - Detect
+author: nullfuzz
+severity: info
+description: myLittleBackup panel was detected.
+tags:
+- panel
+- mylittlebackup
+- discovery
+- nuclei
+references:
+- http://www.mylittlebackup.com/mlb/en/overview.aspx
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /mlb/
+  - /mylittlebackup/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:content=".*(myLittleBackup).*)
+    - (?-ms:<title>myLittleBackup for SQL Server)
+  - type: status
+    status:
+    - 200

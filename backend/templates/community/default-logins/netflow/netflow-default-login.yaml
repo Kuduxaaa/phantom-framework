@@ -1,0 +1,39 @@
+id: netflow-default-login
+name: Netflow Analyzer - Default Login
+author: DhiyaneshDK
+severity: high
+description: Netflow Analyzer default login was discovered.
+tags:
+- default-login
+- netflow
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /netflow/jspui/j_security_check HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    radiusUserEnabled=false&AUTHRULE_NAME=Authenticator&j_username={{username}}&j_password={{password}}&Submit=Login'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(set_cookie, "NFA_Jsession=")
+    - contains(set_cookie, "JSESSIONID")
+  - type: dsl
+    dsl:
+    - contains(location, "/netflow;jsessionid")

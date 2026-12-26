@@ -1,0 +1,29 @@
+id: namedprocess-exporter-metrics
+name: Named Process Exporter
+author: DhiyaneshDk
+severity: low
+description: Named process exporter is exposed.
+tags:
+- namedprocess
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - namedprocess
+    - '# HELP'
+  - type: status
+    status:
+    - 200

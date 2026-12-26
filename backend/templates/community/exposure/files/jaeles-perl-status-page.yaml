@@ -1,0 +1,64 @@
+id: jaeles-perl-status-page
+name: Apache mod_perl Status Page
+severity: medium
+tags:
+- sensitive
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{stats}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+  attack: batteringram
+  payloads:
+    stats:
+    - /
+    - /server-status
+    - /perl-status
+    - /stats
+    - /_stats
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "Apache2::Status") || contains(body, "Apache2::Status"))
+  - type: dsl
+    dsl:
+    - (contains(header, "Perl version") || contains(body, "Perl version"))
+- method: GET
+  path:
+  - '{{stats}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+    X-Client-IP: 127.0.0.1
+    X-Remote-IP: 127.0.0.1
+    X-Remote-Addr: 127.0.0.1
+    X-Forwarded-For: 127.0.0.1
+    X-Originating-IP: 127.0.0.1
+  attack: batteringram
+  payloads:
+    stats:
+    - /
+    - /server-status
+    - /perl-status
+    - /stats
+    - /_stats
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "Apache2::Status") || contains(body, "Apache2::Status"))
+  - type: dsl
+    dsl:
+    - (contains(header, "Perl version") || contains(body, "Perl version"))

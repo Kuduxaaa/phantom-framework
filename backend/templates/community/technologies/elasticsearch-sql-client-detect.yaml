@@ -1,0 +1,26 @@
+id: elasticsearch-sql-client-detect
+name: Elasticsearch - SQL Client Detection
+author: pussycat0x
+severity: low
+description: Elasticsearch detected SQL client.
+tags:
+- elasticsearch
+- tech
+- sql
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Elasticsearch-sql client</title>
+  - type: status
+    status:
+    - 200

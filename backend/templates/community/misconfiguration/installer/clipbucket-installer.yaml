@@ -1,0 +1,27 @@
+id: clipbucket-installer
+name: ClipBucket Installer - Exposure
+author: DhiyaneshDk
+severity: high
+description: ClipBucket is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- clipbucket
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cb_install/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>ClipBucket ([a-z0-9.]+) STABLE Installer</title>)
+  - type: status
+    status:
+    - 200

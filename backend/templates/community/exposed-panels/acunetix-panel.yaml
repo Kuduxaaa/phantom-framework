@@ -1,0 +1,28 @@
+id: acunetix-panel-detect
+name: Acunetix Login Panel
+author: joanbono
+severity: info
+description: An Acunetix login panel was detected.
+tags:
+- panel
+- discovery
+- nuclei
+references:
+- https://www.acunetix.com/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Acunetix</title>
+    - <acx-root></acx-root>
+  - type: status
+    status:
+    - 200

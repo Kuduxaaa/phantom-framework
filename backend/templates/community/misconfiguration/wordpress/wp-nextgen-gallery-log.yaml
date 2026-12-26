@@ -1,0 +1,31 @@
+id: wp-nextgen-gallery-log
+name: WordPress Gallery Plugin / NextGEN Gallery (nextgen-gallery) Error Log Disclosure
+author: DhiyaneshDk
+severity: low
+description: The WordPress NextGEN Gallery plugin exposes a PHP error log file (php_errors.log) within its admin directory that is directly accessible without authentication.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- nextgen-gallery
+- log
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/nextgen-gallery/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/nextgen-gallery/admin/php_errors.log
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "nextgen-gallery")
+    - contains_any(body, "PHP Warning:", "failed to open dir")

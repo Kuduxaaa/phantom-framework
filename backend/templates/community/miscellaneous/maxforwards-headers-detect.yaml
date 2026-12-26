@@ -1,0 +1,33 @@
+id: maxforwards-headers-detect
+name: Max-Forwards Header - Detect
+author: righettod
+severity: info
+description: Max-Forwards response header is specified.
+tags:
+- miscellaneous
+- misc
+- max-forwards
+- vuln
+- nuclei
+references:
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Max-Forwards
+- https://http.dev/max-forwards
+- https://twitter.com/irsdl/status/1337299267652825088
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(to_lower(header), "max-forwards:")
+  extractors:
+  - type: regex
+    part: header
+    group: 0
+    regex:
+    - (?i-ms:max-forwards:\s+([0-9]+))

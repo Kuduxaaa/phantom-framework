@@ -1,0 +1,29 @@
+id: wordpress-emergency-script
+name: WordPress Emergency Script
+author: dwisiswant0
+severity: info
+description: Exposed wordpress password reset emergency script.
+tags:
+- wordpress
+- vuln
+- nuclei
+references:
+- https://wordpress.org/support/article/resetting-your-password/#using-the-emergency-password-reset-script
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /emergency.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Your use of this script is at your sole risk
+    - WordPress Administrator
+    - Update Options
+  - type: status
+    status:
+    - 200

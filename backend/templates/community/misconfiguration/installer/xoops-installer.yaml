@@ -1,0 +1,25 @@
+id: xoops-installer
+name: XOOPS Installation Page - Exposure
+author: princechaddha
+severity: high
+description: Detects exposed XOOPS Installation page.
+tags:
+- misconfig
+- install
+- exposure
+- xoops
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/page_start.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:(<title>(.*)XOOPS Installation Wizard(.*)</title>))
+    - (?i-ms:(<title>(.*)XOOPS 安裝精靈(.*)</title>))

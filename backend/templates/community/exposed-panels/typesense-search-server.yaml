@@ -1,0 +1,30 @@
+id: typesense-search-server
+name: Typesense Search Server - Detect
+author: ChrisJr404
+severity: info
+description: Detected Typesense was an open-source typo-tolerant search engine often self-hosted on TCP 8108.
+tags:
+- tech
+- typesense
+- search
+- detect
+- nuclei
+references:
+- https://github.com/typesense/typesense
+- https://typesense.org/docs/latest/api/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /health
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "\"ok\":true")
+    - contains(to_lower(header), "x-typesense")
+    - contains(content_type, "application/json")

@@ -1,0 +1,36 @@
+id: cisco-asa-detect
+name: Cisco ASA - Detect
+author: sdcampbell
+severity: info
+tags:
+- tech
+- cisco
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+    X-Aggregate-Auth: 1
+
+
+    TESTME'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - config-auth client="vpn"
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<version who="sg">(.*?)</version>)

@@ -1,0 +1,18 @@
+id: jaeles-tech-fin-aem
+name: AEM detect
+severity: info
+tags:
+- probe
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && ((contains(header, "/content/dam/") || contains(body, "/content/dam/")) || (contains(header, "/etc/clientlibs/") || contains(body, "/etc/clientlibs/"))))

@@ -1,0 +1,28 @@
+id: wp-mstore-plugin-listing
+name: Wordpress Plugin MStore API
+author: pussycat0x
+severity: low
+description: Searches for sensitive directories present in the mstore-api plugin.
+tags:
+- wordpress
+- listing
+- wp-plugin
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/mstore-api/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Index of
+    - /wp-content/plugins/mstore-api
+  - type: status
+    status:
+    - 200

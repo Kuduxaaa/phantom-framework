@@ -1,0 +1,45 @@
+id: dragonfly-public-signup
+name: DragonFly Public - Signup Enabled
+author: DhiyaneshDK
+severity: high
+description: Dragonfly public registration is enabled was discovered.
+tags:
+- dragonfly
+- misconfig
+- register
+- signup
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  username: VZCF2P
+  password: gV3vpmJu
+  randstr: nFfF0jb7HzZb6hgn
+  email: nFfF0jb7HzZb6hgn@eq3Cj.com
+requests:
+- raw:
+  - 'POST /api/v1/users/signup HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json;charset=UTF-8
+
+
+    {"name":"VZCF2P","password":"gV3vpmJu","email":"nFfF0jb7HzZb6hgn@eq3Cj.com","passwordT":"gV3vpmJu"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"id":'
+    - '"created_at":'
+    - '"updated_at":'
+    - '"state":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

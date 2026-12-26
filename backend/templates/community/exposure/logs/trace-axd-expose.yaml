@@ -1,0 +1,34 @@
+id: trace-axd-expose
+name: ASP.NET Trace.AXD - Exposure
+author: dhiyaneshDK
+severity: low
+description: ASP.NET Trace.AXD information was exposed.
+tags:
+- logs
+- asp
+- exposure
+- discovery
+- nuclei
+references:
+- https://www.rapid7.com/db/vulnerabilities/spider-asp-dot-net-trace-axd/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Trace.axd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <td><h1>Application Trace</h1></td>
+    - <title>Trace Error</title>
+  - type: word
+    negative: true
+    words:
+    - The current trace settings prevent trace.axd from being viewed
+  - type: status
+    status:
+    - 200
+    - 403

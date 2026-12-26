@@ -1,0 +1,47 @@
+id: emqx-default-login
+name: Emqx Default Admin Login
+author: For3stCo1d
+severity: high
+description: Emqx default admin credentials were discovered.
+tags:
+- emqx
+- default-login
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+variables:
+  username: admin
+  password: public
+requests:
+- raw:
+  - 'POST /{{path}} HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"admin","password":"public"}'
+  attack: clusterbomb
+  payloads:
+    path:
+    - api/v4/auth
+    - api/v5/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - body == "{\"code\":0}"
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "\"token\":") && contains(body, "\"license\":")
+    - contains(content_type, 'application/json')
+    - status_code == 200

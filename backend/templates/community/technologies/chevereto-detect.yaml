@@ -1,0 +1,29 @@
+id: chevereto-detect
+name: Chevereto detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- chevereto
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:content="Chevereto(.*)">)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<meta name="generator" content="(.*)">)

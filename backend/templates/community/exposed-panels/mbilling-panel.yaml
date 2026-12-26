@@ -1,0 +1,29 @@
+id: mbilling-panel
+name: MagnusBilling - Login Panel
+author: DhiyaneshDK
+severity: info
+description: Identified an exposed MagnusBilling login panel.
+tags:
+- mbilling
+- login
+- panel
+- magnusbilling
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mbilling/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - MagnusBilling
+    - Voip System
+  - type: status
+    status:
+    - 200

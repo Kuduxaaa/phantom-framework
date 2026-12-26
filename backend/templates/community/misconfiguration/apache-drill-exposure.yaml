@@ -1,0 +1,32 @@
+id: apache-drill-exposure
+name: Apache Drill Exposure
+author: DhiyaneshDK
+severity: low
+description: Apache Drill is exposed.
+tags:
+- misconfig
+- exposure
+- apache
+- drill
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Apache Drill</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

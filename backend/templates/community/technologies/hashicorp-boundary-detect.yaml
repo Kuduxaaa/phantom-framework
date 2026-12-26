@@ -1,0 +1,28 @@
+id: hashicorp-boundary-detect
+name: HashiCorp Boundary Detect
+author: codexlynx,HaroonArshad-53
+severity: info
+description: Detects HashiCorp Boundary
+tags:
+- tech
+- hashicorp
+- discovery
+- nuclei
+references:
+- https://www.hashicorp.com/en/products/boundary
+- https://github.com/hashicorp/boundary
+- https://developer.hashicorp.com/boundary
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Simple and secure remote access with HashiCorp Boundary.", "admin/config/environment")

@@ -1,0 +1,30 @@
+id: wpconfig-aws-keys
+name: AWS S3 keys Leak
+author: r12w4n
+severity: high
+description: AWS S3 keys are exposed.
+tags:
+- aws
+- s3
+- wordpress
+- disclosure
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-config.php-backup
+  - /%c0
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - access-key-id
+    - secret-access-key
+    - DB_NAME
+    - DB_PASSWORD

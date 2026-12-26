@@ -1,0 +1,40 @@
+id: vbulletin-search-sqli
+name: vBulletin `Search.php` - SQL Injection
+author: MaStErChO
+severity: high
+description: vBulletin 4 is vulnerable to an SQL injection vulnerability, which may allow an attacker can execute malicious SQL statements that control a web application's database server.
+tags:
+- vbulletin
+- sqli
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/17314
+- https://web.archive.org/web/20181129123620/https://j0hnx3r.org/vbulletin-4-x-sql-injection-vulnerability/
+info:
+  cwe-id: CWE-89
+  remediation: Upgrade to the latest version of vBulletin.
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /search.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    contenttypeid=7&do=process&humanverify=1&cat[]=-1%27'
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - type=dberror
+    - MySQL Error
+  - type: status
+    status:
+    - 200
+    - 503

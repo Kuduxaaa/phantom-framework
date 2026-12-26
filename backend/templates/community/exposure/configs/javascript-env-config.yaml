@@ -1,0 +1,49 @@
+id: javascript-env-config
+name: JavaScript Environment Configuration - Detect
+author: pdp,geeknik
+severity: low
+description: Multiple common JavaScript environment configuration files were detected.
+tags:
+- javascript
+- config
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /env.js
+  - /env.development.js
+  - /env.production.js
+  - /env.test.js
+  - /env.dev.js
+  - /env.prod.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - 'contains(tolower(header), ''content-type: application/javascript'')'
+  - type: word
+    words:
+    - module.exports
+    - const audience
+    - const domain
+    - NODE_ENV
+    - LOG_LEVEL
+    - TOKEN
+    - KEY
+    - PASSWORD
+    - VERSION
+  - type: word
+    negative: true
+    words:
+    - Bootstrap
+    - jQuery
+    - CSS TRANSITION SUPPORT
+    - is_ad_blocked

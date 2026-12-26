@@ -1,0 +1,32 @@
+id: cyberchef-panel
+name: Cyber Chef Panel - Detect
+author: rxerium
+severity: info
+description: A Cyber Chef Panel was detected
+tags:
+- panel
+- cyberchef
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://cyberchef.org
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>CyberChef</title>
+    - The Cyber Swiss Army Knife
+  - type: status
+    status:
+    - 200

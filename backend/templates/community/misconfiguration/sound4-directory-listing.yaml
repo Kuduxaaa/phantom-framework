@@ -1,0 +1,33 @@
+id: sound4-directory-listing
+name: SOUND4 Impact/Pulse/First/Eco <=2.x - Information Disclosure
+author: arafatansari
+severity: medium
+description: The application is vulnerable to sensitive directory indexing / information disclosure vulnerability. An unauthenticated attacker can visit the log directory and disclose the server's log files containing sensitive and system information.
+tags:
+- misconfig
+- listing
+- sound4
+- disclosure
+- packetstorm
+- vuln
+- nuclei
+references:
+- https://packetstormsecurity.com/files/170259/SOUND4-IMPACT-FIRST-PULSE-Eco-2.x-Information-Disclosure.html
+- https://www.zeroscience.mk/en/vulnerabilities/ZSL-2022-5732.php
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /log/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Index of /log</title>
+    - Parent Directory
+  - type: status
+    status:
+    - 200

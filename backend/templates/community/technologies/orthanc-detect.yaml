@@ -1,0 +1,35 @@
+id: orthanc-detect
+name: Orthanc - Detect
+author: rxerium
+severity: info
+description: Orthanc open-source DICOM server for medical imaging was detected.
+tags:
+- tech
+- orthanc
+- dicom
+- medical-imaging
+- detect
+- nuclei
+references:
+- https://orthanc.uclouvain.be/
+- https://github.com/orthanc-server/orthanc
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Orthanc Explorer</title>
+  - type: word
+    words:
+    - src="explorer.js"
+    - src="../plugins/explorer.js"
+  - type: status
+    status:
+    - 200

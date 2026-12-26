@@ -1,0 +1,28 @@
+id: ilch-admin-panel
+name: Ilch CMS Admin Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Ilch CMS admin login panel was detected.
+tags:
+- panel
+- ilch
+- cms
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php/admin/admin/login/index/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ilch_token
+  - type: status
+    status:
+    - 200

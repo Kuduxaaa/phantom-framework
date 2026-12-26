@@ -1,0 +1,27 @@
+id: terraform-detect
+name: Detect Terraform Provider
+author: geeknik
+severity: info
+description: Write Infrastructure as Code - https://www.terraform.io/
+tags:
+- tech
+- terraform
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /provider.tf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - access_key
+    - terraform
+  - type: status
+    status:
+    - 200

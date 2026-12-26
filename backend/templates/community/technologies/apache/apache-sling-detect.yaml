@@ -1,0 +1,29 @@
+id: apache-sling-detect
+name: Apache Sling - Detect
+author: icarot
+severity: info
+description: Detects a Apache Sling, a Java-based web framework designed for content-centric applications, using a RESTful approach to map URL requests directly to resources in a Java Content Repository (JCR).
+tags:
+- apache
+- sling
+- detect
+- nuclei
+references:
+- https://github.com/apache/sling
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /starter.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Apache Sling
+    - sling.apache
+  - type: status
+    status:
+    - 200

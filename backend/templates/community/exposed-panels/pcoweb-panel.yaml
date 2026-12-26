@@ -1,0 +1,32 @@
+id: pcoweb-panel
+name: pCOWeb Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- pcoweb
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://docs.librenms.org/Support/Device-Notes/Carel-pCOweb-Devices/#:~:text=Accessing%20the%20pCOWeb%20card,-Log%20on%20to&text=The%20default%20username%20and%20password%20is%20admin%2Ffadmin%20.
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /http/index.html
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>(.*)pCOWeb(.*)</title>)
+    - (?-ms:pCOWeb</h2>)
+  - type: status
+    status:
+    - 200

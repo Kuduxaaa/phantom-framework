@@ -1,0 +1,36 @@
+id: splunk-enterprise-panel
+name: Splunk Enterprise Login Panel - Detect
+author: praetorian-thendrickson
+severity: info
+description: Splunk Enterprise login panel was detected.
+tags:
+- panel
+- splunk
+- discovery
+- nuclei
+references:
+- https://www.splunk.com/en_us/software/splunk-enterprise.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /en-US/account/login
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Splunk Inc.
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:"version": "(.*)")'
+    - '(?-ms:versionNumber": "([0-9.]+)")'
+    - '(?-ms:"VERSION_LABEL": "([0-9.]+)")'

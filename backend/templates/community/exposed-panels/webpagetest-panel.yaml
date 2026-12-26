@@ -1,0 +1,24 @@
+id: webpagetest-panel
+name: WebPageTest Login Panel - Detect
+author: pdteam
+severity: info
+description: WebPageTest login panel was detected.
+tags:
+- panel
+- webpagetest
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - WebPageTest - Website Performance and Optimization Test

@@ -1,0 +1,35 @@
+id: wp-members-error-log-disclosure
+name: WordPress Members / Membership & User Role Editor Plugin - Error Log Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress Members plugin is vulnerable to error log disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- members
+- exposure
+- error-log
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/members/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/members/admin/class-role-edit.php
+  - /wp-content/plugins/members/admin/class-role-new.php
+  - /wp-content/plugins/members/inc/class-role.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "wp-db")
+    - contains_any(body, "Fatal error", "Uncaught Error") || contains_all(body, "Warning:","failed to open stream")

@@ -1,0 +1,66 @@
+id: apache-sling-default-login
+name: Apache Sling - Default Login
+author: icarot
+severity: high
+description: Apache Sling default login was discovered.
+tags:
+- apache
+- sling
+- default-login
+- nuclei
+references:
+- https://github.com/apache/sling
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'POST /j_security_check HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: multipart/form-data; boundary=----WebKitFormBoundaryBCQeiTztQvBDyNxA
+
+
+    ------WebKitFormBoundaryBCQeiTztQvBDyNxA
+
+    Content-Disposition: form-data; name="_charset_"
+
+
+    UTF-8
+
+    ------WebKitFormBoundaryBCQeiTztQvBDyNxA
+
+    Content-Disposition: form-data; name="resource"
+
+
+    /
+
+    ------WebKitFormBoundaryBCQeiTztQvBDyNxA
+
+    Content-Disposition: form-data; name="j_username"
+
+
+    admin
+
+    ------WebKitFormBoundaryBCQeiTztQvBDyNxA
+
+    Content-Disposition: form-data; name="j_password"
+
+
+    admin
+
+    ------WebKitFormBoundaryBCQeiTztQvBDyNxA--'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: sling.formauth'
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

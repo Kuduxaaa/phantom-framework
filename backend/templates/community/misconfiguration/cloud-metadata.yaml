@@ -1,0 +1,38 @@
+id: cloud-metadata
+name: GCP/AWS Metadata Disclosure
+author: DhiyaneshDk
+severity: low
+description: GCP/AWS Metadata is exposed.
+tags:
+- misconfig
+- exposure
+- devops
+- cloud
+- aws
+- gcp
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/ExWareLabs/photos/pcb.5605494709514357/5605493856181109/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"instance_metadata":'
+    - '"cloud":'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"cloud":"([A-Z]+)",)

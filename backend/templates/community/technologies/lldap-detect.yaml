@@ -1,0 +1,31 @@
+id: lldap-detect
+name: LLDAP - Detect
+author: rxerium
+severity: info
+description: LLDAP is a lightweight authentication server providing an LDAP interface and administration web UI.
+tags:
+- tech
+- detect
+- lldap
+- ldap
+- iam
+- nuclei
+references:
+- https://github.com/lldap/lldap
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>LLDAP Administration</title>
+    - LLDAP requires JavaScript
+  - type: status
+    status:
+    - 200

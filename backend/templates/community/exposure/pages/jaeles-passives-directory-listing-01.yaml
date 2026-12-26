@@ -1,0 +1,22 @@
+id: jaeles-passives-directory-listing-01
+name: Directory Listing
+severity: info
+tags:
+- passive
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles reads every answer with this rule; this signature reads the page the scan starts from.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - (contains(header, "Index of /") || contains(body, "Index of /"))
+  - type: dsl
+    dsl:
+    - (contains(header, ">Last Modified<") || contains(body, ">Last Modified<"))

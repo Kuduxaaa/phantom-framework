@@ -1,0 +1,34 @@
+id: mathesar-detect
+name: Mathesar - Detect
+author: rxerium
+severity: info
+description: Mathesar is an open-source, self-hosted web interface for viewing, editing, and querying PostgreSQL data.
+tags:
+- tech
+- mathesar
+- database
+- postgresql
+- detect
+- nuclei
+references:
+- https://mathesar.org/
+- https://github.com/mathesar-foundation/mathesar
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Mathesar - Login</title>
+  - type: regex
+    regex:
+    - (?-ms:/static/icons/favicon\.[a-f0-9]+\.ico)
+  - type: status
+    status:
+    - 200

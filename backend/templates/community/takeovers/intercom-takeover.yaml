@@ -1,0 +1,27 @@
+id: intercom-takeover
+name: Intercom Takeover Detection
+author: pdteam
+severity: high
+description: Intercom takeover was detected.
+tags:
+- takeover
+- intercom
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/69
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <h1 class="headline">Uh oh. That page doesn\’t exist.</h1>
+    - This page is reserved for artistic dogs.

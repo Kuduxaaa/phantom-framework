@@ -1,0 +1,33 @@
+id: dnt-policy-detect
+name: DNT Policy Declaration
+author: rxerium
+severity: info
+description: Detects a Do not Track policy.
+tags:
+- privacy
+- dnt
+- detect
+- compliance
+- policy
+- vuln
+- nuclei
+references:
+- https://www.freeprivacypolicy.com/blog/privacy-policy-do-not-track-dnt/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/dnt-policy.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Do not track
+    - Policy
+    - Compliance
+  - type: status
+    status:
+    - 200

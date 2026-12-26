@@ -1,0 +1,35 @@
+id: schneider-tac-vista-panel
+name: Schneider TAC Vista - Login Panel
+author: rxerium
+severity: info
+description: Schneider TAC Vista building automation panel has been detected.
+tags:
+- panel
+- schneider
+- tac
+- vista
+- ics
+- bms
+- discovery
+- nuclei
+references:
+- https://www.se.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /webstation/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - TAC Vista
+    - Webstation
+    - schneider-electric.com
+  - type: status
+    status:
+    - 200

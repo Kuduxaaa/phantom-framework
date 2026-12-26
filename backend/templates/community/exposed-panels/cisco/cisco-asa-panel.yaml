@@ -1,0 +1,26 @@
+id: cisco-asa-panel
+name: Cisco ASA VPN Panel - Detect
+author: organiccrap
+severity: info
+description: Cisco ASA VPN panel was detected.
+tags:
+- cisco
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /+CSCOE+/logon.html
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - /+CSCOU+/portal.css
+    - SSL VPN Service

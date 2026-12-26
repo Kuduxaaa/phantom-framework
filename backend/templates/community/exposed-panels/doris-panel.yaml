@@ -1,0 +1,29 @@
+id: doris-panel
+name: Doris Panel - Detect
+author: ritikchaddha
+severity: info
+description: Doris panel detection template.
+tags:
+- doris
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Doris</title>
+    - location.pathname.split
+  - type: status
+    status:
+    - 200

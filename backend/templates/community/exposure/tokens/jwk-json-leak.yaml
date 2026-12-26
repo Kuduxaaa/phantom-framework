@@ -1,0 +1,38 @@
+id: jwk-json-leak
+name: JSON Web Key File - Exposure
+author: Mohsen Yaghoubi
+severity: info
+description: Searches for JSON Web Key (JWK) file.
+tags:
+- exposure
+- token
+- generic
+- vuln
+- nuclei
+references:
+- https://portswigger.net/web-security/jwt/algorithm-confusion
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/jwks.json
+  - /.well-known/jwks
+  - /.well-known/openid-configuration/jwks.json
+  - /.well-known/openid-configuration/jwks
+  - /jwks.json
+  - /jwks
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"kty":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

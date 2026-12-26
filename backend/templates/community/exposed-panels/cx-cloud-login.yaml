@@ -1,0 +1,25 @@
+id: cx-cloud-login
+name: CX Cloud Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: CX Cloud panel was detected,
+tags:
+- panel
+- cx
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /cxcum/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>CX Cloud</title>

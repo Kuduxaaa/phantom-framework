@@ -1,0 +1,31 @@
+id: omniroute-detect
+name: OmniRoute - Detect
+author: rxerium,shadowserver
+severity: info
+description: Detects OmniRoute, an open-source AI gateway that routes requests across multiple LLM providers through a single endpoint.
+tags:
+- tech
+- ai
+- omniroute
+- detect
+- nuclei
+references:
+- https://www.omniroute.online/
+- https://github.com/cheaper-inference/OmniRoute
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OmniRoute — AI Gateway for Multi-Provider LLMs</title>
+    - OmniRoute is an AI gateway for multi-provider LLMs.
+  - type: status
+    status:
+    - 200

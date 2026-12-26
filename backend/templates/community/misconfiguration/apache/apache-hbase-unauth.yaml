@@ -1,0 +1,27 @@
+id: apache-hbase-unauth
+name: Apache Hbase Unauth
+author: pikpikcu
+severity: medium
+description: Apache Hbase is exposed.
+tags:
+- apache
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /conf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <name>hbase.defaults.for.version</name>
+    - <source>hbase-default.xml</source>
+  - type: status
+    status:
+    - 200

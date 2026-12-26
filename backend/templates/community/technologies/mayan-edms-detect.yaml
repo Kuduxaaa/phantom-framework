@@ -1,0 +1,32 @@
+id: mayan-edms-detect
+name: Mayan EDMS - Detect
+author: rxerium
+severity: info
+description: Mayan EDMS is an open-source electronic document management system.
+tags:
+- tech
+- mayan-edms
+- edms
+- dms
+- detect
+- nuclei
+references:
+- https://www.mayan-edms.com/
+- https://github.com/mayan-edms/Mayan-EDMS
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - content="Mayan EDMS" name="title"
+    - mayan-edms-logo
+  - type: status
+    status:
+    - 200

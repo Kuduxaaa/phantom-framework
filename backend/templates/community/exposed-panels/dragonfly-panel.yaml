@@ -1,0 +1,27 @@
+id: dragonfly-panel
+name: DragonFly Login - Panel
+author: DhiyaneshDK
+severity: info
+description: Dragonfly Login Panel was discovered
+tags:
+- dragonfly
+- panel
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - href="logo-dragonfly.png"
+  - type: status
+    status:
+    - 200

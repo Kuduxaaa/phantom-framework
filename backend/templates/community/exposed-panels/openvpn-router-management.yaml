@@ -1,0 +1,28 @@
+id: openvpn-router-management
+name: OpenVPN Server Router Management Panel - Detect
+author: ritikchaddha
+severity: info
+description: OpenVPN Server Router Management Panel was detected.
+tags:
+- panel
+- openvpn
+- router
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Router Management - Server OpenVPN
+  - type: status
+    status:
+    - 200

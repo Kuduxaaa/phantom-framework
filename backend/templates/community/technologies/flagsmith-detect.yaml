@@ -1,0 +1,36 @@
+id: flagsmith-detect
+name: Flagsmith - Detect
+author: rxerium
+severity: info
+description: Flagsmith is an open-source feature flag and remote configuration platform.
+tags:
+- flagsmith
+- feature-flags
+- remote-config
+- tech
+- detect
+- nuclei
+references:
+- https://www.flagsmith.com/
+- https://github.com/Flagsmith/flagsmith
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>Flagsmith - Feature Flags, Feature Toggles and Remote Config[^<]*</title>)
+  - type: word
+    condition: and
+    words:
+    - src="/config/project-overrides"
+    - href="/static/images/favicon.ico"
+  - type: status
+    status:
+    - 200

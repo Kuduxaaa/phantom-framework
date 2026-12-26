@@ -1,0 +1,34 @@
+id: landrayoa-panel
+name: Landray Login Panel - Detect
+author: YanYun
+severity: info
+description: Landray login panel was detected.
+tags:
+- panel
+- landrayoa
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - lui_login_input_username
+    - lui_login_input_password
+  - type: word
+    part: header
+    words:
+    - isopen=
+    case-insensitive: true

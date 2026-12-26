@@ -1,0 +1,31 @@
+id: janitza-umg-panel
+name: Janitza UMG Power Meter - Login Panel
+author: rxerium
+severity: info
+description: Janitza UMG series power meters and energy analyzers expose a web interface for energy monitoring and power quality analysis.
+tags:
+- panel
+- ics
+- janitza
+- power-meter
+- energy
+- discovery
+- nuclei
+references:
+- https://www.janitza.de/energy-analyzers.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Janitza electronics")
+    - contains_any(body, "UMG", "janitza.de")

@@ -1,0 +1,25 @@
+id: helpdocs-takeover
+name: HelpDocs Takeover Detection
+author: philippedelteil
+severity: high
+tags:
+- takeover
+- helpdocs
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/402
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - You've tried to access an account/page that does not exist

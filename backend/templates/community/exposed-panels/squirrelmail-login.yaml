@@ -1,0 +1,35 @@
+id: squirrelmail-login
+name: SquirrelMail Login Panel - Detect
+author: dhiyaneshDk,ritikchaddha
+severity: info
+description: SquirrelMail login panel was detected.
+tags:
+- squirrelmail
+- edb
+- panel
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7407
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /src/login.php
+  - /webmail/src/login.php
+  - /squirrelmail/src/login.php
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SquirrelMail
+  - type: status
+    status:
+    - 200

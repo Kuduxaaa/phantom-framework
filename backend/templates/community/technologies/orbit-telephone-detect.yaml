@@ -1,0 +1,27 @@
+id: orbit-telephone-detect
+name: Orbit Telephone System - Detect
+author: HeeresS
+severity: info
+description: Orbit Telephone System was detected.
+tags:
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://kb.orbitgt.com/214/technology/platforms/index
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '<title>Orbit Telephone System: Administration</title>'
+  - type: status
+    status:
+    - 200

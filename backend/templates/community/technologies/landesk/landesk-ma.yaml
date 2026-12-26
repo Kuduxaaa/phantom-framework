@@ -1,0 +1,23 @@
+id: landesk-ma
+name: LANDESK(R) Management Agent Detect
+author: 0xNirvana
+severity: info
+tags:
+- tech
+- landesk
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - LANDesk(R)
+    - Management Agent

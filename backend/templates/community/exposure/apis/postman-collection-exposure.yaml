@@ -1,0 +1,41 @@
+id: postman-collection-exposure
+name: Postman Collection Exposure
+author: Hamza Sahin
+severity: low
+description: Detected exposed Postman collection JSON files that contained API endpoints and environment details. These files were publicly accessible and disclosed authentication headers and other sensitive information.
+tags:
+- api
+- postman
+- exposure
+- discovery
+- nuclei
+references:
+- https://medium.com/@utkarshporwal24/exposed-postman-collections-ed6086b96ba5
+info:
+  cwe-id: CWE-538
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /postman.json
+  - /docs/postman.json
+  - /api/postman.json
+  - /postman_collection.json
+  - /collections/postman.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:content-type:\s*application/(json|vnd\.postman\.[^;\s]+))
+  - type: regex
+    regex:
+    - (?i-ms:"info"\s*:\s*\{\s*"name"\s*:\s*".+?")
+  - type: regex
+    regex:
+    - (?i-ms:"item"\s*:\s*\[)
+  - type: status
+    status:
+    - 200

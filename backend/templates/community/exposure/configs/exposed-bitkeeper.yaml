@@ -1,0 +1,31 @@
+id: exposed-bitkeeper
+name: BitKeeper Configuration - Detect
+author: daffainfo
+severity: low
+description: BitKeeper configuration was detected.
+tags:
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.bitkeeper.org/man/config-etc.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /BitKeeper/etc/config
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - BitKeeper configuration
+    - logging
+    - email
+    - description
+  - type: status
+    status:
+    - 200

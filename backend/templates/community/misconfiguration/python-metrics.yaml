@@ -1,0 +1,31 @@
+id: python-metrics
+name: Detect Python Exposed Metrics
+author: dhiyaneshDK
+severity: low
+description: Information Disclosure of Garbage Collection
+tags:
+- exposure
+- devops
+- python
+- misconfig
+- vuln
+- nuclei
+references:
+- https://gist.github.com/ruanbekker/e5b1e7895f62b020ff29b5f40767190c
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - python_gc_objects_collected_total
+    - python_info
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,44 @@
+id: eventstoredb-default-login
+name: EventStoreDB - Default Login
+author: s4e-io
+severity: high
+description: EventStoreDB contains a default login caused by the built-in admin user being created with the password changeit on first start unless DefaultAdminPassword is set, letting attackers authenticate with full administrator rights.
+tags:
+- eventstoredb
+- kurrent
+- default-login
+- nuclei
+references:
+- https://docs.kurrent.io/server/v24.10/security/
+- https://docs.kurrent.io/server/v24.10/security/user-authentication.html
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  remediation: 'Set DefaultAdminPassword and DefaultOpsPassword before the first start, or change the admin and ops passwords right after installation.
+
+    '
+  imported-from: nuclei
+variables:
+  username: admin
+  password: changeit
+requests:
+- raw:
+  - 'GET /users/admin HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YWRtaW46Y2hhbmdlaXQ=
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "\"loginName\"", "\"$admins\"", "reset-password")
+    - contains(content_type, "json")
+    - status_code == 200

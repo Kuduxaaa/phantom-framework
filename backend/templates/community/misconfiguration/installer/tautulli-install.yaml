@@ -1,0 +1,27 @@
+id: tautulli-install
+name: Tautulli - Exposed Installation
+author: ritikchaddha
+severity: high
+description: Tautulli is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- tautulli
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /welcome
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Tautulli - Welcome
+    - Tautulli Setup Wizard
+  - type: status
+    status:
+    - 200

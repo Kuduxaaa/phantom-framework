@@ -1,0 +1,30 @@
+id: zblog-admin-panel
+name: Z-BlogPHP Admin Login Panel - Detect
+author: Aayush Vishnoi
+severity: info
+description: Z-BlogPHP admin login panel was detected.
+tags:
+- zblog
+- panel
+- zblogcn
+- discovery
+- nuclei
+references:
+- https://github.com/zblogcn/zblogphp
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /zb_system/login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Z-Blog</title>
+  - type: status
+    status:
+    - 200

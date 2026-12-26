@@ -1,0 +1,28 @@
+id: ems-login-panel
+name: EMS Login Panel - Detect
+author: __Fazal
+severity: info
+description: EMS login panel was detected.
+tags:
+- panel
+- ems
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /EMSWebClient/Login.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - EMS Web Client - Login

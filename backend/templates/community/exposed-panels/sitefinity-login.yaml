@@ -1,0 +1,29 @@
+id: sitefinity-login
+name: Sitefinity Login
+author: dhiyaneshDK
+severity: info
+description: This template identifies the Sitefinity login page.
+tags:
+- sitefinity
+- edb
+- panel
+- progress
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6722
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Sitefinity/Authenticate/SWT
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Telerik.Sitefinity.Web.UI.UserPreferences
+  - type: status
+    status:
+    - 200

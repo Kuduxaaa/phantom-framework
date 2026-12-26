@@ -1,0 +1,42 @@
+id: awstats-script
+name: AWStats Script Config - Detect
+author: sheikhrishad,msegoviag
+severity: info
+description: AWStats configuration information was detected.
+tags:
+- config
+- exposure
+- awstats
+- vuln
+- nuclei
+references:
+- https://www.awstats.org/docs/awstats_setup.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /awstats.pl
+  - /cgi-bin/awstats.pl
+  - /logs/awstats.pl
+  - /webstats/awstats.pl
+  - /awstats/awstats.pl
+  - /cgi-bin/awstats/awstats.pl
+  - /awstats/awstats.pl?config=
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Do not remove this line
+  - type: word
+    part: header
+    words:
+    - application/x-perl
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

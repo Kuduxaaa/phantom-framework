@@ -1,0 +1,29 @@
+id: metabase-installer-exposure
+name: Metabase Installer - Exposure
+author: 0x_Akoko
+severity: high
+description: Detected Metabase installer page, allowing unauthorized database setup and configuration.
+tags:
+- exposure
+- metabase
+- installer
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.metabase.com/docs/latest/installation-and-operation/installing-metabase
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>metabase</title>")
+    - contains_all(body, "\"has-user-setup\":false", "_metabaseBootstrap")

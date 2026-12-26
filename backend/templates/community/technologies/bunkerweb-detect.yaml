@@ -1,0 +1,31 @@
+id: bunkerweb-detect
+name: BunkerWeb - Detect
+author: rxerium
+severity: info
+description: BunkerWeb is an open-source, cloud-native web application firewall.
+tags:
+- tech
+- detect
+- bunkerweb
+- waf
+- nuclei
+references:
+- https://www.bunkerweb.io/
+- https://github.com/bunkerity/bunkerweb
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>BunkerWeb</title>
+    - https://www.bunkerweb.io/?utm_campaign=self&utm_source=bwdefault
+  - type: status
+    status:
+    - 200

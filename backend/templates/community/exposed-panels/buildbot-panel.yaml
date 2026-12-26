@@ -1,0 +1,37 @@
+id: buildbot-panel
+name: Buildbot Panel - Detect
+author: thardt-praetorian,daffainfo
+severity: info
+description: Buildbot panel was detected.
+tags:
+- panel
+- buildbot
+- cicd
+- discovery
+- nuclei
+references:
+- https://buildbot.net
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title(.*)>Buildbot</title>)
+    - (?-ms:buildbot_config)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:\[\"Buildbot\", \"([0-9.]+)\"\])

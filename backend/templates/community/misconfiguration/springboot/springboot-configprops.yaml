@@ -1,0 +1,38 @@
+id: springboot-configprops
+name: Detect Springboot Configprops Actuator
+author: that_juan_,dwisiswant0,wdahlenb
+severity: low
+description: Sensitive environment variables may not be masked
+tags:
+- springboot
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /configprops
+  - /actuator/configprops
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - org.springframework.boot.actuate
+    - beans
+    - context
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    case-insensitive: true

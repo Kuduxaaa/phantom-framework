@@ -1,0 +1,27 @@
+id: herokuapp-detect
+name: Detect websites using Herokuapp endpoints
+author: alifathi-h1,righettod
+severity: info
+description: Detected endpoints might be vulnerable to subdomain takeover or disclose sensitive info
+tags:
+- heroku
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:[a-z0-9.-]+\.herokuapp\.com)
+    - (?-ms:[a-z0-9.-]+\.herokucdn\.com)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,32 @@
+id: ivanti-connect-secure-panel
+name: Ivanti Connect Secure Panel - Detect
+author: rxerium
+severity: info
+description: Ivanti Connect Secure provides a seamless, cost-effective SSL VPN solution for remote and mobile users from any web-enabled device to corporate resources— anytime, anywhere.
+tags:
+- panel
+- connectsecure
+- login
+- ivanti
+- discovery
+- nuclei
+references:
+- https://www.ivanti.com/products/connect-secure-vpn
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /dana-na/auth/url_default/welcome.cgi
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Ivanti Connect Secure</title>
+  - type: status
+    status:
+    - 200

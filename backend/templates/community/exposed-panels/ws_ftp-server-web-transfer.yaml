@@ -1,0 +1,28 @@
+id: ws_ftp-server-web-transfer
+name: WS_FTP Server Web Transfer - Panel Detect
+author: johnk3r
+severity: info
+description: WS_FTP Server Web Transfer panel was detected.
+tags:
+- panel
+- ws_ftp
+- progress
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, 'Web Transfer Client')
+    - status_code == 200

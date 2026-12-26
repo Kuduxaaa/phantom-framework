@@ -1,0 +1,31 @@
+id: jackett-unauth
+name: Jackett UI - Unauthenticated
+author: ProjectDiscoveryAI
+severity: high
+description: The Jackett UI can be accessed without authentication, potentially exposing sensitive information and configuration settings to unauthorized users.
+tags:
+- unauth
+- misconfig
+- exposure
+- jackett-ui
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /UI/Dashboard
+  - /jackett/UI/Dashboard
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Jackett
+    - 'API Key:'
+  - type: status
+    status:
+    - 200

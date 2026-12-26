@@ -1,0 +1,36 @@
+id: jaeles-cockroach-console-unauth
+name: Cockroach Console Unauth
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://github.com/cockroachdb/cockroach
+- https://www.cockroachlabs.com/docs/stable/admin-ui-access-and-navigate.html
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /_admin/v1/events?
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+    Grpc-Timeout: 30000m
+    Content-Type: application/x-protobuf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/x-protobuf
+    case-insensitive: true
+  - type: dsl
+    dsl:
+    - (contains(header, "Descriptor") || contains(body, "Descriptor"))
+  - type: dsl
+    dsl:
+    - (contains(header, "ClusterID") || contains(body, "ClusterID"))

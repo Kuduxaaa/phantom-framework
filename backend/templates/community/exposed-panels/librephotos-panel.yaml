@@ -1,0 +1,29 @@
+id: librephotos-panel
+name: LibrePhotos Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- librephotos
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/LibrePhotos/librephotos
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>LibrePhotos
+  - type: status
+    status:
+    - 200
+    - 404

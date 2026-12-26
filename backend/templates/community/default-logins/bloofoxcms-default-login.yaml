@@ -1,0 +1,41 @@
+id: bloofoxcms-default-login
+name: bloofoxCMS - Default Login
+author: theamanrawat
+severity: high
+description: bloofoxCMS contains default credentials. An attacker can obtain access to user accounts and access sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- bloofox
+- cms
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.bloofox.com/automated_setup.113.html
+- https://www.bloofox.com
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /admin/index.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username={{username}}&password={{password}}&action=login'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, 'bloofoxCMS Admincenter')
+    - status_code == 200

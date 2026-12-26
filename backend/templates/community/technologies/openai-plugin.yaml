@@ -1,0 +1,32 @@
+id: openai-plugin
+name: OpenAI Plugin Detection
+author: pdteam
+severity: info
+description: OpenAI plugins connect ChatGPT to third-party applications. These plugins enable ChatGPT to interact with APIs defined by developers, enhancing ChatGPT's capabilities and allowing it to perform a wide range of actions.
+tags:
+- tech
+- openai
+- plugin
+- discovery
+- ai
+- nuclei
+references:
+- https://platform.openai.com/docs/plugins/introduction
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/ai-plugin.json
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"schema_version":'
+    - '"name_for_model":'
+  extractors:
+  - type: json
+    json:
+    - name_for_human

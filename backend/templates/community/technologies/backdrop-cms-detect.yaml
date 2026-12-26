@@ -1,0 +1,36 @@
+id: backdrop-cms-detect
+name: Backdrop CMS - Detect
+author: 5tr1x
+severity: info
+description: Backdrop CMS was discovered.
+tags:
+- tech
+- backdrop
+- cms
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /core/profiles/testing/testing.info
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Added by Backdrop CMS packaging script
+    - 'X-Generator: Backdrop CMS'
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:version = ([0-9.x-]+))

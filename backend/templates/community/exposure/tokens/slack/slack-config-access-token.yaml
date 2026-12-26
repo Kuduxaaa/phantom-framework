@@ -1,0 +1,30 @@
+id: slack-config-access-token
+name: Slack Config Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- exposure
+- token
+- slack
+- vuln
+- nuclei
+references:
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/slack-config-access-token.txt
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/slack-config-access-token.yaml
+- https://api.slack.com/authentication
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:(xoxe.xox[bp]-\d-[A-Z0-9]{163,166}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

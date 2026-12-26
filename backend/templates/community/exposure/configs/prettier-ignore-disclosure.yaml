@@ -1,0 +1,47 @@
+id: prettier-ignore-disclosure
+name: Prettier - Ignore File Disclosure
+author: ritikchaddha
+severity: info
+description: The .prettierignore file is publicly accessible, potentially revealing project structure, sensitive file paths, and internal directory organization.
+tags:
+- prettier
+- config
+- exposure
+- disclosure
+- vuln
+- nuclei
+references:
+- https://prettier.io/docs/en/ignore.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.prettierignore
+  - /.prettierrc
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - len(body) > 50
+    - contains(content_type, 'application/octet-stream')
+  - type: word
+    negative: true
+    part: all
+    words:
+    - MongoDB over HTTP on the native
+    - application/javascript
+    - application/x-javascript
+    - application/json
+    - application/xml
+    - text/xml
+    - <html
+    - <!doctype
+    - <script
+    - <meta
+    - image/
+    - Response xmlns
+    case-insensitive: true

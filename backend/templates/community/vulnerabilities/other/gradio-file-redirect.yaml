@@ -1,0 +1,26 @@
+id: gradio-file-redirect
+name: Gradio - Open Redirect
+author: neo-ai-engineer,DhiyaneshDk
+severity: low
+description: An open redirect vulnerability in Gradio allows attackers to craft malicious URLs that redirect users to external, potentially harmful sites without proper validation.
+tags:
+- gradio
+- redirect
+- vuln
+- oos
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /gradio_api/file=http://example.com
+  - /file=http://example.com
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?:\/\/|\/\/|\/\\\\|\/\\)(?:[a-zA-Z0-9\-_\.@]*)example\.com\/?(\/|[^.].*)?$)

@@ -1,0 +1,33 @@
+id: grails-database-admin-console
+name: Grails Admin Console Panel - Detect
+author: emadshanab
+severity: medium
+description: Grails Admin Console panel was detected.
+tags:
+- grails
+- panel
+- discovery
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/grails-database-console/
+- http://h2database.com/html/quickstart.html#h2_console
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dbconsole/
+  - /h2-console/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>H2 Console</title>
+  - type: word
+    negative: true
+    words:
+    - Sorry, remote connections ('webAllowOthers') are disabled on this server

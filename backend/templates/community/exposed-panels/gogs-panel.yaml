@@ -1,0 +1,36 @@
+id: gogs-panel
+name: Gogs Login Panel - Detect
+author: DhiyaneshDk,daffainfo
+severity: info
+description: Gogs login panel was detected.
+tags:
+- panel
+- gogs
+- discovery
+- nuclei
+references:
+- https://gogs.io/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /user/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta property="og:description" content="Gogs is a painless self-hosted Git service.">
+    - <meta name="description" content="Gogs is a painless self-hosted Git service" />
+    - <title>Sign In - Gogs</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:Version: ([0-9.]+) Page:)'

@@ -1,0 +1,30 @@
+id: azuracast-detect
+name: AzuraCast - Detect
+author: rxerium
+severity: info
+description: AzuraCast is a self-hosted web radio management suite.
+tags:
+- azuracast
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/AzuraCast/AzuraCast
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Log In - AzuraCast</title>
+    - href="https://azuracast.com/"
+  - type: status
+    status:
+    - 200

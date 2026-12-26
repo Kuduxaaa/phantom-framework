@@ -1,0 +1,37 @@
+id: wp-iwp-client-fpd
+name: WordPress Plugin InfiniteWP Client - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress InfiniteWP Client plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- iwp-client
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/iwp-client/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/iwp-client/lib/IWPClass.php
+  - /wp-content/plugins/iwp-client/backup/backup.class.php
+  - /wp-content/plugins/iwp-client/lib/phpseclib/Crypt/AES.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - iwp-client
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

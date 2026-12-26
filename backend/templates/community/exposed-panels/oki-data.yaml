@@ -1,0 +1,30 @@
+id: oki-data-corporation
+name: OKI Data Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: OKI Data panel was detected.
+tags:
+- panel
+- oki
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5937
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /status.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Oki Data Corporation
+  - type: status
+    status:
+    - 200

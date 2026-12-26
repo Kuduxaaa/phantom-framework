@@ -1,0 +1,38 @@
+id: office365-open-redirect
+name: Office365 Autodiscover - Open Redirect
+author: dhiyaneshDk
+severity: medium
+description: Office365 Autodiscover contains an open redirect vulnerability. An attacker can redirect a user to a malicious site and possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- redirect
+- office365
+- microsoft
+- misconfig
+- intrusive
+- vuln
+- nuclei
+references:
+- https://medium.com/@heinjame/office365-open-redirect-from-autodiscover-64284d26c168
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  remediation: See the workaround detailed in the Medium post in the references.
+  imported-from: nuclei
+variables:
+  randstr: u72AtDpmZ1rPbG7g
+requests:
+- method: GET
+  path:
+  - /autodiscover/autodiscover.json/v1.0/u72AtDpmZ1rPbG7g@interact.sh?Protocol=Autodiscoverv1
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - autodiscover.interact.sh
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

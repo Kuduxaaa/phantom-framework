@@ -1,0 +1,41 @@
+id: fortinet-fortisandbox-panel
+name: Fortinet FortiSandbox Panel - Detect
+author: Umut ÖZEN,rxerium
+severity: info
+description: Fortinet FortiSandbox login panel was discovered.
+tags:
+- panel
+- fortinet
+- fortisandbox
+- tech
+- login
+- discovery
+- nuclei
+references:
+- https://www.fortinet.com/products/sandbox/fortisandbox
+- https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/FortiSandbox.pdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /fsa/login
+  - /ng/login?returnUrl=%2F
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>FortiSandbox</title>
+    - <span>FortiSandbox
+    - fsa_login_logo
+    - /images/fsa_logo
+    - FortiSandbox
+    case-insensitive: true
+  - type: regex
+    part: header
+    regex:
+    - '(?i-ms:Set-Cookie: FSA_SESSION_ID=)'

@@ -1,0 +1,30 @@
+id: exposed-kibana
+name: Exposed Kibana
+author: Shine
+severity: medium
+description: Kibana is exposed.
+tags:
+- kibana
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /app/kibana
+  - /app/kibana/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - kibanaWelcomeView
+    - kibanaWelcomeLogo
+    - kibanaWelcomeTitle
+  - type: status
+    status:
+    - 200

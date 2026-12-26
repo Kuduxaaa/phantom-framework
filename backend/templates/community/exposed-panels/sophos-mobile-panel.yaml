@@ -1,0 +1,33 @@
+id: sophos-mobile-panel
+name: Sophos Mobile Panel - Detect
+author: Adam Crosser,idealphase
+severity: info
+description: Sophos Mobile panel was detected.
+tags:
+- panel
+- sophos
+- discovery
+- nuclei
+references:
+- https://www.sophos.com/en-us/products/mobile-control
+- https://www.sophos.com/en-us/support/downloads/sophos-mobile
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.xhtml?faces-redirect=true
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Sophos Mobile</title>
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:src="\/javax\.faces\.resource\/texteditor\/texteditor\.js\.xhtml\?ln=primefaces&amp;v=(.+)"><\/script>)
+    - (?-ms:src="\/javax\.faces\.resource\/components\.js\.xhtml\?ln=primefaces&amp;v=(.+)"><\/script>)

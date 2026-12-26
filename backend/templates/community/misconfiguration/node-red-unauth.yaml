@@ -1,0 +1,43 @@
+id: node-red-unauth
+name: Node-RED - Unauthenticated Access
+author: 0xBassia
+severity: high
+description: Node-RED flow editor is accessible without authentication. Node-RED is a flow-based programming tool that can execute arbitrary system commands, read/write files, and make network requests. Unauthenticated access leads to remote code execution.
+tags:
+- misconfig
+- nodered
+- unauth
+- rce
+- nuclei
+references:
+- https://nodered.org/docs/user-guide/runtime/securing-node-red
+- https://nodered.org/docs/user-guide/runtime/configuration
+info:
+  cwe-id: CWE-306
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  remediation: 'Enable authentication in Node-RED settings.js by configuring adminAuth with username and bcrypt-hashed password. Restrict network access to trusted IPs only.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /flows
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"id"'
+    - '"type"'
+    - '"wires"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

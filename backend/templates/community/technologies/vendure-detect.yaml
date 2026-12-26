@@ -1,0 +1,39 @@
+id: vendure-detect
+name: Vendure - Detect
+author: theamanrawat
+severity: info
+description: Vendure headless commerce platform was detected via the presence of the vendure-auth-token response header on the Shop API endpoint.
+tags:
+- tech
+- vendure
+- detect
+- nuclei
+references:
+- https://github.com/vendure-ecommerce/vendure
+- https://docs.vendure.io/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /shop-api HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"query":"{ __typename }"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - vendure-auth-token
+    case-insensitive: true
+  - type: word
+    words:
+    - '"data"'
+  - type: status
+    status:
+    - 200

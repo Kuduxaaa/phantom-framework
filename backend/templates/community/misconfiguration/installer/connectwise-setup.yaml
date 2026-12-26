@@ -1,0 +1,28 @@
+id: connectwise-setup
+name: ConnectWise Setup Wizard - Exposure
+author: DhiyaneshDk
+severity: high
+tags:
+- misconfig
+- exposure
+- install
+- connectwise
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /SetupWizard.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - SetupWizardPage
+    - ContentPanel SetupWizard
+  - type: status
+    status:
+    - 200

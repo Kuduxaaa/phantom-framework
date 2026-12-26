@@ -1,0 +1,32 @@
+id: zipline-panel
+name: Diced Zipline - Detect
+author: icarot
+severity: info
+description: Zipline panel was detected.
+tags:
+- diced
+- zipline
+- login
+- panel
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/diced/zipline
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"title":"Zipline"'
+    - Zipline – Login</title>
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

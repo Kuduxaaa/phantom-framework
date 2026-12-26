@@ -1,0 +1,32 @@
+id: mfiles-web-detect
+name: M-Files Web Login Panel - Detect
+author: Nodauf
+severity: info
+description: M-Files Web login panel was detected.
+tags:
+- panel
+- m-files
+- discovery
+- nuclei
+references:
+- https://www.m-files.com/about/trust-center/security-advisories/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /Login.aspx
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>(.*)M-Files Web(.*)</title>)
+  - type: word
+    words:
+    - M-Files user
+    - M-Files authentication

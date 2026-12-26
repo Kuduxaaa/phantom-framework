@@ -1,0 +1,31 @@
+id: wp-cf7-data-source-fpd
+name: WordPress Data Source for Contact Form 7 - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Plugin CData Source for Contact Form 7 files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- call-now-button
+- misconfig
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/cf7-data-source/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/cf7-data-source/cf7-datasource.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Fatal error", "Uncaught Error") || contains_all(body, "Warning:", "failed to open stream")
+    - status_code == 200 || status_code == 500
+    - contains(body, "cf7-data-source")

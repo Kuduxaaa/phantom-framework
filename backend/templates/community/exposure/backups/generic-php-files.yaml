@@ -1,0 +1,47 @@
+id: generic-php-files
+name: Generic PHP Backup Information Disclosure
+author: sheikhrishad,matejsmycka
+severity: medium
+description: Generic php file source code was detected via backup files.
+tags:
+- exposure
+- backup
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /settings.php.bak
+  - /settings.php.dist
+  - /settings.php.old
+  - /settings.php.save
+  - /.settings.php.swp
+  - /settings.php.txt
+  - /config/settings.old.php
+  - /config.php.bak
+  - /config.php.dist
+  - /config.php.old
+  - /config.php.save
+  - /.config.php.swp
+  - /config.php.txt
+  - /config/settings.old.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<\?php\b[\s\S]*?\?>)
+  - type: word
+    condition: and
+    words:
+    - DB_NAME
+    - DB
+  - type: status
+    status:
+    - 200

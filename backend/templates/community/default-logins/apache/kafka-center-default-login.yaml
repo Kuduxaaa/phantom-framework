@@ -1,0 +1,44 @@
+id: kafka-center-default-login
+name: Apache Kafka Center Default Login
+author: dhiyaneshDK
+severity: high
+description: Apache Kafka Center default admin credentials were discovered.
+tags:
+- kafka
+- default-login
+- vuln
+- nuclei
+references:
+- https://developer.ibm.com/tutorials/kafka-authn-authz/
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login/system HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"name":"{{username}}","password":"{{password}}","checkbox":false}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"code":200'
+    - '"name":"admin"'
+  - type: status
+    status:
+    - 200

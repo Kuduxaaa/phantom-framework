@@ -1,0 +1,31 @@
+id: veritas-netbackup-panel
+name: Veritas NetBackup OpsCenter Analytics Login - Detect
+author: rxerium
+severity: info
+description: A Veritas NetBackup OpsCenter Analytics page was detected.
+tags:
+- panel
+- veritas
+- netbackup
+- opscenter
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.veritas.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /opscenter/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Veritas NetBackup OpsCenter Analytics
+  - type: status
+    status:
+    - 200

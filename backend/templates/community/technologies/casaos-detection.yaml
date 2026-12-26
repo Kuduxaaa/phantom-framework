@@ -1,0 +1,29 @@
+id: casaos-detection
+name: CasaOS Detection
+author: pdteam
+severity: info
+tags:
+- casaos
+- tech
+- oss
+- discovery
+- nuclei
+references:
+- https://github.com/IceWhaleTech/CasaOS
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v1/sys/debug
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(to_lower(body), 'casaos version')
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:CasaOS Version:\s*([0-9.]+))

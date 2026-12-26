@@ -1,0 +1,29 @@
+id: ghe-encrypt-saml
+name: GitHub Enterprise - Encrypted SAML
+author: rootxharsh,iamnoooob,pdresearch
+severity: info
+description: This template checks if Encrypted SAML (Security Assertion Markup Language) is enabled on a GitHub Enterprise instance.
+tags:
+- github
+- ghe
+- saml
+- discovery
+- nuclei
+references:
+- https://docs.github.com/en/enterprise-server@3.10/admin/managing-iam/using-saml-for-enterprise-iam/enabling-encrypted-assertions
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /saml/metadata
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - EntityDescriptor
+    - KeyDescriptor
+    - use="encryption"

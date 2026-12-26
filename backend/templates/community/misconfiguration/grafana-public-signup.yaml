@@ -1,0 +1,46 @@
+id: grafana-public-signup
+name: Grafana Public Signup
+author: pdteam
+severity: medium
+description: Public Signup is enabled on Grafana.
+tags:
+- grafana
+- intrusive
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  randstr: U81QJZ8M5FuJnRjq
+  randstr_1: 85ygzC8YoHrRdG67
+requests:
+- raw:
+  - 'POST /api/user/signup/step2 HTTP/1.1
+
+    Host: {{Host}}
+
+    content-type: application/json
+
+    Origin: {{BaseURL}}
+
+    Referer: {{BaseURL}}
+
+
+    {"username":"U81QJZ8M5FuJnRjq","password":"85ygzC8YoHrRdG67"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - User sign up completed successfully
+  - type: word
+    condition: and
+    part: header
+    words:
+    - grafana_sess
+    - grafana_user
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

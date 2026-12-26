@@ -1,0 +1,27 @@
+id: dont-panic-traceback
+name: DON'T PANIC Traceback
+author: ritikchaddha
+severity: low
+description: DON'T PANIC Traceback was detected.
+tags:
+- traceback
+- dont-panic
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - most recent call last
+    - Traceback
+    - DON'T PANIC
+    case-insensitive: true

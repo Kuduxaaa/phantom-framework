@@ -1,0 +1,31 @@
+id: jan-detect
+name: Jan AI - Detect
+author: insidetrust,hdm
+severity: info
+description: Detects the Jan AI local server, an open-source ChatGPT alternative that runs models locally and exposes a Cortex-powered, OpenAI-compatible API (default port 1337).
+tags:
+- tech
+- detect
+- jan
+- llm
+- nuclei
+references:
+- https://github.com/janhq/jan
+- https://jan.ai/docs/server
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v1/models
+  - /healthz
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "\"object\":\"list\"", "\"object\":\"model\"") || contains(tolower(body), "ok")
+    - contains(content_type, "application/json")
+    - status_code == 200

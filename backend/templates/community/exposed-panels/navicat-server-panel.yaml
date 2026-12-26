@@ -1,0 +1,31 @@
+id: navicat-server-panel
+name: Navicat On-Prem Server Panel - Detect
+author: ritikchaddha
+severity: info
+description: Navicat On-Prem Server is an on-premise solution that provides you with the option to host a cloud environment for storing Navicat objects internally at your location. In our On-Prem environment, you can enjoy complete control over your system and maintain 100% privacy. It is secure and reliable that allow you to maintain a level of control that the cloud often cannot.
+tags:
+- panel
+- navicat
+- on-prem
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Navicat On-Prem Server</title>
+    - content="Navicat On-Prem Server
+  - type: status
+    status:
+    - 200

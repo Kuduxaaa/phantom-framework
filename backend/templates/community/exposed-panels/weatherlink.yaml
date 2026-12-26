@@ -1,0 +1,29 @@
+id: weatherlink-configuration
+name: WeatherLinkIP Configuration Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: WeatherLinkIP configuration panel was detected.
+tags:
+- panel
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6007
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>WeatherLinkIP Configuration</title>
+  - type: status
+    status:
+    - 200

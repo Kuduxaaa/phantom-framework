@@ -1,0 +1,33 @@
+id: matomo-installer
+name: Matomo Installer Exposure
+author: DhiyaneshDk
+severity: high
+description: Matomo is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- matomo
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Matomo
+    - Installation status
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

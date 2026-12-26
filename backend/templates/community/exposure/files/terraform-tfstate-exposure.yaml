@@ -1,0 +1,49 @@
+id: terraform-tfstate-exposure
+name: Terraform State - File Exposure
+author: ChrisJr404
+severity: high
+description: A Terraform state file was found exposed on the web server. State files map real world infrastructure to configuration and frequently store resource attributes such as passwords, private keys, database connection strings and access tokens in clear text, so public exposure can leak sensitive credentials for the managed infrastructure.
+tags:
+- exposure
+- config
+- terraform
+- iac
+- files
+- nuclei
+references:
+- https://developer.hashicorp.com/terraform/language/state
+- https://developer.hashicorp.com/terraform/language/state/sensitive-data
+info:
+  cwe-id: CWE-538
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /terraform.tfstate
+  - /terraform.tfstate.backup
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"outputs"'
+    - '"version"'
+    - '"resources"'
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"terraform_version"\s*:\s*"([0-9.]+)")

@@ -1,0 +1,37 @@
+id: springboot-features
+name: Detects Springboot Features Actuator
+author: DhiyaneshDK
+severity: low
+description: Springboot Features Actuator is exposed.
+tags:
+- misconfig
+- springboot
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /features
+  - /actuator/features
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"enabled":['
+    - '"disabled":['
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

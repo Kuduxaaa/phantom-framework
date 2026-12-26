@@ -1,0 +1,24 @@
+id: apache-karaf-panel
+name: Apache Karaf Detect
+author: s0obi
+severity: info
+tags:
+- tech
+- apache
+- karaf
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /system/console
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - realm="karaf
+    case-insensitive: true

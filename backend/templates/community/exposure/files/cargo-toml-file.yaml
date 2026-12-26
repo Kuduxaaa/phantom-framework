@@ -1,0 +1,29 @@
+id: cargo-toml-file
+name: Cargo TOML File Disclosure
+author: DhiyaneshDk
+severity: info
+tags:
+- exposure
+- files
+- cargo
+- vuln
+- nuclei
+references:
+- https://doc.rust-lang.org/cargo/reference/manifest.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Cargo.toml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[package]'
+    - '[dependencies]'
+  - type: status
+    status:
+    - 200

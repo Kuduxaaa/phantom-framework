@@ -1,0 +1,26 @@
+id: mpsec-isg1000-panel
+name: MPSec ISG1000 Security Gateway Panel - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- mpsec
+- isg1000
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /webui/images/maipu/login/
+  - type: status
+    status:
+    - 200

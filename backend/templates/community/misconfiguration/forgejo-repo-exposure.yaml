@@ -1,0 +1,29 @@
+id: forgejo-repo-exposure
+name: Forgejo Repositories - Exposure
+author: DhiyaneshDK
+severity: medium
+description: The Forgejo repo is being exposed publically.
+tags:
+- misconfig
+- exposure
+- forgejo
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /explore/repos
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Powered by Forgejo
+    - Explore</a>
+    - Repositories
+  - type: status
+    status:
+    - 200

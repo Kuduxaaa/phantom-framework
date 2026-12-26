@@ -1,0 +1,35 @@
+id: selea-ip-camera
+name: Detect Selea Targa IP OCR-ANPR Camera
+author: geeknik
+severity: info
+description: Various version of the Selea Targa IP OCR-ANPR Camera are vulnerable to an Unauthenticated RTP/RTSP/M-JPEG Stream Disclosure flaw
+tags:
+- iot
+- selea
+- targa
+- discovery
+- nuclei
+references:
+- https://www.zeroscience.mk/en/vulnerabilities/ZSL-2021-5619.php
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - SeleaCPSHttpServer
+    - selea_httpd
+    - HttpServer/0.1
+    case-insensitive: true
+  - type: word
+    words:
+    - Selea CarPlateServer
+  - type: status
+    status:
+    - 200

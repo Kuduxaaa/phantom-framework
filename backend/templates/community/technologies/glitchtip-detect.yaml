@@ -1,0 +1,36 @@
+id: glitchtip-detect
+name: GlitchTip - Detect
+author: rxerium
+severity: info
+description: GlitchTip is an open-source error tracking and application performance monitoring platform.
+tags:
+- tech
+- glitchtip
+- detect
+- monitoring
+- nuclei
+references:
+- https://glitchtip.com/
+- https://gitlab.com/glitchtip/glitchtip
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>GlitchTip</title>
+    - <base href="/"
+  - type: word
+    part: header
+    words:
+    - glitchtip.com
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

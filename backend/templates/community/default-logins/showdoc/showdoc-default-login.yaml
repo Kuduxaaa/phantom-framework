@@ -1,0 +1,44 @@
+id: showdoc-default-login
+name: Showdoc Default Login
+author: pikpikcu
+severity: medium
+description: Showdoc default credentials were discovered.
+tags:
+- showdoc
+- default-login
+- vuln
+- nuclei
+references:
+- https://blog.star7th.com/2016/05/2007.html
+info:
+  cwe-id: CWE-522
+  cvss-score: 5.8
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /server/index.php?s=/api/user/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded;charset=UTF-8
+
+
+    username={{username}}&password={{password}}&v_code='
+  attack: pitchfork
+  payloads:
+    username:
+    - showdoc
+    password:
+    - '123456'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"username":"showdoc"'
+    - '"user_token":'
+  - type: status
+    status:
+    - 200

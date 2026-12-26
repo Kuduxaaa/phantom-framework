@@ -1,0 +1,31 @@
+id: v2x-control
+name: V2X Control - Dashboard Exposure
+author: DhiyaneshDk
+severity: low
+description: V2X Control Dashboard is exposed.
+tags:
+- misconfig
+- exposure
+- v2x
+- control
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=606940284809828&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>V2X control</title>
+    - Chemtronics
+  - type: status
+    status:
+    - 200

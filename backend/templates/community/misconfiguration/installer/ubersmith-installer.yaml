@@ -1,0 +1,29 @@
+id: ubersmith-installer
+name: Ubersmith Setup Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed Ubersmith Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- ubersmith
+- vuln
+- nuclei
+references:
+- https://ubersmith.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Ubersmith Setup
+  - type: status
+    status:
+    - 200

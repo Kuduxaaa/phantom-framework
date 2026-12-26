@@ -1,0 +1,34 @@
+id: graphql-ruby-detect
+name: Graphql Ruby Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- graphql
+- ruby
+- discovery
+- nuclei
+references:
+- https://github.com/dolevf/graphw00f/blob/main/graphw00f/lib.py
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /graphql
+  - /api/graphql
+  - /query
+  - /
+  headers:
+    Content-Type: application/json
+  body: '{"query":"query @skip {__typename}"}'
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+    - 400
+  - type: word
+    words:
+    - '''@skip'' can''t be applied to queries (allowed: fields, fragment spreads, inline fragments)'

@@ -1,0 +1,24 @@
+id: arcane-login-panel
+name: Arcane Login Panel - Detect
+author: Kazgangap
+severity: info
+description: Detects the presence of the Arcane login panel, a modern Docker management platform.
+tags:
+- arcane
+- login-panel
+- docker
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(tolower(body), "/arcane.png", "Sign in to Arcane", "alt=\"Arcane")
+    - status_code == 200

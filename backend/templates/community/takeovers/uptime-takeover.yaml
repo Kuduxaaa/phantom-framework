@@ -1,0 +1,27 @@
+id: uptime-takeover
+name: Uptime Takeover Detection
+author: philippedelteil
+severity: high
+tags:
+- takeover
+- uptime
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/368
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <html><body>You are being <a href="https://uptime.betterstack.com">redirected</a>.</body></html>
+  - type: status
+    status:
+    - 302

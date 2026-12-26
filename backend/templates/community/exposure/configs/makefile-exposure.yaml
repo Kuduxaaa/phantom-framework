@@ -1,0 +1,31 @@
+id: makefile-exposure
+name: Makefile - Exposure
+author: 0x_Akoko
+severity: low
+description: Detected Makefile configuration file was identified, which potentially exposed build process details, author information, and directory structure
+tags:
+- exposure
+- config
+- makefile
+- vuln
+- nuclei
+references:
+- https://www.gnu.org/software/make/manual/make.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Makefile
+  - /makefile
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "PHONY:", "all:", "clean:", ".SUFFIXES:", "$(MAKE)")
+    - '!contains_any(body,"<!DOCTYPE","<html","<script>")'
+    - len(body) > 100 && len(body) < 100000

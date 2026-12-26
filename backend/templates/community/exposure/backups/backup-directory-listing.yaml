@@ -1,0 +1,31 @@
+id: backup-directory-listing
+name: Backup Directory Listing - Detect
+author: DhiyaneshDK
+severity: low
+description: Backup Directory Listing folder was detected.
+tags:
+- hackerone
+- backups
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.invicti.com/learn/directory-listing/
+- https://hackerone.com/reports/684838
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /backup/
+  - /php/backup/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:Index of .*/backup)
+  - type: status
+    status:
+    - 200

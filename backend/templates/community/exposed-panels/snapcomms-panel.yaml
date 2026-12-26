@@ -1,0 +1,34 @@
+id: snapcomms-panel
+name: SnapComms Content Manager Panel - Detect
+author: righettod
+severity: info
+description: SnapComms Content Manager was detected.
+tags:
+- panel
+- snapcomms
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.snapcomms.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Manager/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SnapComms Content Manager</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version=([0-9.]+))

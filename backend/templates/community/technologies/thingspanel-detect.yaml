@@ -1,0 +1,33 @@
+id: thingspanel-detect
+name: ThingsPanel - Detect
+author: rxerium
+severity: info
+description: ThingsPanel is an open-source IoT platform for device management, data collection, and visualisation.
+tags:
+- thingspanel
+- tech
+- iot
+- device-management
+- detect
+- nuclei
+references:
+- https://thingspanel.io/
+- https://github.com/ThingsPanel/thingspanel-go
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>ThingsPanel</title>
+    - clarity', 'script', 'no47mbcicr'
+  - type: status
+    status:
+    - 200

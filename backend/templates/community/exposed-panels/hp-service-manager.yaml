@@ -1,0 +1,29 @@
+id: hp-service-manager
+name: HP Service Manager Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: HP Service Manager login panel was detected.
+tags:
+- panel
+- hp
+- service
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sm935/index.do
+  - /sm/ess.do
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:<title>HP Service Manager(.*)<\/title>)
+  - type: status
+    status:
+    - 200

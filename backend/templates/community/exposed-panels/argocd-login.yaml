@@ -1,0 +1,52 @@
+id: argocd-login
+name: Argo CD Login Panel
+author: Adam Crosser,daffainfo,aringo,righettod
+severity: info
+description: ArgoCD was detected - A declarative, GitOps continuous delivery tool for Kubernetes.
+tags:
+- panel
+- argocd
+- login
+- kubernetes
+- discovery
+- nuclei
+references:
+- https://argoproj.github.io/cd/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /swagger.json
+  - /api/v1/settings
+  - /api/version
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(to_lower(body_1), '<title>argo cd</title>')
+    - status_code_1 == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(to_lower(body_2), 'argocd control plane')
+    - status_code_2 == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(to_lower(body_3), 'argocd.argoproj.io')
+    - status_code_3 == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(to_lower(header_4), 'grpc-metadata-content-type')
+    - status_code_4 == 200
+  extractors:
+  - type: json
+    json:
+    - Version

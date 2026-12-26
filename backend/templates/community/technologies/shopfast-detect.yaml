@@ -1,0 +1,29 @@
+id: shopfast-detect
+name: ShopFast - Detect
+author: anurag12340
+severity: info
+description: A ShopFast storefront was detected. ShopFast is a hosted ecommerce platform for selling digital products, with stores on shopfa.st subdomains or custom domains.
+tags:
+- tech
+- shopfast
+- commerce
+- detect
+- nuclei
+references:
+- https://shopfa.st/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="ShopFast
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: google-oauth-prefixed
+name: Google OAuth Client Secret (prefixed)
+author: DhiyaneshDK
+severity: info
+tags:
+- google
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/google.yml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:(GOCSPX-[a-zA-Z0-9_-]{28}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

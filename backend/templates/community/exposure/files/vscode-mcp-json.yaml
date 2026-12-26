@@ -1,0 +1,39 @@
+id: vscode-mcp-json
+name: Visual Studio Code MCP Configuration ("mcp.json") Exposure
+author: DhiyaneshDk
+severity: low
+description: Detected exposed VS Code MCP (Model Context Protocol) configuration files (mcp.json) which may contain sensitive information including API keys, server endpoints, authentication tokens, and tool configurations for AI assistants and language models.
+tags:
+- exposure
+- vscode
+- config
+- mcp
+- ai
+- vuln
+- nuclei
+references:
+- https://code.visualstudio.com/docs/copilot/chat/mcp-servers
+- https://code.visualstudio.com/docs/copilot/reference/mcp-configuration
+- https://modelcontextprotocol.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.vscode/mcp.json
+  - /mcp.json
+  - /.mcp.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:"(?:mcpServers|servers)"\s*:\s*\{)
+  - type: regex
+    regex:
+    - (?-ms:"(?:command|args)"\s*:)
+    - (?-ms:"type"\s*:\s*"(?:stdio|http|sse)")
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: watchyourlan-detect
+name: WatchYourLAN - Detect
+author: rxerium
+severity: info
+description: WatchYourLAN is an open-source network discovery and device monitoring application.
+tags:
+- tech
+- watchyourlan
+- network-monitoring
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/aceberg/WatchYourLAN
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>WatchYourLAN</title>
+    - /fs/public/
+  - type: status
+    status:
+    - 200

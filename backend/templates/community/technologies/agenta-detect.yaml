@@ -1,0 +1,35 @@
+id: agenta-detect
+name: Agenta - Detect
+author: rxerium
+severity: info
+description: Agenta is an open-source platform for prompt management, evaluation, and observability of AI agents and LLM applications.
+tags:
+- tech
+- agenta
+- ai
+- llm
+- llmops
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/Agenta-AI/agenta
+- https://docs.agenta.ai/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '<title data-next-head="">Agenta: The LLMOps platform.</title>'
+    - src="/__env.js"
+  - type: status
+    status:
+    - 200

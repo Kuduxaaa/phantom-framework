@@ -1,0 +1,28 @@
+id: coolify-register-account
+name: Coolify Register User Account - Enabled
+author: DhiyaneshDk
+severity: medium
+description: Exposed Coolify user register page.
+tags:
+- coolify
+- register
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /register
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Password again
+    - Coolify
+  - type: status
+    status:
+    - 200

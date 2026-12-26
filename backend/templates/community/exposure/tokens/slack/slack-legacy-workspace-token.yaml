@@ -1,0 +1,29 @@
+id: slack-legacy-workspace-token
+name: Slack Legacy Workspace Token
+author: DhiyaneshDK
+severity: info
+tags:
+- exposure
+- token
+- slack
+- vuln
+- nuclei
+references:
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/slack-legacy-workspace-token.txt
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/slack-legacy-workspace-token.yaml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:(xox[ar]-(?:\d-)?[0-9a-zA-Z]{8,48}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

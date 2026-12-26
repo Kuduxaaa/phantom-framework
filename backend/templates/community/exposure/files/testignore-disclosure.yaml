@@ -1,0 +1,41 @@
+id: testignore-disclosure
+name: Testignore - File Disclosure
+author: 0x_Akoko
+severity: info
+description: Detected that the .testignore file was publicly accessible, potentially revealing the project structure, sensitive file paths, and internal directory organization.
+tags:
+- files
+- exposure
+- disclosure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.testignore
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - len(body) > 5
+  - type: regex
+    regex:
+    - (?m-s:^[/#\*\.])
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <!doctype
+    - <script
+    - <meta
+    - <head
+    - <body
+    - application/json
+    - application/xml
+    - text/xml
+    - image/

@@ -1,0 +1,35 @@
+id: mailpit-app-info-disclosure
+name: Mailpit App - Information Disclosure
+author: DhiyaneshDK
+severity: medium
+description: Mailpit exposes the /api/v1/messages endpoint which can leak email metadata or full email content without authentication, leading to information disclosure.
+tags:
+- mailpit
+- exposure
+- disclosure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/axllent/mailpit
+- https://mailpit.axllent.org/docs/api/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/messages
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"messages":'
+    - '"ID":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

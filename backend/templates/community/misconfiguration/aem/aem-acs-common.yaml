@@ -1,0 +1,32 @@
+id: aem-acs-common
+name: Adobe AEM ACS Common Exposure
+author: dhiyaneshDk
+severity: medium
+description: Adobe AEM ACS Common pages exposed.
+tags:
+- misconfig
+- aem
+- adobe
+- vuln
+- nuclei
+references:
+- https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/Web-Content/aem2.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /etc/acs-commons/jcr-compare.html
+  - /etc/acs-commons/workflow-remover.html
+  - /etc/acs-commons/version-compare.html
+  - /etc/acs-commons/oak-index-manager.html
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Version Compare | ACS AEM Commons</title>
+    - <title>Oak Index Manager | ACS AEM Commons</title>
+    - <title>JCR Compare | ACS AEM Commons</title>
+    - <title>Workflow Remover | ACS AEM Commons</title>

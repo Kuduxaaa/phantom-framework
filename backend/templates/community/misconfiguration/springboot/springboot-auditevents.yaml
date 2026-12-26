@@ -1,0 +1,39 @@
+id: springboot-auditevents
+name: Spring Boot AuditEvents Actuator Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: Spring Boot Auditevents Actuator panel was detected.
+tags:
+- misconfig
+- springboot
+- exposure
+- vuln
+- nuclei
+references:
+- https://raw.githubusercontent.com/maurosoria/dirsearch/master/db/dicc.txt
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auditevents
+  - /actuator/auditevents
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '{"events":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

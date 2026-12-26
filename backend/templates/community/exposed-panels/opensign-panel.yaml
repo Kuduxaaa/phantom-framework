@@ -1,0 +1,31 @@
+id: opensign-panel
+name: OpenSign Login Panel - Detect
+author: righettod
+severity: info
+description: OpenSign Login panel was discovered.
+tags:
+- panel
+- opensign
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.opensignlabs.com/
+- https://github.com/OpenSignLabs/OpenSign
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /locales/en/translation.json
+  - /
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "OpenSign")

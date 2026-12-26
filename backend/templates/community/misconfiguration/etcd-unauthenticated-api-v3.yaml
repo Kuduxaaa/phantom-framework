@@ -1,0 +1,40 @@
+id: http-etcd-unauthenticated-api-v3
+name: etcd v3 Unauthenticated API
+author: x3lfyn
+severity: high
+description: etcd's v3 API is reachable and authentication is disabled or not configured. With auth disabled, the v3 API grants full read and write access to every key in the store to anyone who can reach it.
+tags:
+- misconfig
+- unauth
+- etcd
+- exposure
+- nuclei
+references:
+- https://etcd.io/docs/v3.5/op-guide/authentication/
+- https://etcd.io/docs/v3.5/op-guide/security/
+info:
+  cwe-id: CWE-306
+  remediation: 'Enable etcd client authentication and RBAC (`--client-cert-auth=true` plus `etcdctl auth enable`), and restrict network access to the etcd.
+
+    '
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /v3/auth/status
+  headers:
+    Content-Type: application/json
+  body: '{}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    negative: true
+    words:
+    - '"enabled":true'
+  - type: word
+    words:
+    - authRevision
+  - type: status
+    status:
+    - 200

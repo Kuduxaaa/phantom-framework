@@ -1,0 +1,25 @@
+id: oneblog-detect
+name: OneBlog Detect
+author: pikpikcu,daffainfo
+severity: info
+tags:
+- tech
+- oneblog
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OneBlog开源博客后台管理系统</title>
+    - <meta name="keywords" content="OneBlog
+  - type: status
+    status:
+    - 200

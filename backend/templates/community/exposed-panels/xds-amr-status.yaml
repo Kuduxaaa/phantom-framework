@@ -1,0 +1,34 @@
+id: xds-amr-status
+name: XDS-AMR Status Login Panel - Detect
+author: pussycat0x
+severity: info
+description: XDS-AMR Status login panel was detected.
+tags:
+- panel
+- tech
+- xamr
+- xds
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>XDS-AMR - Status</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:XAMR\-([0-9]+))

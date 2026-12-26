@@ -1,0 +1,32 @@
+id: carestream-vue-detect
+name: CARESTREAM Vue Motion Detector
+author: philippedelteil
+severity: info
+description: This template will detect a running CARESTREAM Vue Motion instance
+tags:
+- tech
+- myvuehelp
+- discovery
+- nuclei
+references:
+- https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/ris-pacs/pdfs/brochure-vue-motion-201601.pdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /portal/favicon.ico
+  - /portal/images/MyVue/MyVueHelp.png
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    name: myvuehelp
+    dsl:
+    - status_code==200 && ("84054196570ecd7526894ccb6e7c5c6e" == md5(body))
+  - type: dsl
+    name: myvuehelp-favicon
+    dsl:
+    - status_code==200 && ("1c4b2c10acccc48852d12eddadaf7944" == md5(body))

@@ -1,0 +1,35 @@
+id: laravel-debugbar-exposure
+name: Laravel Debugbar - Sensitive Information Exposure
+author: moamenbasel
+severity: medium
+description: Laravel Debugbar (barryvdh/laravel-debugbar) was detected as enabled and publicly accessible. When left active in production, it exposes SQL queries, request data, session variables, mail logs, and application internals to any visitor.
+tags:
+- laravel
+- debugbar
+- misconfig
+- exposure
+- nuclei
+references:
+- https://github.com/barryvdh/laravel-debugbar
+- https://laravel.com/docs/10.x/configuration#environment-configuration
+info:
+  remediation: 'Disable Laravel Debugbar in production by setting DEBUGBAR_ENABLED=false in the .env file or removing the package from production dependencies.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_debugbar/open
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - debugbar
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: woodwing-phpinfo
+name: Woodwing Studio Server - Phpinfo Config
+author: pdteam
+severity: medium
+description: Phpinfo Config file exposed in Woodwing Studio Server.
+tags:
+- misconfig
+- woodwing
+- phpinfo
+- vuln
+- nuclei
+references:
+- https://twitter.com/ynsmroztas/status/1680961398011047936
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /StudioServer/server/wwtest/phpinfo.php
+  - /server/wwtest/phpinfo.php
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(tolower(body), 'woodwing')
+    - contains(tolower(body), 'php extension')
+    - contains(tolower(body), 'php version')
+    - status_code == 200

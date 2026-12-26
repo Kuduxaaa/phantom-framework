@@ -1,0 +1,29 @@
+id: qBittorrent-panel
+name: qBittorrent Web UI Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- qbittorrent
+- detect
+- discovery
+- nuclei
+references:
+- https://www.qbittorrent.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - qBittorrent Web UI
+    - alt="qBittorrent
+  - type: status
+    status:
+    - 200

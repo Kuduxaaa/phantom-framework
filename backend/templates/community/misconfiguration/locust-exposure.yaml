@@ -1,0 +1,35 @@
+id: locust-exposure
+name: Locust Exposure
+author: DhiyaneshDK,bhutch
+severity: medium
+description: Locust is exposed.
+tags:
+- exposure
+- locust
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - '(?-ms:<title>Locust(?: for.+)?</title>)'
+  - type: word
+    words:
+    - locust.js
+    - window.templateArgs
+    - Charts</a>
+  - type: word
+    negative: true
+    words:
+    - window.theme =
+  - type: status
+    status:
+    - 200

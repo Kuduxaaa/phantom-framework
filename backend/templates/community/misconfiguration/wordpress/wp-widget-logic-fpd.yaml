@@ -1,0 +1,32 @@
+id: wp-widget-logic-fpd
+name: WordPress Widget Logic - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Widget Logic plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- widget-logic
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/widget-logic/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/widget-logic/widget_logic_admin_options.php
+  - /wp-content/plugins/widget-logic/widget-logic.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "plugins/widget-logic")
+    - contains_all(body, "Fatal error", "Uncaught Error:") || contains_all(body, "Warning:","failed to open stream")

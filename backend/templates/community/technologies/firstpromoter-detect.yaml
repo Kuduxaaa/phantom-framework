@@ -1,0 +1,28 @@
+id: firstpromoter-detect
+name: FirstPromoter - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects FirstPromoter affiliate and referral tracking artifacts.
+tags:
+- tech
+- discovery
+- affiliate
+- firstpromoter
+- nuclei
+references:
+- https://firstpromoter.com/
+- https://docs.firstpromoter.com/guides/tracking-with-fprjs
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "cdn.firstpromoter.com/fpr.js", "cdn.firstpromoter.com/fprom.js", "//cdn.firstpromoter.com")
+    - status_code == 200

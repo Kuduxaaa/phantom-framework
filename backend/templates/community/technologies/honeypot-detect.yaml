@@ -1,0 +1,33 @@
+id: honeypot-detect
+name: Honeypot Detection
+author: j4vaovo
+severity: info
+description: Honeypot was Detected.
+tags:
+- honeypot
+- tech
+- cti
+- discovery
+- nuclei
+references:
+- https://github.com/zema1/yarx
+info:
+  imported-from: nuclei
+variables:
+  randstr: Tnhhp6RXNvpleldf
+  rand1: Tnhhp6RXNvpleldf
+  rand2: '16581'
+  rand3: Tnhhp6RXNvpleldf
+requests:
+- method: GET
+  path:
+  - /?Tnhhp6RXNvpleldf=../../../../../../../../etc/passwd&Tnhhp6RXNvpleldf=1%20and%20updatexml(1,concat(0x7e,(select%20md5(16581))),1)
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:[x*]:0:0)
+  - type: word
+    words:
+    - 183539e54667dddc02d46f94bc0d43c5

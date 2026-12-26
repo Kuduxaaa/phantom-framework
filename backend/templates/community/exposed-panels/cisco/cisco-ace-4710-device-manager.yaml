@@ -1,0 +1,27 @@
+id: cisco-ace-4710-device-manager
+name: Cisco ACE 4710 Device Manager Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Cisco ACE 4710 Device Manager login panel was detected.
+tags:
+- panel
+- cisco
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.vm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ACE 4710 DM - Login</title>
+  - type: status
+    status:
+    - 200

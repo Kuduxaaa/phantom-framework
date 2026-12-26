@@ -1,0 +1,26 @@
+id: cluster-trino-panel
+name: Cluster Overview Trino - Panel
+author: DhiyaneshDk
+severity: info
+description: Cluster Overview Trino Login Panel was discovered.
+tags:
+- cluster
+- panel
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/login.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Cluster Overview - Trino", "Log in")
+    - status_code == 200

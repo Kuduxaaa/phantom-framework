@@ -1,0 +1,29 @@
+id: git-exposure
+name: Git Metadata Directory Exposure
+author: tess
+severity: medium
+description: Git Metadata Directory exposed.
+tags:
+- logs
+- git
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.git/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 403 Forbidden
+    - You do not have permission to access /.git/
+  - type: status
+    status:
+    - 403

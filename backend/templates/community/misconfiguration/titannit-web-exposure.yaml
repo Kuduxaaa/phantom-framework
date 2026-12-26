@@ -1,0 +1,28 @@
+id: titannit-web-exposure
+name: TitanNit Web Control - Exposure
+author: DhiyaneshDk
+severity: medium
+tags:
+- misconfig
+- titannit
+- webcontrol
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>TitanNit Web Control
+    - System</a>
+  - type: status
+    status:
+    - 200

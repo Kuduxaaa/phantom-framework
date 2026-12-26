@@ -1,0 +1,31 @@
+id: wp-grimag-open-redirect
+name: WordPress Grimag <1.1.1 - Open Redirection
+author: 0x_Akoko
+severity: medium
+description: WordPress Grimag theme before 1.1.1 contains an open redirect vulnerability. An attacker can redirect a user to a malicious site and possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- wp-theme
+- redirect
+- wpscan
+- wordpress
+- vuln
+- nuclei
+references:
+- https://wpscan.com/vulnerability/db319d4c-7de6-4d36-90e9-86de82e9c03a
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  remediation: Fixed in 1.1.1.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/themes/Grimag/go.php?https://interact.sh
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?://|//)?(?:[a-zA-Z0-9\-_\.@]*)interact\.sh.*$)

@@ -1,0 +1,35 @@
+id: wordpress-total-upkeep-backup-download
+name: WordPress Total Upkeep Database and Files Backup Download
+author: princechaddha
+severity: high
+description: Exposed sensitive file in WordPress Total Upkeep wordpress plugin feature used.
+tags:
+- wordpress
+- wp-plugin
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/49252
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/boldgrid-backup/cron/restore-info.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - '"filepath"'
+    - /wp-content/boldgrid_backup_
+  - type: status
+    status:
+    - 200

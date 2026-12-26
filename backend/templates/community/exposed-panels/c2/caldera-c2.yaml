@@ -1,0 +1,32 @@
+id: caldera-c2
+name: Caldera C2 - Detect
+author: pussycat0x,s4e-io
+severity: info
+description: MITRE Caldera™ is a cyber security platform designed to easily automate adversary emulation, assist manual red-teams, and automate incident response.
+tags:
+- c2
+- ir
+- osint
+- caldera
+- panel
+- vuln
+- nuclei
+references:
+- https://github.com/mitre/caldera
+- https://github.com/montysecurity/C2-Tracker/blob/main/tracker.py
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login | CALDERA</title>
+    - <title>Magma | Caldera</title>
+  - type: status
+    status:
+    - 200

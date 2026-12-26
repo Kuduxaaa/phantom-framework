@@ -1,0 +1,32 @@
+id: fastmile-5g-gateway-panel
+name: FastMile 5G Gateway Panel - Detect
+author: Th3l0newolf
+severity: info
+description: FastMile 5G Gateway web interface was discovered.
+tags:
+- panel
+- login
+- router
+- 5g
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web_whw/
+  - /web_whw/overview
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FastMile 5G Gateway</title>
+  - type: status
+    status:
+    - 200

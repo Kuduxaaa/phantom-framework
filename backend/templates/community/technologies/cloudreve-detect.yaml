@@ -1,0 +1,32 @@
+id: cloudreve-detect
+name: Cloudreve - Detect
+author: rxerium
+severity: info
+description: Cloudreve is a self-hosted file management and sharing platform supporting multiple storage providers.
+tags:
+- tech
+- cloudreve
+- storage
+- file-sharing
+- detect
+- nuclei
+references:
+- https://github.com/cloudreve/cloudreve
+- https://cloudreve.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Cloudreve</title>
+    - /static/img/favicon.ico
+  - type: status
+    status:
+    - 200

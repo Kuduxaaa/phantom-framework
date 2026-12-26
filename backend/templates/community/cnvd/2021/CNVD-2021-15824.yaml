@@ -1,0 +1,38 @@
+id: CNVD-2021-15824
+name: EmpireCMS 7.5 - Cross-Site Scripting
+author: daffainfo,pikpikcu
+severity: high
+description: EmpireCMS is vulnerable to a DOM based cross-site scripting attack.
+tags:
+- cnvd2021
+- cnvd
+- empirecms
+- xss
+- domxss
+- vuln
+- nuclei
+references:
+- https://sourceforge.net/projects/empirecms/
+- https://www.bilibili.com/read/cv10441910
+- https://vul.wangan.com/a/CNVD-2021-15824
+- https://github.com/leadscloud/EmpireCMS/issues/4
+info:
+  cwe-id: CWE-79
+  cvss-score: 7.2
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /e/ViewImg/index.html?url=javascript:alert(1)
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - if(Request("url")!=0)
+    - href=\""+Request("url")+"\"
+  - type: status
+    status:
+    - 200

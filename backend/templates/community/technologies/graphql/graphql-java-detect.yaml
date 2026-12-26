@@ -1,0 +1,34 @@
+id: graphql-java-detect
+name: Graphql Java Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- graphql
+- java
+- discovery
+- nuclei
+references:
+- https://github.com/dolevf/graphw00f/blob/main/graphw00f/lib.py
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /graphql
+  - /api/graphql
+  - /query
+  - /
+  headers:
+    Content-Type: application/json
+  body: '{"query":"queryy { __typename }"}'
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+    - 400
+  - type: word
+    words:
+    - 'Invalid Syntax : offending token ''queryy'''

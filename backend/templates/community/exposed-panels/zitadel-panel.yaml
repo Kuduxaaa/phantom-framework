@@ -1,0 +1,30 @@
+id: zitadel-panel
+name: ZITADEL Panel - Detect
+author: ChrisJr404
+severity: info
+description: Detected ZITADEL was an open-source identity infrastructure platform providing OIDC, OAuth 2.0, SAML and machine-user IAM.
+tags:
+- panel
+- zitadel
+- iam
+- oidc
+- detect
+- nuclei
+references:
+- https://github.com/zitadel/zitadel
+- https://zitadel.com/docs
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/console/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "ZITADEL", "<cnsl-root>")
+    - status_code == 200

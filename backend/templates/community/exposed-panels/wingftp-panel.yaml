@@ -1,0 +1,32 @@
+id: wingftp-panel
+name: Wing FTP Server Login Panel - Detect
+author: pdteam
+severity: info
+description: Detects the presence of Wing FTP Server web interface
+tags:
+- panel
+- login
+- wingftp
+- discovery
+- nuclei
+references:
+- https://www.wftpserver.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Wing FTP Server
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Wing FTP Server\s+v?([0-9]+\.[0-9]+\.[0-9]+))

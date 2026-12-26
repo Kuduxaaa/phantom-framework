@@ -1,0 +1,34 @@
+id: nexus-repository-anonymous-access
+name: Nexus Repository Manager - Anonymous Access Enabled
+author: 0x_Akoko
+severity: medium
+description: Detected Nexus Repository Manager instance with anonymous access enabled, allowing unauthenticated users to list and browse repositories containing private artifacts including source code, packages, and Docker images.
+tags:
+- misconfig
+- nexus
+- sonatype
+- exposure
+- unauth
+- vuln
+- nuclei
+references:
+- https://help.sonatype.com/en/anonymous-access.html
+- https://help.sonatype.com/en/access-control.html
+info:
+  cwe-id: CWE-276
+  cvss-score: 6.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /service/rest/v1/repositories
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "\"name\"", "\"format\"", "\"type\"")
+    - contains_any(body, "maven", "npm", "docker", "nuget", "pypi", "raw", "apt", "yum")

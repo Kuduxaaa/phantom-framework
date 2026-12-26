@@ -1,0 +1,29 @@
+id: oracle-test-cgi
+name: Oracle Application Server test-cgi Page
+author: DhiyaneshDk
+severity: info
+tags:
+- oracle
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/test-cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SERVER_SOFTWARE =
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

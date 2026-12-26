@@ -1,0 +1,34 @@
+id: fatpipe-ipvpn-panel
+name: FatPipe IPVPN® Panel - Detect
+author: dwisiswant0
+severity: info
+tags:
+- panel
+- ipvpn
+- fatpipe
+- discovery
+- nuclei
+references:
+- https://www.fatpipeinc.com/products/index.php
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /fpui/jsp/login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FatPipe IPVPN&nbsp;| Log in</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<h5>([0-9.a-z]+)<\/h5>)

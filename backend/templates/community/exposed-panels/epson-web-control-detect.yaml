@@ -1,0 +1,35 @@
+id: epson-web-control-detect
+name: Epson Printer
+author: pussycat0x
+severity: info
+description: An Epson printer web panel was discovered.
+tags:
+- panel
+- unauth
+- epson
+- edb
+- iot
+- printer
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6873
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/home
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Epson Web Control
+    - Basic Control
+    - Advanced
+  - type: status
+    status:
+    - 200

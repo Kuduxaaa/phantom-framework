@@ -1,0 +1,31 @@
+id: ssl-network-extender
+name: CheckPoint SSL Network Extender Login Panel - Detect
+author: idealphase
+severity: info
+description: CheckPoint SSL Network Extender login panel was detected.
+tags:
+- panel
+- checkpoint
+- router
+- discovery
+- nuclei
+references:
+- https://supportcenter.checkpoint.com/supportcenter/portal?eventSubmit_doGoviewsolutiondetails=&solutionid=sk65210
+- https://sc1.checkpoint.com/documents/R81/WebAdminGuides/EN/CP_R81_RemoteAccessVPN_AdminGuide/Topics-VPNRG/SSL-Network-Extender.htm?TocPath=SSL%20Network%20Extender%7C_____0
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <TITLE>SSL Network Extender Login</TITLE>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,26 @@
+id: orangescrum-install
+name: Orangescrum Exposed Installation
+author: ritikchaddha
+severity: high
+description: Orangescrum is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- orangescrum
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Orangescrum Setup Wizard
+  - type: status
+    status:
+    - 200

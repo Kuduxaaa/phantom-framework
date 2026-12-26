@@ -1,0 +1,32 @@
+id: hashicorp-vault-detect
+name: HashiCorp Vault Detect
+author: Adam Crosser,Hamza Sahin
+severity: info
+description: Detects HashiCorp Vault
+tags:
+- tech
+- hashicorp
+- discovery
+- nuclei
+references:
+- https://developer.hashicorp.com/vault
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v1/sys/seal-status
+  - /ui/vault/auth
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <meta name="vault/config/environment"
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "sealed\":", "cluster_id\":", "recovery_seal_type")

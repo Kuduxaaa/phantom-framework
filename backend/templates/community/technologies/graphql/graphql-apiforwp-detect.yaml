@@ -1,0 +1,34 @@
+id: graphql-apiforwp-detect
+name: Graphql apiforwp Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- graphql
+- wordpress
+- discovery
+- nuclei
+references:
+- https://github.com/dolevf/graphw00f/blob/main/graphw00f/lib.py
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /graphql
+  - /api/graphql
+  - /query
+  - /
+  headers:
+    Content-Type: application/json
+  body: '{"query":"query aa#aa { __typename }"}'
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+    - 400
+  - type: word
+    words:
+    - Unexpected token "END"

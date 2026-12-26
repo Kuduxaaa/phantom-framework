@@ -1,0 +1,28 @@
+id: wamp-server-configuration
+name: default-wamp-server-page
+author: pussycat0x
+severity: medium
+description: Wamp default page will expose sensitive configuration and vhosts.
+tags:
+- wamp
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6891.
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(tolower(body), "wampserver")
+  - type: status
+    status:
+    - 200

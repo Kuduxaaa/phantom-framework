@@ -1,0 +1,38 @@
+id: bonita-default-login
+name: Bonita - Default Login
+author: DhiyaneshDk
+severity: high
+description: Bonita login was using default credentials which can led to gain super administrator access.
+tags:
+- bonita
+- default-login
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  username: install
+  password: install
+requests:
+- raw:
+  - 'POST /bonita/loginservice?redirect=true&redirectUrl=%2Fbonita%2Fapps%2FappDirectoryBonita HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username=install&password=install&_l=en'
+  redirects: true
+  max-redirects: 4
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Layout Without Menu
+    - bonitasoft.ui.services
+  - type: status
+    status:
+    - 200

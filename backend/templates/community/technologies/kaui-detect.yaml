@@ -1,0 +1,38 @@
+id: kaui-detect
+name: Kaui - Detect
+author: rxerium
+severity: info
+description: Kaui is the administrative interface for the Kill Bill subscription billing and payment platform.
+tags:
+- tech
+- kaui
+- killbill
+- billing
+- subscription
+- payment
+- detect
+- nuclei
+references:
+- https://killbill.io/kaui.html
+- https://github.com/killbill/killbill-admin-ui
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Kaui</title>
+  - type: word
+    part: header
+    words:
+    - _kaui-standalone_session=
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

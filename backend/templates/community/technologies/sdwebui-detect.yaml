@@ -1,0 +1,35 @@
+id: sdwebui-detect
+name: Stable Diffusion WebUI - Detect
+author: rxerium
+severity: info
+description: Detected AUTOMATIC1111 Stable Diffusion WebUI instance. SD WebUI was the mostpopular open-source interface for Stable Diffusion image generation. Exposed instancesmay allow unauthenticated access to image generation capabilities and model files.
+tags:
+- tech
+- stable-diffusion
+- sdwebui
+- ai
+- image-generation
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/AUTOMATIC1111/stable-diffusion-webui
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "hires_fix.js", "AUTOMATIC1111", "gradio_config")
+    - status_code == 200

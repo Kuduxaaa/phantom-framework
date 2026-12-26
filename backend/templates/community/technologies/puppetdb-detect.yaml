@@ -1,0 +1,37 @@
+id: puppetdb-detect
+name: PuppetDB Detection
+author: c-sh0
+severity: info
+tags:
+- puppet
+- tech
+- exposure
+- discovery
+- nuclei
+references:
+- https://puppet.com/docs/puppetdb/7/api/meta/v1/version.html#pdbmetav1version
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pdb/meta/v1/version
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: regex
+    regex:
+    - (?-ms:"version"\s:\s"([0-9.]+)")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s:\s"([0-9.]+)")

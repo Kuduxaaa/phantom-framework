@@ -1,0 +1,31 @@
+id: call-com-installer
+name: Call.com Setup Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed Call.com  Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- cal
+- vuln
+- nuclei
+references:
+- https://cal.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/setup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Setup | Cal.com
+    - Minimum 15 characters long</li>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,34 @@
+id: writefreely-detect
+name: WriteFreely - Detect
+author: rxerium
+severity: info
+description: WriteFreely is an open-source, Markdown-based publishing platform.
+tags:
+- tech
+- detect
+- writefreely
+- cms
+- nuclei
+references:
+- https://writefreely.org/
+- https://github.com/writefreely/writefreely
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^set-cookie:\s*wfu=)
+  - type: regex
+    regex:
+    - (?i-ms:href=["']/?css/write(?:3)?\.css)
+  - type: status
+    status:
+    - 200

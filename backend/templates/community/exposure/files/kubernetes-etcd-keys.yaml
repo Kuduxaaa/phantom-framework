@@ -1,0 +1,37 @@
+id: kubernetes-etcd-keys
+name: Kubernetes etcd Keys - Exposure
+author: Hardik-Solanki
+severity: medium
+description: Kubernetes private etcd keys are exposed.
+tags:
+- files
+- exposure
+- kubernetes
+- k8s
+- vuln
+- nuclei
+references:
+- https://github.com/maurosoria/dirsearch/blob/master/db/dicc.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /apiserver-etcd-client.key
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:^-----BEGIN PRIVATE KEY-----)
+  - type: word
+    negative: true
+    condition: and
+    part: header
+    words:
+    - application/json
+    - application/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

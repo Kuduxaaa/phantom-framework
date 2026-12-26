@@ -1,0 +1,30 @@
+id: zammad-helpdesk-panel
+name: Zammad Helpdesk Panel - Detect
+author: righettod
+severity: info
+description: Zammad is an open source helpdesk and customer support system that provides ticket management, live chat, and knowledge base functionality. This template detects exposed Zammad installations.
+tags:
+- panel
+- zammad
+- detect
+- helpdesk
+- ticketing
+- discovery
+- nuclei
+references:
+- https://github.com/zammad/zammad
+- https://zammad.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>zammad helpdesk</title>", "zammad_form_script")

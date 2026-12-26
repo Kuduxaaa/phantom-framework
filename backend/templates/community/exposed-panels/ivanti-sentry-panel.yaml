@@ -1,0 +1,32 @@
+id: ivanti-sentry-panel
+name: Ivanti Sentry Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Ivanti Sentry panel was detected.
+tags:
+- panel
+- ivanti
+- discovery
+- login
+- sentry
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mics/login.jsp
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Ivanti System Manager
+    - sentry
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:\?([\d.]+)")

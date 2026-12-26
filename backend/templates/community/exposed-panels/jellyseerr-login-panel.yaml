@@ -1,0 +1,32 @@
+id: jellyseerr-login-panel
+name: Jellyseerr Login Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- jellyseerr
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/Fallenbagel/jellyseerr
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Jellyseerr</title>
+    - content="Jellyseerr
+    - applicationTitle":"Jellyseerr
+  - type: status
+    status:
+    - 200

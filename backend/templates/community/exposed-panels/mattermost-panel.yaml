@@ -1,0 +1,34 @@
+id: mattermost-panel
+name: Mattermost Login - Panel
+author: darses
+severity: info
+description: Mattermost Login Panel was discovered.
+tags:
+- login
+- mattermost
+- panel
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="Mattermost"
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    part: header
+    group: 1
+    regex:
+    - '(?i-ms:X-Version-Id: (\d+\.\d+\.\d+))'

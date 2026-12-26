@@ -1,0 +1,28 @@
+id: cisco-prime-license-manager-panel
+name: Cisco Prime License Manager - Detect
+author: rxerium
+severity: info
+description: Detected exposed Cisco Prime License Manager portals
+tags:
+- cisco
+- cisco-prime-license-manager
+- panel
+- discovery
+- nuclei
+references:
+- https://www.cisco.com/c/en/us/support/cloud-systems-management/prime-license-manager/series.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /elm-admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cisco Prime License Manager
+  - type: status
+    status:
+    - 200

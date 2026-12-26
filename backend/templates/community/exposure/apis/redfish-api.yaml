@@ -1,0 +1,35 @@
+id: redfish-api
+name: Redfish API - Detect
+author: righettod
+severity: info
+description: Redfish API was detected.
+tags:
+- config
+- exposure
+- redfish
+- api
+- discovery
+- nuclei
+references:
+- https://en.wikipedia.org/wiki/Redfish_(specification)
+- https://www.dmtf.org/standards/redfish
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /redfish/v1/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "\"@odata.type\":", "/redfish/v1/$metadata#Message")
+    - contains(header, "application/json")
+    - status_code == 200 || status_code == 502
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:[a-z]+\.v?([0-9_\.]+)\.)

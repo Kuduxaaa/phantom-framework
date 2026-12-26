@@ -1,0 +1,35 @@
+id: hedgedoc-detect
+name: HedgeDoc Collaborative Editor - Detect
+author: Rupendra0
+severity: info
+description: HedgeDoc is an open-source, collaborative markdown editor for teams to share and co-edit notes in real time. This template detects publicly reachable HedgeDoc instances by fingerprinting unique branding markers and the dedicated Hedgedoc-Version response header.
+tags:
+- tech
+- detect
+- hedgedoc
+- discovery
+- nuclei
+references:
+- https://hedgedoc.org
+- https://github.com/hedgedoc/hedgedoc
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(tolower(header), "hedgedoc-version:")
+    - contains_any(body, "HedgeDoc - Ideas", "Powered by <a href=\"https://hedgedoc.org\">HedgeDoc")
+  extractors:
+  - type: regex
+    name: version
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:hedgedoc-version:\s*([0-9.]+))

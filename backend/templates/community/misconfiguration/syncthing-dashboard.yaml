@@ -1,0 +1,31 @@
+id: syncthing-dashboard
+name: Syncthing Dashboard Exposure
+author: fabaff
+severity: medium
+description: Syncthing Dashboard is exposed.
+tags:
+- misconfig
+- syncthing
+- exposure
+- discovery
+- nuclei
+references:
+- https://syncthing.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - The Syncthing Authors.
+    - Actions
+  - type: status
+    status:
+    - 200

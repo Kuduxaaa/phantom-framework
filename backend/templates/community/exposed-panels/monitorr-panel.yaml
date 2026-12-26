@@ -1,0 +1,24 @@
+id: monitorr-panel
+name: Monitorr Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- monitorr
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "content=\"Monitorr", "Monitorr is loading", "title=\"Monitorr Settings")

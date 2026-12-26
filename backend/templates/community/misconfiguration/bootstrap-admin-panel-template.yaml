@@ -1,0 +1,31 @@
+id: bootstrap-admin-panel-template
+name: Bootstrap Admin Panel Template Panel - Detect
+author: tess
+severity: info
+description: Bootstrap Admin Panel Template panel was detected.
+tags:
+- bootstrap
+- panel
+- misconfig
+- exposure
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Dashboard - Bootstrap Admin Template
+    - Bootstrap Responsive Admin Template
+  - type: word
+    words:
+    - Bootstrap Admin Template

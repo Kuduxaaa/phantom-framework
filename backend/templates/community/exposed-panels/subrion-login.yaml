@@ -1,0 +1,34 @@
+id: subrion-login
+name: Subrion Admin Panel Login Panel - Detect
+author: princechaddha
+severity: info
+description: Subrion Admin Panel login panel was detected.
+tags:
+- panel
+- subrion
+- intelliants
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /panel
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <h1>Welcome to<br>Subrion Admin Panel</h1>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Subrion CMS ([a-z0-9.]+)</a><br>)

@@ -1,0 +1,33 @@
+id: pretix-detect
+name: pretix - Detect
+author: rxerium
+severity: info
+description: pretix is an open-source ticket sales and event commerce platform.
+tags:
+- tech
+- pretix
+- ecommerce
+- ticketing
+- payment
+- detect
+- nuclei
+references:
+- https://pretix.eu/about/en/
+- https://github.com/pretix/pretix
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /static/pretixbase/img/
+    - ticketing powered by pretix
+  - type: status
+    status:
+    - 200

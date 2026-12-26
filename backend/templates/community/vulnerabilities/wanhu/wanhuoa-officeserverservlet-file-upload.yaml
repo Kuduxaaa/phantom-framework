@@ -1,0 +1,33 @@
+id: wanhuoa-officeserverservlet-file-upload
+name: Wanhu OA OfficeServerServlet - Arbitrary File Upload
+author: SleepingBag945
+severity: critical
+description: Wanhu OA officeserverservlet file upload vulnerability
+tags:
+- wanhu
+- oa
+- officeserver
+- fileupload
+- intrusive
+- vuln
+- nuclei
+references:
+- https://github.com/onMey/WH/blob/main/poc.py
+- http://wiki.peiqi.tech/wiki/oa/%E4%B8%87%E6%88%B7OA/%E4%B8%87%E6%88%B7OA%20OfficeServer.jsp%20%E4%BB%BB%E6%84%8F%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0%E6%BC%8F%E6%B4%9E.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /defaultroot/officeserverservlet
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - DBSTEP V3.0
+    - Post
+  - type: status
+    status:
+    - 200

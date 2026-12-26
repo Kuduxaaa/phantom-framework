@@ -1,0 +1,33 @@
+id: pollbot-redirect
+name: Mozilla Pollbot - Open Redirect
+author: Evan Rubinstien
+severity: medium
+description: Mozilla Pollbot contains an open redirect vulnerability. An attacker can redirect a user to a malicious site and possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- redirect
+- mozilla
+- pollbot
+- vuln
+- nuclei
+references:
+- https://bugzilla.mozilla.org/show_bug.cgi?id=1753838
+- https://github.com/mozilla/PollBot
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /%0A/interact.sh/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?:\/\/|\/\/|\/\\\\|\/\\)(?:[a-zA-Z0-9\-_\.@]*)interact\.sh\/?(\/|[^.].*)?$)
+  - type: status
+    status:
+    - 301

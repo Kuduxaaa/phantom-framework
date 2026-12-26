@@ -1,0 +1,37 @@
+id: aspnet-soap-webservices-asmx
+name: SOAP-based ASP.NET web services ASMX - Detect
+author: righettod
+severity: info
+description: SOAP-based ASP.NET web services collection was detected.
+tags:
+- config
+- exposure
+- asmx
+- soap
+- discovery
+- nuclei
+references:
+- https://learn.microsoft.com/en-us/troubleshoot/developer/visualstudio/csharp/language-compilers/write-web-service
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - .asmx?op=
+    - .asmx?WSDL
+    - .asmx?disco
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<p class="heading1">([A-Za-z0-9\s_\-\.]+)<\/p>)

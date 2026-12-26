@@ -1,0 +1,35 @@
+id: eset-protect-panel
+name: Eset Protect Login Panel - Detect
+author: Charles D.
+severity: info
+description: Login page for Eset Protect
+tags:
+- login
+- eset
+- panel
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /era/webconsole/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ESET PROTECT
+    - window.eset
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:displayVersion: "([0-9.]+)",)'

@@ -1,0 +1,26 @@
+id: greenbone-panel
+name: Greenbone Security Assistant Panel - Detect
+author: pbuff07
+severity: info
+description: Greenbone Security Assistant Web Panel is detected
+tags:
+- panel
+- greenbone
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Greenbone Security Assistant</title>
+  - type: status
+    status:
+    - 200

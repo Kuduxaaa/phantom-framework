@@ -1,0 +1,26 @@
+id: jdbc-connection-string
+name: JDBC Connection String Disclosure
+author: Ice3man
+severity: info
+tags:
+- exposure
+- token
+- generic
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:jdbc:[a-z:]+://[A-Za-z0-9\.\-_:;=/@?,&]+)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

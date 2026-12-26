@@ -1,0 +1,31 @@
+id: axonhub-detect
+name: AxonHub - Detect
+author: rxerium,shadowserver
+severity: info
+description: Detects AxonHub, an open-source AI gateway that provides a unified API interface across multiple LLM providers.
+tags:
+- tech
+- ai
+- axonhub
+- detect
+- nuclei
+references:
+- https://axonhub.reveric.app
+- https://github.com/looplj/axonhub
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AxonHub</title>
+    - AxonHub is a platform that enable AI agent developer
+  - type: status
+    status:
+    - 200

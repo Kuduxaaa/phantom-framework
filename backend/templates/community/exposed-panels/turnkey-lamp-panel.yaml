@@ -1,0 +1,30 @@
+id: turnkey-lamp-panel
+name: TurnKey LAMP Panel - Detect
+author: ritikchaddha
+severity: info
+description: TurnKey LAMP Control Panel was detected.
+tags:
+- panel
+- login
+- turnkey
+- lamp
+- detect
+- discovery
+- nuclei
+references:
+- https://www.turnkeylinux.org/lamp
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - TurnKey LAMP</title>
+  - type: status
+    status:
+    - 200

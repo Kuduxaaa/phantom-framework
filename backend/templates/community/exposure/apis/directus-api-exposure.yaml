@@ -1,0 +1,40 @@
+id: directus-api-exposure
+name: Directus Server Info - Unauthenticated Fingerprint
+author: RootKaito
+severity: info
+description: Directus /server/info endpoint is exposed without authentication, leaking project metadata and license configuration.
+tags:
+- exposure
+- directus
+- fingerprint
+- unauth
+- nuclei
+references:
+- https://directus.io/docs/api/server
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /server/info
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"display_powered_by"'
+    - '"DIRECTUS"'
+    - '"entitlements"'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    name: project_name
+    json:
+    - data.project.project_name
+  - type: json
+    name: production_enabled
+    json:
+    - data.license.entitlements.production_enabled

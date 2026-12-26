@@ -1,0 +1,30 @@
+id: totolink-installer
+name: TOTOLINK Installer - Exposure
+author: ritikchaddha
+severity: high
+description: Detects the presence of TOTOLINK router setup pages at /wizardset.htm and /easy_setup.htm.
+tags:
+- totolink
+- router
+- setup
+- exposure
+- installer
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wizardset.htm
+  - /easy_setup.htm
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code==200
+    - contains(tolower(body), "totolink")
+    - contains_any(body, "SRC=\"easy_setup.htm", "value=\"Advanced Setup", "show_wapi_settings")

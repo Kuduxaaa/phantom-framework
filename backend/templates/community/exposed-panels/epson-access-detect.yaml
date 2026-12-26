@@ -1,0 +1,40 @@
+id: epson-access-detect
+name: Epson Device Unauthorized Access Detect
+author: pussycat0x
+severity: info
+description: A publicly available Epson device panel (printer, scanner, etc.) was detected.
+tags:
+- iot
+- printer
+- panel
+- unauth
+- epson
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6922
+info:
+  cwe-id: CWE-668
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /PRESENTATION/EPSONCONNECT
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Epson Connect
+    - /IMAGE/EPSONLOGO.PNG
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<title>([A-Z-0-9]+) Series</title>)

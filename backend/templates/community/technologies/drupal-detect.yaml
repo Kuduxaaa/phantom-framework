@@ -1,0 +1,43 @@
+id: drupal-detect
+name: Drupal - Detect
+author: 1nf1n7y,pathtaga
+severity: info
+tags:
+- tech
+- drupal
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /CHANGELOG.txt
+  - /core/install.php
+  - /user/login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Initial release
+    - Drupal 1.0.0
+  - type: word
+    words:
+    - content="Drupal
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:x-drupal)
+    - '(?i-ms:x-generator: drupal)'
+  extractors:
+  - type: regex
+    name: version_by_install
+    group: 1
+    regex:
+    - (?-ms:class="site-version">([0-9.x-]+))

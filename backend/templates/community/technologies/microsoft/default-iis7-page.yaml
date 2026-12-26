@@ -1,0 +1,21 @@
+id: default-iis7-page
+name: IIS-7 Default Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- iis
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>IIS7</title>

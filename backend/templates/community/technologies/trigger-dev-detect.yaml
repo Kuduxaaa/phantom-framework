@@ -1,0 +1,32 @@
+id: trigger-dev-detect
+name: Trigger.dev - Detect
+author: rxerium
+severity: info
+description: Trigger.dev is an open-source platform for building and running background jobs.
+tags:
+- tech
+- trigger-dev
+- detect
+- automation
+- nuclei
+references:
+- https://trigger.dev/
+- https://github.com/triggerdotdev/trigger.dev
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Login to Trigger.dev</title>
+    - href="https://trigger.dev"
+  - type: status
+    status:
+    - 200

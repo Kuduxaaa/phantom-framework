@@ -1,0 +1,64 @@
+id: shellscripts
+name: Public shellscripts
+author: panch0r3d
+severity: low
+description: This template checks exposure of bash scripts.
+tags:
+- bash
+- exposure
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - .build.sh
+    - .jenkins.sh
+    - .travis.sh
+    - install.sh
+    - update.sh
+    - upload.sh
+    - config.sh
+    - build.sh
+    - setup.sh
+    - run.sh
+    - backup.sh
+    - compile.sh
+    - env.sh
+    - init.sh
+    - startup.sh
+    - wp-setup.sh
+    - deploy.sh
+    - aws.sh
+    - reminder.sh
+    - mysqlbackup.sh
+    - dev2local.sh
+    - local2dev.sh
+    - local2prod.sh
+    - prod2local.sh
+    - rsync.sh
+    - sync.sh
+    - test.sh
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:.*?bin.*?sh)
+    - (?-ms:.*?bin.*?bash)
+  - type: word
+    part: header
+    words:
+    - application/x-sh
+    - text/plain
+    - text/x-sh
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

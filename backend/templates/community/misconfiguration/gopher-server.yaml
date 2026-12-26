@@ -1,0 +1,30 @@
+id: gopher-server
+name: Gopher Server - Exposure
+author: DhiyaneshDk
+severity: medium
+description: Gopher Server is exposed.
+tags:
+- misconfig
+- gopher
+- server
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=627579942745862&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Gopher Server
+    - Environment Variables
+  - type: status
+    status:
+    - 200

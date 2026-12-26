@@ -1,0 +1,38 @@
+id: woodwing-git
+name: Woodwing Studio Server - Git Config
+author: pdteam
+severity: medium
+description: Woodwing Studio Server .git/config file exposed.
+tags:
+- misconfig
+- woodwing
+- git
+- config
+- vuln
+- nuclei
+references:
+- https://twitter.com/ynsmroztas/status/1680961398011047936
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Server/.git/config
+  - /StudioServer/.git/config
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - '!contains_all(tolower(body), ''<html'', ''<body'')'
+    - contains_all(tolower(body), '[credentials]', '[core]')
+    - status_code == 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:url ?= ?https?://(.*:.*)@)
+    - '(?-ms:AUTHORIZATION: basic (.*))'
+    - (?-ms:pass = (.*))

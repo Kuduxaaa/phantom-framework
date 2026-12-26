@@ -1,0 +1,34 @@
+id: symfony-lock-exposure
+name: Symfony Lock File - Exposure
+author: ritikchaddha
+severity: low
+description: symfony.lock was found accessible, exposing a full list of installed Composer packages, library versions, and metadata for a Symfony-based PHP application. Disclosure of this file can provide insight into the application's attack surface, potentially revealing vulnerable or outdated dependencies and aiding an attacker in choosing their exploit strategy.
+tags:
+- symfony
+- exposure
+- composer
+- php
+- config
+- vuln
+- nuclei
+references:
+- https://cheatsheetseries.owasp.org/cheatsheets/Information_Leakage.html
+- https://symfony.com/doc/current/deployment.html
+info:
+  remediation: 'Restrict direct access to internal and sensitive files such as symfony.lock via proper web server configuration (e.g., .htaccess, nginx directives) and consider excluding such files from the web root in deployment.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /symfony.lock
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - 'contains_all(body, "version\":", ": {", "branch\":")'
+    - contains_any(body, "symfony/", "php\":")
+    - status_code == 200

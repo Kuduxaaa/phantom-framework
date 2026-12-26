@@ -1,0 +1,35 @@
+id: sap-abapreadsyslog-disclosure
+name: SAPControl ABAPReadSyslog - Disclosure
+author: LRVT,l4rm4nd
+severity: medium
+description: Detected SAP systems where the SAPControl SOAP web service exposes the ABAPReadSyslog operation without authentication. ABAPReadSyslog returns the ABAP system log (equivalent to transaction SM21) via SAPControl sapstartsrv and includes fields such as client, username, transaction code, message number, free-text message and severity.
+tags:
+- misconfig
+- sap
+- sapcontrol
+- soap
+- log
+- disclosure
+- nuclei
+references:
+- https://my-handshake.blogspot.com/2011/03/sapcontrol-webmethods-list.html
+- https://gist.github.com/c6da760f57e062397e52400936ca5797
+- https://exchange.icinga.com/kai_ks/check_sap_hostctrl
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - "POST / HTTP/1.1\nHost: {{Host}}\nContent-Type: text/xml; charset=UTF-8\nSOAPAction: '\"\"'\n\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <SOAP-ENV:Header>\n    <sapsess:Session xmlns:sapsess=\"http://www.sap.com/webas/630/soap/features/session/\">\n      <enableSession>true</enableSession>\n    </sapsess:Session>\n  </SOAP-ENV:Header>\n  <SOAP-ENV:Body>\n    <ns1:ABAPReadSyslog xmlns:ns1=\"urn:SAPControl\"></ns1:ABAPReadSyslog>\n  </SOAP-ENV:Body>\n</SOAP-ENV:Envelope>"
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <item>
+    - <Time>
+    - <Text>
+    - ABAPReadSyslogResponse
+  - type: status
+    status:
+    - 200

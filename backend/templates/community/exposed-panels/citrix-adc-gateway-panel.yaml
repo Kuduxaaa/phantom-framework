@@ -1,0 +1,25 @@
+id: citrix-adc-gateway-panel
+name: Citrix ADC Gateway Login Panel - Detect
+author: organiccrap
+severity: info
+description: Citrix ADC Gateway login panel was detected.
+tags:
+- panel
+- citrix
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /logon/LogonPoint/index.html
+  - /logon/LogonPoint/custom.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - _ctxstxt_CitrixCopyright

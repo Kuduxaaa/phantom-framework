@@ -1,0 +1,29 @@
+id: alist-panel
+name: Alist - Panel
+author: HaroonArshad-53
+severity: info
+description: Alist is an open-source file list program that supports multiple storage providers, with a web-based interface. An exposed panel means the Alist web UI is reachable from the network; the login page serves Alist's SPA shell (title, generator meta and window.ALIST bootstrap) without authentication.
+tags:
+- panel
+- alist
+- file-sharing
+- detect
+- discovery
+- nuclei
+references:
+- https://alist.nn.ci/
+- https://github.com/AlistGo/alist
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /@login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>AList</title>", "content=\"AList V3\"", "window.ALIST = {")

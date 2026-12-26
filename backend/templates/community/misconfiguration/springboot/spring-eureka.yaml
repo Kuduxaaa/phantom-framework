@@ -1,0 +1,30 @@
+id: spring-eureka
+name: Spring Eureka Exposure
+author: tess
+severity: low
+description: Spring Eureka is exposed.
+tags:
+- misconfig
+- springboot
+- exposure
+- eureka
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Eureka
+    - Toggle navigation
+    - Last 1000 since startup
+  - type: status
+    status:
+    - 200

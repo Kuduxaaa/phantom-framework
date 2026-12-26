@@ -1,0 +1,29 @@
+id: jackett-installer
+name: Jackett - Installer
+author: ritikchaddha
+severity: high
+description: Jackett installer exposed.
+tags:
+- install
+- jackett
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /configure
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Jackett
+    - Install</a>
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

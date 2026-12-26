@@ -1,0 +1,35 @@
+id: ruckus-unleashed-panel
+name: Ruckus Wireless Unleashed Login Panel - Detect
+author: idealphase
+severity: info
+description: Ruckus Wireless Unleashed login panel was detected.
+tags:
+- panel
+- ruckus
+- ruckuswireless
+- discovery
+- nuclei
+references:
+- https://www.commscope.com/ruckus/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Unleashed Login</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<link href="css\/font-awesome\.min\.css\?(.+)" rel="stylesheet">)

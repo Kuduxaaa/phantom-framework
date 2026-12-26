@@ -1,0 +1,29 @@
+id: openwrt-luci-panel
+name: Opentwrt luCI - Admin Login Page
+author: For3stCo1d
+severity: info
+description: An Opentwrt admin login page was discovered.
+tags:
+- panel
+- default-login
+- openwrt
+- x-wrt
+- discovery
+- nuclei
+references:
+- https://forum.archive.openwrt.org/viewtopic.php?id=16611
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/luci
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - OpenWrt
+    - LuCI
+    - login

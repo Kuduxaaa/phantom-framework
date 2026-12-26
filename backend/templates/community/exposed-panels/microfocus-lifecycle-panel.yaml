@@ -1,0 +1,34 @@
+id: microfocus-lifecycle-panel
+name: Micro Focus Application Lifecycle Management - Panel
+author: righettod
+severity: info
+description: Micro Focus Application Lifecycle Management login panel was detected.
+tags:
+- panel
+- microfocus
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.opentext.com/products/alm-quality-center
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /qcbin/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "micro focus application lifecycle management", "<div class=\"alm_name\">application lifecycle", "<p class=\"alm_header\">application lifecycle")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Micro\s+Focus\s+Application\s+Lifecycle\s+Management\s+([0-9.]+))

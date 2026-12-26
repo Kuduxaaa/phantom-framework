@@ -1,0 +1,33 @@
+id: radius-manager-login
+name: Radius Manager Admininstration Control Panel Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Radius Manager Administration Control Panel login panel was detected.
+tags:
+- panel
+- radius
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6790
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /admin.php
+  - /radiusmanager/user.php
+  - /user.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Radius Manager - User Control Panel</title>
+  - type: status
+    status:
+    - 200

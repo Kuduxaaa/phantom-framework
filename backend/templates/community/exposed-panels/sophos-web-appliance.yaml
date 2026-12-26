@@ -1,0 +1,27 @@
+id: sophos-web-appliance
+name: Sophos Web Appliance
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- sophos
+- discovery
+- nuclei
+references:
+- https://docs.sophos.com/nsg/swa/help/en-us/nsg/swa/concepts/AboutYourAppliance.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sophos Web Appliance</title>
+  - type: status
+    status:
+    - 200

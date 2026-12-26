@@ -1,0 +1,28 @@
+id: twonky-server-exposure
+name: Twonky Server - Exposure
+author: DhiyaneshDk
+severity: high
+description: Twonky Server is a media server software that allows streaming of multimedia content over DLNA/UPnP protocols. When exposed to the internet or an untrusted network without proper authentication or access restrictions, it may allow unauthorized users to browse and access media files, interact with server settings, or gather sensitive network information.
+tags:
+- twonky
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://lynxtechnology.com/twonky-server.html
+- https://download.twonky.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, '<title>TwonkyMedia</title>','Settings')
+    - status_code == 200

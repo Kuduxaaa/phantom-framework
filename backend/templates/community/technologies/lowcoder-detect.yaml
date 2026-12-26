@@ -1,0 +1,43 @@
+id: lowcoder-detect
+name: Lowcoder - Detect
+author: rxerium
+severity: info
+description: Lowcoder is an open-source low-code application development platform.
+tags:
+- tech
+- lowcoder
+- detect
+- low-code
+- nuclei
+references:
+- https://lowcoder.cloud/
+- https://github.com/lowcoder-org/lowcoder
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /manifest.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ../lowcoder-design/src/
+  - type: word
+    part: header
+    words:
+    - 'Content-Type: application/json'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (contains(body_1, "<title data-react-helmet=\"true\">Lowcoder | rapid App & VideoMeeting builder for everyone.</title>") && (status_code_1 == 200))

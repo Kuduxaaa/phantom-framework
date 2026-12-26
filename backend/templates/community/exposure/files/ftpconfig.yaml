@@ -1,0 +1,32 @@
+id: ftpconfig
+name: Atom remote-ssh ftpconfig Exposure
+author: geeknik,DhiyaneshDK
+severity: high
+description: Created by remote-ssh for Atom, contains SFTP/SSH server details and credentials
+tags:
+- atom
+- ftp
+- config
+- exposure
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.ftpconfig
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"protocol":'
+    - '"host":'
+    - '"user":'
+    - '"passphrase":'
+  - type: status
+    status:
+    - 200

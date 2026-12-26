@@ -1,0 +1,22 @@
+id: jaeles-cred-sonarqube-01
+name: Sonarqube default credentials
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: POST
+  path:
+  - /api/authentication/login
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+    Content-Type: application/x-www-form-urlencoded
+  body: login=admin&password=admin
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code >= 200) && contains(header, "JWT-SESSION"))

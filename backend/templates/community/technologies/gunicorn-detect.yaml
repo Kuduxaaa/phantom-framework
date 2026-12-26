@@ -1,0 +1,29 @@
+id: gunicorn-detect
+name: Detect Gunicorn Server
+author: joanbono
+severity: info
+description: Gunicorn Python WSGI HTTP Server for UNIX
+tags:
+- tech
+- gunicorn
+- discovery
+- nuclei
+references:
+- https://github.com/benoitc/gunicorn
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:gunicorn+)
+  extractors:
+  - type: kval
+    kval:
+    - Server

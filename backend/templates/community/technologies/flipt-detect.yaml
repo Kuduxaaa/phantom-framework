@@ -1,0 +1,39 @@
+id: flipt-detect
+name: Flipt - Detect
+author: rxerium
+severity: info
+description: Flipt is an open-source feature flag management platform.
+tags:
+- flipt
+- feature-flags
+- tech
+- detect
+- nuclei
+references:
+- https://www.flipt.io/
+- https://github.com/flipt-io/flipt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Flipt</title>
+    - Javascript is required for the Flipt UI
+  - type: word
+    condition: and
+    part: header
+    words:
+    - 'content-security-policy:'
+    - frame-ancestors 'none'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

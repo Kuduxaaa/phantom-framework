@@ -1,0 +1,27 @@
+id: apache-gravitino-detect
+name: Apache Gravitino - Detect
+author: icarot
+severity: info
+description: Detects a Apache Gravitino web application, world's most powerful open data catalog for building a high-performance, geo-distributed and federated metadata lake.
+tags:
+- tech
+- gravitino
+- apache
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/metalakes
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Gravitino
+  - type: status
+    status:
+    - 200

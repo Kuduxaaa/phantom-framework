@@ -1,0 +1,33 @@
+id: scs-landfill-control
+name: SCS Remote Monitoring and Control Login Panel - Detect
+author: geeknik
+severity: info
+description: SCS Remote Monitoring and Control login panel was detected.
+tags:
+- panel
+- scs
+- rmc
+- iot
+- discovery
+- nuclei
+references:
+- https://www.scsengineers.com/services/remote-monitoring-control/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - <title>Log in to SCS RMC®</title>
+    - SCS RMC®</div>

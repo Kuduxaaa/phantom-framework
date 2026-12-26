@@ -1,0 +1,38 @@
+id: secomea-gatemanager-panel
+name: Secomea GateManager Panel - Detect
+author: cham423
+severity: info
+description: Secomea GateManager panel was detected. GateManager is the remote access server that brokers LinkManager and SiteManager connections to industrial (OT) equipment.
+tags:
+- panel
+- secomea
+- gatemanager
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://secomea.com/gatemanager-access-management-server/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Secomea", "/lib/land_gm.png")
+    - status_code == 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Secomea \w+ v\. ([\w.-]+)\.)

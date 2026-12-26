@@ -1,0 +1,49 @@
+id: wordpress-passive-detection
+name: WordPress Passive Detection - Plugins & Themes
+author: princechaddha
+severity: info
+description: Passively enumerates WordPress plugins and themes through REST API discovery and HTML source analysis without brute-forcing, based on wpprobe methodology.
+tags:
+- tech
+- wordpress
+- cms
+- wp
+- plugin
+- theme
+- discovery
+- passive
+- enum
+- nuclei
+references:
+- https://developer.wordpress.org/rest-api/using-the-rest-api/discovery/
+- https://github.com/Chocapikk/wpprobe
+- https://chocapikk.com/posts/2025/wpprobe/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?rest_route=/
+  - /wp-json/
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\/wp-content\/plugins\/([a-zA-Z0-9_-]+)\/)
+  - type: regex
+    regex: &id002
+    - (?-ms:\/wp-content\/themes\/([a-zA-Z0-9_-]+)\/)
+    - (?-ms:themes\/([a-zA-Z0-9_-]+)\/style\.css)
+  extractors:
+  - type: regex
+    name: plugin_slug
+    group: 1
+    regex: *id001
+  - type: regex
+    name: theme_slug
+    group: 1
+    regex: *id002

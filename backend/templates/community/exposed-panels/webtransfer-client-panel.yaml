@@ -1,0 +1,28 @@
+id: webtransfer-client-panel
+name: Web Transfer Client Login Panel - Detect
+author: righettod
+severity: info
+description: Progress Web Transfer Client login panel was detected.
+tags:
+- panel
+- webtransferclient
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.progress.com/ftp-server/web-transfer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ThinClient/WTM/public/index.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>Web Transfer Client")

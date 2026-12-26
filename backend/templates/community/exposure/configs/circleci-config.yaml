@@ -1,0 +1,32 @@
+id: circleci-config
+name: CircleCI Configuration File - Detect
+author: geeknik
+severity: medium
+description: CircleCI config.yml file was detected.
+tags:
+- config
+- exposure
+- circleci
+- vuln
+- nuclei
+references:
+- https://circleci.com/docs/2.0/sample-config/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.circleci/config.yml
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - 'regex("^version: ", body) && contains(body, "jobs:")'
+  - type: status
+    status:
+    - 200

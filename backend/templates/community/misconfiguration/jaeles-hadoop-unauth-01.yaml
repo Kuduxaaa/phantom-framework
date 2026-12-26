@@ -1,0 +1,26 @@
+id: jaeles-hadoop-unauth-01
+name: hadoop unauth
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /ws/v1/cluster/info
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "hadoopVersion") || contains(body, "hadoopVersion"))
+  - type: dsl
+    dsl:
+    - (contains(header, "resourceManagerVersionBuiltOn") || contains(body, "resourceManagerVersionBuiltOn"))

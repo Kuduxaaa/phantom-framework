@@ -1,0 +1,33 @@
+id: phpcollab-panel
+name: phpCollab Login Panel - Detect
+author: pikpikcu
+severity: info
+description: phpCollab login panel was detected.
+tags:
+- panel
+- phpcollab
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /general/login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PhpCollab</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<p id="footer">(.*)</p>)

@@ -1,0 +1,34 @@
+id: hyperplanning-panel
+name: HYPERPLANNING Login Panel - Detect
+author: righettod
+severity: info
+description: HYPERPLANNING products was detected.
+tags:
+- panel
+- hyperplanning
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.index-education.com/fr/presentation-hyperplanning.php
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "hyperplanning</title>", "content=\"hyperplanning\"")
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:Server:\s+HYPERPLANNING\s+([0-9.\s\-]+))

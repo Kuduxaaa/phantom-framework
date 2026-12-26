@@ -1,0 +1,38 @@
+id: juniper-panel
+name: Juniper J-Web Panel - Detect
+author: bhutch
+severity: info
+description: Juniper J-Web panel was detected.
+tags:
+- panel
+- juniper
+- vpn
+- login
+- discovery
+- nuclei
+references:
+- https://www.juniper.net/documentation/us/en/software/jweb-ex/jweb-ex-application-package/topics/concept/ex-series-j-web-interface-overview.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:(i?)<title>(Log In - )?Juniper Web Device Manager</title>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: model
+    group: 1
+    regex:
+    - (?-ms:var modelphpStr = "(.*?)";)

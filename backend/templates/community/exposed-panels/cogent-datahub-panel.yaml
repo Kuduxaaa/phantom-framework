@@ -1,0 +1,40 @@
+id: cogent-datahub-panel
+name: Cogent DataHub (OPC DataHub) - Panel
+author: rxerium
+severity: info
+description: 'Cogent DataHub (OPC DataHub) is an industrial middleware platform for OPC connectivity,
+
+  data bridging, and SCADA integration. The embedded web server is commonly exposed on
+
+  port 80 or 443.'
+tags:
+- panel
+- cogent
+- datahub
+- opc
+- scada
+- ics
+- ot
+- discovery
+- nuclei
+references:
+- https://www.cogentdatahub.com/products/datahub/
+- https://www.opcdatahub.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - DataHub Web Server
+    - dhwebserver.css
+    - Cogent
+  - type: status
+    status:
+    - 200

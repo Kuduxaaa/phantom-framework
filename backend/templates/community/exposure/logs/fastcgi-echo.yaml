@@ -1,0 +1,37 @@
+id: fastcgi-echo
+name: FastCGI Echo Endpoint Script - Detect
+author: powerexploit
+severity: info
+description: FastCGI echo endpoint script was detected, which lists several kinds of sensitive information such as port numbers, server software versions, port numbers, and IP addresses.
+tags:
+- exposure
+- logs
+- oracle
+- fastcgi
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/183
+- https://www.integrigy.com/oracle-application-server-fastcgi-echo-vulnerability-reports
+info:
+  remediation: Remove or disable FastCGI module delivered with the Apache httpd server which is incorporated into the Oracle Application Server.FastCGI echo programs (echo and echo2).
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /fcgi-bin/echo
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FastCGI echo</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

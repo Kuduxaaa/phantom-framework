@@ -1,0 +1,32 @@
+id: supabase-studio-panel
+name: Supabase Studio Panel - Detect
+author: ChrisJr404
+severity: info
+description: Supabase Studio login panel was detected. The admin dashboard shipped with Supabase, the popular open-source Firebase alternative (Postgres + auth + realtime + storage + edge functions).
+tags:
+- panel
+- supabase
+- studio
+- detect
+- discovery
+- login
+- nuclei
+references:
+- https://github.com/supabase/supabase
+- https://supabase.com/docs/guides/self-hosting
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /_login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>supabase studio")

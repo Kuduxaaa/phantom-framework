@@ -1,0 +1,27 @@
+id: dialogic-xms-console
+name: Dialogic XMS Admin Console - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- dialogic
+- admin
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Dialogic XMS Admin Console
+  - type: status
+    status:
+    - 200

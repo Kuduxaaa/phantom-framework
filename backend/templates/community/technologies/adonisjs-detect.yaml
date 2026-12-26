@@ -1,0 +1,28 @@
+id: adonisjs-detect
+name: AdonisJS - Detect
+author: rxerium
+severity: info
+description: AdonisJS framework was detected.
+tags:
+- tech
+- adonisjs
+- detect
+- discovery
+- nuclei
+references:
+- https://adonisjs.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'X-Powered-By: AdonisJs'
+    case-insensitive: true

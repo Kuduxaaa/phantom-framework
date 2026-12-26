@@ -1,0 +1,25 @@
+id: notion-detect
+name: Notion Detect
+author: tess
+severity: info
+tags:
+- notion
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Notion – One workspace. Every team.
+    - Notion Labs, Inc.
+  - type: status
+    status:
+    - 200

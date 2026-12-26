@@ -1,0 +1,40 @@
+id: basercms-install
+name: baserCMS Installation - Exposure
+author: ritikchaddha
+severity: critical
+description: baserCMS installation panel was detected. This indicates an incomplete installation that could be exploited by unauthorized users to set up the CMS with attacker-controlled parameters.
+tags:
+- misconfig
+- install
+- basercms
+- cms
+- exposure
+- vuln
+- nuclei
+references:
+- https://basercms.net/
+info:
+  cwe-id: CWE-284
+  cvss-score: 9.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:H
+  remediation: 'Complete the installation process immediately or restrict access to the installation page.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - basercms
+    - <form action="/installations/step
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

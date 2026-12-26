@@ -1,0 +1,21 @@
+id: default-payara-server-page
+name: Payara Server Default Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- payara
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Payara Server - Server Running</title>

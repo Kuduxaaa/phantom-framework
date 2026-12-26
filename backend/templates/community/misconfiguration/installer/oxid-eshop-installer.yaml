@@ -1,0 +1,30 @@
+id: oxid-eshop-installer
+name: Oxid EShop Installer Exposure
+author: ritikchaddha
+severity: high
+description: Oxid EShop is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- oxid
+- eshop
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Setup/index.php/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - OXID eShop installation
+    - System Requirements
+  - type: status
+    status:
+    - 200

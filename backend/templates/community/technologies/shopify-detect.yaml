@@ -1,0 +1,54 @@
+id: shopify-detect
+name: Shopify Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Shopify is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- shopify
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /admin
+  - /shopify_app
+  - /shopify_api
+  - /favicon.ico
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - X-Shopify-Stage
+    - Powered by Shopify
+    - cdn.shopify.com
+    - Shopify Store
+    - Shopify Liquid
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+    - 403
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Shopify ([0-9.]+))
+    - (?-ms:Shopify version ([0-9.]+))
+    - (?-ms:Coded by Shopify ([0-9.]+))
+    - '(?-ms:Theme: ([A-Za-z0-9_-]+) Shopify)'
+  - type: regex
+    name: shopify_id
+    group: 0
+    regex:
+    - (?-ms:shop_id=([0-9]+))
+    - (?-ms:shopify://([0-9a-zA-Z]+))

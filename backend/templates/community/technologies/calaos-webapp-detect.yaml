@@ -1,0 +1,33 @@
+id: calaos-webapp-detect
+name: Calaos Web App - Detect
+author: rxerium
+severity: info
+description: Calaos is an open-source home automation platform with a browser-based control interface.
+tags:
+- calaos
+- tech
+- iot
+- home-automation
+- detect
+- nuclei
+references:
+- https://www.calaos.fr/
+- https://github.com/calaos/calaos_web
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Calaos Web App</title>
+    - ng-app=calaosApp
+  - type: status
+    status:
+    - 200

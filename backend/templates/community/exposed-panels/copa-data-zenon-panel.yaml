@@ -1,0 +1,39 @@
+id: copa-data-zenon-panel
+name: Copa-Data zenon - Login Panel
+author: rxerium
+severity: info
+description: 'Copa-Data zenon is an industrial automation platform used in manufacturing,
+
+  energy, and infrastructure. The zenon Web Server and Smart Server expose a
+
+  browser-based HMI interface for remote monitoring and control of SCADA processes.'
+tags:
+- panel
+- scada
+- hmi
+- ics
+- copa-data
+- zenon
+- discovery
+- nuclei
+references:
+- https://www.copadata.com/en/products/zenon-software-platform/zenon-supervisor/
+- https://www.copadata.com/en/support-services/knowledge-base-documents/zenon-web-server/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - COPA-DATA
+    - zenon
+  - type: status
+    status:
+    - 200

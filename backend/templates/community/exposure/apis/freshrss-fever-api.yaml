@@ -1,0 +1,31 @@
+id: freshrss-fever-api
+name: FreshRSS Fever API - Exposure
+author: ritikchaddha
+severity: low
+description: Detected an exposed FreshRSS instance with the Fever API enabled, which could allow unauthorized access to RSS feed data and user-related information via accessible Fever-compatible API endpoints.
+tags:
+- exposure
+- freshrss
+- fever
+- api
+- vuln
+- nuclei
+references:
+- https://freshrss.github.io/FreshRSS/en/developers/06_Fever_API.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - FreshRSS API endpoints
+    - Fever compatible API
+  - type: status
+    status:
+    - 200

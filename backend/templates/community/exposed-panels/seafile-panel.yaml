@@ -1,0 +1,32 @@
+id: seafile-panel
+name: Seafile Panel - Detect
+author: TechbrunchFR,righettod
+severity: info
+description: Seafile panel was detected.
+tags:
+- sefile
+- panel
+- login
+- seafile
+- discovery
+- nuclei
+references:
+- https://www.seafile.com/en/home/
+- https://github.com/haiwen/seafile
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /accounts/login/
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code==200
+    - contains(body, "SEAFILE_GLOBAL") && contains(body, "seafile-ui.css")

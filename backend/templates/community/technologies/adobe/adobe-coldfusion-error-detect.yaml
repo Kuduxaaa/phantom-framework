@@ -1,0 +1,28 @@
+id: adobe-coldfusion-error-detect
+name: Adobe ColdFusion Detector
+author: philippedelteil
+severity: info
+description: With this template we can detect a running ColdFusion instance due to an error page.
+tags:
+- adobe
+- coldfusion
+- tech
+- discovery
+- nuclei
+references:
+- https://twitter.com/PhilippeDelteil/status/1418622775829348358
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_something_.cfm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ColdFusion documentation
+  - type: status
+    status:
+    - 404

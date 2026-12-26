@@ -1,0 +1,34 @@
+id: kong-detect
+name: Detect Kong
+author: geeknik,joshlarsen
+severity: info
+description: The Cloud-Native API Gateway
+tags:
+- tech
+- kong
+- discovery
+- nuclei
+references:
+- https://github.com/Kong/kong
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'server: kong'
+    - x-kong-response-latency
+    - x-kong-upstream-latency
+    - x-kong-proxy-latency
+    - x-kong-admin-request-id
+    case-insensitive: true
+  extractors:
+  - type: kval
+    kval:
+    - server

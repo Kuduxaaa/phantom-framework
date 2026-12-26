@@ -1,0 +1,28 @@
+id: mystrom-panel
+name: MyStrom Panel - Detect
+author: fabaff
+severity: info
+description: Mystrom panel was detected.
+tags:
+- panel
+- mystrom
+- iot
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.html#en
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>myStrom</title>
+  - type: status
+    status:
+    - 200

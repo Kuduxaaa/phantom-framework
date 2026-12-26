@@ -1,0 +1,36 @@
+id: mongodb-exporter-metrics
+name: MongoDB Exporter - Detect
+author: pussycat0x
+severity: medium
+description: MongoDB exporter was detected.
+tags:
+- mongodb
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/percona/mongodb_exporter
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '# HELP'
+  - type: word
+    words:
+    - mongodb
+    - mongodb_exporter_build_info
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: metaflow-ui-panel
+name: Metaflow UI Panel - Detect
+author: rxerium
+severity: info
+description: 'Metaflow is an open-source ML platform created by Netflix for building and managing real-life data science projects.
+
+  The Metaflow UI provides a web interface for monitoring and managing Metaflow runs and flows.'
+tags:
+- panel
+- metaflow
+- netflix
+- mlops
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/Netflix/metaflow-ui
+- https://metaflow.org
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Metaflow UI</title>
+  - type: word
+    words:
+    - webpackJsonpmetaflow-ui
+    - metaflow-ui
+  - type: status
+    status:
+    - 200

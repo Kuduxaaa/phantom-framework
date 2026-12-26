@@ -1,0 +1,21 @@
+id: default-apache2-ubuntu-page
+name: Apache2 Ubuntu Default Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- apache
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - '<title>Apache2 Ubuntu Default Page: It works</title>'

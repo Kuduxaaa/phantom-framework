@@ -1,0 +1,53 @@
+id: vtigercrm-exposed-directory
+name: Vtiger CRM - Exposed Directory
+author: icarot
+severity: low
+description: Detected a Vtiger CRM directory listing exposure that could have revealed sensitive files and internal application structure.
+tags:
+- vtiger
+- exposure
+- vtiger-crm
+- vuln
+- nuclei
+references:
+- https://github.com/vtiger-crm/vtigercrm
+- https://code.vtiger.com/vtiger/vtigercrm
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'GET /{{exposed_path}} HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    '
+  attack: pitchfork
+  payloads:
+    exposed_path:
+    - logs/
+    - data/
+    - storage/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>Index of")
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (contains(body_1, "<title>vTiger") && (status_code_1 == 200))

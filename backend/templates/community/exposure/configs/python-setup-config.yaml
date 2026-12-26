@@ -1,0 +1,34 @@
+id: python-setup-config
+name: Python Setup Configuration - Exposure
+author: DhiyaneshDk
+severity: low
+description: Python Setup Configuration "setup.py" File was exposed.
+tags:
+- python
+- py
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.geeksforgeeks.org/python/what-is-setup-py-in-python/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup.py
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - import os
+    - find_packages
+    - setup(
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/octet-stream")
+    - contains(content_type, "text/x-python")
+  - type: status
+    status:
+    - 200

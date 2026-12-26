@@ -1,0 +1,33 @@
+id: jolokia-detect
+name: Jolokia Detection
+author: mavericknerd,dwisiswant0
+severity: info
+tags:
+- tech
+- jolokia
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jolokia/version
+  - /actuator/jolokia/version
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"timestamp":'
+    - '"protocol":'
+    - '"agent":'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    json:
+    - value.agent

@@ -1,0 +1,32 @@
+id: a-blog-cms-detect
+name: a-blog cms - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects the presence of a-blog cms, a Content Management System.
+tags:
+- tech
+- discovery
+- cms
+- a-blog-cms
+- nuclei
+references:
+- https://www.a-blogcms.jp/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - a-blog cms
+    - acms-js
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:content="a-blog cms (?:Ver\.|v)?([0-9.]+))

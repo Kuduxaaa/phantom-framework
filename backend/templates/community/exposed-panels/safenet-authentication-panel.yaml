@@ -1,0 +1,34 @@
+id: safenet-authentication-panel
+name: SafeNet Authentication Login Panel - Detect
+author: righettod
+severity: info
+description: SafeNet Authentication Service Self Enrollment login panel was detected.
+tags:
+- panel
+- safenet
+- thales
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://cpl.thalesgroup.com/access-management/safenet-trusted-access
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /selfenrollment/Enrollment.aspx
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "self enrollment") && contains_any(to_lower(body), "safenet", "thales")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:V=([0-9.]+))

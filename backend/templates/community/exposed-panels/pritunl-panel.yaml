@@ -1,0 +1,29 @@
+id: pritunl-panel
+name: Pritunl - Panel
+author: irshad ahamed
+severity: info
+description: Realtime website and application monitoring tool
+tags:
+- pritunl
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/louislam/uptime-kuma
+- https://uptime.kuma.pet/docs/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Pritunl</title>
+  - type: status
+    status:
+    - 200

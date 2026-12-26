@@ -1,0 +1,33 @@
+id: myq-panel
+name: MyQ Print Server Panel - Detect
+author: darses
+severity: info
+tags:
+- panel
+- myq
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /en
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>MyQ
+    - Wsf_App
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:<span class="version">MyQ ([\d\.\w\s\(\)]+)<\/span>)

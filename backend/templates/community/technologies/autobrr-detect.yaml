@@ -1,0 +1,30 @@
+id: autobrr-detect
+name: autobrr - Detect
+author: rxerium
+severity: info
+description: autobrr is a download automation tool for torrents and Usenet.
+tags:
+- autobrr
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/autobrr/autobrr
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>autobrr</title>
+    - <meta name="description" content="autobrr"
+  - type: status
+    status:
+    - 200

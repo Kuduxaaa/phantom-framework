@@ -1,0 +1,29 @@
+id: openemr-setup-installer
+name: OpenEMR Setup Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed OpenEMR setup installation pages which could allow unauthorized access or information disclosure.
+tags:
+- misconfig
+- install
+- exposure
+- openemr
+- vuln
+- nuclei
+references:
+- https://www.open-emr.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenEMR Setup Tool</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,37 @@
+id: openlitespeed-default-login
+name: OpenLiteSpeed WebAdmin - Default Login
+author: 0x_Akoko
+severity: high
+description: Detected OpenLiteSpeed WebAdmin Console was using default credentials.
+tags:
+- default-login
+- openlitespeed
+- litespeed
+- webadmin
+- vuln
+- nuclei
+references:
+- https://www.digitalocean.com/community/tutorials/how-to-install-the-openlitespeed-web-server-on-ubuntu-18-04
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: '123456'
+requests:
+- raw:
+  - 'POST /login.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    userid=admin&pass=123456'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 302
+    - 'contains_all(header, "LSID", "LSPA", "Location: /index.php")'

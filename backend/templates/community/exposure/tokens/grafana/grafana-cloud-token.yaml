@@ -1,0 +1,31 @@
+id: grafana-cloud-token
+name: Grafana Cloud API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- grafana
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/grafana-cloud-api-token.yaml
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/grafana-cloud-api-token.go
+- https://grafana.com/docs/grafana-cloud/api-reference/cloud-api/
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:\b(glc_[A-Za-z0-9+/]{32,400}={0,2})(?:['|\"|\n|\r|\s|\x60|;]|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

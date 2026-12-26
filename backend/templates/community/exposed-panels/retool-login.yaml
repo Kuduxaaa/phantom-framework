@@ -1,0 +1,28 @@
+id: retool-login
+name: Retool Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Retool login panel was detected.
+tags:
+- login
+- panel
+- retool
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Retool</title>
+  - type: status
+    status:
+    - 200

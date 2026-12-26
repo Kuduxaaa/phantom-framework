@@ -1,0 +1,28 @@
+id: turn-server
+name: TURN Server
+author: johnk3r
+severity: info
+tags:
+- tech
+- discovery
+- turn
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>TURN Server</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - Server

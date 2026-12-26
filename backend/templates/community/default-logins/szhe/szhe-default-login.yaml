@@ -1,0 +1,47 @@
+id: szhe-default-login
+name: Szhe Default Login
+author: pikpikcu
+severity: medium
+description: Szhe default login information was discovered.
+tags:
+- szhe
+- default-login
+- vuln
+- nuclei
+references:
+- https://github.com/Cl0udG0d/SZhe_Scan
+info:
+  cwe-id: CWE-522
+  cvss-score: 5.8
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login/ HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    email={{username}}&password={{password}}&remeber=true'
+  attack: pitchfork
+  payloads:
+    username:
+    - springbird@qq.com
+    password:
+    - springbird
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'You should be redirected automatically to target URL: <a href="/">/</a>'
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: session'
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

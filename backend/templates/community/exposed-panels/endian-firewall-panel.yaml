@@ -1,0 +1,35 @@
+id: endian-firewall-panel
+name: Endian Firewall - Login Panel
+author: rxerium
+severity: info
+description: 'Endian Firewall Community is an open-source UTM (Unified Threat Management) appliance
+
+  and VPN gateway. The web management interface is commonly exposed on port 10443 with
+
+  a self-signed certificate.'
+tags:
+- panel
+- endian
+- firewall
+- utm
+- vpn
+- network
+- nuclei
+references:
+- https://www.endian.com/community/overview/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Endian Firewall
+  - type: status
+    status:
+    - 200

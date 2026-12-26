@@ -1,0 +1,30 @@
+id: oxf-phaas-panel
+name: OXF Phishing as a Service Panel - Detect
+author: pussycat0x
+severity: info
+description: OXF Phishing as a Service Panel was discovered.
+tags:
+- c2
+- oxf
+- phishing
+- panel
+- login
+- vuln
+- nuclei
+references:
+- https://x.com/solostalking/status/1946069612090495059
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login · OXF Panel
+  - type: status
+    status:
+    - 200

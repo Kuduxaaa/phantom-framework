@@ -1,0 +1,33 @@
+id: ares-rat-c2
+name: Area Rat C2 - Detect
+author: pussycat0x
+severity: info
+description: Ares is a Python Remote Access Tool.
+tags:
+- c2
+- ir
+- osint
+- ares
+- panel
+- rat
+- vuln
+- nuclei
+references:
+- https://github.com/montysecurity/C2-Tracker/blob/main/tracker.py
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Ares</title>
+    - 'Passphrase:'
+  - type: status
+    status:
+    - 200

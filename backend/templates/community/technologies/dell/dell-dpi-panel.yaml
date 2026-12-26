@@ -1,0 +1,29 @@
+id: dell-dpi-panel
+name: Dell DPI Remote Power Management - Detect
+author: megamansec
+severity: info
+description: The Dell Metered Rack Power Distribution Unit distributes power to a server rack and are installed at the rear of a rack enclosure.
+tags:
+- tech
+- dell
+- dpi
+- rpm
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index2.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - title="DELL DPI Remote Power Management
+    - <TITLE>DELL DPI Remote Power Management
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

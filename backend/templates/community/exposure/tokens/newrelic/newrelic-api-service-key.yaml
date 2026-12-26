@@ -1,0 +1,31 @@
+id: newrelic-api-service-key
+name: New Relic API Service Key
+author: DhiyaneshDK
+severity: info
+tags:
+- newrelic
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/newrelic.yml
+- https://docs.newrelic.com/docs/apis/intro-apis/new-relic-api-keys
+- https://docs.newrelic.com/docs/apis/intro-apis/new-relic-api-keys/#user-key
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:\b(nrak-[a-z0-9]{27})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

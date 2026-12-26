@@ -1,0 +1,32 @@
+id: scale-computing-hc3-panel
+name: Scale Computing HC3 - Login Panel
+author: rxerium
+severity: info
+description: Scale Computing HC3 web management login panel was detected. HC3, now part of the SC//HyperCore virtualization suite, provides hyperconverged compute, storage, and virtualization management.
+tags:
+- panel
+- scale-computing
+- hc3
+- hci
+- virtualization
+- login
+- nuclei
+references:
+- https://www.scalecomputing.com/sc-platform
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Scale System</title>
+    - branding/favicons/
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,41 @@
+id: springboot-httpexchanges
+name: Detects Springboot HTTP Exchanges Actuator
+author: parkyoungdu
+severity: low
+description: The exposed httpexchanges endpoint can leak recent HTTP request/response data, including URIs, headers, and status codes.
+tags:
+- springboot
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://docs.spring.io/spring-boot/docs/3.0.0/actuator-api/htmlsingle/#httpexchanges
+- https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /httpexchanges
+  - /actuator/httpexchanges
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"exchanges"'
+    - '"request"'
+    - '"response"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v3+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: sidekiq-sensitive-url
+name: Sidekiq Sensitive URL
+author: DhiyaneshDK
+severity: info
+tags:
+- exposure
+- token
+- sidekiq
+- vuln
+- nuclei
+references:
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/sidekiq-sensitive-url.go
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/sidekiq-sensitive-url.yaml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:\b(http(?:s??):\/\/)([a-f0-9]{8}:[a-f0-9]{8})@(?:gems.contribsys.com|enterprise.contribsys.com)(?:[\/|\#|\?|:]|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

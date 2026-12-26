@@ -1,0 +1,29 @@
+id: dependency-track-panel
+name: Dependency-Track Login - Panel
+author: Th3l0newolf
+severity: info
+description: Dependency Track login panel was discovered.
+tags:
+- panel
+- login
+- dependency
+- track
+- discovery
+- nuclei
+references:
+- https://docs.dependencytrack.org
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login?redirect=%2Fdashboard
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Dependency-Track</title>
+  - type: status
+    status:
+    - 200

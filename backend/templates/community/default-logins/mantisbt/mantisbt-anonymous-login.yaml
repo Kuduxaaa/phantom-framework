@@ -1,0 +1,30 @@
+id: mantisbt-anonymous-login
+name: mantisbt - Anonymous Login
+author: pussycat0x
+severity: medium
+description: mantisbt Anonymous login were discovered.
+tags:
+- default-logins
+- anonymous
+- mantisbt
+- default-login
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /my_view_page.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"user-info">anonymous</span>'
+    - My View
+    - Roadmap
+  - type: status
+    status:
+    - 200

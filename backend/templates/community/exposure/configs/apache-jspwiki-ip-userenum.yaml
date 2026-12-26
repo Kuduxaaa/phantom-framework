@@ -1,0 +1,28 @@
+id: apache-jspwiki-ip-userenum
+name: Apache JSPWiki - User IP Enumeration
+author: icarot
+severity: low
+description: Enumerates the IP Address and users that is currently accessing an Apache JSPWiki web application, leading open source WikiWiki engine, feature-rich and built around standard JEE components (Java, servlets, JSP).
+tags:
+- jspwiki
+- apache
+- enumeration
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Wiki.jsp?page=SystemInfo
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <b>Active Wiki Users</b>
+    - Number of active sessions
+  - type: status
+    status:
+    - 200

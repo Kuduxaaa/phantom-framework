@@ -1,0 +1,33 @@
+id: invoice-ninja-detect
+name: Invoice Ninja - Detect
+author: rxerium
+severity: info
+description: Invoice Ninja is an open-source invoicing and payment platform.
+tags:
+- tech
+- invoice-ninja
+- invoicing
+- detect
+- nuclei
+references:
+- https://invoiceninja.com/
+- https://github.com/invoiceninja/invoiceninja
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Invoice Ninja</title>
+    - /bundle.
+    - /manifest.json
+  - type: status
+    status:
+    - 200

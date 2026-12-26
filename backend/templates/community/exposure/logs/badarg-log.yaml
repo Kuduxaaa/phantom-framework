@@ -1,0 +1,33 @@
+id: badarg-log
+name: Badarg Log File Exposure
+author: Hardik-Solanki
+severity: low
+description: Badarg log file was exposed.
+tags:
+- exposure
+- badarg
+- log
+- debug
+- vuln
+- nuclei
+references:
+- https://github.com/maurosoria/dirsearch/blob/master/db/dicc.txt
+- https://www.erlang.org/doc/reference_manual/errors.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.badarg.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'Special kernel symbols:'
+    - 'Kernel executable memory footprint:'
+    - badarg
+  - type: status
+    status:
+    - 200

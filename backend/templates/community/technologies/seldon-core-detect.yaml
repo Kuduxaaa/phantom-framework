@@ -1,0 +1,34 @@
+id: seldon-core-detect
+name: Seldon Core - Detect
+author: rxerium
+severity: info
+description: Seldon Core, an open-source MLOps/LLMOps framework for deploying, monitoring, and scaling machine learning models on Kubernetes, was detected. Its Pipeline Gateway component, which routes inference requests between chained model pipelines, exposed an unauthenticated status endpoint returning a fixed JSON banner and a matching Server response header. Exposed instances may have revealed internal ML pipeline configuration and provided a foothold for further probing of the inference API.
+tags:
+- tech
+- seldon-core
+- ml
+- ai
+- mlops
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/SeldonIO/seldon-core
+- https://docs.seldon.ai/seldon-core-2
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:"name":\s*"seldon-pipelinegateway")
+  - type: word
+    part: header
+    words:
+    - seldon-pipelinegateway
+    case-insensitive: true

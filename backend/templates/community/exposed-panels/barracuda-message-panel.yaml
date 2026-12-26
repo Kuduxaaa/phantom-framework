@@ -1,0 +1,30 @@
+id: barracuda-message-panel
+name: Barracuda Message Archiver - Panel Detect
+author: inokii
+severity: info
+description: Barracuda Networks Barracuda Message Archiver (BMA) panel was detected.
+tags:
+- barracuda
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://www.barracuda.com/products/email-protection/message-archiver
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-mod/index.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <link href="/css/archiver.css
+    - <div id="barracuda_info" style="float:right">
+  - type: status
+    status:
+    - 200

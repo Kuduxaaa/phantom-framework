@@ -1,0 +1,31 @@
+id: mlflow-unauth
+name: Mlflow - Unauthenticated Access
+author: pussycat0x
+severity: high
+description: Unauthenticated Access to MLflow dashboard.
+tags:
+- unauth
+- mlflow
+- oss
+- misconfig
+- vuln
+- nuclei
+info:
+  remediation: Add User Authentication
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ajax-api/2.0/preview/mlflow/experiments/get?experiment_id=0
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - experiment_id
+    - name
+    - artifact_location
+  - type: status
+    status:
+    - 200

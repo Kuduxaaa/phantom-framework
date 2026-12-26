@@ -1,0 +1,38 @@
+id: checkmk-login
+name: Checkmk Login Panel - Detect
+author: princechaddha,righettod
+severity: info
+description: Checkmk login panel was detected.
+tags:
+- panel
+- checkmk
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://checkmk.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 5
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 401
+    - contains_any(to_lower(body), "check_mk multisite login", "checkmk", "check_mk mobile")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<div id="version">([0-9.a-z]+)<\/div>)
+    - '(?-ms:<div id="foot">Version: ([0-9.a-z]+))'

@@ -1,0 +1,29 @@
+id: tautulli-unauth
+name: Tautulli Panel - Unauthenticated Access
+author: ritikchaddha
+severity: medium
+tags:
+- panel
+- misconfig
+- tautulli
+- unauth
+- exposure
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /home
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Tautulli - Home
+    - Libraries</a>
+  - type: status
+    status:
+    - 200

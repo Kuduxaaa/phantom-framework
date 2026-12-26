@@ -1,0 +1,33 @@
+id: pocket-id-panel
+name: Pocket ID Login Panel - Detect
+author: 7xd0
+severity: info
+description: Pocket ID login panel was detected. Pocket ID is a self-hosted OpenID Connect (OIDC) provider that lets users sign in to their services with passkeys.
+tags:
+- panel
+- pocket-id
+- oidc
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/pocket-id/pocket-id
+- https://pocket-id.org
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - href="/api/application-images/favicon"
+    - mode-watcher-mode
+  - type: status
+    status:
+    - 200

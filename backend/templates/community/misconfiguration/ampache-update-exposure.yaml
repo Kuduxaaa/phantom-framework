@@ -1,0 +1,32 @@
+id: ampache-update-exposure
+name: Ampache Update Page Exposure
+author: ritikchaddha
+severity: low
+description: Ampache update page is exposed.
+tags:
+- misconfig
+- ampache
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /update.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Ampache Update
+    case-insensitive: true
+  - type: word
+    negative: true
+    words:
+    - No Update Needed
+    - No updates needed
+  - type: status
+    status:
+    - 200

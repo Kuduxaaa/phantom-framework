@@ -1,0 +1,33 @@
+id: celebrus-detect
+name: Celebrus - Detect
+author: righettod
+severity: info
+description: Celebrus was detected.
+tags:
+- tech
+- celebrus
+- detect
+- discovery
+- nuclei
+references:
+- https://investors.celebrus.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "content=\"celebrus technologies ltd", "<title>celebrus")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Celebrus\s+([0-9.]+)\s+Collection)

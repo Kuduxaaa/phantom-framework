@@ -1,0 +1,28 @@
+id: virtual-ema-detect
+name: Virtual EMS Login Panel - Detect
+author: iamthefrogy
+severity: info
+description: Virtual EMS login panel was detected.
+tags:
+- panel
+- ems
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /virtualems/Login.aspx
+  - /VirtualEms/Login.aspx
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Login
+    - Browse
+    - Welcome Guest

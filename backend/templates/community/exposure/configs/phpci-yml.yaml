@@ -1,0 +1,38 @@
+id: phpci-yml
+name: PHPCI Configuration Exposure "phpci.yml" Exposure
+author: DhiyaneshDk
+severity: info
+description: PHPCI Configuration "phpci.yml" File was exposed.
+tags:
+- phpci
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/dancryer/PHPCI/blob/master/.phpci.yml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /phpci.yml
+  - /ci/phpci.yml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'build_settings:'
+    - 'setup:'
+    - 'php_unit:'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/octet-stream")
+    - contains(content_type, "application/x-yaml")
+    - contains(content_type, "text/yaml")
+    - contains(content_type, "text/plain")
+  - type: status
+    status:
+    - 200

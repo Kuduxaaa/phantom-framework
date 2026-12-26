@@ -1,0 +1,52 @@
+id: owncast-default-login
+name: Owncast - Default Credentials
+author: 0x_Akoko
+severity: high
+description: Detected Owncast using default admin credentials admin:abc123. The admin API was accessible via HTTP Basic authentication, allowing full server configuration access.
+tags:
+- default-login
+- owncast
+- streaming
+- admin
+- vuln
+- nuclei
+references:
+- https://owncast.online/docs/configuration/
+- https://owncast.online/quickstart/configure/
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: admin
+  password: abc123
+requests:
+- raw:
+  - 'GET /api/status HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'GET /api/admin/serverconfig HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YWRtaW46YWJjMTIz
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "instanceDetails", "ffmpegPath")
+    - contains(content_type, "application/json")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains_all(body_1, "versionNumber", "online") && contains(content_type_1, "application/json"))

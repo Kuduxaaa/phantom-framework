@@ -1,0 +1,38 @@
+id: atlassian-crowd-panel
+name: Atlassian Crowd Login Panel
+author: organiccrap,AdamCrosser
+severity: info
+description: An Atlassian Crowd login panel was discovered.
+tags:
+- panel
+- atlassian
+- crowd
+- sso
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.atlassian.com/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /crowd/console/login.action
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Atlassian Crowd - Login</title>
+  - type: word
+    words:
+    - <title>Atlassian Crowd - Log into Atlassian</title>
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:Version:&nbsp;([\d.]+))

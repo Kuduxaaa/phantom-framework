@@ -1,0 +1,29 @@
+id: strongshop-installer
+name: StrongShop Installer - Exposure
+author: ritikchaddha
+severity: high
+description: Detects the exposure of the StrongShop installer page, which could allow unauthorized setup or reinstallation of the application.
+tags:
+- strongshop
+- installer
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - StrongShop
+    - id="install
+  - type: status
+    status:
+    - 200

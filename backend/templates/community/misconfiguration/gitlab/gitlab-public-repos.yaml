@@ -1,0 +1,32 @@
+id: gitlab-public-repos
+name: GitLab public repositories
+author: ldionmarcil
+severity: info
+tags:
+- gitlab
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://twitter.com/ldionmarcil/status/1370052344562470922
+- https://github.com/ldionmarcil/gitlab-unauth-parser
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v4/projects
+  headers:
+    Cookie: _gitlab_session=
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: _gitlab_session='
+    case-insensitive: true
+  - type: word
+    words:
+    - name_with_namespace

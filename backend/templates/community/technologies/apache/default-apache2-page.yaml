@@ -1,0 +1,21 @@
+id: default-apache2-page
+name: Apache2 Default Test Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- apache
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - '<title>Apache2 Debian Default Page: It works</title>'

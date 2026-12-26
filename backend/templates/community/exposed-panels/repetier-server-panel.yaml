@@ -1,0 +1,33 @@
+id: repetier-server-panel
+name: Repetier Server Panel - Detect
+author: ritikchaddha
+severity: info
+description: Repetier Server login panel detected.
+tags:
+- panel
+- repetier
+- detect
+- repetier-server
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#!/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="Repetier-Server
+    - About Repetier-Server
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 2
+    regex:
+    - (?-ms:Repetier\-Server ([A-Za-z]+) ([0-9.]+))

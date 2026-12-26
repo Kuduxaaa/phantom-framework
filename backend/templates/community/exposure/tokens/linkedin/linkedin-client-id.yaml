@@ -1,0 +1,29 @@
+id: linkedin-client-id
+name: LinkedIn Client ID
+author: DhiyaneshDK
+severity: info
+tags:
+- linkedin
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/linkedin.yml
+- https://docs.microsoft.com/en-us/linkedin/shared/api-guide/best-practices/secure-applications
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:linkedin.?(?:api|app|application|client|consumer|customer)?.?(?:id|identifier|key).{0,2}\s{0,20}.{0,2}\s{0,20}.{0,2}\b([a-z0-9]{12,14})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

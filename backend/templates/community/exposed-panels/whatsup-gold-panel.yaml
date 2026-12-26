@@ -1,0 +1,31 @@
+id: whatsup-gold-panel
+name: Whatsup Gold Login Panel - Detect
+author: rxerium
+severity: info
+description: Whatsup Gold login panel was detected.
+tags:
+- panel
+- whatsup-gold
+- detect
+- discovery
+- nuclei
+references:
+- https://www.whatsupgold.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /NmConsole
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>WhatsUp Gold</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: restreamer-detect
+name: Restreamer - Detect
+author: rxerium
+severity: info
+description: Restreamer is a self-hosted video streaming server and management interface.
+tags:
+- restreamer
+- tech
+- detect
+- streaming
+- media
+- nuclei
+references:
+- https://github.com/datarhei/restreamer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Restreamer</title>
+    - datarhei Restreamer logo
+    - Did you mean to go to the admin panel?
+  - type: status
+    status:
+    - 200

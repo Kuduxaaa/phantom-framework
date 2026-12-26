@@ -1,0 +1,19 @@
+id: jaeles-api-key-api-key-35
+name: Twilio API Key
+severity: high
+tags:
+- passive
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles reads every answer with this rule; this signature reads the page the scan starts from.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - (regex("SK[0-9a-fA-F]{32}", header) || regex("SK[0-9a-fA-F]{32}", body))

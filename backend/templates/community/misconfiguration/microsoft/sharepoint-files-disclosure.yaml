@@ -1,0 +1,29 @@
+id: sharepoint-files-disclosure
+name: Microsoft SharePoint Files Disclosure
+author: pussycat0x
+severity: info
+description: Deteted information revealed that Microsoft SharePoint files had been inadvertently disclosed.
+tags:
+- sharepoint
+- microsoft
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://sharepointstuff.com/2021/03/30/useful-sharepoint-urls/
+- https://docs.microsoft.com/en-us/sharepoint/dev/sp-add-ins/working-with-folders-and-files-with-rest
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_api/web/roledefinitions
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, 'BasePermissions','schemas.microsoft.com','_api/Web/')

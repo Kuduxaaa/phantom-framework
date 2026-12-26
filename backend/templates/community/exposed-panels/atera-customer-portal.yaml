@@ -1,0 +1,31 @@
+id: atera-customer-portal
+name: Atera Customer Portal - Login Panel
+author: rxerium
+severity: info
+description: Atera customer portal login interface was detected.
+tags:
+- panel
+- atera
+- rmm
+- login
+- detect
+- nuclei
+references:
+- https://support.atera.com/hc/en-us
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Atera - Customers Portal</title>
+    - window.ateraAnalyticsFirstLoad
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,24 @@
+id: compal-panel-detect
+name: Compal CH7465LG Login Panel - Detect
+author: fabaff
+severity: info
+description: Compal CH7465LG login panel was detected.
+tags:
+- panel
+- compal
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /common_page/login.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <!--for router status S-->

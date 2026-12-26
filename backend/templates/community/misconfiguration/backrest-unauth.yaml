@@ -1,0 +1,53 @@
+id: backrest-unauth
+name: Backrest - Unauthenticated Access
+author: bx33661
+severity: high
+description: Detects Backrest instances running without authentication enabled (default on initial startup or when auth.disabled is true), exposing the Connect-RPC configuration API without credentials and allowing remote access to backup repository settings and management operations.
+tags:
+- misconfig
+- backrest
+- unauth
+- backup
+- nuclei
+references:
+- https://github.com/garethgeorge/backrest
+- https://github.com/garethgeorge/backrest/blob/v1.15.1/internal/auth/middleware.go
+- https://github.com/garethgeorge/backrest/blob/v1.15.1/cmd/backrest/backrest.go
+info:
+  cwe-id: CWE-306
+  remediation: 'Enable authentication in Backrest Settings (set auth.disabled to false and configure user accounts) and restrict network access to the Backrest web UI port.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+- raw:
+  - 'POST /v1.Backrest/GetConfig HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+    Connect-Protocol-Version: 1
+
+
+    {}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - regex("\"version\"\\s*:\\s*[0-9]+", body)
+    - contains_all(body, "\"auth\"", "\"repos\"", "\"plans\"", "\"instance\"", "\"modno\"")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains_all(body_1, "<title>Backrest</title>", "<div id=\"app\">"))

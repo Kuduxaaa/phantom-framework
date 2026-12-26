@@ -1,0 +1,31 @@
+id: sabnzbd-unauth-access
+name: SABnzbd - Unauthenticated Web Interface Access
+author: 0x_Akoko
+severity: high
+description: Detected SABnzbd found with the web interface accessible without authentication. The config page is exposed without login, leaking the API key, config file path, server parameters, and system information to unauthenticated users.
+tags:
+- sabnzbd
+- unauth
+- misconfig
+- exposure
+- iot
+- nuclei
+references:
+- https://sabnzbd.org/wiki/extra/access-denied.html
+- https://sabnzbd.org/wiki/configuration/4.5/api
+info:
+  cwe-id: CWE-306
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "var sabSession =", "configTranslate", "SABnzbd Config")
+    - contains(content_type, "text/html")

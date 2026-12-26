@@ -1,0 +1,38 @@
+id: allegro-rompager-panel
+name: Allegro RomPager - Panel
+author: matejsmycka
+severity: info
+description: Allegro RomPager was detected.This toolkit was commonly used in embedded devices such as routers, cameras, and IoT devices, often on historical hardware with possible default credentials.
+tags:
+- tech
+- allegro
+- rompager
+- panel
+- login
+- discovery
+- nuclei
+references:
+- http://rompager.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(server, "Allegro-Software-RomPager/")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:RomPager/([\d\.]+))

@@ -1,0 +1,34 @@
+id: olympic-panel
+name: OLYMPIC Banking System Login Panel - Detect
+author: righettod
+severity: info
+description: OLYMPIC Banking System was detected.
+tags:
+- panel
+- olympic
+- login
+- discovery
+- nuclei
+references:
+- https://www.olympicbankingsystem.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Connect.do
+  - /javaScript/responsive/portal.js
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "olympic banking system", "olympic.action=")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:&#169;([0-9]+)-)

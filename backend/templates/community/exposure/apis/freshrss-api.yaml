@@ -1,0 +1,30 @@
+id: freshrss-api
+name: FreshRSS Google Reader API Exposure
+author: DhiyaneshDk
+severity: low
+description: Detected an exposed FreshRSS instance with the Google Reader API enabled, which could have allowed unauthorized access to RSS feeds and user-related data via accessible API endpoints.
+tags:
+- exposure
+- freshrss
+- google
+- api
+- vuln
+- nuclei
+references:
+- https://freshrss.github.io/FreshRSS/en/developers/06_GoogleReader_API.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - FreshRSS API endpoints
+    - Google Reader compatible API
+  - type: status
+    status:
+    - 200

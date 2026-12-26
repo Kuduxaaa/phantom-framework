@@ -1,0 +1,29 @@
+id: dbgate-panel
+name: DbGate Web Client Management - Panel Detect
+author: h0j3n
+severity: info
+description: The DbGate Web Client Management Panel is detected on the target system.
+tags:
+- panel
+- dbgate
+- oss
+- discovery
+- nuclei
+references:
+- https://github.com/dbgate/dbgate
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>DbGate</title>
+    - starting_dbgate_zero
+    - Loading DbGate App
+    - DbGate - web based opensource database administration tool for MS SQL, MySQL, Postgre SQL

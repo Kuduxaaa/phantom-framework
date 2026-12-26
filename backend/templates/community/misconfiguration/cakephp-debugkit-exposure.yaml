@@ -1,0 +1,33 @@
+id: cakephp-debugkit-exposure
+name: CakePHP - Debug Kit Toolbar Exposure
+author: 0x_Akoko
+severity: medium
+description: Detected CakePHP Debug Kit toolbar, potentially leaking sensitive application information, database queries, and configuration.
+tags:
+- cakephp
+- debug
+- toolkit
+- exposure
+- php
+- vuln
+- nuclei
+references:
+- https://github.com/cakephp/debug_kit
+- https://book.cakephp.org/debugkit/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /debug-kit
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "DebugKit Dashboard", "__debug_kit")

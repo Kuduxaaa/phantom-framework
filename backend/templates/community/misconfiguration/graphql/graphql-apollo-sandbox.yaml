@@ -1,0 +1,31 @@
+id: apollo-sandbox-ui-exposed
+name: Apollo Sandbox UI - Exposed
+author: Hamza Sahin
+severity: low
+description: Detects the Apollo Sandbox developer interface exposed in production environments, which could facilitate schema discovery or testing by unauthorized users.
+tags:
+- apollo
+- misconfig
+- exposure
+- graphql
+- vuln
+- nuclei
+references:
+- https://www.apollographql.com/docs/studio/sandbox/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    Accept: text/html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Apollo Server", "<title>Apollo Router")
+    - contains_any(body, "Apollo Sandbox", "apollo.dev")

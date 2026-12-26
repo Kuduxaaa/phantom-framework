@@ -1,0 +1,42 @@
+id: claude-settings-exposure
+name: Claude Code Project Settings Exposure
+author: shadowhunter-92
+severity: medium
+description: Claude Code project configuration file (.claude/settings.json or .claude/settings.local.json) was detected on the web server. This file controls Claude Code's runtime behavior including permission rules (Bash allow/deny lists, file access), environment variables, hooks that execute shell commands on lifecycle events, and MCP server configurations. Exposure of this file may leak sensitive permission rules, environment variables (including API keys placed in the env block), and reveal information about the project's internal automation setup.
+tags:
+- config
+- exposure
+- claude
+- claude-code
+- anthropic
+- ai
+- nuclei
+references:
+- https://docs.claude.com/en/docs/claude-code/settings
+- https://docs.claude.com/en/docs/claude-code/permissions
+info:
+  cwe-id: CWE-200
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.claude/settings.json
+  - /.claude/settings.local.json
+  - /.mcp.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains_any(body, "\"permissions\"", "\"hooks\"", "\"env\"", "\"mcpServers\"", "\"additionalDirectories\"", "\"enableAllProjectMcpServers\"", "\"defaultMode\"")
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+    - contains(content_type, "text/json")
+    - contains(content_type, "text/plain")
+    - contains(content_type, "application/octet-stream")
+  - type: status
+    status:
+    - 200

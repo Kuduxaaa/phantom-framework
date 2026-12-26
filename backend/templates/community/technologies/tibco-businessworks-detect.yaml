@@ -1,0 +1,27 @@
+id: tibco-businessworks-detect
+name: TIBCO BusinessWorks - Detect
+author: righettod
+severity: info
+description: TIBCO BusinessWorks was detected - an enterprise integration and application development platform used to connect systems and data across an organization.
+tags:
+- tech
+- tibco
+- discovery
+- nuclei
+references:
+- https://docs.tibco.com/products/tibco-activematrix-businessworks
+- https://www.tibco.com/content/dam/tibco/documents/data-sheet/tibco-businessworks.pdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>tibco businessworks")

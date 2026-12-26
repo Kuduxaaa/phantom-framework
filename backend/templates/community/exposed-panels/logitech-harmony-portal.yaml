@@ -1,0 +1,29 @@
+id: logitech-harmony-portal
+name: Logitech Harmony Pro Installer Portal Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Logitech Harmony Pro Installer Portal login panel was detected.
+tags:
+- panel
+- logitech
+- harmony
+- exposure
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /portal/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Logitech Harmony Pro Installer Portal
+  - type: status
+    status:
+    - 200

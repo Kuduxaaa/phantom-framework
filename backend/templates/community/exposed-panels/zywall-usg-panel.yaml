@@ -1,0 +1,28 @@
+id: zywall-usg-panel
+name: ZyXEL ZyWALL USG - Login Panel
+author: rxerium
+severity: info
+description: ZyXEL ZyWALL USG firewall login panel detected.
+tags:
+- panel
+- zyxel
+- zywall
+- firewall
+- nuclei
+references:
+- https://www.zyxel.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ZyWALL USG
+  - type: status
+    status:
+    - 200

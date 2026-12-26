@@ -1,0 +1,31 @@
+id: pocketbase-panel
+name: PocketBase Panel - Detect
+author: userdehghani
+severity: info
+description: PocketBase Login panel was discovered.
+tags:
+- panel
+- pocketbase
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://pocketbase.io/
+- https://pocketbase.io/docs/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_/#/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PocketBase
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

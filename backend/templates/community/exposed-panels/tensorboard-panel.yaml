@@ -1,0 +1,33 @@
+id: tensorboard-panel
+name: TensorBoard Panel - Detect
+author: rxerium
+severity: info
+description: TensorBoard is TensorFlow's visualization toolkit for machine learning experimentation
+tags:
+- panel
+- tensorboard
+- tensorflow
+- ml
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/tensorflow/tensorboard
+- https://www.tensorflow.org/tensorboard
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*TensorBoard[^<]*</title>)
+  - type: status
+    status:
+    - 200

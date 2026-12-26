@@ -1,0 +1,30 @@
+id: gokapi-detect
+name: Gokapi - Detect
+author: rxerium
+severity: info
+description: Gokapi is a self-hosted file-sharing server for expiring downloads.
+tags:
+- tech
+- gokapi
+- file-sharing
+- detect
+- nuclei
+references:
+- https://github.com/Forceu/Gokapi
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Gokapi</title>
+    - gokapi.min.
+  - type: status
+    status:
+    - 200

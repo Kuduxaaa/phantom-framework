@@ -1,0 +1,47 @@
+id: deluge-default-login
+name: Deluge - Default Login
+author: ritikchaddha
+severity: high
+description: Deluge Default login credentials were discovered.
+tags:
+- deluge
+- default-login
+- vuln
+- nuclei
+references:
+- https://docs.linuxserver.io/images/docker-deluge/#:~:text=The%20admin%20interface%20is%20available,%2D%3EInterface%2D%3EPassword.
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /json HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"method":"auth.login","params":["{{password}}"],"id":51}'
+  attack: batteringram
+  payloads:
+    password:
+    - deluge
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'result": true'
+    - 'error": null'
+    - 'id": 51'
+  - type: word
+    condition: and
+    part: header
+    words:
+    - _session_id=
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

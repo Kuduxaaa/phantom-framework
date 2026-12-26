@@ -1,0 +1,30 @@
+id: environment-rb
+name: Environment Ruby File Disclosure
+author: DhiyaneshDK
+severity: medium
+description: Ruby environment file is exposed.
+tags:
+- ruby
+- devops
+- exposure
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /environment.rb
+  - /config/environment.rb
+  - /redmine/config/environment.rb
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '# Load the Rails application.'
+  - type: status
+    status:
+    - 200

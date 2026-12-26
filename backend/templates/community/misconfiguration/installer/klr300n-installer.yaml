@@ -1,0 +1,35 @@
+id: klr300n-install
+name: KLR 300N Router - Exposed Installation
+author: andreluna
+severity: high
+description: Home router wireless KLR 300N setup page were Detected.
+tags:
+- keo
+- klr300n
+- misconfig
+- exposure
+- iot
+- install
+- vuln
+- nuclei
+references:
+- http://www.keo.com.br/produtos/roteador-klr-300n
+- http://www.keo.com.br/wp-content/uploads/2017/09/Manual_KLR_300N_03-17_site.pdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Roteador Wireless KLR 300N</title>
+    - def_wirelesspassword
+    - Installation assitance
+  - type: status
+    status:
+    - 200

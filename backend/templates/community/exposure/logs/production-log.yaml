@@ -1,0 +1,35 @@
+id: production-log
+name: Production Log File Disclosure
+author: geeknik
+severity: low
+description: Production log file was exposed.
+tags:
+- exposure
+- files
+- logs
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /log/production.log
+  - /logs/production.log
+  - /production.log
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Connecting to database specified by database.yml
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

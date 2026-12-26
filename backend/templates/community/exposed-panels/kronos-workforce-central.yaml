@@ -1,0 +1,27 @@
+id: kronos-workforce-central
+name: Kronos Workforce Central Login Panel - Detect
+author: emadshanab,missing0x00
+severity: info
+description: Kronos Workforce Central login panel was detected.
+tags:
+- panel
+- kronos
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wfc/portal
+  - /wfc/logon
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:Kronos)
+    - (?-ms:Workforce Central(R))

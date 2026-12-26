@@ -1,0 +1,29 @@
+id: sitecore-default-page
+name: Sitecore Default Page - Detect
+author: DhiyaneshDK,RandomDhiraj
+severity: info
+description: Detect Sitecore Content Management System (CMS).
+tags:
+- tech
+- sitecore
+- cms
+- discovery
+- nuclei
+references:
+- https://www.sitecore.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to Sitecore
+    - alt="Sitecore"
+  - type: status
+    status:
+    - 200

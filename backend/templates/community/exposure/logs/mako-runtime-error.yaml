@@ -1,0 +1,25 @@
+id: mako-runtime-error
+name: Mako Runtime Error - Page
+author: DhiyaneshDk
+severity: info
+tags:
+- error
+- mako
+- log
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Mako Runtime Error
+    - TopLevelLookupException

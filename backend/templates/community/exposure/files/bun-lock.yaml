@@ -1,0 +1,36 @@
+id: bun-lock
+name: Bun Lock File Disclosure
+author: noraj
+severity: info
+description: The bun.lockb file is similar to the package-lock.json file used by npm or the yarn.lock file used by Yarn. It serves as a lock file that ensures consistent and reproducible installations of dependencies across different environments.
+tags:
+- exposure
+- files
+- node
+- npm
+- bun
+- vuln
+- nuclei
+references:
+- https://bun.sh/docs/install/lockfile
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /bun.lockb
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - bun-lockfile-format-v0
+    - '#!/usr/bin/env bun'
+  - type: word
+    part: header
+    words:
+    - application/octet-stream
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

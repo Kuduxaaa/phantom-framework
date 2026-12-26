@@ -1,0 +1,28 @@
+id: telerik-server-login
+name: Telerik Report Server Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Telerik Report Server login panel was detected.
+tags:
+- telerik
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Account/Login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Telerik Report Server
+  - type: status
+    status:
+    - 200

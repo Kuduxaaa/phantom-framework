@@ -1,0 +1,40 @@
+id: bigip-config-utility
+name: BIG-IP Configuration Utility detected
+author: dwisiswant0
+severity: info
+tags:
+- tech
+- bigip
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /tmui/login.jsp
+  - /tmui/tmui/login/welcome.jsp
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Welcome to the BIG-IP
+    - Configuration Utility
+- method: GET
+  path:
+  - /mgmt/tm/sys/management-ip
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - 'Www-Authenticate: Basic realm'
+    - Enterprise Manager
+    case-insensitive: true
+  - type: word
+    words:
+    - check your user-id and password and try again

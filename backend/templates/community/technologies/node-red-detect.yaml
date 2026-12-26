@@ -1,0 +1,28 @@
+id: node-red-detect
+name: Node-RED Dashboard - Detect
+author: pikpikcu
+severity: info
+description: Node-RED dashboard was detected.
+tags:
+- tech
+- apache
+- node-red-dashboard
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Node-RED</title>
+  - type: status
+    status:
+    - 200

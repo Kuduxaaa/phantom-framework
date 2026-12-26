@@ -1,0 +1,40 @@
+id: enviromuux-default-login
+name: Network Technologies Inc ENVIROMUX - Default Login
+author: M.Sarmad Shafiq
+severity: high
+description: The ENVIROMUX environment monitoring system from Network Technologies Inc was found to be using its default login credentials. This default configuration could have allowed unauthorized users to gain access to the web management interface without authentication, potentially leading to information disclosure or unauthorized control over environmental monitoring systems.
+tags:
+- default-login
+- networktechnologies
+- enviromux
+- vuln
+- nuclei
+references:
+- http://www.networktechinc.com/download/d-environment-monitor-16.html
+- http://www.networktechinc.com/pdf/man154.pdf
+info:
+  imported-from: nuclei
+variables:
+  username: root
+  password: nti
+requests:
+- raw:
+  - 'POST /goform/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username=root&password=nti'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"success":"true"'
+    - '"cookie":"sessionId='
+  - type: status
+    status:
+    - 200

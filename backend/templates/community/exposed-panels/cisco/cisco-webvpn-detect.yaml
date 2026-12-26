@@ -1,0 +1,38 @@
+id: cisco-webvpn-detect
+name: Cisco WebVPN Panel - Detect
+author: ricardomaia
+severity: info
+description: Cisco WebVPN panel was detected.
+tags:
+- panel
+- cisco
+- vpn
+- discovery
+- nuclei
+references:
+- https://askanydifference.com/difference-between-cisco-clientless-ssl-vpn-and-anyconnect-with-table/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /webvpn.html
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - CISCO
+    - AnyConnect
+    - SSLVPN Service
+    case-insensitive: true
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:webvpncontext=00@.+)
+    - (?i-ms:webvpn=)

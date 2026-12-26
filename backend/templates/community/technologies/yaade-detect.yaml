@@ -1,0 +1,38 @@
+id: yaade-detect
+name: Yaade - Detect
+author: rxerium
+severity: info
+description: Yaade is an open-source, self-hosted, collaborative API development environment.
+tags:
+- yaade
+- api
+- development
+- tech
+- detect
+- nuclei
+references:
+- https://docs.yaade.io/
+- https://github.com/EsperoTech/yaade
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Yaade</title>
+    - rel="modulepreload" href="./assets/vendor.
+  - type: word
+    part: header
+    words:
+    - 'set-cookie: vertx-web.session='
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

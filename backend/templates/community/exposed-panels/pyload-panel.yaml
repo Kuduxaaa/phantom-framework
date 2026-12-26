@@ -1,0 +1,32 @@
+id: pyload-panel
+name: PyLoad Login - Panel
+author: DhiyaneshDk
+severity: info
+description: A Pyload Login was detected.
+tags:
+- panel
+- pyload
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/pyload/pyload
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Login - pyLoad
+    - alt="Pyload
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

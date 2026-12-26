@@ -1,0 +1,28 @@
+id: photoprism-panel
+name: PhotoPrism Panel - Detect
+author: rxerium,ritikchaddha
+severity: info
+description: PhotoPrism is an AI-powered photos app for the decentralized web. This template detects the presence of PhotoPrism login panel.
+tags:
+- photoprism
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://docs.photoprism.app/getting-started/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /library/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "PhotoPrism", "login")

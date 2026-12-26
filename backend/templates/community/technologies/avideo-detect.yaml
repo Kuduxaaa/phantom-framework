@@ -1,0 +1,32 @@
+id: avideo-detect
+name: Avideo Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- avideo
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>(.*)AVideo(.*)</title>)
+    - (?-ms:AVideo Analytics)
+  - type: word
+    negative: true
+    part: header
+    words:
+    - /install/index.php
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: websphere-detect
+name: IBM WebSphere Application Server
+author: Shivam Kamboj
+severity: info
+description: Detects servers running IBM WebSphere Application Server via the Server header.
+tags:
+- tech
+- websphere
+- ibm
+- discovery
+- nuclei
+references:
+- https://www.ibm.com/products/websphere-application-server
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:WebSphere Application Server)
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:WebSphere Application Server/([0-9.]+))

@@ -1,0 +1,35 @@
+id: exposed-jquery-file-upload
+name: BlueImp jQuery-File-Upload - Arbitrary File Upload
+author: dhiyaneshDk
+severity: critical
+description: BlueImp jQuery-File-Upload does not require validation to upload files to the server and  does not exclude file types, which can lead to a remote code execution vulnerability.
+tags:
+- exposure
+- jquery
+- edb
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/45584
+- https://github.com/blueimp/jQuery-File-Upload/blob/master/server/php/UploadHandler.php
+info:
+  cwe-id: CWE-434
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jquery-file-upload/server/php/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:^{\"files\":)
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true

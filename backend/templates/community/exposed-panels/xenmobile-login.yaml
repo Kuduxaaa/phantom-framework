@@ -1,0 +1,30 @@
+id: xenmobile-login
+name: Xenmobile Console Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Xenmobile Console login panel was detected.
+tags:
+- panel
+- edb
+- citrix
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6675
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /zdm/login_xdm_uc.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>XenMobile - Console - Logon</title>
+  - type: status
+    status:
+    - 200

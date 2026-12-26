@@ -1,0 +1,32 @@
+id: ipplan-detect
+name: IPPlan - Detect
+author: rxerium
+severity: info
+description: IPPlan is an open-source IP address management and tracking system.
+tags:
+- tech
+- ipplan
+- ipam
+- detect
+- discovery
+- nuclei
+references:
+- https://sourceforge.net/projects/iptrack/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>IPPlan - Main Menu</title>
+    - /menus/libjs/layersmenu
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

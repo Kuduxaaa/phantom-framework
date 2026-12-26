@@ -1,0 +1,38 @@
+id: bitbucket-panel
+name: Bitbucket Panel - Detect
+author: Shivam Kamboj, tortuginator
+severity: info
+description: Bitbucket panel was detected. Bitbucket is a Git-based source code repository hosting service owned by Atlassian, providing CI/CD and collaboration features.
+tags:
+- panel
+- bitbucket
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://bitbucket.org/
+- https://www.atlassian.com/software/bitbucket
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "com.atlassian.bitbucket.server", "/download/contextbatch/css/bitbucket.page", "/download/contextbatch/js/bitbucket", "bitbucket-webpack-INTERNAL", "bitbucket-header-logo", "bitbucket-theme")
+    - status_code == 200 || status_code == 302
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:<li>\s*Atlassian Bitbucket\s*<span[^>]*id="product-version"[^>]*>\s*v([\d.]+)\s*<)

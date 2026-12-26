@@ -1,0 +1,53 @@
+id: karakeep-panel
+name: Karakeep Panel - Detect
+author: ChrisJr404
+severity: info
+description: Detected Karakeep (formerly Hoarder) was a self-hosted bookmark-everything app for links, notes and images with AI-based tagging and full text search, usually served on TCP 3000.
+tags:
+- panel
+- login
+- karakeep
+- hoarder
+- bookmark
+- selfhosted
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/karakeep-app/karakeep
+- https://docs.karakeep.app/api/karakeep-api/
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+- method: GET
+  path:
+  - /api/health
+  redirects: false
+- method: GET
+  path:
+  - /api/version
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains(body, "\"version\"")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(to_lower(body_1), "<title>karakeep</title>"))
+    - ((status_code_2 == 200) && contains(body_2, "\"status\":\"ok\"") && contains(body_2, "\"message\":\"Web app is working\"") && contains(content_type_2, "application/json"))
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([^"]+)")

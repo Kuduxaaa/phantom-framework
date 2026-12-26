@@ -1,0 +1,32 @@
+id: command-api-explorer
+name: Command API Explorer Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: Command API Explorer panel was detected.
+tags:
+- panel
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /explorer.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Command API Explorer</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

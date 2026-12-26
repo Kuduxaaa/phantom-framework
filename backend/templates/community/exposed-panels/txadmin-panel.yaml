@@ -1,0 +1,26 @@
+id: txadmin-panel
+name: txAdmin Panel - Detect
+author: s4e-io
+severity: info
+description: txAdmin panel was discovered.
+tags:
+- panel
+- login
+- txadmin
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>txAdmin Login</title>", "txAdmin Logo")
+    - status_code == 200

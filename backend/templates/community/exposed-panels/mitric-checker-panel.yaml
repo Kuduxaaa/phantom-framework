@@ -1,0 +1,30 @@
+id: mitric-checker-panel
+name: Mitric Checker Login Panel - Detect
+author: righettod
+severity: info
+description: Mitric Checker login panel was detected.
+tags:
+- panel
+- mitric
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.mitric.com/en/audit-with-checker/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /QSA/Login.aspx
+  - /API/External/GetPrivacy
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "/checker/", "bg-blue-checker", "checker platform")

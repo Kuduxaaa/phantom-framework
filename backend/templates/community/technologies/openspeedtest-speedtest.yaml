@@ -1,0 +1,22 @@
+id: openspeedtest-speedtest
+name: OpenSpeedTest - Detect
+author: DhiyaneshDk
+severity: info
+description: Detected the exposed default page of the OpenSpeedTest service.
+tags:
+- tech
+- openspeedtest
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - SpeedTest by OpenSpeedTest

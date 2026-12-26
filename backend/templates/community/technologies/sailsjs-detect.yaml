@@ -1,0 +1,30 @@
+id: sailsjs-detect
+name: Sails.js Framework - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects the presence of the Sails.js, a realtime MVC framework for Node.js.
+tags:
+- tech
+- discovery
+- sailsjs
+- nuclei
+references:
+- https://sailsjs.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'X-Powered-By: Sails'
+    case-insensitive: true
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:set-cookie:\s*sails\.sid=)

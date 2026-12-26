@@ -1,0 +1,44 @@
+id: graphql-sangria-detect
+name: Graphql Sangria Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- graphql
+- sangria
+- discovery
+- nuclei
+references:
+- https://github.com/dolevf/graphw00f/blob/main/graphw00f/lib.py
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /graphql
+  - /api/graphql
+  - /query
+  - /
+  headers:
+    Content-Type: application/json
+  body: '{"query":"queryy { __typename }"}'
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Syntax error while parsing GraphQL query. Invalid input "queryy", expected ExecutableDefinition or TypeSystemDefinition
+  - type: word
+    negative: true
+    part: header
+    words:
+    - 'Content-Type: text/html'
+    case-insensitive: true
+  - type: word
+    negative: true
+    words:
+    - <html
+    - <body

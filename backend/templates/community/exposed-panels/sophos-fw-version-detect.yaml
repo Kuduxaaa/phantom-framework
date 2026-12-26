@@ -1,0 +1,35 @@
+id: sophos-fw-version-detect
+name: Sophos Firewall Login Panel - Detect
+author: organiccrap,daffainfo
+severity: info
+description: Sophos Firewall login panel was detected.
+tags:
+- panel
+- sophos
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webconsole/webpages/login.jsp
+  - /userportal/webpages/myaccount/login.jsp
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sophos</title>
+    - uiLangToHTMLLangAttributeValueMapping
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:href="\/themes\/lite1\/css\/typography\.css\?version=(([0-9a-z]+)([0-9.]+)))

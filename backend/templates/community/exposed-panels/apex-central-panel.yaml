@@ -1,0 +1,29 @@
+id: apex-central-panel
+name: TrendMicro Apex Central Login - Panel
+author: darses
+severity: info
+description: TrendMicro Apex Central Login Panel was discovered..
+tags:
+- panel
+- trendmicro
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webapp/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Login</title>
+    - images/logo_trend_20.png
+    - Action=GetLogonInfo
+  - type: status
+    status:
+    - 200

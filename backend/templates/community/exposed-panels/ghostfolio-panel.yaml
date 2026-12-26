@@ -1,0 +1,30 @@
+id: ghostfolio-panel
+name: Ghostfolio Panel - Detect
+author: Chieh-She-Shuai
+severity: info
+description: Detected Ghostfolio (ghostfol.io / github.com/ghostfolio/ghostfolio), a self-hosted wealth management dashboard for tracking stocks, ETFs and cryptocurrencies. An unauthenticated request to the root path returns the application shell containing the gf-root element, confirming an exposed instance.
+tags:
+- panel
+- ghostfolio
+- finance
+- selfhosted
+- detect
+- discovery
+- nuclei
+references:
+- https://ghostfol.io
+- https://github.com/ghostfolio/ghostfolio
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<gf-root", "Ghostfolio")

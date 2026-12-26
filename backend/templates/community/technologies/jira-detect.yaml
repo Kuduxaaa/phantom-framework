@@ -1,0 +1,35 @@
+id: jira-detect
+name: Jira Detect
+author: pdteam,philippedelteil,AdamCrosser
+severity: info
+description: Jira login panel was detected.
+tags:
+- tech
+- panel
+- jira
+- atlassian
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /secure/Dashboard.jspa
+  - /jira/secure/Dashboard.jspa
+  - /login.jsp
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Project Management Software
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:title="JiraVersion" value="([0-9.]+))

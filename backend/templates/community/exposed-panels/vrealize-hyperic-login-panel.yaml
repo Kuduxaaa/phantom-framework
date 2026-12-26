@@ -1,0 +1,30 @@
+id: vrealize-hyperic-panel
+name: vRealize Hyperic Login Panel - Detect
+author: Charles D
+severity: info
+description: vRealize Hyperic login panel was detected
+tags:
+- login
+- panel
+- vrealize
+- hyperic
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /app/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Sign In - Hyperic
+  - type: status
+    status:
+    - 200

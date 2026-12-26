@@ -1,0 +1,32 @@
+id: unitronics-plc-panel
+name: Unitronics PLC - Login Panel
+author: rxerium
+severity: info
+description: Unitronics PLC web interface panel has been detected.
+tags:
+- panel
+- unitronics
+- plc
+- ics
+- discovery
+- nuclei
+references:
+- https://www.unitronicsplc.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Unitronics</title>
+    - Logo-Unitronics.svg
+    - unitronics.com
+  - type: status
+    status:
+    - 200

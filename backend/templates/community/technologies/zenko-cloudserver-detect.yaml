@@ -1,0 +1,38 @@
+id: zenko-cloudserver-detect
+name: Zenko CloudServer - Detect
+author: rxerium
+severity: info
+description: Zenko CloudServer, formerly Scality S3 Server, is an open-source Amazon S3-compatible object storage server.
+tags:
+- tech
+- detect
+- zenko
+- cloudserver
+- scality
+- nuclei
+references:
+- https://github.com/scality/cloudserver
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - 'Server: ScalityS3'
+    - 'X-Scal-Request-Id:'
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - '"code":"InvalidParameterValue"'
+    - '"message":"An invalid or out-of-range value was supplied for the input parameter."'
+  - type: status
+    status:
+    - 400

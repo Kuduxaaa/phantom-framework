@@ -1,0 +1,35 @@
+id: fastgpt-panel
+name: FastGPT Panel - Detect
+author: rxerium
+severity: info
+description: 'FastGPT is a knowledge-based platform built on the LLM, offering out-of-the-box
+
+  data processing and model invocation capabilities.'
+tags:
+- panel
+- fastgpt
+- llm
+- ai
+- rag
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/labring/FastGPT
+- https://fastgpt.in
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - FastGPT
+  - type: status
+    status:
+    - 200

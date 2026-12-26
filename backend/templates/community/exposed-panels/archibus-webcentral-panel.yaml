@@ -1,0 +1,37 @@
+id: archibus-webcentral-panel
+name: Archibus Web Central Login - Panel Detect
+author: righettod,PJBorah,Hardik-Rathod
+severity: info
+description: Archibus Web Central login panel was detected.
+tags:
+- panel
+- archibus
+- discovery
+- nuclei
+references:
+- https://archibus.com/products/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /archibus/login.axvw
+  - /archibus/schema/ab-core/views/sign-in/ab-sign-in.jsp
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ARCHIBUS
+  - type: word
+    words:
+    - Continue As a Guest
+    - login
+  - type: status
+    status:
+    - 200

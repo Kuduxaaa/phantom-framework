@@ -1,0 +1,34 @@
+id: craft-cms-detect
+name: Craft CMS Detect
+author: skeltavik
+severity: info
+description: Detects Craft CMS
+tags:
+- tech
+- craftcms
+- discovery
+- nuclei
+references:
+- https://craftcms.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'X-Powered-By: Craft CMS'
+    case-insensitive: true
+  - type: regex
+    part: header
+    regex:
+    - '(?i-ms:Set-Cookie: (Craft|CRAFT))'
+  - type: regex
+    regex:
+    - (?i-ms:CRAFT_CSRF_TOKEN)

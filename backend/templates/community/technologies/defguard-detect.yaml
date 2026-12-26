@@ -1,0 +1,31 @@
+id: defguard-detect
+name: Defguard - Detect
+author: rxerium
+severity: info
+description: Defguard is an open-source platform for secure remote access, WireGuard management and identity-aware access control.
+tags:
+- tech
+- detect
+- defguard
+- nuclei
+references:
+- https://defguard.net/
+- https://github.com/DefGuard/defguard
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta name="application-name" content="Defguard"
+    - <title>Defguard</title>
+    - <title>Defguard Enrollment Service</title>
+    - Defguard VPN Enrollment Portal
+  - type: status
+    status:
+    - 200

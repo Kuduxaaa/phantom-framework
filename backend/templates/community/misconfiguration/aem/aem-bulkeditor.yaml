@@ -1,0 +1,28 @@
+id: aem-bulkeditor
+name: AEM BulkEditor
+author: DhiyaneshDK
+severity: info
+tags:
+- misconfig
+- aem
+- adobe
+- editor
+- vuln
+- nuclei
+references:
+- https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/Web-Content/aem2.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /etc/importers/bulkeditor.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AEM BulkEditor</title>
+  - type: status
+    status:
+    - 200

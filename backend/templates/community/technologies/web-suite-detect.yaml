@@ -1,0 +1,33 @@
+id: web-suite-detect
+name: Web Suite Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- web-suite
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /ws2020/
+  - /ws2021/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - www.bqe.com">BQE Software Inc.</a>
+    - Web Suite
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:Version: (.*)</span>)'

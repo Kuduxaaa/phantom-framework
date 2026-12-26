@@ -1,0 +1,39 @@
+id: auth-json
+name: Auth.json File - Disclosure
+author: DhiyaneshDk
+severity: high
+description: auth.json file is exposed.
+tags:
+- devops
+- exposure
+- files
+- auth
+- config
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth.json
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"http-basic": {'
+    - '"username":'
+    - '"password":'
+  - type: word
+    condition: and
+    words:
+    - '"github-oauth": {'
+    - '"github.com":'
+  - type: word
+    condition: and
+    words:
+    - '"bitbucket-oauth":'
+    - '"consumer-key":'
+    - '"consumer-secret":'

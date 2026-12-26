@@ -1,0 +1,26 @@
+id: powerchute-network-panel
+name: PowerChute Network Shutdown Panel - Detect
+author: DhiyaneshDK
+severity: info
+tags:
+- panel
+- login
+- powerchute
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PowerChute Network Shutdown</title>
+  - type: status
+    status:
+    - 200

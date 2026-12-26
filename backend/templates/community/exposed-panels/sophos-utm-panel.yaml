@@ -1,0 +1,30 @@
+id: sophos-utm-panel
+name: Sophos UTM User Portal - Login Panel
+author: rxerium
+severity: info
+description: Sophos UTM (Unified Threat Management) exposes a User Portal interface on ports 8443/5443 for SSL VPN client access and self-service.
+tags:
+- panel
+- vpn
+- sophos
+- ssl-vpn
+- nuclei
+references:
+- https://www.sophos.com/en-us/products/unified-threat-management
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>User Portal</title>
+    - /themes/lite1/
+  - type: status
+    status:
+    - 200

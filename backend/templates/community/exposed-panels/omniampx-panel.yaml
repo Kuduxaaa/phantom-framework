@@ -1,0 +1,28 @@
+id: omniampx-panel
+name: Omnia MPX Node Login Panel - Detect
+author: arafatansari
+severity: info
+description: Omnia MPX Node login panel was detected.
+tags:
+- panel
+- omnia
+- omniampx
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Omnia MPX Node | Login
+  - type: status
+    status:
+    - 200

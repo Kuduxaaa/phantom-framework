@@ -1,0 +1,35 @@
+id: neo4j-neodash-config
+name: Neo4j Neodash Config - Exposure
+author: icarot
+severity: medium
+description: Detects the file config.json from Neo4j Neodash web application, it contains information about DB connection with Neo4J.
+tags:
+- config
+- exposure
+- neodash
+- neo4j
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - standaloneHost
+    - standalonePort
+    - standaloneDatabase
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

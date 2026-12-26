@@ -1,0 +1,30 @@
+id: exposed-mysql-initial
+name: mysql.initial Config - Detect
+author: ELSFA7110
+severity: info
+description: mysql.initial configuration file was detected.
+tags:
+- config
+- exposure
+- hackerone
+- vuln
+- nuclei
+references:
+- https://hackerone.com/reports/1081817
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mysql.initial.sql
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Roundcube Webmail initial database structure
+  - type: status
+    status:
+    - 200

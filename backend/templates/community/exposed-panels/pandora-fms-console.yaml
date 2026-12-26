@@ -1,0 +1,30 @@
+id: pandora-fms-console
+name: Pandora FMS Mobile Console Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Pandora FMS Mobile Console login panel was detected.
+tags:
+- panel
+- edb
+- pandorafms
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6827
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pandora_console/mobile/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Pandora FMS mobile</title>
+  - type: status
+    status:
+    - 200

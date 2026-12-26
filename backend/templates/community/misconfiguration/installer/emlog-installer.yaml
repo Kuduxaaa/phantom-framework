@@ -1,0 +1,30 @@
+id: emlog-installer
+name: Emlog Pro - Installation
+author: ritikchaddha
+severity: high
+description: Emlog Pro Installation page has been exposed.
+tags:
+- emlog
+- install
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '>MySQL'
+    - install.php?action=install
+    - emlog
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

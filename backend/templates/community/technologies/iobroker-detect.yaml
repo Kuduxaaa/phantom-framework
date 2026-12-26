@@ -1,0 +1,36 @@
+id: iobroker-detect
+name: ioBroker - Detect
+author: rxerium
+severity: info
+description: ioBroker is an integration platform for home automation and building automation systems.
+tags:
+- iobroker
+- tech
+- iot
+- home-automation
+- detect
+- nuclei
+references:
+- https://www.iobroker.net/
+- https://github.com/ioBroker/ioBroker
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ioBroker
+  - type: word
+    words:
+    - <title>Admin</title>
+    - <title>Web Login (ioBroker)</title>
+    - <title>ioBroker</title>
+  - type: status
+    status:
+    - 200

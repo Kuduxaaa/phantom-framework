@@ -1,0 +1,36 @@
+id: wp-admin-menu-editor-fpd
+name: Admin Menu Editor - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: Admin Menu Editor WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- admin-menu-editor
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/admin-menu-editor/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/admin-menu-editor/menu-editor.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "undefined function", "wp-content/plugins/admin-menu-editor/menu-editor.php")
+  extractors:
+  - type: regex
+    name: disclosed-path
+    group: 0
+    regex:
+    - (?-ms:([A-Za-z]:\\[^\s<>"]+|/[^\s<>"]+)wp-content/plugins/admin-menu-editor/menu-editor\.php)

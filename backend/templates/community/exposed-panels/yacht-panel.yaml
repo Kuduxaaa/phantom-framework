@@ -1,0 +1,30 @@
+id: yacht-panel
+name: Yacht Login Panel - Detect
+author: Fur1na
+severity: info
+description: Yacht is a web management platform for managing Docker containers.
+tags:
+- panel
+- yacht
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Yacht</title>
+    - but Yacht do
+  - type: status
+    status:
+    - 200

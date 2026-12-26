@@ -1,0 +1,34 @@
+id: xphoneconnect-admin-panel
+name: XPhone Connect Admin Interface - Detect
+author: FLX
+severity: info
+description: Detects the presence of the XPhone Connect admin interface.
+tags:
+- panel
+- xphone
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.c4b.com/en/xphone-connect/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /xphoneconnect/admin/Login.aspx
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - XPhone Connect server - Logon
+    - XPhone Web-Meeting
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: jaeles-common-directorylisting
+name: Directory Listing
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /{{dirsearch}}
+  attack: batteringram
+  payloads:
+    dirsearch:
+    - css/
+    - static/
+    - js/
+    - icon/
+    - uploads/
+    - media/
+    - images/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - '(contains(header, "Directory: ") || contains(body, "Directory: "))'

@@ -1,0 +1,28 @@
+id: jamf-login
+name: Jamf Pro Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Jamf Pro login panel was detected.
+tags:
+- panel
+- jamf
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>Jamf Pro Login(.*)</title>)
+  - type: status
+    status:
+    - 401

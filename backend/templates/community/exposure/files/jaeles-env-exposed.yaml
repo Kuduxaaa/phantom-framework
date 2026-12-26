@@ -1,0 +1,46 @@
+id: jaeles-env-exposed
+name: Common Environment File Exposed
+severity: info
+tags:
+- sensitive
+- jaeles
+info:
+  imported-from: jaeles
+  confidence: tentative
+requests:
+- method: GET
+  path:
+  - /hopefully404/.env
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+- method: GET
+  path:
+  - /{{secret}}
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+  attack: batteringram
+  payloads:
+    secret:
+    - .env
+    - .env~
+    - admin/.env
+    - administrator/.env
+    - app/.env
+    - apps/.env
+    - config/.env
+    - core/.env
+    - cron/.env
+    - database/.env
+    - laravel/.env
+    - lib/.env
+    - public/.env
+    - site/.env
+    - uploads/.env
+    - v1/.env
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - (!(body == body_1) && (status_code == 200) && !((regex("(?i)(Oops!|Whoops!|not\\sfound|Request\\sRejected|Access\\sDenied|a\\sbad\\sURL|has\\sbeen\\slocked)", header) || regex("(?i)(Oops!|Whoops!|not\\sfound|Request\\sRejected|Access\\sDenied|a\\sbad\\sURL|has\\sbeen\\slocked)", body))) && (regex("Accept-Ranges.*bytes", header) || regex(".*Content-Type:.*octet-stream", header) || regex("text/plain", header)) && (content_length - content_length_1 > 100 || content_length_1 - content_length > 100) && (content_length > 100) && !((contains(header_1, "text/plain") || contains(body_1, "text/plain"))) && !(regex("(?i)(\\<\\!doctype|\\<html|\\<head|\\<body)", body)))

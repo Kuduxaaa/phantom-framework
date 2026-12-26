@@ -1,0 +1,28 @@
+id: unifi-securitygateway-panel
+name: Ubiquiti UniFi Security Gateway - Login Panel
+author: rxerium
+severity: info
+description: Ubiquiti UniFi Security Gateway management panel detected.
+tags:
+- panel
+- ubiquiti
+- unifi
+- securitygateway
+- nuclei
+references:
+- https://www.ui.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - UniFi Security Gateway
+  - type: status
+    status:
+    - 200

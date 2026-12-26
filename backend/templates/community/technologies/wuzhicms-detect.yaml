@@ -1,0 +1,30 @@
+id: wuzhicms-detect
+name: Wuzhicms Detected
+author: pikpikcu
+severity: info
+description: Wuzhicms was detected.
+tags:
+- tech
+- wuzhicms
+- discovery
+- nuclei
+references:
+- https://www.cvedetails.com/vendor/17848/Wuzhicms.html
+info:
+  cwe-id: CWE-200
+  remediation: Ensure you are using the latest version and that all security patches have been applied.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Powered by wuzhicms
+    - 五指CMS
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: unauth-etherpad
+name: Unauthenticated Etherpad
+author: philippedelteil
+severity: low
+description: Finds Etherpad instances that allow adding new notes without authentication.
+tags:
+- etherpad
+- misconfig
+- unauth
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - index.createOpenPad
+    - index.newPad
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: leantime-install-page-exposed
+name: Leantime - Unfinished Installation
+author: 0x_Akoko
+severity: high
+description: Detected a Leantime instance identified with the setup installation page accessible at /install, enabling unauthenticated users to create the first administrator account and configure the database.
+tags:
+- misconfig
+- install
+- exposure
+- leantime
+- nuclei
+references:
+- https://github.com/leantime/leantime
+- https://docs.leantime.io/installation/package-installation
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "leantime-version", "create an administrator account")
+    - contains(content_type, "text/html")
+    - status_code == 200

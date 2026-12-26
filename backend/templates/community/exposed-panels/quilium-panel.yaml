@@ -1,0 +1,38 @@
+id: quilium-panel
+name: Quilium Panel - Detect
+author: righettod
+severity: info
+description: Quilium CMS Login Panel was detected.
+tags:
+- panel
+- quilium
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.quilium.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /en/login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="CMS Quilium
+    - Quilium</a>
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:CMS Quilium ([a-f0-9.]+))

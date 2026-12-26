@@ -1,0 +1,47 @@
+id: apache-casbin-mcp-gateway-default-login
+name: Apache Casbin MCP Gateway - Default Login
+author: icarot
+severity: high
+description: Apache Casbin MCP Gateway server default login credentials were discovered.
+tags:
+- apache
+- casbin-mcp-gateway
+- default-login
+- nuclei
+references:
+- https://github.com/apache/casbin-mcp-gateway
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"{{username}}","password":"{{password}}"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - alice
+    - bob
+    password:
+    - password123
+    - password456
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: word
+    condition: and
+    words:
+    - '"token":'
+    - '"user":'
+  - type: status
+    status:
+    - 200

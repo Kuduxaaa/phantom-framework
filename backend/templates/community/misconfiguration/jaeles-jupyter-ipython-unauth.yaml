@@ -1,0 +1,26 @@
+id: jaeles-jupyter-ipython-unauth
+name: Jupyter ipython Unauth
+severity: critical
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /ipython/tree
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - ipython/static/components
+  - type: dsl
+    dsl:
+    - (contains(header, "ipython/kernelspecs") || contains(body, "ipython/kernelspecs"))

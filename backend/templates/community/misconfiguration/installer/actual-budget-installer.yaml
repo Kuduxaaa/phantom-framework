@@ -1,0 +1,36 @@
+id: actual-budget-installer
+name: Actual Budget - Installer Exposure
+author: s4e-io
+severity: high
+description: Actual Budget server contains an installer exposure caused by the bootstrap endpoint accepting an unauthenticated server password until the server has been bootstrapped, letting remote attackers set the password and access all budget files synced to the server.
+tags:
+- misconfig
+- exposure
+- install
+- actual
+- actualbudget
+- nuclei
+references:
+- https://github.com/actualbudget/actual/blob/v26.11.0/packages/sync-server/src/app-account.js
+- https://actualbudget.org/docs/install/docker
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /account/needs-bootstrap HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\"bootstrapped\"\\s*:\\s*false", body)
+    - regex("\"status\"\\s*:\\s*\"ok\"", body)
+    - contains(body, "\"loginMethod\"")
+    - contains(content_type, "json")
+    - status_code == 200

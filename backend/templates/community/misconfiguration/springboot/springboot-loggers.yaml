@@ -1,0 +1,33 @@
+id: springboot-loggers
+name: Springboot Loggers - Exposure
+author: that_juan_,dwisiswant0,wdahlenb,TheZakMan
+severity: low
+description: Springboot Loggers is exposed.
+tags:
+- springboot
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /loggers
+  - /actuator/loggers
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "\"loggers\"")
+    - contains_any(tolower(content_type), "application/json", "application/vnd.spring-boot")
+  - type: word
+    words:
+    - '"levels"'
+    - '"configuredLevel"'
+    - '"effectiveLevel"'

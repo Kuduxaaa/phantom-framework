@@ -1,0 +1,31 @@
+id: wordpress-user-enum
+name: Wordpress User Enumeration
+author: r3dg33k
+severity: info
+description: This template detects user enumeration in wordpress.
+tags:
+- wordpress
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?author=1
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?i-ms:Location: http(s|):\/\/[\w\.\-]+\/author\/\w+)'
+  - type: status
+    status:
+    - 301
+  extractors:
+  - type: regex
+    part: header
+    group: 0
+    regex:
+    - (?i-ms:author\/\w+)

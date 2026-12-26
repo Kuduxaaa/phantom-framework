@@ -1,0 +1,31 @@
+id: bareos-webui-detect
+name: Bareos WebUI - Detect
+author: rxerium
+severity: info
+description: Bareos WebUI is a web interface for monitoring and managing Bareos backup environments.
+tags:
+- tech
+- bareos
+- backup
+- detect
+- nuclei
+references:
+- https://github.com/bareos/bareos
+- https://docs.bareos.org/IntroductionAndTutorial/Webui.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Bareos - Login</title>
+    - img/bareos.png
+  - type: status
+    status:
+    - 200

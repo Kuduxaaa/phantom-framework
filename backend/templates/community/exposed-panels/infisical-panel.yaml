@@ -1,0 +1,49 @@
+id: infisical-panel
+name: Infisical Login Panel - Detect
+author: rafaelsoje
+severity: info
+description: Infisical login panel was detected. Infisical is an open-source secret management platform used to manage secrets, environment variables, certificates, and infrastructure credentials.
+tags:
+- panel
+- infisical
+- secrets
+- auth
+- login
+- detect
+- nuclei
+references:
+- https://github.com/Infisical/infisical
+- https://infisical.com/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'GET /api/status HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title id=\"initial-document-title\">infisical", "<title>infisical</title>")
+    - contains(to_lower(body), "infisical.ico")
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(header), "application/json")
+    - contains_all(body, "secretScanningConfigured", "maxIdentityAccessTokenTTL")

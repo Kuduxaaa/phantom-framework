@@ -1,0 +1,27 @@
+id: flask-werkzeug-debug
+name: Flask Werkzeug Debugger Exposure
+author: DhiyaneshDk
+severity: low
+description: Flask Werkzeug Debugger is exposed.
+tags:
+- werkzeug
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Werkzeug powered traceback interpreter
+  - type: status
+    status:
+    - 500

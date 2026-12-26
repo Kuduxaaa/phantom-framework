@@ -1,0 +1,32 @@
+id: wp-123contactform-plugin-listing
+name: WordPress 123ContactForm Plugin Directory Listing
+author: pussycat0x
+severity: info
+description: Searches for sensitive directories present in the 123contactform-for-wordpress plugin.
+tags:
+- wordpress
+- listing
+- plugin
+- edb
+- vuln
+- nuclei
+references:
+- https://blog.sucuri.net/2021/01/critical-vulnerabilities-in-123contactform-for-wordpress-wordpress-plugin.html
+- https://www.exploit-db.com/ghdb/6979
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/123contactform-for-wordpress/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Index of
+    - /123contactform-for-wordpress
+  - type: status
+    status:
+    - 200

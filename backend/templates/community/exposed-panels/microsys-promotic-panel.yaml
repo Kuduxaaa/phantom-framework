@@ -1,0 +1,41 @@
+id: microsys-promotic-panel
+name: Microsys Promotic SCADA - Login Panel
+author: rxerium
+severity: info
+description: 'Microsys Promotic is a SCADA/HMI software platform widely deployed in central European
+
+  industrial and building automation applications. The embedded web server exposes a
+
+  runtime panel accessible over HTTP on non-standard ports.'
+tags:
+- panel
+- microsys
+- promotic
+- scada
+- ics
+- ot
+- discovery
+- nuclei
+references:
+- https://www.microsys.cz/en/products/promotic/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PROMOTIC Redirection</title>
+  - type: word
+    part: header
+    words:
+    - 'Server: Promotic'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

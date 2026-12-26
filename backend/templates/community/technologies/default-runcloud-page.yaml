@@ -1,0 +1,25 @@
+id: default-runcloud-page
+name: RunCloud Default Page
+author: pussycat0x
+severity: info
+tags:
+- tech
+- runcloud
+- default-page
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome To RunCloud
+  - type: status
+    status:
+    - 200

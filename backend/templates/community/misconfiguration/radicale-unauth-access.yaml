@@ -1,0 +1,50 @@
+id: radicale-unauth-access
+name: Radicale - Authentication Disabled
+author: MrCyberDuck
+severity: high
+description: Radicale is running with authentication disabled ([auth] type = none). This was the default configuration before Radicale 3.5.0. In this mode the server answers WebDAV requests without credentials and accepts any username with any password, so anyone who can reach it can log in as an existing user and read, change or delete that user's calendars, to-do lists and address books.
+tags:
+- misconfig
+- radicale
+- caldav
+- carddav
+- unauth
+- vuln
+- nuclei
+references:
+- https://radicale.org/v3.html#auth
+- https://github.com/Kozea/Radicale/blob/master/CHANGELOG.md#350
+info:
+  cwe-id: CWE-306
+  remediation: 'Configure an authentication backend in the [auth] section (for example type = htpasswd), or upgrade to Radicale 3.5.0 or later, where the default is type = denyall.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /.web/
+  redirects: false
+- raw:
+  - 'PROPFIND / HTTP/1.1
+
+    Host: {{Host}}
+
+    Depth: 0
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 207
+    - contains(content_type, "xml")
+    - contains_all(body, "<multistatus xmlns=\"DAV:\">", "<principal-collection-set>", "<current-user-principal><unauthenticated /></current-user-principal>")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains_all(body_1, "<title>Radicale Web Interface</title>", "id=\"loadingscene\""))

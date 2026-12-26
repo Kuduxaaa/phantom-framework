@@ -1,0 +1,58 @@
+id: mirth-connect-default-login
+name: Mirth Connect - Default Admin Credentials
+author: 0x_Akoko
+severity: high
+description: Detected Mirth Connect was using default credentials admin:admin. Mirth Connect is a widely used healthcare integration engine for HL7, FHIR, and other medical data standards.
+tags:
+- mirth
+- default-login
+- misconfig
+- healthcare
+- nuclei
+references:
+- https://www.nextgen.com/products-and-services/integration-engine
+- https://docs.nextgen.com/bundle/Mirth_Connect_v4.4.1/page/connect/connect/topics/c_Getting_Started_mirth_connect_ug.html
+info:
+  cwe-id: CWE-798
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'POST /api/users/_login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    X-Requested-With: XMLHttpRequest
+
+
+    username=admin&password=admin'
+  redirects: false
+- raw:
+  - 'GET /api/users/current HTTP/1.1
+
+    Host: {{Host}}
+
+    X-Requested-With: XMLHttpRequest
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/xml")
+    - contains_all(to_lower(body), "<username>", "admin")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(content_type_1, "application/xml") && contains_all(to_lower(body_1), "loginstatus", "success"))

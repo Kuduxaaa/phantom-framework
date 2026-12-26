@@ -1,0 +1,30 @@
+id: facebook-access-token
+name: Facebook Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- facebook
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/facebook.yml
+- https://developers.facebook.com/docs/facebook-login/access-tokens/
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(EAACEdEose0cBA[a-zA-Z0-9]+)\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

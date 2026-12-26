@@ -1,0 +1,38 @@
+id: exposed-webalizer
+name: Webalizer Panel - Detect
+author: pdteam
+severity: info
+description: Webalizer panel was detected.
+tags:
+- panel
+- webalizer
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/197
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webalizer/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Webalizer Version
+    - Usage statistics for
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Webalizer Version ([0-9.-]+))

@@ -1,0 +1,28 @@
+id: endpoint-protector-panel
+name: Endpoint Protector Login Panel - Detect
+author: pussycat0x
+severity: info
+description: Endpoint Protector - Reporting and Administration Tool login panel was detected.
+tags:
+- panel
+- endpoint
+- login
+- detect
+- endpoint-protector
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Endpoint Protector - Reporting and Administration Tool
+  - type: status
+    status:
+    - 200

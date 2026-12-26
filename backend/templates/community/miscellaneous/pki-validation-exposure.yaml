@@ -1,0 +1,35 @@
+id: pki-validation-exposure
+name: Well-Known PKI Validation Directory
+author: rxerium
+severity: info
+description: Detects CA/B Forum PKI validation artefacts directory.
+tags:
+- well-known
+- pki
+- certificate
+- validation
+- miscellaneous
+- misc
+- vuln
+- nuclei
+references:
+- https://www.namecheap.com/support/knowledgebase/article.aspx/10025/68/how-to-complete-httpbased-validation-upload-a-validation-file-option/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/pki-validation/
+  - /well-known/pki-validation/
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - pki-validation
+    - Parent Directory
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: netsurveillance-web
+name: NETSurveillance Web Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: NETSurveillance Web panel was detected.
+tags:
+- tech
+- iot
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7288
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Login.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>NetSurveillance WEB</title>
+  - type: status
+    status:
+    - 200

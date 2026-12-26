@@ -1,0 +1,29 @@
+id: open-mjpg-streamer
+name: open-mjpg-streamer
+author: gboddin
+severity: medium
+description: Open mjpg-streamer service sharing webcam/camera feed
+tags:
+- iot
+- webcam
+- discovery
+- nuclei
+references:
+- https://github.com/jacksonliam/mjpg-streamer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?action=stream
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - MJPG-Streamer/0.2
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

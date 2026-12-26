@@ -1,0 +1,25 @@
+id: chromadb-installer
+name: ChromaDB Installer - Detected
+author: pussycat0x
+severity: info
+description: Detects the presence of the ChromaDB admin interface.The endpoint reveals connection details and authentication type.
+tags:
+- admin
+- chromadb
+- ai
+- ml
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Chromadb Admin","Chroma connection string</label>","Authentication Type</div>")

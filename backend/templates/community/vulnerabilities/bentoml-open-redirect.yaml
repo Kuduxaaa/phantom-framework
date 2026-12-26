@@ -1,0 +1,30 @@
+id: bentoml-open-redirect
+name: BentoML v1.3.9 - Open Redirect
+author: DhiyaneshDK
+severity: medium
+description: An open redirect vulnerability exists in BentoML v1.3.9, where the file parameter in the /ui/gradio_api/file= endpoint can be manipulated to redirect users to malicious websites. This could facilitate phishing attacks by tricking users into visiting attacker-controlled URLs.
+tags:
+- gradio
+- redirect
+- oss
+- bentoml
+- vuln
+- nuclei
+references:
+- https://huntr.com/bounties/2a284ff6-cc6c-4a10-b72e-1bb31c842bca
+info:
+  remediation: 'Update BentoML to a version newer than v1.3.9.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/gradio_api/file=https://oast.me
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?://|//)?(?:[a-zA-Z0-9\-_\.@]*)oast\.me.*$)

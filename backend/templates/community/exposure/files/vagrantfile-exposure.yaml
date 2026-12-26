@@ -1,0 +1,36 @@
+id: vagrantfile-exposure
+name: Vagrantfile Exposure
+author: DhiyaneshDk
+severity: low
+description: Vagrantfile is exposed to external users.
+tags:
+- config
+- exposure
+- vagrant
+- oss
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Vagrantfile
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ./vagrant/config/vagrant-local.yml
+    - ./vagrant/config/vagrant-local.example.yml
+  - type: word
+    negative: true
+    part: header
+    words:
+    - application/json
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

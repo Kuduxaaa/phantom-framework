@@ -1,0 +1,31 @@
+id: pufferpanel-detect
+name: PufferPanel - Detect
+author: rxerium
+severity: info
+description: PufferPanel is an open-source game server management panel.
+tags:
+- pufferpanel
+- tech
+- detect
+- gaming
+- nuclei
+references:
+- https://github.com/pufferpanel/pufferpanel
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>PufferPanel</title>
+    - This site needs JavaScript to work
+  - type: status
+    status:
+    - 200

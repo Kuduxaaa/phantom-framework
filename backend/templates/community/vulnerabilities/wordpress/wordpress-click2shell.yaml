@@ -1,0 +1,40 @@
+id: wordpress-click2shell
+name: WordPress Click2Shell Theme Preview Selector Injection
+author: alex700
+severity: high
+description: WordPress contains a client-side selector injection in the theme installer preview route. A crafted URL opened by an authenticated administrator can cause WordPress to automatically install and preview an attacker-selected inactive theme from WordPress.org. The issue can be chained with a separate vulnerability in an installed theme to achieve code execution.
+tags:
+- wordpress
+- wp
+- click2shell
+- selector-injection
+- vuln
+- nuclei
+references:
+- https://wordpress.org/news/2026/09/wordpress-7-1-1-maintenance-and-security-release/
+- https://core.trac.wordpress.org/changeset/63664
+- https://pwn.ai/blog/click2shell
+info:
+  remediation: 'Update WordPress to 7.1.1 or the corresponding security release for the installed maintenance branch.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-admin/js/theme.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - self.view.collection.once( 'query:success', function() {
+    - $( 'div[data-slug="' + slug + '"]' ).trigger( 'click' );
+  - type: word
+    negative: true
+    words:
+    - escapeSelector
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,27 @@
+id: unauth-akhq-dashboard
+name: AKHQ Dashboard - Unauthenticated Access
+author: DhiyaneshDk
+severity: high
+description: AKHQ Dashboard was detected and appeared to be accessible without authentication.
+tags:
+- akhq
+- misconfig
+- unauth
+- dashboard
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/me
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "\"resources\":", "\"actions\":", "\"patterns\":", "\"clusters\":")
+    - status_code == 200

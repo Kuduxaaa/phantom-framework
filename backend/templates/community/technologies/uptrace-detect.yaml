@@ -1,0 +1,35 @@
+id: uptrace-detect
+name: Uptrace - Detect
+author: rxerium
+severity: info
+description: Uptrace, an open-source application performance monitoring platform, was detected.
+tags:
+- tech
+- uptrace
+- apm
+- monitoring
+- detect
+- nuclei
+references:
+- https://github.com/uptrace/uptrace
+- https://uptrace.dev/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - '(?i-ms:<title>Uptrace(?:|: Open Source APM)</title>)'
+  - type: word
+    words:
+    - /assets/vuetify-
+    - /js/chunk-vendors.
+  - type: status
+    status:
+    - 200

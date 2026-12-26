@@ -1,0 +1,48 @@
+id: komga-installer
+name: Komga - Installer Exposure
+author: s4e-io
+severity: high
+description: Komga contains an installer exposure caused by the unauthenticated /api/v1/claim endpoint staying open until the first account is created, letting remote attackers claim the server and gain full admin control over libraries, users and settings.
+tags:
+- misconfig
+- exposure
+- install
+- komga
+- vuln
+- nuclei
+references:
+- https://github.com/gotson/komga
+- https://komga.org/docs/openapi/get-claim-status
+- https://komga.org/docs/openapi/claim-server
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'GET /api/v1/claim HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\"isClaimed\"\\s*:\\s*false", body)
+    - contains(content_type, "json")
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (contains_all(body_1, "<title>Komga</title>", "window.resourceBaseUrl") && contains(content_type_1, "text/html") && (status_code_1 == 200))

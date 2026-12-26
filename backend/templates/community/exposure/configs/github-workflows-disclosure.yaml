@@ -1,0 +1,61 @@
+id: github-workflows-disclosure
+name: Github Workflow Disclosure
+author: dhiyaneshDk,geeknik
+severity: medium
+description: Github Workflow was exposed.
+tags:
+- exposure
+- config
+- vuln
+- nuclei
+references:
+- https://github.com/detectify/ugly-duckling/blob/master/modules/crowdsourced/github-workflows-disclosure.json
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - .github/workflows/ci.yml
+    - .github/workflows/ci.yaml
+    - .github/workflows/CI.yml
+    - .github/workflows/main.yml
+    - .github/workflows/main.yaml
+    - .github/workflows/build.yml
+    - .github/workflows/build.yaml
+    - .github/workflows/test.yml
+    - .github/workflows/test.yaml
+    - .github/workflows/tests.yml
+    - .github/workflows/tests.yaml
+    - .github/workflows/release.yml
+    - .github/workflows/publish.yml
+    - .github/workflows/deploy.yml
+    - .github/workflows/push.yml
+    - .github/workflows/lint.yml
+    - .github/workflows/coverage.yml
+    - .github/workflows/release.yaml
+    - .github/workflows/pr.yml
+    - .github/workflows/automerge.yml
+    - .github/workflows/docker.yml
+    - .github/workflows/ci-generated.yml
+    - .github/workflows/ci-push.yml
+    - .github/workflows/ci-daily.yml
+    - .github/workflows/ci-issues.yml
+    - .github/workflows/smoosh-status.yml
+    - .github/workflows/snyk.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?m-s:^\s*"?on"?:)
+    - (?m-s:^\s*"?jobs"?:)
+    - (?m-s:^\s*"?steps"?:)
+    - (?m-s:^\s*- "?uses"?:)
+  - type: status
+    status:
+    - 200

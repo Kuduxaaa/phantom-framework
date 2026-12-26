@@ -1,0 +1,33 @@
+id: rollup-js-config
+name: Rollup.js Configuration - Detect
+author: DhiyaneshDK
+severity: info
+description: Rollup configuration was detected.
+tags:
+- exposure
+- devops
+- cicd
+- rollupjs
+- vuln
+- nuclei
+references:
+- https://rollup.docschina.org/guide/en/#configuration-files
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /rollup.config.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - export default [
+    - 'input:'
+  - type: status
+    status:
+    - 200

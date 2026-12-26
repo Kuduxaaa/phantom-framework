@@ -1,0 +1,28 @@
+id: livezilla-login-panel
+name: LiveZilla Login Panel - Detect
+author: __Fazal
+severity: info
+description: LiveZilla login panel was detected.
+tags:
+- panel
+- livezilla
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mobile/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - LiveZilla

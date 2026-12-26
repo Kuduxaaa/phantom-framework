@@ -1,0 +1,38 @@
+id: trust-center-detect
+name: Trust Center Page - Detect
+author: ajdumanhug
+severity: info
+description: Detected the presence of Trust Center pages or subdomains provided by Safebase, Vanta, or TrustCloud.
+tags:
+- misc
+- trust
+- center
+- generic
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /trust
+  - /trust-center
+  - /trust-center.html
+  - /security
+  - /compliance
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Trust Center
+    - Powered by Safebase
+    - TrustShare Overview
+    - static.vanta.com/static/entry-trust-report.js
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

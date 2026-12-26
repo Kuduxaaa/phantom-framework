@@ -1,0 +1,34 @@
+id: remote-spark-gateway-config
+name: Remote Spark Gateway Configuration/Credentials - Exposure
+author: domwhewell-sage
+severity: medium
+description: Remote Spark Gateway config found via /gateway.conf.
+tags:
+- config
+- exposure
+- remote-spark
+- nuclei
+references:
+- https://docs.sparkview.info/books/sparkview-admin-manual/page/31-gateway
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /gateway.conf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - regex("credSSP\s*=\s*", body) && regex("html\s*=\s*", body) && regex("port\s*=\s*", body)
+    - regex("password\s*=\s*", body)
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(content_type, "text/plain")
+    - status_code == 200
+    - '!contains_all(tolower(body), "<html", "<body")'

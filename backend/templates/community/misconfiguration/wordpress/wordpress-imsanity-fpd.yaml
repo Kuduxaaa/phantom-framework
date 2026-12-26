@@ -1,0 +1,37 @@
+id: wordpress-imsanity-fpd
+name: WordPress Plugin Imsanity - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress Imsanity plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- imsanity
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/imsanity/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/imsanity/libs/imagecreatefrombmp.php
+  - /wp-content/plugins/imsanity/ajax.php
+  - /wp-content/plugins/imsanity/settings.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - plugins/imsanity
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

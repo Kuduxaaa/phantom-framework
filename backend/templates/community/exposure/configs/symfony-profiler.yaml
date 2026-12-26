@@ -1,0 +1,49 @@
+id: symfony-profiler
+name: Symfony Profiler - Detect
+author: pdteam
+severity: high
+description: Symfony profiler was detected.
+tags:
+- config
+- exposure
+- symfony
+- vuln
+- nuclei
+references:
+- https://symfony.com/doc/current/profiler.html
+info:
+  cwe-id: CWE-200
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_profiler/empty/search/results?limit=10
+  - /app_dev.php/_profiler/empty/search/results?limit=10
+  - /index.php/_profiler/empty/search/results?limit=10
+  - /index_dev.php/_profiler/empty/search/results?limit=10
+  - /dev.php/_profiler/empty/search/results?limit=10
+  - /debug.php/_profiler/empty/search/results?limit=10
+  - /_debug/_profiler/empty/search/results?limit=10
+  - /web/_profiler/empty/search/results?limit=10
+  - /public/_profiler/empty/search/results?limit=10
+  - /frontend_dev.php/_profiler/empty/search/results?limit=10
+  - /backend_dev.php/_profiler/empty/search/results?limit=10
+  - /api_dev.php/_profiler/empty/search/results?limit=10
+  - /app.php/_profiler/empty/search/results?limit=10
+  - /app_test.php/_profiler/empty/search/results?limit=10
+  - /test.php/_profiler/empty/search/results?limit=10
+  - /symfony/_profiler/empty/search/results?limit=10
+  - /debug/_profiler/empty/search/results?limit=10
+  - /dev/_profiler/empty/search/results?limit=10
+  - /profiler/empty/search/results?limit=10
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Symfony Profiler
+    - <title>Profiler</title>
+    - Symfony-Debug-Toolbar

@@ -1,0 +1,19 @@
+id: jaeles-api-key-api-key-19
+name: PayPal Braintree Access Token
+severity: high
+tags:
+- passive
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles reads every answer with this rule; this signature reads the page the scan starts from.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - (regex("access_token\\$(live|production)\\$[0-9a-z]{16}\\$[0-9a-f]{32}", header) || regex("access_token\\$(live|production)\\$[0-9a-z]{16}\\$[0-9a-f]{32}", body))

@@ -1,0 +1,25 @@
+id: newrelic-synthetics-location-key
+name: Synthetics Location Key Disclosure
+author: Ice3man
+severity: info
+tags:
+- exposure
+- token
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:NRSP-[a-z]{2}[0-9]{2}[a-f0-9]{31})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

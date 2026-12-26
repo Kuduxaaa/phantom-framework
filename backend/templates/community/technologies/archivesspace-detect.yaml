@@ -1,0 +1,36 @@
+id: archivesspace-detect
+name: ArchivesSpace - Detect
+author: rxerium
+severity: info
+description: ArchivesSpace is an open-source archives information management application.
+tags:
+- tech
+- detect
+- archivesspace
+- archives
+- library
+- nuclei
+references:
+- https://archivesspace.org/
+- https://github.com/archivesspace/archivesspace
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*ArchivesSpace[^<]*</title>)
+  - type: word
+    part: header
+    words:
+    - _archivesspace-public_session=
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

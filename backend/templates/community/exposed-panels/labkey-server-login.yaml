@@ -1,0 +1,35 @@
+id: labkey-server-login
+name: LabKey Server Login Panel - Detect
+author: tess
+severity: info
+description: LabKey Server login panel was detected.
+tags:
+- panel
+- labkey
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /labkey/home/login-login.view
+  - /login/home/login.view
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'TCTU LabKey Server: /home'
+    - Powered by LabKey
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

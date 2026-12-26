@@ -1,0 +1,30 @@
+id: matrix-homeserver-detect
+name: Matrix Homeserver - Version Detection
+author: davidegirardi
+severity: info
+description: Extract the Matrix homeserver name and version
+tags:
+- tech
+- matrix
+- synapse
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_matrix/federation/v1/version
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"server":'
+    - '"name":'
+    - '"version":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")

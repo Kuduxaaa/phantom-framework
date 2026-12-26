@@ -1,0 +1,27 @@
+id: showdoc-panel
+name: ShowDoc Panel Detection
+author: rxerium
+severity: info
+description: ShowDoc panel was detected. ShowDoc was a tool for documenting APIs and interfaces.
+tags:
+- panel
+- discovery
+- showdoc
+- tech
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web/#/user/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ShowDoc</title>
+  - type: status
+    status:
+    - 200

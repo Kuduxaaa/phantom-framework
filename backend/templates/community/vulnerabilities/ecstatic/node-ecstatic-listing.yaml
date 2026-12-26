@@ -1,0 +1,31 @@
+id: node-ecstatic-listing
+name: Node ecstatic Directory Listing
+author: DhiyaneshDK
+severity: low
+description: Directiory listing enabled in Node ecstatic.
+tags:
+- node
+- js
+- listing
+- ecstatic
+- vuln
+- nuclei
+references:
+- https://tripla.dk/2020/03/26/multiple-vulnerabilities-in-nodejs-ecstatic-http-server-http-party/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /img/
+  headers:
+    Range: '10000'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Index of /img/</title>
+  - type: status
+    status:
+    - 200

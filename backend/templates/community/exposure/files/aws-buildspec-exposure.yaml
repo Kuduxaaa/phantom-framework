@@ -1,0 +1,43 @@
+id: aws-buildspec-exposure
+name: AWS CodeBuild Build Spec - Exposure
+author: theamanrawat
+severity: low
+description: Detected the presence of the AWS CodeBuild buildspec.yml file. This file contains build commands and settings that may disclose sensitive information about the application's build process and infrastructure.
+tags:
+- aws
+- codebuild
+- exposure
+- config
+- devops
+- vuln
+- nuclei
+references:
+- https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /buildspec.yml
+  - /buildspec.yaml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'version:'
+    - 'phases:'
+    - 'build:'
+    - 'commands:'
+  - type: word
+    part: header
+    words:
+    - text/yaml
+    - text/plain
+    - application/x-yaml
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

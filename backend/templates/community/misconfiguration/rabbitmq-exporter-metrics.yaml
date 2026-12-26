@@ -1,0 +1,29 @@
+id: rabbitmq-exporter-metrics
+name: RabbitMQ Exporter
+author: DhiyaneshDk
+severity: low
+description: RabbitMQ Exporter is exposed.
+tags:
+- rabbitmq
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - rabbitmq_up
+    - rabbitmq_exporter_build_info
+  - type: status
+    status:
+    - 200

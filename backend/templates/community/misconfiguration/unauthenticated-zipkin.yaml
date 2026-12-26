@@ -1,0 +1,34 @@
+id: unauthenticated-zipkin
+name: Zipkin Discovery
+author: dhiyaneshDk
+severity: high
+description: Unauthenticated access to Zipkin was discovered.
+tags:
+- unauth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://zipkin.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - environment
+    - defaultLookback

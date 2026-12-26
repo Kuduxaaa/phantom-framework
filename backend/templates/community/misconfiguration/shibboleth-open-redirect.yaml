@@ -1,0 +1,37 @@
+id: shibboleth-open-redirect
+name: Shibboleth SSO - Open Redirect
+author: aushack
+severity: medium
+description: Shibboleth SSO contains an open redirect vulnerability. An attacker can redirect a user to a malicious site and possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- redirect
+- shibboleth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://shibboleth.atlassian.net/wiki/spaces/SP3/pages/2065334342/Sessions
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  remediation: 'Set the redirectLimit option documented in the references.
+
+    '
+  imported-from: nuclei
+variables:
+  randstr: DzEr6jUBs6apyNKu
+requests:
+- method: GET
+  path:
+  - /Shibboleth.sso/Logout?return=https://DzEr6jUBs6apyNKu.interact.sh
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?:\/\/|\/\/|\/\\\\|\/\\)(?:[a-zA-Z0-9\-_\.@]*)interact\.sh\/?(\/|[^.].*)?$)
+  - type: status
+    status:
+    - 302

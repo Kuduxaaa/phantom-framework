@@ -1,0 +1,21 @@
+id: default-apache-test-page
+name: Apache HTTP Server Test Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- apache
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Apache HTTP Server Test Page powered by CentOS</title>

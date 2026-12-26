@@ -1,0 +1,36 @@
+id: torchserve-detect
+name: PyTorch TorchServe - Detect
+author: DhiyaneshDk,insidetrust,hdm
+severity: info
+description: Detected PyTorch TorchServe, a model-serving framework for PyTorch models. The inference API (default port 8080) answers GET /ping with {"status":"Healthy"} and exposes /api-description; the management API (default port 8081) lists registered models at GET /models. An exposed management API permits unauthenticated model registration and scaling and discloses the served model names.
+tags:
+- tech
+- detect
+- torchserve
+- pytorch
+- ai
+- llm
+- inference
+- discovery
+- nuclei
+references:
+- https://github.com/pytorch/serve
+- https://pytorch.org/serve/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api-description
+  - /models
+  - /ping
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "\"TorchServe APIs\"", "\"apiDescription\"", "\"operationId\"") || contains_all(body, "\"models\"", "\"modelName\"") || contains_all(body, "\"status\"", "Healthy")
+    - contains(content_type, "application/json")
+    - status_code == 200

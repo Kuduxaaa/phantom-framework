@@ -1,0 +1,32 @@
+id: ovenmediaengine-detect
+name: OvenMediaEngine - Detect
+author: rxerium
+severity: info
+description: OvenMediaEngine is a low-latency live streaming server.
+tags:
+- ovenmediaengine
+- tech
+- detect
+- streaming
+- webrtc
+- nuclei
+references:
+- https://github.com/OvenMediaLabs/OvenMediaEngine
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>OvenMediaEngine Enterprise</title>
+    - content="OvenStudio"
+  - type: status
+    status:
+    - 200

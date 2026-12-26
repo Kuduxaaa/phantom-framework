@@ -1,0 +1,31 @@
+id: unauthenticated-prtg
+name: PRTG Traffic Grapher - Unauthenticated Access
+author: dhiyaneshDK
+severity: high
+description: PRTG Traffic Grapher was able to be accessed with no authentication requirements in place.
+tags:
+- config
+- unauth
+- prtg
+- edb
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5808
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sensorlist.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - PRTG Traffic Grapher
+  - type: status
+    status:
+    - 200

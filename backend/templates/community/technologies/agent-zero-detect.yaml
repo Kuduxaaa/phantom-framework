@@ -1,0 +1,32 @@
+id: agent-zero-detect
+name: Agent-Zero Application - Detect
+author: 0x_Akoko
+severity: info
+description: Detected Agent-Zero AI agent framework installation.
+tags:
+- agent-zero
+- detect
+- tech
+- discovery
+- nuclei
+references:
+- https://github.com/agent0ai/agent-zero
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Agent Zero") && contains(body, "a0version")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:v([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?))

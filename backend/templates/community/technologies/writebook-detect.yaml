@@ -1,0 +1,32 @@
+id: writebook-detect
+name: Writebook - Detect
+author: hahwul
+severity: info
+tags:
+- writebook
+- tech
+- discovery
+- nuclei
+references:
+- https://once.com/writebook
+- https://books.37signals.com/2/the-writebook-manual
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /session/new
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: _writebook_session'
+    case-insensitive: true
+  - type: word
+    words:
+    - Made with Writebook
+    - Writebook</h1>

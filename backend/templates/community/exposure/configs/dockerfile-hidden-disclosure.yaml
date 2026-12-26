@@ -1,0 +1,38 @@
+id: dockerfile-hidden-disclosure
+name: Dockerfile - Detect
+author: dhiyaneshDk
+severity: medium
+description: Dockerfile was detected.
+tags:
+- exposure
+- config
+- vuln
+- nuclei
+references:
+- https://github.com/detectify/ugly-duckling/blob/master/modules/crowdsourced/dockerfile-hidden-disclosure.json
+info:
+  cwe-id: CWE-552
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.dockerfile
+  - /.Dockerfile
+  - /Dockerfile
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:^(?:FROM(?:CACHE)?|RUN|ADD|WORKDIR|ENV|EXPOSE|\#)\s+[ -~]+)
+  - type: status
+    status:
+    - 200
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

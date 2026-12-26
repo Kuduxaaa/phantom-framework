@@ -1,0 +1,27 @@
+id: kedacom-network-panel
+name: Kedacom Network Keyboard Console Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: A Kedacom network keyboard console panel was detected.
+tags:
+- panel
+- login
+- kedacom
+- network
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 网络键盘控制台
+  - type: status
+    status:
+    - 200

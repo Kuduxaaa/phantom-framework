@@ -1,0 +1,40 @@
+id: jaeles-oracle-ebs-sqllog-disclosure
+name: Oracle EBS SQL Log Disclosure
+severity: medium
+tags:
+- common
+- jaeles
+references:
+- https://the-infosec.com/2017/03/29/do-you-know-what-your-erp-is-telling-us/
+info:
+  imported-from: jaeles
+  confidence: tentative
+requests:
+- method: GET
+  path:
+  - '{{prefix}}/bin//sqlnet.log'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    prefix:
+    - /html
+    - //html/
+    - //OA_HTML/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - DESCRIPTION=
+  - type: word
+    words:
+    - USER=
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true

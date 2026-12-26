@@ -1,0 +1,33 @@
+id: microbin-detect
+name: MicroBin - Detect
+author: rxerium
+severity: info
+description: MicroBin is a self-hosted pastebin and file-sharing application.
+tags:
+- microbin
+- tech
+- detect
+- pastebin
+- nuclei
+references:
+- https://microbin.eu/
+- https://github.com/szabodanika/microbin
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>MicroBin</title>
+    - id="pasta-form"
+    - /static/aes.js
+  - type: status
+    status:
+    - 200

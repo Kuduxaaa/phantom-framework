@@ -1,0 +1,25 @@
+id: rtm-web-panel
+name: RTM WEB - Panel
+author: DhiyaneshDK
+severity: info
+tags:
+- panel
+- login
+- rtm-web
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>RTM WEB</title>
+  - type: status
+    status:
+    - 200

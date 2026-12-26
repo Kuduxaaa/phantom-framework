@@ -1,0 +1,29 @@
+id: thinfinity-virtualui-panel
+name: Thinfinity VirtualUI Panel - Detect
+author: princechaddha
+severity: info
+description: Thinfinity VirtualUI panel was detected.
+tags:
+- panel
+- thinfinity
+- virtualui
+- cybelesoft
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Thinfinity VirtualUI</title>
+  - type: status
+    status:
+    - 200

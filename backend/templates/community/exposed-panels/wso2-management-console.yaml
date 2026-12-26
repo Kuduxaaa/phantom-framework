@@ -1,0 +1,37 @@
+id: wso2-management-console
+name: WSO2 Management Console Login Panel - Detect
+author: dhiyaneshDK,johnk3r
+severity: info
+description: WSO2 Management Console login panel was detected.
+tags:
+- panel
+- wso2
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5691
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /carbon/admin/login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - <title>WSO2 Management Console</title>
+    - WSO2 Carbon Server
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - server

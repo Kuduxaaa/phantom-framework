@@ -1,0 +1,31 @@
+id: ice-hrm-panel
+name: ICE HRM Login - Detect
+author: Th3l0newolf
+severity: info
+description: The ICE HRM login panel was discovered.
+tags:
+- icehrm
+- login
+- hrm
+- panel
+- web
+- detect
+- discovery
+- nuclei
+references:
+- https://icehrm.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /app/login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>ice hrm login</title>)
+  - type: status
+    status:
+    - 200

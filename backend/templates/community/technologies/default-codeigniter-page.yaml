@@ -1,0 +1,24 @@
+id: default-codeigniter-page
+name: Default CodeIgniter Page
+author: dhiyaneshDK
+severity: info
+tags:
+- tech
+- codeigniter
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:^<title>Welcome to CodeIgniter\s?(?:[0-9]!)?</title>$)
+  - type: status
+    status:
+    - 200

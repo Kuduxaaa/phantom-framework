@@ -1,0 +1,28 @@
+id: kubernetes-enterprise-manager
+name: Kubernetes Enterprise Manager Panel - Detect
+author: pussycat0x
+severity: info
+description: Kubernetes Enterprise Manager panel was detected.
+tags:
+- tech
+- kubernetes
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Kubernetes Enterprise Manager
+  - type: status
+    status:
+    - 200

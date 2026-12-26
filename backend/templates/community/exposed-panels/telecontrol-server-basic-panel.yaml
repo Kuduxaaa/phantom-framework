@@ -1,0 +1,31 @@
+id: telecontrol-server-basic-panel
+name: Telecontrol Server Basic Panel - Detect
+author: Kazgangap
+severity: info
+description: Telecontrol Server Basic panel was discovered.
+tags:
+- panel
+- login
+- siemens
+- detect
+- discovery
+- nuclei
+references:
+- https://sieportal.siemens.com/en-ca/products-services/10087338?tree=CatalogTree
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Telecontrol Server Basic","login")
+    - status_code == 200

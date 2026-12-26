@@ -1,0 +1,29 @@
+id: redcell-detect
+name: redcell - AI Attack Framework Detect
+author: rxerium,shadowserver
+severity: info
+description: AI attack framework template for redcell detection.
+tags:
+- tech
+- ai
+- redcell
+- ai-attack-framework
+- detect
+- nuclei
+references:
+- https://github.com/martian56/redcell
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>REDCELL</title>
+  - type: status
+    status:
+    - 200

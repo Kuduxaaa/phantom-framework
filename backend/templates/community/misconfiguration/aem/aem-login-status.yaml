@@ -1,0 +1,32 @@
+id: aem-login-status
+name: AEM Login Status
+author: DhiyaneshDk
+severity: info
+description: LoginStatusServlet is exposed, it allows to bruteforce credentials.
+tags:
+- aem
+- adobe
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.slideshare.net/0ang3el/hunting-for-security-bugs-in-aem-webapps-129262212
+- https://github.com/thomashartm/burp-aem-scanner/blob/master/src/main/java/burp/actions/dispatcher/LoginStatusServletExposed.java
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /system/sling/loginstatus
+  - /system/sling/loginstatus.css
+  - ///system///sling///loginstatus
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - CREDENTIAL_CHALLENGE

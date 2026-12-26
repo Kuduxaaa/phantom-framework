@@ -1,0 +1,31 @@
+id: opengear-panel
+name: Opengear Management Console Login Panel - Detect
+author: ffffffff0x,daffainfo
+severity: info
+description: The Opengear Management Console admin panel has been discovered.
+tags:
+- panel
+- opengear
+- discovery
+- nuclei
+references:
+- https://opengear.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <a href="http://www.Opengear.com" build="_new">&copy; Opengear
+    - Opengear Management Console</title>
+  - type: status
+    status:
+    - 200

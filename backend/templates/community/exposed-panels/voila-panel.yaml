@@ -1,0 +1,38 @@
+id: voila-panel
+name: Voilà Panel - Detect
+author: rxerium
+severity: info
+description: 'Voilà is an open-source tool that turns Jupyter Notebooks into standalone web applications.
+
+  It is commonly used to share AI/ML dashboards and interactive data science tools.'
+tags:
+- panel
+- voila
+- jupyter
+- notebook
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/voila-dashboards/voila
+- https://voila.readthedocs.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - voila-notebooks
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*Voil[^<]*</title>)
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,37 @@
+id: silver-peak-edgeconnect-panel
+name: Silver Peak / HPE Aruba EdgeConnect - Orchestrator Panel
+author: rxerium
+severity: info
+description: 'Silver Peak (now HPE Aruba Networking) EdgeConnect SD-WAN Orchestrator is a
+
+  centralised management platform for EdgeConnect SD-WAN appliances. The web portal
+
+  is commonly exposed on HTTPS ports including 8443.'
+tags:
+- panel
+- silver-peak
+- edgeconnect
+- aruba
+- sdwan
+- vpn
+- network
+- nuclei
+references:
+- https://www.arubanetworks.com/products/sd-wan/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - EdgeConnect
+    - Silver Peak
+    - silverpeak
+  - type: status
+    status:
+    - 200

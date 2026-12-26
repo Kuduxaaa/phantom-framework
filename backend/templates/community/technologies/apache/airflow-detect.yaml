@@ -1,0 +1,31 @@
+id: airflow-detect
+name: Apache Airflow
+author: pdteam,righettod
+severity: info
+description: Apache Airflow was detected - A platform to programmatically author, schedule and monitor workflows.
+tags:
+- tech
+- apache
+- airflow
+- intrusive
+- discovery
+- nuclei
+references:
+- https://airflow.apache.org/
+info:
+  imported-from: nuclei
+variables:
+  randstr: 42RuXTUwDEQIq2FU
+requests:
+- method: GET
+  path:
+  - /42RuXTUwDEQIq2FU
+  - /openapi.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 404 && contains(to_lower(body), "airflow 404")
+    - status_code == 200 && contains(to_lower(body), "airflow api")

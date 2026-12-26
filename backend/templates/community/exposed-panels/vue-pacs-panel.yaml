@@ -1,0 +1,38 @@
+id: vue-pacs-panel
+name: Vue PACS - Panel
+author: righettod
+severity: info
+description: Vue PACS was detected.
+tags:
+- vue
+- pacs
+- panel
+- login
+- philips
+- discovery
+- nuclei
+references:
+- https://www.usa.philips.com/healthcare/solutions/diagnostic-informatics/enterprise-imaging-pacs
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /portal/WebLogin.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Vue PACS</title>
+    - loginUsernameHidden
+    - loginPasswordHidden
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version=([a-z0-9\.\s\-]+))

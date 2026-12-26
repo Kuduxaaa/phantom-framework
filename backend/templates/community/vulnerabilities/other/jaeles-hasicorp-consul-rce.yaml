@@ -1,0 +1,24 @@
+id: jaeles-hasicorp-consul-rce
+name: Hashicorp Consul RCE
+severity: info
+tags:
+- common
+- rce
+- jaeles
+references:
+- https://www.exploit-db.com/exploits/46073
+- https://www.exploit-db.com/exploits/46074
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /v1/agent/self
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (contains(body, "\"EnableScriptChecks\":true") || contains(body, "\"EnableRemoteScriptChecks\":true") || contains(body, "\"DisableRemoteExec\":false")))

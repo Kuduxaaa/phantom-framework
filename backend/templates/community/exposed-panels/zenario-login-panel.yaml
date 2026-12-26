@@ -1,0 +1,28 @@
+id: zenario-login-panel
+name: Zenario Admin Login Panel - Detect
+author: __Fazal
+severity: info
+description: Zenario admin login panel was detected.
+tags:
+- panel
+- zenario
+- tribalsystems
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /zenario/admin/welcome.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Welcome to Zenario

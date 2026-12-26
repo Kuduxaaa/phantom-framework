@@ -1,0 +1,30 @@
+id: movable-type-login
+name: Movable Type Pro Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Movable Type Pro login panel was detected.
+tags:
+- panel
+- movable
+- sixapart
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mt/admin
+  - /mt.cgi
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Movable Type Pro
+  - type: status
+    status:
+    - 200

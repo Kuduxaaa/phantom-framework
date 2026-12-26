@@ -1,0 +1,31 @@
+id: crafty-controller-panel
+name: Crafty Controller - Panel
+author: HaroonArshad-53
+severity: info
+description: Crafty Controller is an open-source Minecraft server management panel. An internet-facing instance exposes its admin login page at the web root, giving anyone the address of the game-server administration interface. The panel itself requires a login, so this finding marks the exposed login surface rather than an authentication bypass.
+tags:
+- crafty
+- panel
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://gitlab.com/crafty-controller/crafty-4
+- https://docs.craftycontrol.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Crafty Controller</title>
+    - /assets/crafty.webmanifest
+    - /assets/css/crafty.css

@@ -1,0 +1,31 @@
+id: zhiyuan-oa-session-leak
+name: Zhiyuan OA Session Leak
+author: pikpikcu
+severity: medium
+description: A vulnerability in Zhiyuan OA allows remote unauthenticated users access to sensitive session information via the 'getSessionList.jsp' endpoint.
+tags:
+- zhiyuan
+- leak
+- disclosure
+- seeyon
+- vuln
+- nuclei
+references:
+- https://www.zhihuifly.com/t/topic/3345
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /yyoa/ext/https/getSessionList.jsp?cmd=getAll
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <usrID>
+    - <sessionID>
+  - type: status
+    status:
+    - 200

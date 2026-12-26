@@ -1,0 +1,23 @@
+id: teamwork-takeover
+name: Teamwork Takeover Detection
+author: pdteam
+severity: high
+description: Teamwork takeover was detected.
+tags:
+- takeover
+- teamwork
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Oops - We didn't find your site.

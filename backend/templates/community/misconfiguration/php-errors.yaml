@@ -1,0 +1,52 @@
+id: php-errors
+name: PHP errors
+author: w4cky_,geeknik,dhiyaneshDK
+severity: info
+tags:
+- debug
+- php
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-209
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:Fatal error)
+    - (?i-ms:Call to undefined method)
+    - (?i-ms:You have an error in your SQL syntax)
+    - (?i-ms:MySQL server version for the right syntax to use near)
+    - (?i-ms:MySQL cannot create a temporary file)
+    - (?i-ms:PHP (Warning|Error))
+    - (?m-s:^<title>([a-z /A-Z.(0-9):]+)?PHP warning([a-z /A-Z.(0-9):]+)?<\/title>$)
+    - '(?i-ms:Warning\: (pg|mysql)_(query|connect)\(\))'
+    - (?i-ms:failed to open stream\:)
+    - (?i-ms:SAFE MODE Restriction in effect)
+    - (?i-ms:Cannot modify header information)
+    - '(?i-ms:ORA-00921\: unexpected end of SQL command)'
+    - '(?i-ms:ORA-00933\: SQL command not properly ended)'
+    - '(?i-ms:ORA-00936\: missing expression)'
+    - '(?i-ms:ORA-12541\: TNS\:no listener)'
+    - (?i-ms:uncaught exception)
+    - (?i-ms:include_path)
+    - (?i-ms:undefined index)
+    - (?i-ms:undefined variable\:)
+    - (?i-ms:stack trace\:)
+    - (?i-ms:expects parameter [0-9]*)
+    - (?i-ms:Debug Trace)
+    - (?i-ms:<b>Parse error</b>)
+    - (?i-ms:syntax error, unexpected)
+    - (?i-ms:Allowed Memory Size of \d* Bytes Exhausted)
+    - (?i-ms:Maximum execution time of \d* seconds exceeded)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

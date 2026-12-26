@@ -1,0 +1,22 @@
+id: joomla-panel
+name: Joomla! Panel
+author: its0x08
+severity: info
+tags:
+- panel
+- joomla
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /administrator/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <meta name="generator" content="Joomla! - Open Source Content Management" />
+    - /administrator/templates/isis/images/joomla.png

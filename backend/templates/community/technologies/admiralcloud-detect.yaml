@@ -1,0 +1,33 @@
+id: admiralcloud-detect
+name: AdmiralCloud - Detect
+author: righettod
+severity: info
+description: AdmiralCloud was detected.
+tags:
+- tech
+- admiralcloud
+- detect
+- discovery
+- nuclei
+references:
+- https://www.admiralcloud.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "content=\"admiralcloud", "<title>admiralcloud")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:\s+([0-9\.]+)</title>)

@@ -1,0 +1,35 @@
+id: pega-web-panel
+name: Pega Infinity Login Panel - Detect
+author: powerexploit,righettod
+severity: info
+description: Pega Infinity login panel was detected.
+tags:
+- panel
+- pega
+- discovery
+- nuclei
+references:
+- https://www.pega.com/infinity
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /prweb/PRAuth/app/default/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - alt="Pega Infinity
+    - alt="Pega Logo
+    - id = "pegaLogin
+    - Pega Platform
+  - type: status
+    status:
+    - 200

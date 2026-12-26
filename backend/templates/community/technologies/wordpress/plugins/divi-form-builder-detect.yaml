@@ -1,0 +1,35 @@
+id: divi-form-builder-detect
+name: Divi Form Builder - Detect
+author: rxerium
+severity: info
+description: Divi Form Builder is a premium WordPress form plugin by Divi Engine.
+tags:
+- tech
+- wordpress
+- wp-plugin
+- divi-form-builder
+- divi
+- nuclei
+references:
+- https://diviengine.com/product/divi-form-builder/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - wp-content/plugins/divi-form-builder
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:divi-form-builder[^"']*\?ver=([0-9.]+))

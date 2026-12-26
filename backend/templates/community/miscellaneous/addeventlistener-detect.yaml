@@ -1,0 +1,25 @@
+id: addeventlistener-detect
+name: Add DOM EventListener - Detection
+author: yavolo,dwisiswant0
+severity: info
+description: Identifies the use of JavaScript addEventListener calls in the DOM.
+tags:
+- miscellaneous
+- xss
+- misc
+- vuln
+- nuclei
+references:
+- https://portswigger.net/web-security/dom-based/controlling-the-web-message-source
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:(([\w\_]+)\.)?add[Ee]vent[Ll]istener\(["']?[\w\_]+["']?)

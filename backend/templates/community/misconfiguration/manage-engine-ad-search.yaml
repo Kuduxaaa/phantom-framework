@@ -1,0 +1,32 @@
+id: manage-engine-ad-search
+name: Manage Engine AD Search
+author: PR3R00T
+severity: high
+description: Manage Engine AD Manager service can be configured to allow anonymous users to browse the AD list remotely.
+tags:
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ADSearch.cc?methodToCall=search
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ManageEngine
+    - Showing Objects Of
+    - Export as
+  - type: word
+    negative: true
+    words:
+    - This search has been disabled
+  - type: status
+    status:
+    - 200

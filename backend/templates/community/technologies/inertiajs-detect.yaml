@@ -1,0 +1,38 @@
+id: inertiajs-detect
+name: Inertia.js - Detect
+author: antonkulyk,marcialpaulg
+severity: info
+description: 'Detected Inertia.js passively using a single plain GET request with no special headers. It matched four server-emitted Inertia-specific signals on the initial document: three proximity-bound body patterns covering the embedded page object formats and one `Vary: X-Inertia` response header signal set by supported middleware adapters.'
+tags:
+- tech
+- inertiajs
+- inertia
+- nuclei
+references:
+- https://inertiajs.com/
+- https://inertiajs.com/the-protocol
+- https://github.com/inertiajs/inertia
+- https://github.com/inertiajs/inertia-laravel
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:data-page="[^"]*&quot;component&quot;[^"]*&quot;props&quot;[^"]*&quot;url&quot;)
+  - type: regex
+    regex:
+    - (?-ms:data-page='[^']*"component":[^']*"props":[^']*"url":)
+  - type: regex
+    regex:
+    - (?-ms:<script[^>]*data-page=["'][^>]*>[^<]*"component":[^<]*"props":[^<]*"url":)
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^vary:[^\r\n]*x-inertia)

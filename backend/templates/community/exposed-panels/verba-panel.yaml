@@ -1,0 +1,34 @@
+id: verba-panel
+name: Verba (The Golden RAGtriever) Panel - Detect
+author: rxerium
+severity: info
+description: Verba, also known as "The Golden RAGtriever", an open-source retrieval-augmented generation (RAG) chat application built by Weaviate that ships a Next.js frontend backed by a FastAPI/uvicorn server and is commonly deployed on port 8000, was detected via a unique compiled CSS class name present in the shipped frontend bundle.
+tags:
+- panel
+- verba
+- weaviate
+- llm
+- ai
+- rag
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/weaviate/Verba
+- https://weaviate.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - bg-bg-verba
+  - type: status
+    status:
+    - 200

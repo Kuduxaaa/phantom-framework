@@ -1,0 +1,31 @@
+id: sap-message-server-detect
+name: SAP Message Server HTTP - Detect
+author: LRVT,l4rm4nd
+severity: info
+description: Detected SAP Message Server by sending an HTTP request to the root path and checking for SAP Message Server header.
+tags:
+- sap
+- discovery
+- recon
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - '{{RootURL}}/'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - SAP Message Server
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: version
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:server:\s*(SAP Message Server[^\r\n]*))

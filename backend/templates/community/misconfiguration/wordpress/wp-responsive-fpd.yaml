@@ -1,0 +1,31 @@
+id: wp-responsive-fpd
+name: WordPress Coming Soon Page - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Coming Soon Page & Maintenance Mode plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wp
+- wp-plugin
+- wordpress
+- fpd
+- vuln
+- responsive-coming-soon
+- nuclei
+references:
+- https://wordpress.org/plugins/responsive-coming-soon/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/responsive-coming-soon/responsive-coming-soon.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "/plugins/responsive-coming-soon/")
+    - contains_all(body, "Fatal error", "Call to undefined function")

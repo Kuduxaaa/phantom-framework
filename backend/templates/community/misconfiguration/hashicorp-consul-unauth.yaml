@@ -1,0 +1,32 @@
+id: hashicorp-consul-unauth
+name: Hashicorp Consul API Unauthenticated
+author: pussycat0x
+severity: medium
+description: In HashiCorp Consul's API without authentication arises when Consul is improperly secured, exposing its endpoints to unauthorized access.
+tags:
+- hashicorp
+- consul
+- unauth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/hashicorp-consul-api-is-accessible-without-authentication/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v1/health/service/consul
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Node
+    - Service
+    - consul-network-segment
+  - type: status
+    status:
+    - 200

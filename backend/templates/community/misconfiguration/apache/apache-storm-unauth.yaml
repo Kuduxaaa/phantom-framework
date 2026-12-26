@@ -1,0 +1,30 @@
+id: apache-storm-unauth
+name: Apache Storm Unauth
+author: pikpikcu
+severity: medium
+description: Apache Storm instance is exposed.
+tags:
+- apache
+- unauth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://storm.apache.org/releases/current/STORM-UI-REST-API.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/cluster/summary
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"totalMem":'
+    - '"stormVersion":'
+  - type: status
+    status:
+    - 200

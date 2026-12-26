@@ -1,0 +1,35 @@
+id: pulse-secure-version
+name: Pulse Secure Version
+author: dadevel
+severity: info
+tags:
+- pulse
+- panel
+- pulsesecure
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dana-na/nc/nc_gina_ver.txt
+  - /dana-cached/hc/HostCheckerInstaller.osx
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - NAME="ProductVersion"
+    - <key>version</key>
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:NAME="ProductVersion"\s+?VALUE="([^"]+)")
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:<string>([^<]+)</string>)

@@ -1,0 +1,31 @@
+id: onedev-panel
+name: OneDev Panel - Detect
+author: vultza
+severity: info
+description: OneDev is a Git Server with CI/CD, Kanban, and Packages.
+tags:
+- tech
+- detect
+- onedev
+- discovery
+- nuclei
+references:
+- https://github.com/theonedev/onedev
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /~login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - OneDev
+    - Git Server
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

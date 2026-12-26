@@ -1,0 +1,28 @@
+id: seafile-public-registration
+name: Seafile - Public Registration Enabled
+author: theamanrawat
+severity: info
+description: Detected public user registration is enabled on a Seafile instance.
+tags:
+- misconfig
+- seafile
+- registration
+- exposure
+- vuln
+- nuclei
+references:
+- https://forum.seafile.com/t/seafile-disable-email-registration-for-users/4957
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /accounts/register/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "id_email", "id_password1", "csrfmiddlewaretoken", "seafile-ui.css", "SEAFILE_GLOBAL")

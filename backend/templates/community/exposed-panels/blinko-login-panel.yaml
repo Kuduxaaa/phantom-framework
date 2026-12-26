@@ -1,0 +1,28 @@
+id: blinko-login-panel
+name: Blinko - Login Panel Detection
+author: 0x_Akoko
+severity: info
+description: Detected A Blinko self-hosted personal note application login panel.
+tags:
+- panel
+- blinko
+- login
+- detect
+- nuclei
+references:
+- https://github.com/blinko-space/blinko
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /signin
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Blinko</title>", "Blinko self-hosted personal note")

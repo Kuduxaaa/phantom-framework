@@ -1,0 +1,35 @@
+id: fortinet-fortianalyzer-panel
+name: Fortinet FortiAnalyzer - Login Panel
+author: rxerium
+severity: info
+description: 'Fortinet FortiAnalyzer is a centralised log management and analytics platform for
+
+  Fortinet security devices. The web management console is commonly internet-exposed
+
+  on ports 443, 10443, 9443, or 4443.'
+tags:
+- panel
+- fortinet
+- fortianalyzer
+- network
+- vpn
+- ics
+- nuclei
+references:
+- https://www.fortinet.com/products/management/fortianalyzer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - FortiAnalyzer
+  - type: status
+    status:
+    - 200

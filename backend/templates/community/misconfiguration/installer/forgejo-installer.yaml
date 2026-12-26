@@ -1,0 +1,26 @@
+id: forgejo-installer
+name: Forgejo Installation Page - Exposure
+author: DhiyaneshDk
+severity: high
+description: Checks for the presence of a Forgejo Installer Page.
+tags:
+- install
+- forgejo
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '<title>Installation - Forgejo: Beyond coding. We Forge.</title>'
+  - type: status
+    status:
+    - 200

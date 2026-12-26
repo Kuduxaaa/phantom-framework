@@ -1,0 +1,37 @@
+id: cloudfoundry-detect
+name: Cloudfoundry Detect
+author: uomogrande
+severity: info
+description: Detects cloudfoundry based on response headers
+tags:
+- cloudfoundry
+- tech
+- discovery
+- nuclei
+references:
+- https://docs.cloudfoundry.org/concepts/cf-routing-architecture.html
+info:
+  imported-from: nuclei
+variables:
+  randstr: GTVIGK4rcIeuivCJ
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'GET / HTTP/1.1
+
+    Host: GTVIGK4rcIeuivCJ.com
+
+
+    '
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, "X-Vcap-Request-Id:") || contains(header, "X-Cf-Routererror:")

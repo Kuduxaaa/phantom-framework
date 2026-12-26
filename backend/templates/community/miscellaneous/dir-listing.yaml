@@ -1,0 +1,34 @@
+id: dir-listing
+name: Directory listing enabled
+author: _harleo,pentest_swissky,hczdmr
+severity: info
+tags:
+- miscellaneous
+- misc
+- generic
+- vuln
+- nuclei
+references:
+- https://portswigger.net/kb/issues/00600100_directory-listing
+info:
+  cwe-id: CWE-548
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - 'Directory listing for '
+    - Index of /
+    - '[To Parent Directory]'
+    - 'Directory: /'
+    case-insensitive: true
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:\d{1,2}\/\d{1,2}\/\d{4}\s+\d+:\d+\s+[\sAPM]+(&lt;dir&gt;|\d+)\s+<[Aa]\s+[hH][rR][eE][fF]="\/)
+    - (?-ms:\s+-\s+\/<\/(title|h1)>)

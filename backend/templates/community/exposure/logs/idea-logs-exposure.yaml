@@ -1,0 +1,28 @@
+id: idea-logs-exposure
+name: Public .idea Folder containing http logs
+author: martincodes-de
+severity: info
+description: Searches for .idea Folder for http-requests-log.http and http-client.cookies file
+tags:
+- phpstorm
+- jetbrains
+- idea
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.idea/httpRequests/http-requests-log.http
+  - /.idea/httpRequests/http-client.cookies
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:^(GET|POST) https?:\/\/)
+  - type: word
+    words:
+    - "# domain\tpath\tname\tvalue\tdate"

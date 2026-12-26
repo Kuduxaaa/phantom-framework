@@ -1,0 +1,26 @@
+id: utility-service-detect
+name: Utility Services Administration - Detect
+author: DhiyaneshDK
+severity: info
+tags:
+- tech
+- avaya
+- aura
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Utility Services Administration</title>
+    - '>Utility-Services'
+  - type: status
+    status:
+    - 200

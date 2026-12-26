@@ -1,0 +1,26 @@
+id: moosocial-installer
+name: mooSocial Installation - Exposure
+author: ritikchaddha
+severity: high
+tags:
+- exposure
+- moosocial
+- misconfig
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to mooSocial Installation
+  - type: status
+    status:
+    - 200

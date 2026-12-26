@@ -1,0 +1,32 @@
+id: exposed-sqlite-manager
+name: SQLiteManager - Text Display
+author: dhiyaneshDK
+severity: medium
+description: SQLiteManager panel contains inconsistent text display in title and text.
+tags:
+- misconfig
+- sqlite
+- edb
+- sqli
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5003
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /sqlite/
+  - /sqlitemanager/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SQLiteManager</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: twilio-api-key
+name: Twilio API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- twilio
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/twilio.yml
+- https://www.twilio.com/docs/usage/api
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:twilio.{0,20}\b(sk[a-f0-9]{32})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,35 @@
+id: chromecast-detect
+name: Google Chromecast - Detect
+author: LucianNitescu
+severity: info
+description: Searches for Google Chromecast via their eureka_info route.
+tags:
+- google
+- chromecast
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/thewhiteh4t/killcast/blob/ee81cfa03c963d47d3335770fcea2ca48bddeabf/killcast.py#L100C25-L100C43
+- https://rithvikvibhu.github.io/GHLocalApi/#section/Google-Home-Local-API/Authentication
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /setup/eureka_info HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"cast_build_revision":'
+    - '"ssdp_udn":'
+  - type: status
+    status:
+    - 200

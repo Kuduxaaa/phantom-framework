@@ -1,0 +1,38 @@
+id: 3cx-installer
+name: 3CX Phone System - Installer Page Exposure
+author: DhiyaneshDk
+severity: high
+description: A 3CX Phone System installer or setup wizard page is publicly accessible. This web-based configuration tool is used for initial PBX setup including admin credential creation, SIP trunk configuration, license activation, and network settings. Exposure of this page allows unauthenticated attackers to reconfigure or take over the phone system.
+tags:
+- 3cx
+- voip
+- exposure
+- misconfig
+- installer
+- panel
+- nuclei
+references:
+- https://www.3cx.com/docs/manual/install/
+- https://www.3cx.com/
+info:
+  cwe-id: CWE-668
+  remediation: 'Restrict access to the 3CX installer and configuration pages to trusted internal networks only. Ensure the setup wizard port (5015) and management console are not exposed to the internet.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 3CX Configuration Tool
+    - 3CX Initial Setup
+    - Welcome to the 3CX Management Console
+  - type: status
+    status:
+    - 200

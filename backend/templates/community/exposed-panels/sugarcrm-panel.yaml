@@ -1,0 +1,29 @@
+id: sugarcrm-panel
+name: SugarCRM Login Panel - Detect
+author: johnk3r
+severity: info
+description: SugarCRM login panel was detected.
+tags:
+- sugarcrm
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /index.php?action=Login&module=Users
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SugarCRM</title>
+  - type: status
+    status:
+    - 200

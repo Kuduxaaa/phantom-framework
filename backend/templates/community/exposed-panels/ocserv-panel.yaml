@@ -1,0 +1,39 @@
+id: ocserv-panel
+name: OpenConnect VPN Server (ocserv) - Detect
+author: rxerium
+severity: info
+description: 'OpenConnect VPN Server (ocserv) is an open-source VPN server compatible with
+
+  Cisco AnyConnect clients. It uses DTLS and TLS for secure connectivity and
+
+  is commonly exposed on port 443 or 4443. The server header can expose
+
+  OpenConnect or ocserv-specific markers.'
+tags:
+- panel
+- ocserv
+- openconnect
+- vpn
+- detect
+- nuclei
+references:
+- https://gitlab.com/openconnect/ocserv
+- https://ocserv.gitlab.io/www/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - ocserv
+    - OCServer
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,35 @@
+id: nvidia-triton-detect
+name: Triton Inference Server - Detect
+author: mailler0xa
+severity: info
+description: Detected the NVIDIA Triton Inference Server, an open-source platform for serving AI/ML models. It supported multiple frameworks and exposed HTTP/gRPC endpoints for high-performance inferencing.
+tags:
+- oss
+- nvidia
+- triton
+- tech
+- discovery
+- nuclei
+references:
+- https://github.com/triton-inference-server/server
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v2
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '{"name":"triton",'
+    - '"extensions"'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    json:
+    - version

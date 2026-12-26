@@ -1,0 +1,43 @@
+id: argo-workflows-unauth
+name: Argo Workflows - Unauthenticated Dashboard
+author: 0xBassia
+severity: high
+description: Argo Workflows dashboard is accessible without authentication. Argo Workflows is a Kubernetes-native workflow engine that can execute arbitrary containers and commands. Unauthenticated access allows viewing, creating, and modifying workflows.
+tags:
+- misconfig
+- argo
+- kubernetes
+- unauth
+- workflow
+- nuclei
+references:
+- https://argo-workflows.readthedocs.io/en/latest/argo-server-auth-mode/
+- https://argo-workflows.readthedocs.io/en/latest/argo-server-sso/
+info:
+  cwe-id: CWE-306
+  cvss-score: 9.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:L
+  remediation: 'Configure Argo Workflows SSO authentication or set --auth-mode=server in the argo-server deployment. Apply Kubernetes RBAC policies to restrict workflow creation.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/workflows/argo
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"metadata"'
+    - '"items"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

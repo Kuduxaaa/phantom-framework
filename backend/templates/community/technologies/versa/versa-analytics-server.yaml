@@ -1,0 +1,30 @@
+id: versa-analytics-server
+name: Versa Analytics Server Detection
+author: c-sh0
+severity: info
+tags:
+- tech
+- versa
+- analytics
+- discovery
+- nuclei
+references:
+- https://versa-networks.com/products/components/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - Versa-Analytics-Server
+    case-insensitive: true
+  extractors:
+  - type: kval
+    kval:
+    - Server

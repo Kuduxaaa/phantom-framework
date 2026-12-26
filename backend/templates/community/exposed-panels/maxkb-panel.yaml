@@ -1,0 +1,31 @@
+id: maxkb-panel
+name: MaxKB Panel - Detect
+author: rxerium
+severity: info
+description: MaxKB, an open-source RAG-based knowledge base and LLM chatbot platform, was detected.
+tags:
+- panel
+- maxkb
+- ai
+- llm
+- rag
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/1Panel-dev/MaxKB
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>MaxKB</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: jira-unauthenticated-projectcategories
+name: Jira Unauthenticated Project Categories
+author: TESS
+severity: info
+tags:
+- atlassian
+- jira
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /rest/api/2/projectCategory?maxResults=1000
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - self
+    - description
+    - name
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - atlassian.xsrf.token
+    case-insensitive: true

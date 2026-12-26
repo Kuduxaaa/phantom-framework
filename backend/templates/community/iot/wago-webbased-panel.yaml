@@ -1,0 +1,29 @@
+id: wago-webbased-panel
+name: WAGO WebBased Management - Panel
+author: biero-el-corridor
+severity: info
+description: WAGO WebBased Management was discovered.
+tags:
+- panel
+- login
+- wago
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wbm/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Web-based Management
+    - login
+  - type: status
+    status:
+    - 200

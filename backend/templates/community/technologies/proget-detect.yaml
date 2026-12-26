@@ -1,0 +1,37 @@
+id: proget-detect
+name: ProGet - Detect
+author: rxerium
+severity: info
+description: ProGet is a self-hosted package and container repository.
+tags:
+- tech
+- proget
+- inedo
+- artifact
+- repository
+- detect
+- nuclei
+references:
+- https://inedo.com/proget
+- https://docs.inedo.com/docs/proget-overview
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'x-proget-version:'
+    case-insensitive: true
+  - type: word
+    words:
+    - /resources/styles/proget.css
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,37 @@
+id: rakefile-disclosure
+name: Rakefile - File Disclosure
+author: DhiyaneshDK
+severity: info
+description: Rakefile configuration file was detected.
+tags:
+- devops
+- exposure
+- rakefile
+- config
+- ruby
+- rails
+- vuln
+- nuclei
+references:
+- https://ruby.github.io/rake/doc/rakefile_rdoc.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Rakefile
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - application.load_tasks
+    - config/application
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - require
+    - desc
+    - 'task :'

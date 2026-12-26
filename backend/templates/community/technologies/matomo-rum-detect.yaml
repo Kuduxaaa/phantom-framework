@@ -1,0 +1,55 @@
+id: matomo-rum-detect
+name: Matomo (Piwik) RUM - Tech Detect
+author: Shivam Kamboj
+severity: info
+description: Detects Matomo (formerly Piwik) Web Analytics & RUM artifacts. Identifies Standard Tracking, Image Tracking, Tag Manager, and Cloud instances using strict matching.
+tags:
+- tech
+- discovery
+- rum
+- matomo
+- piwik
+- analytics
+- nuclei
+references:
+- https://matomo.org/
+- https://developer.matomo.org/guides/tracking-javascript-guide
+- https://developer.matomo.org/api-reference/tracking-javascript
+- https://matomo.org/faq/on-premise/installing-matomo/
+- https://matomo.org/matomo-cloud/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code >= 200 && status_code < 400
+  - type: dsl
+    dsl:
+    - contains(tolower(all_headers), 'text/html') || contains(tolower(body), '<html')
+  - type: regex
+    name: rum_indicators
+    regex:
+    - (?-ms:window\._paq)
+    - (?-ms:_paq\.push\s*\()
+    - (?-ms:var\s+_paq\s*=\s*window\._paq)
+    - (?-ms:MatomoTagManager)
+    - (?-ms:window\.MatomoTagManager)
+    - (?-ms:_paq\.push\s*\(\s*\[\s*['"]trackPageView['"])
+    - (?-ms:_paq\.push\s*\(\s*\[\s*['"]setSiteId['"])
+    - (?-ms:_paq\.push\s*\(\s*\[\s*['"]setTrackerUrl['"])
+    - (?-ms:_paq\.push\s*\(\s*\[\s*['"]enableLinkTracking['"])
+    - (?-ms:(Matomo|Piwik)\.getTracker\s*\()
+    - (?-ms:src\s*=\s*['"][^'"]*(matomo|piwik)\.js['"])
+    - (?-ms:g\.src\s*=\s*[^;]*(matomo|piwik)\.js)
+    - (?-ms:['"]https?://[^'"]+/(matomo|piwik)\.php['"])
+    - (?-ms:u\s*\+\s*['"](matomo|piwik)\.php['"])
+    - (?-ms:[a-z0-9-]+\.matomo\.cloud/)
+    - (?-ms:<img[^>]+src\s*=\s*['"][^'"]*(matomo|piwik)\.php\?idsite=)
+    - (?-ms:name=['"]generator['"]\s+content=['"](Matomo|Piwik))

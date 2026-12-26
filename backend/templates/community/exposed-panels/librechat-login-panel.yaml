@@ -1,0 +1,27 @@
+id: librechat-login-panel
+name: LibreChat Login Panel - Detection
+author: Kazgangap
+severity: info
+description: Detected LibreChat login panel. LibreChat is an open-source, self-hosted AI chat interface.
+tags:
+- panel
+- librechat
+- discovery
+- nuclei
+references:
+- https://github.com/danny-avila/LibreChat
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>LibreChat</title>
+  - type: status
+    status:
+    - 200

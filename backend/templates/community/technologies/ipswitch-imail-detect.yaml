@@ -1,0 +1,31 @@
+id: ipswitch-imail-detect
+name: Ipswitch IMail Server - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects servers running Ipswitch IMail by identifying the Server header in HTTP responses.
+tags:
+- tech
+- ipswitch
+- imail
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, "Ipswitch-IMail")
+  extractors:
+  - type: regex
+    name: imail_version
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:Ipswitch-IMail/([0-9.]+))

@@ -1,0 +1,56 @@
+id: mikrotik-routeros
+name: MikroTik Router OS Login Panel - Detect
+author: gy741
+severity: info
+description: MikroTik Router OS login panel was detected.
+tags:
+- panel
+- login
+- mikrotik
+- discovery
+- nuclei
+references:
+- https://systemweakness.com/routeros-user-with-just-ftp-policy-can-write-to-filesystem-cve-2021-27221-e3e45d780dfe
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - If this device is not in your possession, please contact your local network administrator
+    - .mikrotik.com
+  - type: word
+    name: router-old
+    words:
+    - <title>mikrotik routeros > administration</title>
+    - <title>Mikrotik Router
+    - <img src="/webcfg/
+    - <title>MikroTik RouterOS Managing Webpage</title>
+  - type: word
+    name: hotspot
+    condition: and
+    words:
+    - Please log on to use the mikrotik hotspot service
+    - mikrotik hotspot > login
+  - type: word
+    name: mikrotik-httpproxy
+    part: header
+    words:
+    - 'Server: mikrotik httpproxy'
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<h1>RouterOS (.+)</h1>)
+    - (?-ms:<div class="top">mikrotik routeros (.[0-9.]+) configuration page</div>)
+    - (?-ms:routeros (.[0-9.]+) )
+    - (?-ms:<b>MikroTik RouterOS (.[0-9.]+)</b>)

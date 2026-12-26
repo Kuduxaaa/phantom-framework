@@ -1,0 +1,30 @@
+id: wp-enable-media-replace-log
+name: WordPress Plugin Enable Media Replace - Log File Exposure
+author: DhiyaneshDk
+severity: medium
+description: The WordPress plugin "Enable Media Replace" (enable-media-replace) bundles a ShortPixel-based logger that writes a plugin-specific log file into the WordPress uploads directory, typically as `wp-content/uploads/EnableMediaReplace.log`.
+tags:
+- wordpress
+- wp
+- wp-plugin
+- enable-media-replace
+- log
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/enable-media-replace/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/uploads/EnableMediaReplace.log
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Deprecated", "enable-media-replace")
+    - status_code == 200

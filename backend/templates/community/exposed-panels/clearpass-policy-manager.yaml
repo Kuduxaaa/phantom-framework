@@ -1,0 +1,28 @@
+id: clearpass-policy-manager
+name: ClearPass Policy Manager Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: ClearPass Policy Manager login panel was detected.
+tags:
+- panel
+- aruba
+- arubanetworks
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /tips/tipsLogin.action
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ClearPass Policy Manager - Aruba Networks</title>
+  - type: status
+    status:
+    - 200

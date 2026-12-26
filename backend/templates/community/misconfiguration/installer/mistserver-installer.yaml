@@ -1,0 +1,36 @@
+id: mistserver-installer
+name: MistServer Installation Wizard - Exposure
+author: DhiyaneshDk
+severity: high
+description: MistServer installation/setup wizard is publicly accessible, allowing unauthorized users to create admin accounts and take full control of the streaming server. This is a first-user-wins vulnerability.
+tags:
+- misconfig
+- mistserver
+- install
+- exposure
+- nuclei
+references:
+- https://docs.mistserver.org/mistserver/configuration
+- https://mistserver.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - MistServer
+    - Management Interface
+  - type: word
+    words:
+    - Create new account
+    - No account has been created yet
+    - Select other host
+  - type: status
+    status:
+    - 200

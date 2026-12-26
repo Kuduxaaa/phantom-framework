@@ -1,0 +1,30 @@
+id: aem-cached-pages
+name: Invalidate / Flush Cached Pages on AEM
+author: hetroublemakr
+severity: low
+description: Cached Pages on AEM can be Flushed.
+tags:
+- aem
+- misconfig
+- vuln
+- nuclei
+references:
+- https://twitter.com/AEMSecurity/status/1244965623689609217
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dispatcher/invalidate.cache
+  headers:
+    CQ-Handle: /content
+    CQ-Path: /content
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <H1>OK</H1>
+  - type: status
+    status:
+    - 200

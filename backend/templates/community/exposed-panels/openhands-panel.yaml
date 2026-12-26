@@ -1,0 +1,33 @@
+id: openhands-panel
+name: OpenHands Panel - Detect
+author: rxerium
+severity: info
+description: OpenHands (formerly OpenDevin) was detected. OpenHands is an open-source AI software engineering agent platform that can write code, run commands, and perform development tasks autonomously. Exposed instances may allow unauthenticated access to the agent.
+tags:
+- panel
+- openhands
+- opendevin
+- agent
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/All-Hands-AI/OpenHands
+- https://www.all-hands.dev/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenHands</title>
+  - type: status
+    status:
+    - 200

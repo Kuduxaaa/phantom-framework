@@ -1,0 +1,29 @@
+id: osasi-panel
+name: OSASI Login - Panel
+author: biero-el-corridor
+severity: info
+description: OSASI Login panel was discovered.
+tags:
+- osasi
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /users/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /img/osasil_logo_f.png
+    - UserLoginid
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: strapi-admin-installer
+name: Strapi Admin - Installer
+author: dhiyaneshDk
+severity: critical
+description: Strapi Admin Registration enabled was detected.
+tags:
+- misconfig
+- exposure
+- strapi
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Welcome to your Strapi app
+    - Click to create the first administration
+  - type: status
+    status:
+    - 200

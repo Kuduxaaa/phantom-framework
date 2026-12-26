@@ -1,0 +1,31 @@
+id: intelbras-panel
+name: Intelbras Router Panel - Detect
+author: pikpikcu
+severity: info
+description: Intelbras router panel was detected.
+tags:
+- panel
+- intelbras
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Intelbras
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:id="product">([A-Za-z 0-9]+)<\/p>)

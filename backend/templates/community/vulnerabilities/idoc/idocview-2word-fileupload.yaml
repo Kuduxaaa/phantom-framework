@@ -1,0 +1,30 @@
+id: idocview-2word-fileupload
+name: IDoc View /html/2word - Arbitrary File Upload
+author: DhiyaneshDK
+severity: high
+tags:
+- idoc
+- rce
+- instrusive
+- file-upload
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  file: iomzj
+requests:
+- method: GET
+  path:
+  - /html/2word?url=iomzj
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - 528b807940229c0d8c837f4e77f245cd.docx
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

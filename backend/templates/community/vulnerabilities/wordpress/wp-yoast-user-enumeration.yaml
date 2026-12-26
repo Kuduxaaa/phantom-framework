@@ -1,0 +1,42 @@
+id: wp-yoast-user-enumeration
+name: WordPress Yoast SEO Plugin - User Enumeration
+author: FLX
+severity: info
+tags:
+- wp
+- wp-plugin
+- wordpress
+- username
+- disclosure
+- vuln
+- nuclei
+references:
+- https://developer.yoast.com/features/xml-sitemaps/functional-specification/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /author-sitemap.xml HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <?xml
+    - <lastmod>
+    - <loc>
+  - type: word
+    part: header
+    words:
+    - application/xml
+    - text/xml
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

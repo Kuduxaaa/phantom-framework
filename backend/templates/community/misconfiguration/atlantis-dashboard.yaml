@@ -1,0 +1,31 @@
+id: atlantis-dashboard
+name: Atlantis Dashboard - Exposure
+author: DhiyaneshDK
+severity: medium
+description: Atlantis Dashboard was discovered.
+tags:
+- misconfig
+- atlantis
+- runatlantis
+- exposure
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <span>Repository</span>
+    - <span>Project</span>
+    - <span>Workspace</span>
+  - type: status
+    status:
+    - 200

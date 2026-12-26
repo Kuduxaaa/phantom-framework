@@ -1,0 +1,34 @@
+id: weblogic-login
+name: Oracle WebLogic Login Panel - Detect
+author: bing0o,meme-lord
+severity: info
+description: Oracle WebLogic login panel was detected.
+tags:
+- panel
+- oracle
+- weblogic
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console/login/LoginForm.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - WebLogic
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:WebLogic Server Version: (.*?)<)'

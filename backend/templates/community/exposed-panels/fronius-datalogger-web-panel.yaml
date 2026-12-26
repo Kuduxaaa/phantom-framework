@@ -1,0 +1,33 @@
+id: fronius-datalogger-web-panel
+name: Fronius Datalogger Web - Login Panel
+author: rxerium
+severity: info
+description: Fronius Datalogger Web is a web interface for Fronius solar inverter data loggers, providing real-time monitoring and configuration of photovoltaic systems.
+tags:
+- panel
+- fronius
+- ics
+- scada
+- solar
+- discovery
+- nuclei
+references:
+- https://www.fronius.com/en/solar-energy/installers-partners/technical-data/all-products/system-monitoring/hardware/fronius-datamanager-2-0
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Fronius Datalogger Web
+    - Fronius
+    - datalogger
+  - type: status
+    status:
+    - 200

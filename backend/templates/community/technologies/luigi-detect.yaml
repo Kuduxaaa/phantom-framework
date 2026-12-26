@@ -1,0 +1,34 @@
+id: luigi-detect
+name: Luigi - Detect
+author: rxerium
+severity: info
+description: Luigi is a Python framework for building complex batch pipelines with dependency resolution, workflow management, and visualisation.
+tags:
+- tech
+- luigi
+- pipeline
+- workflow
+- orchestration
+- automation
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/spotify/luigi
+- https://luigi.readthedocs.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>Luigi Task Visualiser</title>")
+    - contains_all(body, "css/luigi.css", "js/luigi.js", "js/visualiserApp.js")

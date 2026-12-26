@@ -1,0 +1,31 @@
+id: netsparker-panel
+name: Netsparker Login Panel - Detect
+author: pussycat0x
+severity: info
+description: Netsparker login panel was detected.
+tags:
+- panel
+- netsparker
+- discovery
+- nuclei
+references:
+- https://www.invicti.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /account/signin?ReturnUrl=%2f
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Netsparker Ltd
+    - Netsparker Enterprise
+  - type: status
+    status:
+    - 200

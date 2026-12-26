@@ -1,0 +1,37 @@
+id: xss-uri-reflected
+name: Reflected XSS
+author: nadino,geeknik,matejsmycka
+severity: low
+description: Reflected cross-site scripting vulnerability was discovered via generic testing. Manual testing is needed to verify exploitation.
+tags:
+- xss
+- generic
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-79
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /a%22%3E%3Cinjectable%3E
+  - /a%27%3E%3Cinjectable%3E
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"><injectable>'
+    - '''><injectable>'
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/html")
+  - type: status
+    status:
+    - 200
+  - type: word
+    negative: true
+    words:
+    - <title>Access Denied</title>
+    - You don't have permission to access

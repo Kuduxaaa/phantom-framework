@@ -1,0 +1,43 @@
+id: sharepoint-toolshell-backdoor
+name: SharePoint Webshell - ToolShell
+author: johnk3r
+severity: critical
+description: 'Detects a persistent webshell named ''spinstall0.aspx'' deployed on Microsoft SharePoint servers.
+
+  This file exposes sensitive cryptographic machineKey values from the SharePoint configuration,
+
+  indicating the presence of a ToolShell backdoor implant. This implant is linked to targeted
+
+  post-auth RCE campaigns exploiting CVE-2025-53770.'
+tags:
+- sharepoint
+- webshell
+- implant
+- aspx
+- backdoor
+- vuln
+- nuclei
+references:
+- https://research.eye.security/sharepoint-under-siege/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_layouts/15/spinstall0.aspx
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - len(body) <= 160
+    - status_code == 200
+    - contains(to_lower(header), "microsoftsharepointteamservices")
+    - contains_all(to_lower(body), "hmacsha256", "framework20sp1", "auto")
+  extractors:
+  - type: regex
+    name: machinekey
+    group: 0
+    regex:
+    - (?-ms:^[A-Z0-9]{64}\|HMACSHA256\|[A-Z0-9]{64}\|Auto\|Framework20SP1$)

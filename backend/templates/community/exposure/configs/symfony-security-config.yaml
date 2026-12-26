@@ -1,0 +1,35 @@
+id: symfony-security-config
+name: Symfony Security Configuration File - Detect
+author: dahse89
+severity: info
+description: Symfony security configuration file was detected.
+tags:
+- config
+- exposure
+- symfony
+- vuln
+- nuclei
+references:
+- https://symfony2-document.readthedocs.io/en/latest/book/security.html
+- https://symfony.com/doc/current/reference/configuration/security.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config/packages/security.yaml
+  - /app/config/security.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - 'security:'
+    - 'firewalls:'
+    - 'access_control:'

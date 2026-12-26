@@ -1,0 +1,32 @@
+id: unauthenticated-mongo-express
+name: Mongo Express - Unauthenticated Access
+author: dhiyaneshDK,b0rn2r00t
+severity: high
+description: Mongo Express was able to be access with no authentication requirements in place.
+tags:
+- mongo
+- unauth
+- edb
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5684
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /mongo-express/
+  - /db/admin/system.users
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Home - Mongo Express</title>
+    - <title>system.users - Mongo Express</title>
+  - type: status
+    status:
+    - 200

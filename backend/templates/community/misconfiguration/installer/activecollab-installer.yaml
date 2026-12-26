@@ -1,0 +1,29 @@
+id: activecollab-installer
+name: ActiveCollab Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed ActiveCollab Installation page.
+tags:
+- misconfig
+- install
+- exposure
+- activecollab
+- vuln
+- nuclei
+references:
+- https://activecollab.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ActiveCollab Installer
+  - type: status
+    status:
+    - 200

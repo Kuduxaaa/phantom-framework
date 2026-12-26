@@ -1,0 +1,24 @@
+id: oracle-dbcs
+name: Oracle Database as a Service
+author: pussycat0x
+severity: info
+tags:
+- oracle
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Oracle Database as a Service</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: iotsharp-detect
+name: IoTSharp - Detect
+author: rxerium
+severity: info
+description: IoTSharp is an open-source platform for IoT data collection, processing, visualisation, and device management.
+tags:
+- iotsharp
+- tech
+- iot
+- device-management
+- detect
+- nuclei
+references:
+- https://github.com/IoTSharp/IoTSharp
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>IoTSharp</title>
+    - content="IoTSharp is an open-source IoT platform
+  - type: status
+    status:
+    - 200

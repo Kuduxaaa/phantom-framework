@@ -1,0 +1,29 @@
+id: exposed-darcs
+name: Darcs Configuration - Detect
+author: daffainfo
+severity: info
+description: Darcs configuration was detected.
+tags:
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- http://darcs.net/Using/Configuration#sources
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_darcs/prefs/binaries
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Binary file regexps
+  - type: status
+    status:
+    - 200

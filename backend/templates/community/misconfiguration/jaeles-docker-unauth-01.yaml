@@ -1,0 +1,38 @@
+id: jaeles-docker-unauth-01
+name: Docker Registry Exposed
+severity: high
+tags:
+- common
+- jaeles
+references:
+- http://www.polaris-lab.com/index.php/archives/253/
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /v2/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "registry/2.0") || contains(body, "registry/2.0"))
+  - type: dsl
+    dsl:
+    - (contains(header, "docker-distribution-api-version") || contains(body, "docker-distribution-api-version"))
+- method: GET
+  path:
+  - /v2/_catalog
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "repositories") || contains(body, "repositories"))

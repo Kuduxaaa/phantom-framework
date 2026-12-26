@@ -1,0 +1,27 @@
+id: oracle-fusion-detect
+name: Oracle Fusion Middleware - Detect
+author: rxerium
+severity: info
+description: Oracle Fusion Middleware was detected.
+tags:
+- oracle
+- middleware
+- detect
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Welcome to Oracle Fusion Middleware
+  - type: status
+    status:
+    - 200

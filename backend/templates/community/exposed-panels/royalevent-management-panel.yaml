@@ -1,0 +1,29 @@
+id: royalevent-management-panel
+name: Royal Event Management System Admin Panel - Detect
+author: ritikchaddha
+severity: info
+description: Royal Event Management System admin panel was detected.
+tags:
+- royalevent
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /royal_event/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Royal Event Management Software
+    - Welcome Administrator
+  - type: status
+    status:
+    - 200

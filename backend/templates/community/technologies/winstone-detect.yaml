@@ -1,0 +1,36 @@
+id: winstone-detect
+name: Winstone Servlet Engine
+author: Shivam Kamboj
+severity: info
+description: Detected servers running the Winstone Servlet Engine via the Server or X-Powered-By headers.
+tags:
+- tech
+- winstone
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:Server:\s*Winstone Servlet Engine\s*v?[0-9.]+)
+    - (?i-ms:Winstone/[0-9.]+)
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:X-Powered-By:\s*Servlet/[0-9.]+\s*\(Winstone/[0-9.]+\))
+  extractors:
+  - type: regex
+    name: winstone_version
+    part: header
+    group: 0
+    regex:
+    - '(?i-ms:Winstone(?: Servlet Engine)?\s*v?[0-9.]+)'
+    - (?i-ms:Winstone/[0-9.]+)

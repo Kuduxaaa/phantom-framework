@@ -1,0 +1,50 @@
+id: phpmyadmin-setup
+name: PhpMyAdmin Setup File - Detect
+author: sheikhrishad,thevillagehacker,Kr1shna4garwal,ArjunChandarana,0xpugal
+severity: medium
+description: Multiple phpMyAdmin setup files were detected.
+tags:
+- phpmyadmin
+- misconfig
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - phpmyadmin/scripts/setup.php
+    - phpMyAdmin/scripts/setup.php
+    - _phpmyadmin/scripts/setup.php
+    - forum/phpmyadmin/scripts/setup.php
+    - php/phpmyadmin/scripts/setup.php
+    - typo3/phpmyadmin/scripts/setup.php
+    - web/phpmyadmin/scripts/setup.php
+    - xampp/phpmyadmin/scripts/setup.php
+    - sysadmin/phpMyAdmin/scripts/setup.php
+    - phpmyadmin/setup/index.php
+    - phpMyAdmin/setup/index.php
+    - pma/setup/index.php
+    - admin/pma/setup/index.php
+    - phpmyadmin/setup/
+    - setup/index.php
+    - admin/
+    - phpMyAdminOLD/setup/index.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - You want to configure phpMyAdmin using web interface
+    - <title>phpMyAdmin setup</title>
+  - type: status
+    status:
+    - 200

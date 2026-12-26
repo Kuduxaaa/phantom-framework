@@ -1,0 +1,28 @@
+id: tactical-rmm-panel
+name: Tactical RMM Login Panel - Detect
+author: johnk3r
+severity: info
+description: Tactical RMM login panel was detected.
+tags:
+- panel
+- tacticalrmm
+- login
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Tactical RMM - Login
+  - type: status
+    status:
+    - 200

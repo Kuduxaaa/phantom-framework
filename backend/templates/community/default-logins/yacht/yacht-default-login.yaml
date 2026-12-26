@@ -1,0 +1,43 @@
+id: yacht-default-login
+name: Yacht - Default Login
+author: Fur1na
+severity: high
+description: Yacht is a web interface for managing Docker containers. This template detects instances with default admin credentials (admin@yacht.local:pass), which could allow unauthorized access to the Docker environment, potentially leading to container manipulation, data exposure, or even host system compromise.
+tags:
+- default-login
+- yacht
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/SelfhostedPro/Yacht
+- https://dev.yacht.sh/docs/Installation/Getting_Started
+info:
+  imported-from: nuclei
+variables:
+  username: admin@yacht.local
+  password: pass
+requests:
+- raw:
+  - 'POST /api/auth/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username": "admin@yacht.local", "password": "pass"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"access_token":'
+    - :"successful"
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

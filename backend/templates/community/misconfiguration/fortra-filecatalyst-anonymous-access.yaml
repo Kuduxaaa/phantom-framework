@@ -1,0 +1,34 @@
+id: fortra-filecatalyst-anonymous-access
+name: Fortra FileCatalyst - Anonymous Access
+author: ritikchaddha
+severity: low
+description: Detects Fortra FileCatalyst web interfaces that allow anonymous or guest access. FileCatalyst is a managed file transfer solution, and anonymous access to its portal can expose sensitive files and configuration if not properly secured. This template checks for publicly accessible instances with guest or unauthenticated user functionality.
+tags:
+- filecatalyst
+- fortra
+- anonymous
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.fortra.com/products/filecatalyst
+- https://www.fortra.com/products/filecatalyst/resources/security-best-practices
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /workflow/jsp/downloadFiles.jsp
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - </i>Guest
+    - Logout</a>
+    - FileCatalyst
+  - type: status
+    status:
+    - 200

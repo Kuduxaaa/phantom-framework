@@ -1,0 +1,34 @@
+id: axigen-webmail
+name: Axigen WebMail PanelDetection
+author: dhiyaneshDk,idealphase
+severity: info
+description: An Axigen webmail panel was discovered.
+tags:
+- axigen
+- panel
+- discovery
+- nuclei
+references:
+- https://www.axigen.com/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:(Axigen WebMail))
+    - (?-ms:<title>Axigen Standard Webmail - (.*)</title>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<script type="text\/javascript" src="js\/lib_login\.js\?v=(.+)"><\/script>)

@@ -1,0 +1,29 @@
+id: sharecenter-login
+name: ShareCenter Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: ShareCenter login panel was detected.
+tags:
+- edb
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6892
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ShareCenter
+    - Please Select Your Account

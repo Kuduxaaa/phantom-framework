@@ -1,0 +1,30 @@
+id: new-api-detect
+name: New API - Detect
+author: rxerium,shadowserver
+severity: info
+description: New API is a self-hosted LLM gateway and API management system. Detects instances by the exact HTML title served on the root page.
+tags:
+- tech
+- ai
+- new-api
+- detect
+- nuclei
+references:
+- https://www.newapi.ai/en
+- https://github.com/QuantumNous/new-api
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>New API</title>
+  - type: status
+    status:
+    - 200

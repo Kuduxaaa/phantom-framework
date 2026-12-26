@@ -1,0 +1,37 @@
+id: wp-safe-svg-fpd
+name: WordPress Plugin Safe SVG - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress Safe SVG plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- safe-svg
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/safe-svg/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/safe-svg/includes/class-safe-svg.php
+  - /wp-content/plugins/safe-svg/lib/vendor/enshrined/svg-sanitize/src/Sanitizer.php
+  - /wp-content/plugins/safe-svg/lib/safe-svg-tags.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - safe-svg
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

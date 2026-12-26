@@ -1,0 +1,51 @@
+id: jaeles-swaggerui-probing
+name: Swagger UI Probing
+severity: info
+tags:
+- sensitive
+- jaeles
+references:
+- https://example.com/swagger-ui/index.html?url=a%3Cscript%3Ealert(document.domain)%3C/script%3E
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{swagger}}{{index}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: clusterbomb
+  payloads:
+    swagger:
+    - /
+    - /api/
+    - /api-docs/
+    - /api/static/
+    - /api/static/swagger-ui/
+    - /swagger/
+    - /swagger-ui/
+    - /__swagger__/
+    - /spec/
+    - /docs/
+    - /apidocs/
+    - /api/v1/
+    - /v1/api/
+    - /api/v2/
+    - /swagger/v1/
+    - /swagger/v2/
+    - /swagger-resources/restservices/v2/api-docs/
+    index:
+    - swagger-ui.html
+    - index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "window.swaggerUi") || contains(body, "window.swaggerUi"))
+  - type: dsl
+    dsl:
+    - (contains(header, "localSwaggerJsons") || contains(body, "localSwaggerJsons"))

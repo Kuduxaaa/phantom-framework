@@ -1,7 +1,8 @@
 Licensing of the built-in detection templates
 =============================================
 
-This directory contains two kinds of detection templates.
+This directory contains two kinds of detection templates. The folder
+`community` is a third, with a LICENSE of its own.
 
 1. Templates by other authors: MIT License
 ------------------------------------------

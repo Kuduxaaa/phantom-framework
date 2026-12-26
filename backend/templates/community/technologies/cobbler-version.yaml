@@ -1,0 +1,44 @@
+id: cobbler-version
+name: Cobbler Version Detection
+author: c-sh0
+severity: info
+description: Obtain cobbler version information
+tags:
+- tech
+- cobbler
+- api
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /cobbler_api
+  headers:
+    Content-Type: text/xml
+  body: '<?xml version=''1.0''?>
+
+    <methodCall>
+
+    <methodName>extended_version</methodName>
+
+    <params></params>
+
+    </methodCall>
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <name>version</name>
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<value><string>([0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3})</string></value>)

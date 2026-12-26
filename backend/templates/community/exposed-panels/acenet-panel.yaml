@@ -1,0 +1,28 @@
+id: acenet-panel
+name: AceNet AceReporter Report Panel - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- login
+- acenet
+- acereporter
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Welcome to Reporter
+    - Login @ Reporter
+  - type: status
+    status:
+    - 200

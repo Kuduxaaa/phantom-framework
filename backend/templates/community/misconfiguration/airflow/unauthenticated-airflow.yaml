@@ -1,0 +1,29 @@
+id: unauthenticated-airflow-instance
+name: Unauthenticated Airflow Instance
+author: dhiyaneshDK
+severity: high
+description: Airflow Instance is exposed.
+tags:
+- apache
+- airflow
+- unauth
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /admin/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Airflow - DAGs</title>
+  - type: status
+    status:
+    - 200

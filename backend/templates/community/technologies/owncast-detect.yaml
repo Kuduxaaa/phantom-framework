@@ -1,0 +1,33 @@
+id: owncast-detect
+name: Owncast - Detect
+author: rxerium
+severity: info
+description: Owncast is a self-hosted live video and web chat server.
+tags:
+- owncast
+- tech
+- detect
+- streaming
+- nuclei
+references:
+- https://owncast.online/
+- https://github.com/owncast/owncast
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Owncast</title>
+    - href="/api/auth/provider/indieauth"
+    - /js/web_modules/videojs/video-js.min.css
+  - type: status
+    status:
+    - 200

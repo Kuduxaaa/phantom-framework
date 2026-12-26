@@ -1,0 +1,32 @@
+id: microfocus-iprint-detect
+name: Micro Focus iPrint Appliance - Detect
+author: righettod
+severity: info
+description: Micro Focus iPrint Appliance was detected.
+tags:
+- tech
+- microfocus
+- detect
+- discovery
+- nuclei
+references:
+- https://www.opentext.com/products/enterprise-server
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /welcome/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "micro focus iprint appliance", "/ippdocs/clients/", "micro focus iprint", "iprint appliance")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:/welcome/css/core([0-9]+).css)

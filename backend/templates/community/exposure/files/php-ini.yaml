@@ -1,0 +1,32 @@
+id: php-ini
+name: Php.ini File Disclosure
+author: geeknik,DhiyaneshDK
+severity: low
+description: php.ini file is exposed.
+tags:
+- config
+- exposure
+- files
+- vuln
+- nuclei
+references:
+- https://www.php.net/manual/en/configuration.file.php
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /php.ini
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[PHP]'
+    - short_open_tag
+    - safe_mode
+    - expose_php
+  - type: status
+    status:
+    - 200

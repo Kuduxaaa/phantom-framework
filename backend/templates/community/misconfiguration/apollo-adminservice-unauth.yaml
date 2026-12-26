@@ -1,0 +1,41 @@
+id: apollo-adminservice-unauth
+name: Apollo Admin Service - Unauthenticated Access
+author: j4vaovo
+severity: medium
+description: ApolloAdminservice was able to be accessed without authentication.
+tags:
+- misconfig
+- unauth
+- apollo
+- apolloadminservice
+- vuln
+- nuclei
+references:
+- https://landgrey.me/blog/20/
+info:
+  cwe-id: CWE-522
+  cvss-score: 5.8
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /apps
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - appId
+    - orgName
+    - ownerName
+    - dataChangeCreatedBy
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

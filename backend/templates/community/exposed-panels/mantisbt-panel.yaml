@@ -1,0 +1,30 @@
+id: mantisbt-panel
+name: MantisBT Login Panel - Detect
+author: makyotox,daffainfo
+severity: info
+description: MantisBT login panel was detected.
+tags:
+- panel
+- mantisbt
+- discovery
+- nuclei
+references:
+- https://www.mantisbt.org/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login_page.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'title="MantisBT: Text Search"'
+    - 'title="MantisBT: Issue Id"'
+  - type: status
+    status:
+    - 200

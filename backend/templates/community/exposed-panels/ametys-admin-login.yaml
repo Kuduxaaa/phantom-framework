@@ -1,0 +1,33 @@
+id: ametys-admin-login
+name: Ametys Admin Login Panel
+author: pathtaga
+severity: info
+description: An Ametys admin login panel was discovered.
+tags:
+- panel
+- ametys
+- cms
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_admin/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Ametys - Log in
+    - <span class="ametys-version">
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:&nbsp;([0-9.]+)</span>)

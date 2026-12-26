@@ -1,0 +1,27 @@
+id: astrbot-panel-detect
+name: AstrBot WebUI Login Panel - Detect
+author: theamanrawat
+severity: info
+description: Astrbot WebUI login panel was detected.
+tags:
+- panel
+- astrbot
+- login
+- nuclei
+references:
+- https://github.com/AstrBotDevs/AstrBot
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AstrBot
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: firefly-iii-detect
+name: Firefly III - Detect
+author: rxerium
+severity: info
+description: Firefly III, a self-hosted personal finance manager, was detected.
+tags:
+- tech
+- firefly-iii
+- finance
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/firefly-iii/firefly-iii
+- https://www.firefly-iii.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Login to Firefly III</title>", "alt=\"Firefly III Logo\"")

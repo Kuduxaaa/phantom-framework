@@ -1,0 +1,32 @@
+id: buddy-panel
+name: Buddy Panel - Detect
+author: thardt-praetorian
+severity: info
+description: Buddy panel was detected.
+tags:
+- panel
+- buddy
+- cicd
+- discovery
+- nuclei
+references:
+- https://buddy.works
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta name="application-name" content="Buddy">
+    - Buddy App
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,36 @@
+id: bugzilla-detect
+name: Bugzilla - Detect
+author: icarot
+severity: info
+description: Detects a Bugzilla server, official repository for the Bugzilla bug tracking system.
+tags:
+- tech
+- bugzilla
+- mozilla
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/bugzilla/bugzilla/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Bugzilla Main
+    - title="Bugzilla
+    - href="https://bugzilla.readthedocs.org/
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:class="header_addl_info">version ([^<]+)</span>)

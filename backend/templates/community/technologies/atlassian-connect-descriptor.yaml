@@ -1,0 +1,38 @@
+id: atlassian-connect-descriptor
+name: Atlassian Connect Descriptor - Detect
+author: pussycat0x
+severity: info
+description: The app descriptor is a JSON file ( atlassian-connect. json ) that describes the app to the Atlassian application. The descriptor includes general information for the app, as well as the modules that the app wants to use or extend.
+tags:
+- atlassian
+- tech
+- jira
+- discovery
+- nuclei
+references:
+- https://developer.atlassian.com/cloud/jira/platform/connect-app-descriptor/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /atlassian-connect.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"name":'
+    - '"vendor":'
+    - '"key":'
+    - '"baseUrl":'
+    - '"authentication":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

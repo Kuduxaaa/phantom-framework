@@ -1,0 +1,46 @@
+id: firebase-fcm-server-key-disclosure
+name: Firebase Cloud Messaging - Server Key Disclosure
+author: 0x_Akoko
+severity: medium
+description: Detected Firebase Cloud Messaging (FCM) legacy server keys were identified in client-side files. These keys can be used to send push notifications to any device.
+tags:
+- firebase
+- google
+- fcm
+- server-key
+- exposure
+- vuln
+- nuclei
+references:
+- https://firebase.google.com/docs/cloud-messaging
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /firebase-messaging-sw.js
+  - /manifest.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:AAAA[A-Za-z0-9_-]{7}:[A-Za-z0-9_-]{140})
+  - type: word
+    words:
+    - firebaseConfig
+    - serverKey
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: fcm-server-key
+    group: 0
+    regex:
+    - (?-ms:AAAA[A-Za-z0-9_-]{7}:[A-Za-z0-9_-]{140})

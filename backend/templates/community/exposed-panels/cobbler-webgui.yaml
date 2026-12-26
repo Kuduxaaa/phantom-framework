@@ -1,0 +1,32 @@
+id: cobbler-webgui
+name: Cobbler WebGUI Login Panel - Detect
+author: c-sh0
+severity: info
+description: Cobbler WebGUI login panel was detected.
+tags:
+- cobbler
+- webserver
+- panel
+- cobblerd
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cobbler_web
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>Cobbler Web Interface</title>
+    - /cobbler_webui_content/
+    - /cobbler_web/do_login

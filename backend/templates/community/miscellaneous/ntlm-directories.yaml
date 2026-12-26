@@ -1,0 +1,90 @@
+id: ntlm-directories
+name: Discovering directories w/ NTLM
+author: puzzlepeaches,incogbyte,missing0x00,incogbyte
+severity: info
+tags:
+- miscellaneous
+- misc
+- fuzz
+- windows
+- vuln
+- nuclei
+references:
+- https://medium.com/swlh/internal-information-disclosure-using-hidden-ntlm-authentication-18de17675666
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /{{path}} HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: NTLM TlRMTVNTUAABAAAAB4IIAAAAAAAAAAAAAAAAAAAAAAA=
+
+
+    '
+  attack: batteringram
+  payloads:
+    path:
+    - ''
+    - abs/
+    - ecp/
+    - etc/
+    - ews/
+    - mcx/
+    - oab/
+    - owa/
+    - rgs/
+    - rpc/
+    - conf/
+    - meet/
+    - ocsp/
+    - ucwa/
+    - adfs/
+    - dialin/
+    - public/
+    - certsrv/
+    - exchweb/
+    - meeting/
+    - certprov/
+    - exchange/
+    - scheduler/
+    - webticket/
+    - autoupdate/
+    - certenroll/
+    - powershell/
+    - rgsclients/
+    - rpcwithcert/
+    - autodiscover/
+    - hybridconfig/
+    - reach/sip.svc
+    - aspnet_client/
+    - groupexpansion/
+    - persistentchat/
+    - requesthandler/
+    - unifiedmessaging/
+    - mcx/mcxservice.svc
+    - phoneconferencing/
+    - requesthandlerext/
+    - deviceupdatefiles_ext/
+    - deviceupdatefiles_int/
+    - microsoft-server-activesync/
+    - webticket/webticketservice.svc
+    - webticket/webticketservice.svcabs/
+    - adfs/services/trust/2005/windowstransport
+    - internal_windows_authentication/
+    - RDWeb/FeedLogin/WebFeedLogin.aspx
+    - adfs/ls/wia
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - 'contains(tolower(header), ''www-authenticate: ntlm'')'
+  - type: status
+    status:
+    - 401
+  extractors:
+  - type: kval
+    kval:
+    - www-authenticate

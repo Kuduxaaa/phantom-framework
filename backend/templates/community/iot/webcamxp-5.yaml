@@ -1,0 +1,29 @@
+id: webcamxp-5
+name: WebcamXP 5 Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: WebcamXP 5 login panel was detected.
+tags:
+- iot
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7448
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /home.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>webcamXP 5</title>
+  - type: status
+    status:
+    - 200

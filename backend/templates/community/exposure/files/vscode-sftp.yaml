@@ -1,0 +1,39 @@
+id: vscode-sftp
+name: VSCode SFTP File Exposure
+author: geeknik
+severity: high
+description: It discloses sensitive files created by vscode-sftp for VSCode, contains SFTP/SSH server details and credentials.
+tags:
+- exposure
+- vscode
+- sftp
+- ssh
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sftp.json
+  - /.config/sftp.json
+  - /.vscode/sftp.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"name":'
+    - '"host":'
+    - '"protocol":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

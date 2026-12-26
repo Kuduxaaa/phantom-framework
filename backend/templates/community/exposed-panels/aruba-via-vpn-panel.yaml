@@ -1,0 +1,38 @@
+id: aruba-via-vpn-panel
+name: Aruba VIA VPN - Login Panel
+author: rxerium
+severity: info
+description: 'Aruba VIA (Virtual Intranet Access) is HPE Aruba''s SSL VPN client and gateway
+
+  solution. The web management portal exposes a login interface typically on port 4343.'
+tags:
+- panel
+- aruba
+- via-vpn
+- vpn
+- hpe
+- network
+- nuclei
+references:
+- https://www.arubanetworks.com/products/security/remote-access/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /screens/wms/wms.cgi
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <aruba>
+    - ArubaOS
+  - type: word
+    words:
+    - /screens/wms/
+  - type: status
+    status:
+    - 200

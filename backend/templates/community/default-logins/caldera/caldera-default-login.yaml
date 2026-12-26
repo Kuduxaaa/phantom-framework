@@ -1,0 +1,61 @@
+id: caldera-default-login
+name: MITRE Caldera - Default Login
+author: s4e-io
+severity: high
+description: MITRE Caldera was found using default credentials. When started with the insecure default configuration, both the v4 (classic) and v5 (Magma) consoles ship static operator accounts (red, blue and admin) that all authenticate with the password "admin". An attacker who logs in gains full control of the adversary-emulation server and can run operations that execute commands on every connected agent.
+tags:
+- caldera
+- mitre
+- default-login
+- auth
+- vuln
+- nuclei
+references:
+- https://github.com/mitre/caldera
+- https://caldera.readthedocs.io/en/latest/Server-Configuration.html
+info:
+  cwe-id: CWE-798
+  remediation: 'Change all default credentials immediately and configure unique, strong passwords for each operator account.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET /login HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /enter HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username={{username}}&password={{password}}'
+  attack: clusterbomb
+  payloads:
+    username:
+    - red
+    - blue
+    - admin
+    password:
+    - admin
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(header, "API_SESSION=")
+    - status_code == 302
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("(?i)caldera", body_1)

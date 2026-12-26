@@ -1,0 +1,32 @@
+id: ioncube-loader-wizard
+name: ioncube Loader Wizard Disclosure
+author: Mubassirpatel
+severity: medium
+description: An ioncube Loader Wizard was discovered.
+tags:
+- ioncube
+- disclosure
+- exposure
+- vuln
+- nuclei
+references:
+- https://firefart.at/post/multiple-vulnerabilities-in-ioncube-loader-wizard/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ioncube/loader-wizard.php
+  - /loader-wizard.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ionCube Loader Wizard
+  - type: status
+    status:
+    - 200

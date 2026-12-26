@@ -1,0 +1,29 @@
+id: ourmgmt3-panel
+name: OurMGMT3 Admin Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: OurMGMT3 admin login panel was detected.
+tags:
+- panel
+- ourmgmt3
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /admin/login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - OurMGMT3 Debug client
+  - type: status
+    status:
+    - 200

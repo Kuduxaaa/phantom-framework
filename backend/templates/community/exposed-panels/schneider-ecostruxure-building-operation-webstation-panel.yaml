@@ -1,0 +1,32 @@
+id: schneider-ecostruxure-building-operation-webstation-panel
+name: Schneider EcoStruxure Building Operation WebStation - Login Panel
+author: rxerium
+severity: info
+description: Schneider Electric EcoStruxure Building Operation WebStation interface was detected.
+tags:
+- panel
+- schneider
+- ecostruxure
+- webstation
+- bms
+- ics
+- nuclei
+references:
+- https://www.se.com/ww/en/product-range/62111-ecostruxure-building-operation/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Building Operation WebStation</title>
+    - apple-mobile-web-app-title" content="WebStation"
+  - type: status
+    status:
+    - 200

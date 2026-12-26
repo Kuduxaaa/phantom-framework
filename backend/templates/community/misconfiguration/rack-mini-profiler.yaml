@@ -1,0 +1,27 @@
+id: rack-mini-profiler
+name: rack-mini-profiler - Environment Information Disclosure
+author: vzamanillo
+severity: high
+description: rack-mini-profiler is prone to environmental information disclosure which could help an attacker formulate additional attacks.
+tags:
+- config
+- debug
+- rails
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?pp=env
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Rack Environment
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: joomla-htaccess-file
+name: Joomla! htaccess file disclosure
+author: oppsec
+severity: info
+description: Joomla!  has an htaccess file to store configurations about HTTP config, directory listing, etc.
+tags:
+- miscellaneous
+- misc
+- joomla
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /htaccess.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Joomla
+    - Open Source Matters. All rights reserved
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,43 @@
+id: anylogic-server-default-login
+name: AnyLogic Team License Server - Default Login
+author: mr-pmillz
+severity: high
+description: AnyLogic Team License Server accepts the default admin/admin credentials when its administrator account has not been secured.
+tags:
+- default-login
+- anylogic
+- license-server
+- nuclei
+references:
+- https://www.anylogic.com/upload/activation-guides/activation_of_anylogic_university_server_license.pdf
+info:
+  cwe-id: CWE-1392
+  remediation: 'Change the administrator credentials in the server''s conf/serv.properties file, keep needLogin=True, and restrict network access to the server console.
+
+    '
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'POST /login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    un=admin&pw=admin&login=Sign+in'
+  redirects: true
+  max-redirects: 1
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - AnyLogic Team License Server
+    - Sign out
+  - type: status
+    status:
+    - 200

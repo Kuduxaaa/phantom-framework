@@ -1,0 +1,31 @@
+id: ibm-dcec-panel
+name: IBM Decision Center Enterprise Console - Panel Detection
+author: DhiyaneshDK
+severity: info
+description: IBM Decision Center Enterprise Console panel was detected.
+tags:
+- panel
+- ibm
+- login
+- detect
+- decision-center
+- discovery
+- nuclei
+references:
+- https://www.ibm.com/docs/en/odm/8.5.1?topic=console-tutorial-getting-started-decision-center-enterprise
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /teamserver/faces/login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Decision Center Enterprise console</title>
+    - Sign in to Decision Center
+  - type: status
+    status:
+    - 200

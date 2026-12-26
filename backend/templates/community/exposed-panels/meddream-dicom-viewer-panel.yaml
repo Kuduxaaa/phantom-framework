@@ -1,0 +1,37 @@
+id: meddream-dicom-viewer-panel
+name: MedDream DICOM Viewer - Panel
+author: darses
+severity: info
+description: MedDream DICOM Viewer panel was detected.
+tags:
+- panel
+- meddream
+- detect
+- discovery
+- nuclei
+references:
+- https://meddream.com/products/meddream-dicom-viewer/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - src="js/md.main.min.
+    - unsupported-browser-msg
+  - type: word
+    part: header
+    words:
+    - MEDDREAMSESSID
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

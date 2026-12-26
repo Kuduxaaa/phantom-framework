@@ -1,0 +1,25 @@
+id: jetbrains-takeover
+name: Jetbrains Takeover Detection
+author: pdteam
+severity: high
+description: Jetbrains takeover was detected.
+tags:
+- takeover
+- jetbrains
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/pull/107
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - is not a registered InCloud YouTrack.

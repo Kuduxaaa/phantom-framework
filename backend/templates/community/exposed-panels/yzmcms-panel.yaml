@@ -1,0 +1,29 @@
+id: yzmcms-panel
+name: YzmCMS Login Panel - Detect
+author: pikpikcu,daffainfo
+severity: info
+description: YzmCMS login panel was detected.
+tags:
+- panel
+- yzmcms
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/index/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Powered By <a href="http://www.yzmcms.com"
+    - Powered By YzmCMS
+  - type: status
+    status:
+    - 200

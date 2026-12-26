@@ -1,0 +1,29 @@
+id: cisco-sd-wan
+name: Cisco SD-WAN Login Panel - Detect
+author: z3bd
+severity: info
+description: Cisco SD-WAN login panel was detected.
+tags:
+- panel
+- cisco
+- discovery
+- nuclei
+references:
+- https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-bufovulns-B5NrSHbj
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - SD-Wan Center

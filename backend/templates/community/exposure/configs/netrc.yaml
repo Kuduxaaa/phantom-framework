@@ -1,0 +1,45 @@
+id: netrc
+name: Netrc - Config File Discovery
+author: geeknik
+severity: high
+description: Netrc configuration file was discovered.
+tags:
+- netrc
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.gnu.org/software/inetutils/manual/html_node/The-_002enetrc-file.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.netrc
+  - /_netrc
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?-ms:machine [0-9A-Za-z](?:(?:[0-9A-Za-z]|-){0,61}[0-9A-Za-z])?(?:\.[0-9A-Za-z](?:(?:[0-9A-Za-z]|-){0,61}[0-9A-Za-z])?)*\.?)
+  - type: word
+    condition: and
+    words:
+    - 'login '
+    - 'password '
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:machine [0-9A-Za-z](?:(?:[0-9A-Za-z]|-){0,61}[0-9A-Za-z])?(?:\.[0-9A-Za-z](?:(?:[0-9A-Za-z]|-){0,61}[0-9A-Za-z])?)*\.?)

@@ -1,0 +1,33 @@
+id: linshare-panel
+name: LinShare Login Panel - Detect
+author: righettod
+severity: info
+description: LinShare login panel was detected.
+tags:
+- panel
+- linshare
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.linshare.org/
+- https://github.com/linagora/linshare
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  - /new/login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>LinShare", "x-ng-app=\"linshareAdminApp")

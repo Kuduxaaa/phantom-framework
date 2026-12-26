@@ -1,0 +1,31 @@
+id: aqua-enterprise-panel
+name: Aqua Enterprise - Panel Detect
+author: idealphase
+severity: info
+description: Aqua Enterprise panel was detected.
+tags:
+- panel
+- aqua
+- aquasec
+- discovery
+- nuclei
+references:
+- https://www.aquasec.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Aqua Enterprise</title>
+    - <title>Aqua Cloud Native Security Platform</title>
+  - type: status
+    status:
+    - 200

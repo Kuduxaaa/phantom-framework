@@ -1,0 +1,33 @@
+id: coder-installer
+name: Coder - Installer Exposure
+author: s4e-io
+severity: high
+description: Coder contains an installer exposure caused by the first user endpoint accepting unauthenticated requests until the initial user is created, letting remote attackers create the owner account and control templates, workspaces and the hosts they run on.
+tags:
+- misconfig
+- exposure
+- install
+- coder
+- nuclei
+references:
+- https://github.com/coder/coder/blob/v2.38.11/coderd/users.go
+- https://coder.com/docs/install/docker
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/v2/users/first HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "The initial user has not been created!")
+    - contains(content_type, "json")
+    - status_code == 404

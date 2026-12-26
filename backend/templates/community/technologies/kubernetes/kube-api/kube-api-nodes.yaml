@@ -1,0 +1,32 @@
+id: kube-api-nodes
+name: Kube API Nodes
+author: sharath,ritikchaddha
+severity: info
+description: Scans for kube nodes
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- kube
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/nodes
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"NodeList":'
+    - '"items":'
+  - type: word
+    condition: and
+    words:
+    - '"containerRuntimeVersion"'
+    - '"kubeletVersion": "v'

@@ -1,0 +1,37 @@
+id: weglot-api-key-exposure
+name: Weglot API Key - Exposed
+author: 0x_Akoko
+severity: medium
+description: Detected Weglot API key was found exposed in a publicly accessible JavaScript file.
+tags:
+- exposure
+- weglot
+- api-key
+- secret
+- js
+- misconfig
+- nuclei
+references:
+- https://developers.weglot.com/api/authentication
+- https://medium.com/@zx10a/my-first-accepted-hackerone-report-finding-exposed-weglot-api-keys-across-5-targets-fb14ecda869b
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /scripts/weglot.js
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "javascript")
+    - regex("wg_[a-f0-9]{32,40}", body)
+    - contains(body, "Weglot.initialize")
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:wg_[a-f0-9]{32,40})

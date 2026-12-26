@@ -1,0 +1,44 @@
+id: wp-links-opml
+name: WordPress wp-links-opml.php - Version Disclosure
+author: princechaddha
+severity: info
+description: WordPress wp-links-opml.php file was publicly accessible and expossed the WordPress version in the generator tag.
+tags:
+- exposure
+- wordpress
+- wp
+- version
+- files
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/wordpress-version-disclosed/
+- https://wordpress.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-links-opml.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - generator=
+    - WordPress/
+  - type: word
+    part: header
+    words:
+    - text/xml
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:generator="?WordPress/([0-9.]+)"?)

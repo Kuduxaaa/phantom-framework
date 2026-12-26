@@ -1,0 +1,33 @@
+id: onlyoffice-login-panel
+name: ONLYOFFICE Login Panel - Detect
+author: eremit4
+severity: info
+description: ONLYOFFICE Community Server is a free open-source collaborative system developed to manage documents, projects, customer relationship and email correspondence.
+tags:
+- panel
+- onlyoffice
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /auth.aspx
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ONLYOFFICE
+    - title="ONLYOFFICE
+    - content="ONLYOFFICE
+    - /images/onlyoffice_logo/
+    - alt="ONLYOFFICE
+  - type: status
+    status:
+    - 200

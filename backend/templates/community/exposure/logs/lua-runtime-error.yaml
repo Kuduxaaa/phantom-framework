@@ -1,0 +1,23 @@
+id: lua-runtime-error
+name: LUA Runtime Error - Page
+author: DhiyaneshDk
+severity: info
+tags:
+- error
+- lua
+- log
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Error 500 : LUA Runtime Error'

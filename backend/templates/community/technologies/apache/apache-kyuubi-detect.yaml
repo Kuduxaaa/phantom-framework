@@ -1,0 +1,29 @@
+id: apache-kyuubi-detect
+name: Apache Kyuubi - Detect
+author: icarot
+severity: info
+description: Detects a Apache Kyuubi server, a distributed and multi-tenant gateway to provide serverless SQL on data warehouses and lakehouses.
+tags:
+- tech
+- kyuubi
+- apache
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/apache/kyuubi/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Apache Kyuubi Dashboard
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,26 @@
+id: php-fusion-detect
+name: PHP Fusion Detect
+author: pikpikcu
+severity: info
+tags:
+- php
+- tech
+- php-fusion
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - PHP-Fusion
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,45 @@
+id: apicurio-registry-unauth
+name: Apicurio Registry - Unauthenticated Access
+author: s4e-io
+severity: medium
+description: Apicurio Registry 3.x ships with authentication disabled by default (quarkus.oidc.tenant-enabled=false and no basic authentication configured). The always-public /apis/registry/v3/system/uiConfig endpoint then reports an auth type of none, and the core registry API is reachable without credentials. An unauthenticated attacker can enumerate and download every schema and API definition stored in the registry, and can create new artifacts and versions.
+tags:
+- apicurio
+- apicurio-registry
+- exposure
+- misconfig
+- unauth
+- nuclei
+references:
+- https://www.apicur.io/registry/docs/apicurio-registry/3.0.x/getting-started/assembly-configuring-registry-security.html
+- https://github.com/Apicurio/apicurio-registry/blob/3.3.4/app/src/main/resources/application.properties
+info:
+  cwe-id: CWE-306
+  cvss-score: 6.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+  remediation: 'Enable OIDC or basic authentication, enable role-based authorization, and restrict network access to the registry.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /apis/registry/v3/system/uiConfig
+  redirects: false
+- method: GET
+  path:
+  - /apis/registry/v3/search/artifacts
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"artifacts\"", "\"count\"")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(content_type_1, "application/json") && contains_all(body_1, "\"rbacEnabled\"", "\"obacEnabled\"") && regex("\"auth\"\\s*:\\s*\\{[^}]*\"type\"\\s*:\\s*\"none\"", body_1))

@@ -1,0 +1,32 @@
+id: filerun-detect
+name: FileRun - Detect
+author: rxerium
+severity: info
+description: FileRun is a self-hosted file management and sharing platform.
+tags:
+- tech
+- filerun
+- file-sharing
+- storage
+- detect
+- nuclei
+references:
+- https://filerun.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta name="application-name" content="FileRun">
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*FileRun[^<]*</title>)
+  - type: status
+    status:
+    - 200

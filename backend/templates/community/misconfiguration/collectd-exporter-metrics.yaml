@@ -1,0 +1,29 @@
+id: collectd-exporter-metrics
+name: Collectd Exporter Metrics
+author: DhiyaneshDk
+severity: low
+description: Collectd Exporter Metrics is exposed.
+tags:
+- collectd
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '# HELP'
+    - collectd_
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: kubelet-stats
+name: Kubelet Stats
+author: sharath
+severity: info
+description: Scans for kubelet stats
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- kubelet
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /stats/summary
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"node":'
+    - '"nodeName":'

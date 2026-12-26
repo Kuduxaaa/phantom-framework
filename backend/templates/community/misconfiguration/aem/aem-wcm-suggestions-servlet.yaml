@@ -1,0 +1,33 @@
+id: aem-wcm-suggestions-servlet
+name: AEM WCM Suggestions Servlet
+author: DhiyaneshDk
+severity: low
+description: AEM WCM Suggestions Servlet is exposed.
+tags:
+- aem
+- misconfig
+- intrusive
+- vuln
+- nuclei
+references:
+- https://speakerdeck.com/0ang3el/hunting-for-security-bugs-in-aem-webapps?slide=96
+info:
+  imported-from: nuclei
+variables:
+  randstr: 1RLs8VpHDNryswkE
+requests:
+- method: GET
+  path:
+  - /bin/wcm/contentfinder/connector/suggestions.json;%0aOJh.css?query_term=path%3a/&pre=1RLs8VpHDNryswkE
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - 1RLs8VpHDNryswkE
+    - '"results":'
+    - '"suggestions":'

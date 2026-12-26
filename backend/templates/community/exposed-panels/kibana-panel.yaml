@@ -1,0 +1,35 @@
+id: kibana-panel
+name: Kibana Login Panel - Detect
+author: petruknisme,daffainfo,c-sh0
+severity: info
+description: Kibana login panel was detected.
+tags:
+- panel
+- kibana
+- elastic
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  - /app/kibana
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Kibana</title>
+    - <title>Elastic</title>
+    - <title>Kibana Login</title>
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:(Kbn-Name))

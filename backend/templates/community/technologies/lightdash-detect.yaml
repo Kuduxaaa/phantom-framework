@@ -1,0 +1,39 @@
+id: lightdash-detect
+name: Lightdash - Detect
+author: rxerium
+severity: info
+description: Lightdash is an open-source business intelligence platform for analytics and data visualisation.
+tags:
+- lightdash
+- analytics
+- bi
+- data
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/lightdash/lightdash
+- https://www.lightdash.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Lightdash</title>
+    - content="Lightdash - Explore and visualize your team's analytics and metrics."
+  - type: word
+    part: header
+    words:
+    - 'Lightdash-Version:'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,34 @@
+id: ibm-decision-runner
+name: IBM Decision Runner - Detect
+author: DhiyaneshDK
+severity: info
+description: IBM Decision Runner Service was detected.
+tags:
+- ibm
+- detect
+- tech
+- ibm-decision-runner
+- discovery
+- nuclei
+references:
+- https://www.ibm.com/docs/en/odm/8.8.1?topic=simulation-tuning-decision-runner-web-application
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /DecisionRunner/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Decision Runner</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Decision Server ([0-9.]+))

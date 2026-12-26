@@ -1,0 +1,35 @@
+id: growthbook-detect
+name: GrowthBook - Detect
+author: rxerium
+severity: info
+description: GrowthBook is an open-source feature flagging, experimentation, and product analytics platform.
+tags:
+- growthbook
+- feature-flags
+- experimentation
+- analytics
+- tech
+- detect
+- nuclei
+references:
+- https://www.growthbook.io/
+- https://github.com/growthbook/growthbook
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title[^>]*>GrowthBook</title>)
+  - type: word
+    words:
+    - <meta name="robots" content="noindex, nofollow"
+  - type: status
+    status:
+    - 200

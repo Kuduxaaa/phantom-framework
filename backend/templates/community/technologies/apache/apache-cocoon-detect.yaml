@@ -1,0 +1,31 @@
+id: apache-cocoon-detect
+name: Apache Cocoon detect
+author: ffffffff0x
+severity: info
+tags:
+- apache
+- cocoon
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - X-Cocoon-Version
+    case-insensitive: true
+  extractors:
+  - type: regex
+    part: header
+    group: 0
+    regex:
+    - (?i-ms:X\-Cocoon\-Version:([ 0-9.]+))

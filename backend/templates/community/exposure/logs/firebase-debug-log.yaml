@@ -1,0 +1,32 @@
+id: firebase-debug-log
+name: Firebase Debug Log File Exposure
+author: Hardik-Solanki
+severity: low
+description: Firebase debug log file was exposed.
+tags:
+- exposure
+- firebase
+- logs
+- debug
+- vuln
+- nuclei
+references:
+- https://github.com/maurosoria/dirsearch/blob/master/db/dicc.txt
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /firebase-debug.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[debug]'
+    - firebase
+    - googleapis.com
+  - type: status
+    status:
+    - 200

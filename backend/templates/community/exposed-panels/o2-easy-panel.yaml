@@ -1,0 +1,30 @@
+id: o2-easy-panel
+name: O2 Router Setup Panel - Detect
+author: ritikchaddha
+severity: info
+description: O2 router setup panel was detected.
+tags:
+- panel
+- o2
+- easy
+- iot
+- router
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>O2 Easy Setup</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,46 @@
+id: grandstream-grp-default-login
+name: Grandstream GRP - Default Login
+author: DhiyaneshDK
+severity: high
+description: Grandstream GRP series devices use default credentials (admin/admin). The web UI login sends a SHA-256 hash of the password to /cgi-bin/access. Successful authentication returns a JSON response with a session token, indicating full admin access to the device management interface.
+tags:
+- default-login
+- grandstream
+- grp
+- iot
+- vuln
+- nuclei
+info:
+  remediation: 'Change the default administrator password immediately. Update firmware to the latest version which generates random passwords on factory reset.
+
+    '
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /cgi-bin/access HTTP/1.1
+
+    Host: {{Host}}
+
+    X-Requested-With: XMLHttpRequest
+
+    Accept: application/json, text/plain, */*
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Origin: {{RootURL}}
+
+    Referer: {{RootURL}}
+
+
+    access=8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"response":"success"'
+    - '"body":'
+  - type: status
+    status:
+    - 200

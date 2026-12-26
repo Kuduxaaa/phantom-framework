@@ -1,0 +1,32 @@
+id: hatchet-detect
+name: Hatchet - Detect
+author: rxerium
+severity: info
+description: Hatchet is a workflow orchestration engine for background tasks, AI agents, and durable workflows.
+tags:
+- tech
+- hatchet
+- workflow
+- orchestration
+- automation
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/hatchet-dev/hatchet
+- https://hatchet.run/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>Hatchet</title>")
+    - contains(body, "Write workflows as code. Scale with Hatchet.")

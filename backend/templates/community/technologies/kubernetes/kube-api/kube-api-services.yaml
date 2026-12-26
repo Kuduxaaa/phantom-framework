@@ -1,0 +1,30 @@
+id: kube-api-services
+name: Kube API Services
+author: sharath
+severity: info
+description: Scans for kube services
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- kube
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/namespaces/default/services
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"ServiceList":'
+    - '"items":'

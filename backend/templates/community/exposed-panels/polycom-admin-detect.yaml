@@ -1,0 +1,32 @@
+id: polycom-admin-detect
+name: Polycom Admin Panel - Detect
+author: e_schultze_
+severity: info
+description: Polycom admin panel was detected.
+tags:
+- panel
+- polycom
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /systemstatus.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - SYSTEMSTATUS
+  - type: word
+    part: header
+    words:
+    - 'Server: lighttpd'
+    case-insensitive: true

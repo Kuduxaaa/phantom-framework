@@ -1,0 +1,30 @@
+id: femtocell-panel
+name: Femtocell Access Point Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Femtocell Access Point panel was discovered.
+tags:
+- femtocell
+- network
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://en.wikipedia.org/wiki/Femtocell
+- https://www.facebook.com/photo/?fbid=844447314392456&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Femtocell Access Point
+  - type: status
+    status:
+    - 200

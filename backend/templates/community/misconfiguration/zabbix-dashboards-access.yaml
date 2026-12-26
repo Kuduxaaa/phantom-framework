@@ -1,0 +1,37 @@
+id: zabbix-dashboards-access
+name: zabbix-dashboards-access
+author: pussycat0x,vsh00t
+severity: medium
+description: zabbix-dashboards-access guest login credentials were successful.
+tags:
+- edb
+- packetstorm
+- zabbix
+- unauth
+- misconfig
+- xss
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/5595
+- https://packetstormsecurity.com/files/163657/zabbix5x-sqlxss.txt
+info:
+  cwe-id: CWE-522
+  cvss-score: 5.8
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /zabbix/zabbix.php?action=dashboard.list
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Create dashboard
+    - Zabbix SIA
+  - type: status
+    status:
+    - 200

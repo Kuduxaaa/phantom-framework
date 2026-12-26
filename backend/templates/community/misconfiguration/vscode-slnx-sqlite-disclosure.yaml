@@ -1,0 +1,29 @@
+id: vscode-slnx-sqlite-disclosure
+name: Visual Studio Code - Slnx.SQLite File Disclosure
+author: ritikchaddha
+severity: high
+description: Visual Studio Code and Visual Studio may create slnx.sqlite database files that contain solution metadata, project information, and potentially sensitive configuration data. If these files are accessible on a web server, they can expose internal project structure and development environment details.
+tags:
+- vscode
+- visual-studio
+- sqlite
+- disclosure
+- exposure
+- file
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /slnx.sqlite
+  - /.vs/slnx.sqlite
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "SQLite format", "TABLE", "UPDATE")
+    - status_code == 200

@@ -1,0 +1,29 @@
+id: pandora-fms-installer
+name: Pandora FMS Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed Pandora FMS installation page.
+tags:
+- misconfig
+- install
+- exposure
+- pandora-fms
+- vuln
+- nuclei
+references:
+- https://pandorafms.com/en/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Pandora FMS - Installation Wizard
+  - type: status
+    status:
+    - 200

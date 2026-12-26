@@ -1,0 +1,41 @@
+id: linkerd-badrule-detect
+name: Linkerd detection via bad rule
+author: dudez
+severity: info
+tags:
+- tech
+- linkerd
+- discovery
+- nuclei
+references:
+- https://linkerd.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    l5d-dtab: /svc/*
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    name: via-linkerd-present
+    part: header
+    regex:
+    - (?im-s:^Via\s*?:.*?linkerd.*$)
+  - type: regex
+    name: l5d-err-present
+    part: header
+    regex:
+    - (?im-s:^l5d-err:.*$)
+  - type: regex
+    name: l5d-success-class-present
+    part: header
+    regex:
+    - '(?im-s:^l5d-success-class: 0.*$)'
+  - type: word
+    name: body-error-present
+    words:
+    - expected but end of input found at

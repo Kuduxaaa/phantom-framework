@@ -1,0 +1,27 @@
+id: unauth-hawkeye-dashboard
+name: Unauth Hawkeye Dashboard - Detect
+author: DhiyaneshDk
+severity: high
+description: Hawkeye Dashboard was detected and appeared to be accessible without authentication.
+tags:
+- hawkeye
+- misconfig
+- unauth
+- dashboard
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>Data Collector</title>")
+    - status_code == 200

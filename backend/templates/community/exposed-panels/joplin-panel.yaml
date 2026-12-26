@@ -1,0 +1,26 @@
+id: joplin-panel
+name: Joplin Server Login - Panel
+author: pussycat0x
+severity: info
+description: Joplin Server login panel detected.
+tags:
+- panel
+- joplin
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Joplin Server - Login</title>
+  - type: status
+    status:
+    - 200

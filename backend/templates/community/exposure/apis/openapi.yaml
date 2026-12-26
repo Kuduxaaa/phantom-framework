@@ -1,0 +1,37 @@
+id: openapi
+name: OpenAPI - Detect
+author: pdteam,ynnirc
+severity: info
+description: OpenAPI was detected.
+tags:
+- exposure
+- api
+- discovery
+- nuclei
+references:
+- https://www.openapis.org/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /openapi.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - openapi
+    - paths
+  - type: word
+    part: header
+    words:
+    - application/openapi+json
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

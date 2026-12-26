@@ -1,0 +1,27 @@
+id: typo3-detect
+name: TYPO3 Detection
+author: dadevel
+severity: info
+tags:
+- tech
+- typo3
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'X-TYPO3-Parsetime:'
+    case-insensitive: true
+  - type: word
+    words:
+    - <meta name="generator" content="TYPO3

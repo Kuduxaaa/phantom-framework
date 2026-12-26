@@ -1,0 +1,39 @@
+id: dask-dashboard-exposure
+name: Dask Scheduler Dashboard - Exposure
+author: franco944796
+severity: medium
+description: The Dask distributed scheduler dashboard is exposed without authentication. It discloses the scheduler address, worker hosts, resources, task details and logs, and usually indicates that the Dask scheduler itself is reachable, which accepts tasks from any client by design.
+tags:
+- dask
+- dashboard
+- exposure
+- misconfig
+- unauth
+- nuclei
+references:
+- https://distributed.dask.org/en/stable/http_services.html
+- https://distributed.dask.org/en/latest/limitations.html
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /json/identity.json HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "json")
+    - 'contains_all(body, "\"type\": \"Scheduler\"", "\"id\": \"Scheduler-", "\"services\"")'
+  extractors:
+  - type: json
+    json:
+    - address

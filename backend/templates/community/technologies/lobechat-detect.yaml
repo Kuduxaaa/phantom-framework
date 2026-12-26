@@ -1,0 +1,27 @@
+id: lobechat-detect
+name: LobeChat - Detect
+author: s4e-io
+severity: info
+description: An instance running LobeChat was detected.
+tags:
+- lobechat
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/lobehub/lobe-chat
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /welcome
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "Welcome to LobeChat")
+    - status_code == 200

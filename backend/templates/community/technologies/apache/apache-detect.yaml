@@ -1,0 +1,30 @@
+id: apache-detect
+name: Apache Detection
+author: philippedelteil
+severity: info
+description: Some Apache servers have the version on the response header. The OpenSSL version can be also obtained
+tags:
+- tech
+- apache
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:Apache+)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - Server

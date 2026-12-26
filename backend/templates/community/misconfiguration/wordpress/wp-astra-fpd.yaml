@@ -1,0 +1,33 @@
+id: wp-astra-fpd
+name: WordPress Astra - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Astra Theme files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wp
+- wp-theme
+- wordpress
+- fpd
+- vuln
+- astra
+- nuclei
+references:
+- https://wordpress.org/themes/astra/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/themes/astra/assets/svg/logo-svg-icons/icons-v6-0.php
+  - /wp-content/themes/astra/inc/addons/scroll-to-top/class-astra-scroll-to-top.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "/themes/astra/")
+    - contains_all(body, "Fatal error", "Uncaught Error:")

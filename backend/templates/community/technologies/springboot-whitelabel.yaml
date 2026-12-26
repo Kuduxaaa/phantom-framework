@@ -1,0 +1,33 @@
+id: springboot-whitelabel
+name: SpringBoot WhiteLabel Error Page - Detect
+author: Matt Miller
+severity: info
+tags:
+- tech
+- spring
+- springboot
+- errorpage
+- discovery
+- nuclei
+references:
+- https://codingnconcepts.com/spring-boot/disable-whitelabel-error-page-spring-boot/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <h1>Whitelabel Error Page</h1>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

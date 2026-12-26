@@ -1,0 +1,45 @@
+id: wp-user-enum
+name: WordPress REST API User Enumeration
+author: Manas_Harsh,daffainfo,geeknik,dr0pd34d
+severity: low
+description: The REST API exposed user data for all users who had authored a post of a public post type. WordPress 4.7.1 limits this to only post types which have specified that they should be shown within the REST API.
+tags:
+- cve2017
+- cve
+- wordpress
+- wp
+- edb
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/wordpress-rest-api-user-enumeration/
+- https://wordpress.org/plugins/stop-user-enumeration/
+- https://www.afteractive.com/wordpress-user-enumeration-vulnerability/
+info:
+  remediation: 'Install a WordPress plugin such as Stop User Enumeration. Stop User Enumeration is a security plugin designed to detect and prevent hackers scanning your site for user names.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-json/wp/v2/users/
+  - /?rest_route=/wp/v2/users/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"id":'
+    - '"name":'
+    - '"slug":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

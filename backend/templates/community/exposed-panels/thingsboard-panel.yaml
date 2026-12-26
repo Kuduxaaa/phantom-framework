@@ -1,0 +1,28 @@
+id: thingsboard-panel
+name: ThingsBoard Panel - Detect
+author: righettod
+severity: info
+description: ThingsBoard was detected — a Open-source IoT Platform for device management, data collection, processing and visualization.
+tags:
+- panel
+- thingsboard
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/thingsboard/thingsboard
+- https://thingsboard.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>thingsboard</title>")

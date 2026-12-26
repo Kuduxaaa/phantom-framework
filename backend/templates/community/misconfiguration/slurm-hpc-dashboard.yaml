@@ -1,0 +1,32 @@
+id: slurm-hpc-dashboard
+name: Slurm HPC Dashboard - Detect
+author: ritikchaddha
+severity: medium
+description: Slurm HPC Dashboard was detected.
+tags:
+- misconfig
+- slurm
+- dashboard
+- discovery
+- nuclei
+references:
+- https://grafana.com/grafana/dashboards/4323-slurm-dashboard/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /slurm/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Slurm HPC Dashboard</title>
+    - content="Slurm HPC dashboard
+  - type: status
+    status:
+    - 200

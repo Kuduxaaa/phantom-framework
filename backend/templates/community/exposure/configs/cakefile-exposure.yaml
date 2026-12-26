@@ -1,0 +1,54 @@
+id: cakefile-exposure
+name: Cakefile - Exposure
+author: 0x_Akoko
+severity: info
+description: Detected CoffeeScript Cakefile was exposing build tasks and project structure.
+tags:
+- exposure
+- config
+- coffeescript
+- cakefile
+- vuln
+- nuclei
+references:
+- https://coffeescript.org/v2/#cake
+info:
+  cwe-id: CWE-538
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Cakefile
+  - /src/Cakefile
+  - /app/Cakefile
+  - /lib/Cakefile
+  - /build/Cakefile
+  - /node_modules/whet.extend/Cakefile
+  - /node_modules/Cakefile
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'task '
+    - 'require '
+    - ->
+  - type: word
+    negative: true
+    words:
+    - <!DOCTYPE
+    - <html
+    - '{"props"'
+    - <script
+  - type: word
+    words:
+    - coffee
+    - spawn
+    - exec
+    - invoke
+    - fs.readFileSync
+  - type: status
+    status:
+    - 200

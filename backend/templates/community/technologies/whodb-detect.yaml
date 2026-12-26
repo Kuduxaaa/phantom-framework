@@ -1,0 +1,32 @@
+id: whodb-detect
+name: WhoDB - Detect
+author: rxerium
+severity: info
+description: WhoDB is an open-source database management and exploration application.
+tags:
+- whodb
+- clidey
+- database
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/clidey/whodb
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Clidey WhoDB</title>
+    - content="WhoDB is the next-generation database explorer"
+  - type: status
+    status:
+    - 200

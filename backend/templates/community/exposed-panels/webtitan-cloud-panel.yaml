@@ -1,0 +1,30 @@
+id: webtitan-cloud-panel
+name: WebTitan Cloud Panel - Detect
+author: ritikchaddha
+severity: info
+description: WebTitan Cloud is a cloud-based web filtering solution that monitors, controls, and protects users and businesses online. It blocks malware, phishing, viruses, ransomware, and malicious sites.
+tags:
+- panel
+- webtitan
+- cloud
+- detect
+- titanhq
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>WebTitan Cloud
+    - alt="WebTitan Cloud Logo
+    - title="WebTitan
+  - type: status
+    status:
+    - 200

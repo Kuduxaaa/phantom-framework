@@ -1,0 +1,30 @@
+id: skycaiji-install
+name: SkyCaiji - Exposed Installation
+author: pikpikcu
+severity: high
+description: SkyCaiji was discovered.
+tags:
+- tech
+- skycaiji
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?s=/install/index/index
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>蓝天采集器 SkyCaiji 安装</title>
+    - https://www.skycaiji.com
+    - <a href="/index.php?s=/Install/Index/step1" class="btn btn-lg btn-success">
+  - type: status
+    status:
+    - 200

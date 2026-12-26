@@ -1,0 +1,26 @@
+id: graphiql-detect
+name: GraphiQL Detect
+author: Adam Crosser
+severity: info
+description: Detects the GraphiQL application
+tags:
+- tech
+- graphiql
+- graphql
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>GraphiQL
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: wp-h5vp-fpd
+name: WordPress H5VP Plugin - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: The WordPress H5VP video plugin diclosed full server paths in stack traces when processing video requests.
+tags:
+- misconfig
+- wordpress
+- plugin
+- h5vp
+- disclosure
+- fpd
+- nuclei
+references:
+- https://wordpress.org/plugins/html5-video-player/
+info:
+  imported-from: nuclei
+variables:
+  randstr: 4eiKx0hNLc4ZAAWJ
+  name: 4eiKx0hNLc4ZAAWJ
+requests:
+- raw:
+  - 'POST /wp-json/h5vp/v1/video HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"title":"4eiKx0hNLc4ZAAWJ","type":"youtube","src":"4eiKx0hNLc4ZAAWJ","user_id":"1"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 500
+    - contains_all(body, "Uncaught Error", "html5-video-player", "VideoController.php")
+    - contains(content_type, "application/json")

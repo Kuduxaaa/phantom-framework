@@ -1,0 +1,32 @@
+id: jolokia-createstandardhost-rce
+name: Jolokia file write to RCE jfr
+author: laluka,pathtaga,idealphase
+severity: critical
+description: File read and file write to RCE by deploying a vhost with MBeanFactory/createStandardHost and DiagnosticCommand/jfrStart
+tags:
+- jolokia
+- rce
+- vuln
+- nuclei
+references:
+- https://github.com/laluka/jolokia-exploitation-toolkit
+info:
+  cwe-id: CWE-15
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jolokia/list
+  - /actuator/jolokia/list
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"desc":"Create a new StandardHost"'
+    - '"desc":"Array of Diagnostic Commands Arguments and Options"'
+  - type: status
+    status:
+    - 200

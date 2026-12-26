@@ -1,0 +1,30 @@
+id: openarchives-detect
+name: openarchives - Detection
+author: ZeroChill
+severity: info
+description: Detects Open Archives Initiative instance
+tags:
+- tech
+- openarchive
+- discovery
+- nuclei
+references:
+- https://www.openarchives.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - OAI-PMH
+    - www.openarchives.org
+    - </OAI-PMH
+  - type: status
+    status:
+    - 200

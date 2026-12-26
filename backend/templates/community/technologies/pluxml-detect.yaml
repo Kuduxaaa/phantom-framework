@@ -1,0 +1,34 @@
+id: pluxml-detect
+name: PluXml - Detect
+author: rxerium
+severity: info
+description: PluXml is an open-source, database-free content management system that stores content in XML files.
+tags:
+- tech
+- detect
+- pluxml
+- cms
+- blog
+- nuclei
+references:
+- https://www.pluxml.org/
+- https://github.com/pluxml/PluXml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:href=["'][^"']*/themes/[^/]+/css/plucss(?:\.min)?\.css\?v=[0-9.]+)
+  - type: regex
+    regex:
+    - (?-ms:href=["'][^"']*/feed\.php\?rss/commentaires["'])
+  - type: status
+    status:
+    - 200

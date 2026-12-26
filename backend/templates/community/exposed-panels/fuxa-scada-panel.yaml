@@ -1,0 +1,43 @@
+id: fuxa-scada-panel
+name: FUXA - SCADA/HMI Panel
+author: rxerium
+severity: info
+description: 'FUXA is an open-source web-based SCADA/HMI platform built on Node.js.
+
+  It supports Modbus, OPC-UA, BACnet, MQTT, and Siemens S7 protocols and
+
+  is widely self-hosted for small industrial deployments. Instances are
+
+  frequently exposed to the internet without authentication.'
+tags:
+- panel
+- scada
+- hmi
+- ics
+- fuxa
+- open-source
+- nodejs
+- modbus
+- opc-ua
+- discovery
+- nuclei
+references:
+- https://github.com/frangoteam/FUXA
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>FUXA</title>
+    - assets/lib/svgeditor
+    - FUXA
+  - type: status
+    status:
+    - 200

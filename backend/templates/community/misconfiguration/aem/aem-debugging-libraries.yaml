@@ -1,0 +1,32 @@
+id: aem-debugging-libraries
+name: Adobe AEM Debugging Client Libraries
+author: dhiyaneshDk
+severity: info
+tags:
+- misconfig
+- aem
+- adobe
+- vuln
+- nuclei
+references:
+- https://aem4beginner.blogspot.com/debugging-client-libraries
+- https://adobe-consulting-services.github.io/acs-aem-tools/features/dumplibs/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /libs/cq/ui/content/dumplibs.html
+  - /libs/granite/ui/content/dumplibs.validate.html
+  - /libs/granite/ui/content/dumplibs.rebuild.html
+  - /libs/granite/ui/content/dumplibs.test.html
+  - /libs/granite/ui/content/dumplibs.html
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Client Libraries</title>
+    - <title>Rebuild Client Libraries</title>
+    - <title>Client Libraries Test Output</title>

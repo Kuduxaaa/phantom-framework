@@ -1,0 +1,28 @@
+id: sicom-mgrng-login
+name: Sicom MGRNG - Administrative Login Found
+author: sullo
+severity: info
+description: Sicom MGRNG administrative login page found.
+tags:
+- sicom
+- mgrng
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-668
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /~sicom/mgrng/LoginForm.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>MGRNG Login</title>

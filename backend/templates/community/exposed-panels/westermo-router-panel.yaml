@@ -1,0 +1,32 @@
+id: westermo-router-panel
+name: Westermo Industrial Router - Login Panel
+author: rxerium
+severity: info
+description: Westermo industrial router web interface panel has been detected.
+tags:
+- panel
+- westermo
+- router
+- ics
+- discovery
+- nuclei
+references:
+- https://www.westermo.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>lynx - westermo</title>
+    - westermo.com
+    - lynx - westermo
+  - type: status
+    status:
+    - 200

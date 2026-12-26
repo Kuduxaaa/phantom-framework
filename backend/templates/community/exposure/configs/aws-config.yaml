@@ -1,0 +1,34 @@
+id: aws-config
+name: AWS Configuration - Detect
+author: m4lwhere
+severity: medium
+description: AWS config found via /.aws/config.
+tags:
+- config
+- exposure
+- aws
+- credential
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.aws/config
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:aws_access_key_id\s*=\s*)
+    - (?-ms:region\s*=\s*)
+  - type: word
+    words:
+    - '[default]'
+  - type: status
+    status:
+    - 200

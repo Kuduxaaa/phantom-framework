@@ -1,0 +1,30 @@
+id: prometheus-unauth
+name: Prometheus Monitoring System - Unauthenticated
+author: pussycat0x
+severity: high
+description: Detects unauthenticated access to Prometheus Time Series Collection and Processing Server by checking for specific elements in the response from the `/graph` endpoint.
+tags:
+- unauth
+- prometheus
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config
+  - /api/v1/status/config
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'global:'
+    - 'scrape_configs:'
+    - scrape_interval
+  - type: status
+    status:
+    - 200

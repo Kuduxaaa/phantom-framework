@@ -1,0 +1,35 @@
+id: nostr-json-exposure
+name: Well-Known Nostr JSON
+author: rxerium
+severity: info
+description: Detects Nostr public key discovery JSON.
+tags:
+- well-known
+- nostr
+- miscellaneous
+- misc
+- vuln
+- nuclei
+references:
+- https://github.com/nostr-protocol/nips/blob/master/05.md
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/nostr.json
+  redirects: true
+  max-redirects: 1
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"names": {'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

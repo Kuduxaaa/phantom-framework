@@ -1,0 +1,38 @@
+id: missing-cookie-samesite-strict
+name: Missing Cookie SameSite Strict
+author: lucky0x0d,PulseSecurity.co.nz
+severity: info
+description: Identified cookies that lacked the samesite=strict attribute, which prevented enforcement of restrictions on cross-domain cookie transmission.
+tags:
+- misconfig
+- samesite
+- cookie
+- vuln
+- nuclei
+references:
+- https://pulsesecurity.co.nz/articles/samesite-lax-csrf
+info:
+  cwe-id: CWE-693
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:set-cookie:\s*([^=]+)=[^;]*(?:;|$))
+  - type: regex
+    negative: true
+    part: header
+    regex:
+    - (?i-ms:samesite=strict)
+  extractors:
+  - type: kval
+    kval:
+    - set-cookie

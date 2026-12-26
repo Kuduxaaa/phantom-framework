@@ -1,0 +1,29 @@
+id: dell-bmc-panel
+name: Dell BMC Panel - Detect
+author: megamansec
+severity: info
+description: Dell BMC web panel was detected.
+tags:
+- panel
+- bmc
+- dell
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Dell Remote Management Controller</title>
+  - type: status
+    status:
+    - 200

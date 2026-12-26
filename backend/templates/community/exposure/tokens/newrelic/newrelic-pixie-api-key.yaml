@@ -1,0 +1,30 @@
+id: newrelic-pixie-api-key
+name: New Relic Pixie API Key
+author: DhiyaneshDK
+severity: info
+tags:
+- newrelic
+- pixie
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/newrelic.yml
+- https://docs.px.dev/reference/admin/api-keys/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:(px-api-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,33 @@
+id: gruntfile-exposure
+name: Gruntfile Config - Detect
+author: sbani
+severity: info
+description: Gruntfile configuration information was detected.
+tags:
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://gruntjs.com/sample-gruntfile
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Gruntfile.js
+  - /Gruntfile.coffee
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - module.exports
+    - grunt
+  - type: status
+    status:
+    - 200

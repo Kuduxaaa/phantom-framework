@@ -1,0 +1,37 @@
+id: yourls-detect
+name: YOURLS - Detection
+author: lstatro
+severity: info
+description: Detects if the target is running a YOURLS (Your Own URL Shortener) server
+tags:
+- tech
+- yourls
+- discovery
+- nuclei
+references:
+- https://github.com/YOURLS/YOURLS
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>YOURLS
+    - content="YOURLS
+    - alt="YOURLS
+    - /yourls-logo
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:YOURLS<\/a>([ a-z0-9.-]+))
+    - (?-ms:content="YOURLS([ 0-9.]+)")

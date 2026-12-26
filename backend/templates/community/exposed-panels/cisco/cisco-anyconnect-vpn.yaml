@@ -1,0 +1,32 @@
+id: cisco-anyconnect-vpn
+name: Cisco AnyConnect VPN Panel - Detect
+author: pdteam
+severity: info
+description: Cisco AnyConnect VPN panel was detected.
+tags:
+- cisco
+- panel
+- vpn
+- discovery
+- nuclei
+references:
+- https://github.com/Gilks/hostscan-bypass
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /CACHE/sdesktop/data.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <config>
+    - <hostscan>
+  - type: status
+    status:
+    - 200

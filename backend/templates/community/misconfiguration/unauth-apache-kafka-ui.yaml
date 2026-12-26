@@ -1,0 +1,33 @@
+id: unauth-apache-kafka-ui
+name: Apache Kafka - Unauthorized UI Exposure
+author: theamanrawat
+severity: medium
+description: Unauthorized access to apache kakfa UI.
+tags:
+- misconfig
+- apache
+- kafka
+- unauth
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/apache-kafka-unauthorized-access-vulnerability
+- https://github.com/provectus/kafka-ui
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /ui/clusters/kafka-ui/brokers
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>UI for Apache Kafka</title>
+  - type: status
+    status:
+    - 200

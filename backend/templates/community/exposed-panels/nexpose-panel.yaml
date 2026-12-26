@@ -1,0 +1,31 @@
+id: nexpose-panel
+name: Rapid7 Nexpose VM Security Console - Detect
+author: johnk3r
+severity: info
+description: Rapid7 Nexpose VM Security Console login panel was detected.
+tags:
+- nexpose
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.jsp
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(header, "Security Console")
+    - contains(body, "nexposeccusername")
+    - status_code == 200
+  extractors:
+  - type: kval
+    kval:
+    - Server

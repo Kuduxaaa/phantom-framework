@@ -1,0 +1,28 @@
+id: thegreenbowvpn-panel
+name: TheGreenBow VPN - Login Panel
+author: rxerium
+severity: info
+description: TheGreenBow VPN Client login panel detected.
+tags:
+- panel
+- thegreenbowvpn
+- vpn
+- nuclei
+references:
+- https://www.thegreenbowvpn.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - TheGreenBow
+  - type: status
+    status:
+    - 200

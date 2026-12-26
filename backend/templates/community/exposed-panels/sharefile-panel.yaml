@@ -1,0 +1,32 @@
+id: sharefile-panel
+name: Sharefile Login - Panel
+author: irshad ahamed
+severity: info
+description: ShareFile is a cloud-based file sharing and collaboration platform that provides secure access to files from anywhere.
+tags:
+- sharefile
+- login
+- panel
+- detect
+- citrix
+- discovery
+- nuclei
+references:
+- https://www.sharefile.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Authentication/Login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ShareFile Login
+    - password
+  - type: status
+    status:
+    - 200

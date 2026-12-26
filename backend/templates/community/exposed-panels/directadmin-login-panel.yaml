@@ -1,0 +1,29 @@
+id: directadmin-login-panel
+name: DirectAdmin Login Panel - Detect
+author: idealphase
+severity: info
+description: DirectAdmin login panel was detected.
+tags:
+- panel
+- directadmin
+- discovery
+- nuclei
+references:
+- https://www.directadmin.com/whats_new.php
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>DirectAdmin Login</title>
+  - type: status
+    status:
+    - 200

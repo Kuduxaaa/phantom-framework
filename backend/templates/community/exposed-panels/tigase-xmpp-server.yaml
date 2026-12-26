@@ -1,0 +1,29 @@
+id: tigase-xmpp-server
+name: Tigase XMPP Server - Exposure
+author: DhiyaneshDk
+severity: info
+tags:
+- tigase
+- xmpp
+- server
+- panel
+- exposure
+- discovery
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=617926933711163&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Tigase XMPP Server</title>
+  - type: status
+    status:
+    - 200

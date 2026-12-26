@@ -1,0 +1,38 @@
+id: arize-phoenix-panel
+name: Arize Phoenix - Detect
+author: rxerium
+severity: info
+description: 'Arize Phoenix is an open-source AI observability and evaluation platform for monitoring,
+
+  debugging, and evaluating LLM applications.'
+tags:
+- panel
+- arize
+- phoenix
+- llm
+- ai
+- observability
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/Arize-ai/phoenix
+- https://phoenix.arize.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Arize Phoenix
+    - <title>Phoenix
+  - type: status
+    status:
+    - 200

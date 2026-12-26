@@ -1,0 +1,39 @@
+id: pagespeed-global-admin
+name: Pagespeed Global Admin - Detect
+author: geeknik
+severity: info
+description: Pagespeed Global Admin panel was detected.
+tags:
+- pagespeed
+- panel
+- discovery
+- nuclei
+references:
+- https://www.modpagespeed.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pagespeed-global-admin/
+  headers:
+    X-Client-IP: 127.0.0.1
+    X-Remote-IP: 127.0.0.1
+    X-Remote-Addr: 127.0.0.1
+    X-Forwarded-For: 127.0.0.1
+    X-Originating-IP: 127.0.0.1
+    X-Host: 127.0.0.1
+    X-Forwarded-Host: 127.0.0.1
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - X-Mod-Pagespeed
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

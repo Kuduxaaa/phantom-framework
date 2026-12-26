@@ -1,0 +1,36 @@
+id: pagekit-installer
+name: Pagekit Installer Exposure
+author: DhiyaneshDk
+severity: high
+description: Pagekit is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- pagekit
+- install
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/pagekit/pagekit
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installer
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Pagekit Installer
+    - Connect database
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,24 @@
+id: google-frontend-httpserver
+name: Google frontend HttpServer
+author: pikpikcu
+severity: info
+tags:
+- tech
+- google
+- httpserver
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - Google Frontend
+    case-insensitive: true

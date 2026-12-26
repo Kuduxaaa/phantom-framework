@@ -1,0 +1,35 @@
+id: aim-panel
+name: Aim Panel - Detect
+author: rxerium
+severity: info
+description: Aim, an open-source, self-hosted AI/ML experiment tracking tool used to log, query, and visualize machine learning training runs, was detected by matching its distinctive web UI page title and meta description, thereby minimizing false positives associated with the generic term "Aim".
+tags:
+- panel
+- aim
+- ml
+- ai
+- mlops
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/aimhubio/aim
+- https://aimstack.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Aim</title>
+    - Open-source, self-hosted AI experiment tracking tool
+  - type: status
+    status:
+    - 200

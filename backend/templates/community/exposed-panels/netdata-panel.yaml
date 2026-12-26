@@ -1,0 +1,53 @@
+id: netdata-panel
+name: Netdata Panel - Detect
+author: TechbrunchFR,righettod,matejsmycka
+severity: info
+description: Netdata panel was discovered.
+tags:
+- panel
+- netdata
+- login
+- dashboard
+- discovery
+- nuclei
+references:
+- https://github.com/netdata/netdata
+- https://www.netdata.cloud/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/info
+  - /api/v2/info
+  - /sign-in
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(header), "application/json")
+    - contains(to_lower(body), "netdata")
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>netdata console</title>")
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:version"\s*:\s*"v([^"]+)")
+  - type: regex
+    group: 0
+    regex:
+    - (?-ms:kernel_version"\s*:\s*"([^"]+)")
+  - type: regex
+    group: 0
+    regex:
+    - (?i-ms:nodeEnv:\s+"([a-z0-9]+)")

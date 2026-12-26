@@ -1,0 +1,33 @@
+id: admidio-detect
+name: Admidio - Detect
+author: rxerium
+severity: info
+description: Admidio is an open-source membership management system for organisations.
+tags:
+- tech
+- admidio
+- membership
+- management
+- detect
+- nuclei
+references:
+- https://www.admidio.org/
+- https://github.com/Admidio/admidio
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /adm_program/
+    - /adm_themes/
+  - type: status
+    status:
+    - 200

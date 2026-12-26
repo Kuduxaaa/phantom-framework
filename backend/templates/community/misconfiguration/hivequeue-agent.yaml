@@ -1,0 +1,32 @@
+id: hivequeue-agent
+name: HiveQueue Agent
+author: DhiyaneshDk
+severity: low
+description: HiveQueue Agent is exposed.
+tags:
+- misconfig
+- hivequeue
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/ExWareLabs/photos/a.361854183878462/5555061814557647/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /monitoring
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>HiveQueue Agent</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

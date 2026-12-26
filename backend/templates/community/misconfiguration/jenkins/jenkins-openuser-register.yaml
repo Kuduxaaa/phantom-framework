@@ -1,0 +1,37 @@
+id: jenkins-openuser-register
+name: Jenkins Open User registration
+author: DhiyaneshDk
+severity: medium
+description: The Jenkins allows registering a new user and accessing the dashboard.
+tags:
+- misconfig
+- jenkins
+- apache
+- tomcat
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/jenkins-open-user-registration/
+info:
+  remediation: Its recommended to turn off user registration.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /signup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Create an account! [Jenkins]
+    - Register [Jenkins]
+    - Register - Jenkins
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

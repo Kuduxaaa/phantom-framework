@@ -1,0 +1,27 @@
+id: openedge-panel
+name: OpenEdge Login Panel - Detect
+author: rxerium
+severity: info
+description: An OpenEdge login panel was detected.
+tags:
+- panel
+- openedge
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to Progress Application Server for OpenEdge
+  - type: status
+    status:
+    - 200

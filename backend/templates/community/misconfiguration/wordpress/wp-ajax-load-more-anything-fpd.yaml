@@ -1,0 +1,33 @@
+id: wp-ajax-load-more-anything-fpd
+name: WordPress Load More Anything - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Plugin Load More Anything files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- ajax-load-more-anything
+- misconfig
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/ajax-load-more-anything/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/ajax-load-more-anything/admin/Menu.php
+  - /wp-content/plugins/ajax-load-more-anything/inc/ald-functions.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "Fatal error", "Uncaught Error") || contains_all(body, "Warning:", "failed to open stream")
+    - status_code == 200 || status_code == 500
+    - contains(body, "ajax-load-more-anything")

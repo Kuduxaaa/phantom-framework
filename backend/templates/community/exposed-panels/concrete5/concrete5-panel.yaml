@@ -1,0 +1,33 @@
+id: concrete5-panel
+name: Concrete5 Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Concrete5 login panel was detected.
+tags:
+- panel
+- concrete5
+- cms
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php/login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?im-s:<title>(.*)concrete5(.*)<\/title>)
+    - (?im-s:content="concrete5 - (.*))
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:content="concrete5 \- ([0-9.]+)"\/>)
+    - (?-ms:Version ([0-9.]+))

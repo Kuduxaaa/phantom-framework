@@ -1,0 +1,32 @@
+id: fiorilaunchpad-logon
+name: Fiori Launchpad Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Fiori Launchpad login panel was detected.
+tags:
+- panel
+- edb
+- sap
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6793
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sap/bc/ui5_ui5/ui2/ushell/shells/abap/FioriLaunchpad.html?saml2=disabled
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Logon</title>
+    - fioriLogin
+  - type: status
+    status:
+    - 200

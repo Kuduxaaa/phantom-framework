@@ -1,0 +1,37 @@
+id: apache-nifi-unauth
+name: Apache NiFi - Unauthenticated Access
+author: pwnhxl
+severity: high
+description: Apache NiFi server was able to be accessed because no authentication was required.
+tags:
+- misconfig
+- apache
+- nifi
+- unauth
+- vuln
+- nuclei
+references:
+- https://github.com/jm0x0/apache_nifi_processor_rce
+info:
+  cwe-id: CWE-285
+  cvss-score: 8.6
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:L
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nifi-api/access/config
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"supportsLogin":false}'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

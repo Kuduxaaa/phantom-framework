@@ -1,0 +1,31 @@
+id: binom-installer
+name: Binom Installer Exposure
+author: tess
+severity: high
+description: Binom is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- binom
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /?page=step_1
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Install Binom</title>
+    - System check
+  - type: status
+    status:
+    - 200

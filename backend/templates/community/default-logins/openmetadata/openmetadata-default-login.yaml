@@ -1,0 +1,43 @@
+id: openmetadata-default-login
+name: OpenMetadata - Default Login
+author: icarot
+severity: high
+description: OpenMetadata server enables default admin credentials. An attacker can execute unauthorized operations.
+tags:
+- openmetadata
+- default-login
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/open-metadata/OpenMetadata
+info:
+  imported-from: nuclei
+variables:
+  username: admin@open-metadata.org
+  password: admin
+requests:
+- raw:
+  - 'POST /api/v1/users/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"email":"admin@open-metadata.org","password": "YWRtaW4="}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"accessToken":'
+    - '"refreshToken":'
+    - '"expiryDuration":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

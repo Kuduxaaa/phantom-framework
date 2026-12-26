@@ -1,0 +1,29 @@
+id: default-glassfish-server-page
+name: GlassFish Server Default Page
+author: dhiyaneshDk,righettod
+severity: info
+tags:
+- tech
+- glassfish
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "glassfish server - server running", "glassfish server with premier support", "<b>glassfish server</b>", "glassfish server installation directory")
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:GlassFish\s+Server\s+([A-Za-z0-9\s.]+)(\n|\r))

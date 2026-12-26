@@ -1,0 +1,38 @@
+id: user-registration
+name: WordPress User Registration & Membership Plugin Detection
+author: omarkurt
+severity: info
+description: Detected WordPress User Registration & Membership plugin and its version information.
+tags:
+- wordpress
+- wp-plugin
+- user-registration
+- tech
+- wp
+- nuclei
+references:
+- https://wordpress.org/plugins/user-registration/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/user-registration/readme.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - User Registration
+  - type: regex
+    regex:
+    - (?i-ms:Stable tag:\s*[\d.]+)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?i-ms:Stable tag:\s*([\d.]+))

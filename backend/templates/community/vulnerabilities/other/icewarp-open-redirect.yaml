@@ -1,0 +1,39 @@
+id: icewarp-open-redirect
+name: IceWarp - Open Redirect
+author: uomogrande
+severity: medium
+description: IceWarp open redirect vulnerabilities were detected. An attacker can redirect a user to a malicious site and possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- icewarp
+- redirect
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  remediation: Fixed in 13.0.2.4.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - ///interact.sh/%2F..
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - IceWarp
+    case-insensitive: true
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^(?:Location\s*?:\s*?)(?:https?:\/\/|\/\/|\/\\\\|\/\\)(?:[a-zA-Z0-9\-_\.@]*)interact\.sh\/?(\/|[^.].*)?$)
+  extractors:
+  - type: regex
+    name: redirected
+    part: header
+    group: 1
+    regex:
+    - '(?i-ms:Server: (.{4,20}))'

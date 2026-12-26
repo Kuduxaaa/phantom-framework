@@ -1,0 +1,34 @@
+id: mobileiron-login
+name: MobileIron Login Panel - Detect
+author: dhiyaneshDK,dwisiswant0
+severity: info
+description: MobileIron login panel was detected.
+tags:
+- panel
+- mobileiron
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mifs/login.jsp
+  - /mifs/user/login.jsp
+  - /mifs/c/d/android.html
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - MobileIron Admin Portal
+    - MobileIron User Portal
+    - MobileIron Registration
+    - Mobilizing enterprise applications
+    - whitelabel/mobileiron/img/favicon.ico
+  - type: status
+    status:
+    - 200

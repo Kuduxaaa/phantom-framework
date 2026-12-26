@@ -1,0 +1,33 @@
+id: discourse-installer
+name: Discourse Installer Exposure
+author: DhiyaneshDk
+severity: high
+description: Discourse is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- discourse
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /finish-installation/register
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Discourse Setup
+    - Register Admin Account
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

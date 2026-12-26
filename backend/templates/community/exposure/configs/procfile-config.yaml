@@ -1,0 +1,28 @@
+id: procfile-config
+name: Procfile Config - Detect
+author: DhiyaneshDK
+severity: info
+description: Procfile configuration information was detected.
+tags:
+- devops
+- exposure
+- config
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Procfile
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:^web:)
+  - type: status
+    status:
+    - 200

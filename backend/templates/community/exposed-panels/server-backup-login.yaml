@@ -1,0 +1,30 @@
+id: server-backup-login
+name: Server Backup Manager SE Login Panel - Detect
+author: DhiyaneshDk,pathtaga
+severity: info
+description: Server Backup Manager SE login panel was detected.
+tags:
+- panel
+- idera
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6949
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.zul
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Idera Server Backup Manager SE  </title>
+  - type: status
+    status:
+    - 200

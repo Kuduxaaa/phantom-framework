@@ -1,0 +1,38 @@
+id: clearscada-panel
+name: Schneider Electric ClearSCADA - Panel
+author: rxerium
+severity: info
+description: 'ClearSCADA (now branded as EcoStruxure Geo SCADA Expert) is a Schneider Electric
+
+  SCADA platform used in water, oil and gas, and utilities sectors. Exposed instances
+
+  may provide unauthenticated access to industrial process data and control interfaces.'
+tags:
+- panel
+- ics
+- scada
+- schneider
+- clearscada
+- discovery
+- nuclei
+references:
+- https://www.se.com/ww/en/work/products/product-launch/scada/
+- https://www.se.com/us/en/faqs/FA298792/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ClearSCADA Home
+    - ClearSCADA
+    - /webservices
+  - type: status
+    status:
+    - 200

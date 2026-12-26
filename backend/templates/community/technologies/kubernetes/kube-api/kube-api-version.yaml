@@ -1,0 +1,35 @@
+id: kube-api-version
+name: Kube API Version
+author: sharath,raesene
+severity: info
+description: Searches for exposed Kubernetes API servers which return version information unauthenticated
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- kube
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /version
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"major":'
+    - '"minor":'
+    - '"goVersion":'
+  extractors:
+  - type: json
+    json:
+    - gitVersion

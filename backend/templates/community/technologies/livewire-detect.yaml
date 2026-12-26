@@ -1,0 +1,29 @@
+id: livewire-detect
+name: Laravel Livewire - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects the presence of Laravel Livewire, a full-stack framework for Laravel that builds dynamic interfaces.
+tags:
+- tech
+- discovery
+- livewire
+- nuclei
+references:
+- https://livewire.laravel.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - wire:id=
+    - wire:initial-data=
+    - window.livewire_app_url
+    - window.livewire_token
+    - livewire.js
+    - livewire.min.js

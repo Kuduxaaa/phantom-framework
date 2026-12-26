@@ -1,0 +1,28 @@
+id: apache-hertzbeat-detect
+name: Apache Hertzbeat - Detect
+author: icarot
+severity: info
+description: Detects a Apache Hertzbeat web application is in use, that is a real-time monitoring system with agentless, performance cluster, prometheus-compatible, custom monitoring and status page building capabilities.
+tags:
+- tech
+- hertzbeat
+- apache
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /assets/app-data.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"name": "HertzBeat"'
+    - hertzbeat.apache.org
+  - type: status
+    status:
+    - 200

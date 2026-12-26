@@ -1,0 +1,58 @@
+id: devpi-default-login
+name: devpi - Default Login
+author: franco944796
+severity: high
+description: devpi-server creates the root user with an empty password when the server directory is initialized without --root-passwd. Anyone who logs in as root with that empty password can create users and indexes, change who may upload to each index, and upload or replace the packages that pip clients install from the server.
+tags:
+- devpi
+- pypi
+- default-login
+- nuclei
+references:
+- https://github.com/devpi/devpi/blob/main/doc/quickstart-server.rst
+- https://github.com/devpi/devpi/blob/main/server/devpi_server/config.py
+info:
+  cwe-id: CWE-522
+  remediation: 'Set a strong root password (devpi-init --root-passwd, or devpi user -m root password=...) and start devpi-server with --restrict-modify to limit who can create and modify users and indexes.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: root
+  password: ''
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: application/json
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /+login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+    Accept: application/json
+
+
+    {"user":"root","password":""}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "json")
+    - contains_all(body, "login successful", "proxyauth")
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(to_lower(header_1), "x-devpi-server-version")

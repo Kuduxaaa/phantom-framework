@@ -1,0 +1,27 @@
+id: microsoft-runtime-error
+name: Microsoft Runtime Error Page
+author: DhiyaneshDk
+severity: info
+tags:
+- iis
+- error
+- microsoft
+- log
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Runtime Error</title>
+  - type: status
+    status:
+    - 500
+    - 404

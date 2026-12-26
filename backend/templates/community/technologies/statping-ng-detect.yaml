@@ -1,0 +1,35 @@
+id: statping-ng-detect
+name: Statping-ng - Detect
+author: rxerium
+severity: info
+description: Statping-ng, an open-source status page and service monitoring application, was detected.
+tags:
+- tech
+- statping-ng
+- monitoring
+- detect
+- nuclei
+references:
+- https://github.com/statping-ng/statping-ng
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*Statping[^<]* - Service Monitoring</title>)
+  - type: word
+    condition: and
+    words:
+    - <meta name="title" content="
+    - Statping
+    - ' - Service Monitoring">'
+  - type: status
+    status:
+    - 200

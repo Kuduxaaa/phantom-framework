@@ -1,0 +1,24 @@
+id: erxes-detect
+name: Erxes Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- erxes
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>erxes(.*)</title>)
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: wp-cli-exposure
+name: WP-CLI Yaml File Exposure
+author: DhiyaneshDk
+severity: info
+tags:
+- config
+- exposure
+- wp-cli
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-cli.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'apache_modules:'
+    - mod_rewrite
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: ibm-odm-detect
+name: IBM Operational Decision Manager - Detect
+author: DhiyaneshDK
+severity: info
+description: IBM Operational Decision Manager was detected.
+tags:
+- ibm
+- decision-center
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://www.ibm.com/products/operational-decision-manager
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>IBM ODM</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: miniupnpd-detect
+name: MiniUPnPd - Detect
+author: Shivam Kamboj
+severity: info
+description: Detected servers using the MiniUPnPd service through the Server header.
+tags:
+- tech
+- miniupnpd
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:MiniUPnPd)
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:MiniUPnPd/([0-9.]+))

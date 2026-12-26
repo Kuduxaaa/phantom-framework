@@ -1,0 +1,63 @@
+id: mcp-streamable-http-exposure
+name: MCP Streamable HTTP Server - Unauthenticated Initialize
+author: DevamShah
+severity: info
+description: Detects a Model Context Protocol server exposing the Streamable HTTP transport that completes the JSON-RPC 2.0 `initialize` handshake without any credentials. The MCP lifecycle requires `initialize` to be the first interaction on a connection, and a spec-compliant server answers it with an InitializeResult carrying `protocolVersion`, `capabilities` and `serverInfo`. Receiving that result from an unauthenticated POST shows the endpoint performs no authorization before entering the operation phase, so any caller can go on to enumerate and invoke the tools, resources and prompts the server exposes.
+tags:
+- mcp
+- jsonrpc
+- exposure
+- api
+- ai
+- llm
+- unauth
+- nuclei
+references:
+- https://modelcontextprotocol.io/specification/2025-06-18/basic/transports
+- https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle
+info:
+  remediation: 'Require authentication on the MCP endpoint, validate the Origin header to prevent DNS rebinding, and bind local servers to 127.0.0.1 instead of 0.0.0.0.
+
+    '
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /{{path}}
+  headers:
+    Content-Type: application/json
+    Accept: application/json, text/event-stream
+  body: '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"nuclei","version":"1.0"}}}
+
+    '
+  attack: batteringram
+  payloads:
+    path:
+    - ''
+    - mcp
+    - mcp/
+    - api/mcp
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:"protocolVersion"\s*:\s*"\d{4}-\d{2}-\d{2}")
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "serverInfo", "capabilities", "jsonrpc")
+    - contains(content_type, "application/json") || contains(content_type, "text/event-stream")
+    - status_code == 200
+  extractors:
+  - type: regex
+    name: protocol_version
+    group: 1
+    regex:
+    - (?-ms:"protocolVersion"\s*:\s*"(\d{4}-\d{2}-\d{2})")
+  - type: regex
+    name: server
+    group: 1
+    regex:
+    - (?-ms:"serverInfo"\s*:\s*\{[^}]*?"name"\s*:\s*"([^"]+)")

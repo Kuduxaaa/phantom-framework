@@ -1,0 +1,26 @@
+id: jaeles-laravel-telescope-exposed
+name: Laravel Telescope Exposed
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /telescope/requests
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55.0
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>Telescope</title>
+  - type: word
+    words:
+    - Schedule

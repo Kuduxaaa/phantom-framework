@@ -1,0 +1,27 @@
+id: spacelogic-cbus-panel
+name: SpaceLogic C-Bus Home Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- spacelogic
+- login
+- schneider-electric
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SpaceLogic C-Bus Home</title>
+    - content="SpaceLogic C-Bus Home
+  - type: status
+    status:
+    - 200

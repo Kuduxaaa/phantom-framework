@@ -1,0 +1,39 @@
+id: roxy-fileman
+name: Roxy File Manager - Panel Detect
+author: liquidsec,DhiyaneshDk,ritikchaddha
+severity: info
+description: Roxy File Manager panel was detected.
+tags:
+- tech
+- roxy
+- fileman
+- panel
+- roxyfileman
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /index.html
+  - /fileman/index.html
+  - /fileman/php/fileslist.php
+  - /fileman/asp_net/main.ashx
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Roxy file manager
+    - RoxyFileman
+    - '[{"p":"'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

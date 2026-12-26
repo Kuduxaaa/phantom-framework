@@ -1,0 +1,39 @@
+id: springboot-threaddump
+name: Detect Springboot Thread Dump page
+author: philippedelteil
+severity: low
+description: The threaddump endpoint provides a thread dump from the application's JVM.
+tags:
+- springboot
+- misconfig
+- vuln
+- nuclei
+references:
+- https://docs.spring.io/spring-boot/docs/2.4.11-SNAPSHOT/actuator-api/htmlsingle/#threaddump
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /threaddump
+  - /actuator/threaddump
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"threads":'
+    - '"threadName":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v2+json
+    - application/vnd.spring-boot.actuator.v1+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

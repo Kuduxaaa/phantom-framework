@@ -1,0 +1,27 @@
+id: openmage-install
+name: OpenMage Installation Wizard
+author: DhiyaneshDk
+severity: high
+description: OpenMage is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- openmage
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php/install/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - OpenMage Installation Wizard
+  - type: status
+    status:
+    - 200

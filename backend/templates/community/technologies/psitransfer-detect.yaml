@@ -1,0 +1,30 @@
+id: psitransfer-detect
+name: PsiTransfer - Detect
+author: rxerium
+severity: info
+description: PsiTransfer is a self-hosted file-sharing application for expiring uploads.
+tags:
+- tech
+- psitransfer
+- file-sharing
+- detect
+- nuclei
+references:
+- https://github.com/psi-4ward/psitransfer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>PsiTransfer</title>
+    - github.com/psi-4ward/psitransfer
+  - type: status
+    status:
+    - 200

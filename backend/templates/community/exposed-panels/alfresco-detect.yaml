@@ -1,0 +1,38 @@
+id: alfresco-detect
+name: Alfresco CMS Detection
+author: pathtaga
+severity: info
+description: Alfresco CMS was discovered.
+tags:
+- alfresco
+- tech
+- panel
+- discovery
+- nuclei
+references:
+- https://www.alfresco.com/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /alfresco/api/-default-/public/cmis/versions/1.1/atom
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - org\/alfresco\/api\/opencmis\/OpenCMIS.get
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Enterprise v.*([0-9]\.[0-9]+\.[0-9]+))
+    - (?-ms:Community v.*([0-9]\.[0-9]+\.[0-9]+))
+    - (?-ms:Community Early Access v.*([0-9]\.[0-9]+\.[0-9]+))

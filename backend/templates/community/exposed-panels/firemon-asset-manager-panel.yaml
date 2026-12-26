@@ -1,0 +1,29 @@
+id: firemon-asset-manager-panel
+name: FireMon Asset Manager - Login Panel
+author: rxerium
+severity: info
+description: FireMon Asset Manager is a network security management platform that provides visibility, policy management, and compliance reporting for firewalls, routers, and other network security infrastructure.
+tags:
+- panel
+- firemon
+- firewall
+- vpn
+- nuclei
+references:
+- https://www.firemon.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - FireMon Asset Manager
+  - type: status
+    status:
+    - 200

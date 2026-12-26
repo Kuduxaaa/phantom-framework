@@ -1,0 +1,31 @@
+id: remedy-axis-login
+name: Remedy Axis Login Panel - Detect
+author: tess
+severity: info
+tags:
+- panel
+- remedy
+- bmc
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /arsys/shared/login.jsp
+  - /rsso/admin/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - BMC&nbsp;Remedy&nbsp;Mid&nbsp;Tier&nbsp;
+    - Remedy Login Page
+    - BMC Remedy
+    - BMC Smart Reporting

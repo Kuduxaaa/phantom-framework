@@ -1,0 +1,39 @@
+id: activemq-panel
+name: Apache ActiveMQ Exposure
+author: pdteam,righettod
+severity: info
+description: An Apache ActiveMQ implementation was discovered.
+tags:
+- panel
+- activemq
+- apache
+- login
+- discovery
+- nuclei
+references:
+- https://activemq.apache.org/
+- https://activemq.apache.org/components/classic/documentation/rest
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/
+  - /demo/
+  - /
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>apache activemq</title>", "<h2>welcome to the apache activemq!</h2>", "manage activemq broker", "activemq console")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Copyright\s+([0-9\-]+))
+    - (?i-ms:<td>Version<\/td>[\r\n\s]*<td>[\r\n\s]*<b>([0-9.]+)<\/b>)

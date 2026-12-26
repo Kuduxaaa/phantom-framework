@@ -1,0 +1,28 @@
+id: tlr-2005ksh-login
+name: Telesquare TLR-2005KSH Login Panel - Detect
+author: princechaddha
+severity: info
+description: Telesquare TLR-2005KSH login panel was detected.
+tags:
+- panel
+- router
+- telesquare
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login to TLR-2005KSH</title>
+  - type: status
+    status:
+    - 200

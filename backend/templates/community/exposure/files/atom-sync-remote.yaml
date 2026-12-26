@@ -1,0 +1,38 @@
+id: atom-sync-remote
+name: Atom Synchronization Exposure
+author: geeknik
+severity: high
+description: It discloses username and password created by remote-sync for Atom, contains FTP and/or SCP/SFTP/SSH server details and credentials
+tags:
+- atom
+- exposure
+- config
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.remote-sync.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"hostname":'
+    - '"username":'
+  - type: word
+    words:
+    - passphrase
+    - password
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

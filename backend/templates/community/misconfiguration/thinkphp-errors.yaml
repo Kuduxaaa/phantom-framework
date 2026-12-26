@@ -1,0 +1,40 @@
+id: thinkphp-errors
+name: ThinkPHP Errors - Sensitive Information Exposure
+author: j4vaovo
+severity: medium
+description: ThinkPHP error is leaking sensitive info.
+tags:
+- thinkphp
+- misconfig
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - _DATABASE</td>
+    - _USERNAME</td>
+    - _PASSWORD</td>
+  - type: word
+    words:
+    - <title>系统发生错误</title>
+    - <title>System Error</title>
+  - type: word
+    condition: and
+    words:
+    - Exception
+    - REQUEST_TIME
+  - type: status
+    status:
+    - 200
+    - 500
+    - 404

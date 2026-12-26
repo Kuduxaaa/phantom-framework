@@ -1,0 +1,32 @@
+id: whm-login-detect
+name: WHM Login Panel - Detect
+author: pussycat0x
+severity: info
+description: WHM login panel was detected.
+tags:
+- edb
+- whm
+- panel
+- login
+- cpanel
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7128
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>WHM Login</title>
+  - type: status
+    status:
+    - 200

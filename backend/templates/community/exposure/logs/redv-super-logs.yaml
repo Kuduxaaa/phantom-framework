@@ -1,0 +1,29 @@
+id: redv-super-logs
+name: RED-V Super Digital Signage System RXV-A740R - Log Information Disclosure
+author: r3Y3r53
+severity: medium
+description: The application is vulnerable to sensitive information disclosure vulnerability. An unauthenticated attacker can visit several endpoints and disclose the webserver's log file list containing sensitive system resources and debug log information running on the device.
+tags:
+- redv
+- log
+- disclosure
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.zeroscience.mk/en/vulnerabilities/ZSL-2020-5609.php
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /downloader.log
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/plain")
+    - contains_all(body, "Log file", "[LogParser]", "[INFO]")

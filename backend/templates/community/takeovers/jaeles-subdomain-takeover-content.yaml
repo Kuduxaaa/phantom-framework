@@ -1,0 +1,151 @@
+id: jaeles-subdomain-takeover-content
+name: Subdomain Takeover Content Check
+severity: info
+tags:
+- sensitive
+- takeover
+- jaeles
+info:
+  imported-from: jaeles
+  confidence: tentative
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3984.0 Safari/537.36
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((contains(header, "github") || contains(body, "github")) && (contains(header, "There isn't a GitHub Pages site here.") || contains(body, "There isn't a GitHub Pages site here.")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "github") || contains(body, "github")) && (contains(header, "For root URLs (like http://example.com/) you must provide an index.html file") || contains(body, "For root URLs (like http://example.com/) you must provide an index.html file")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "heroku") || contains(body, "heroku")) && (contains(header, "There's nothing here") || contains(body, "There's nothing here")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "heroku") || contains(body, "heroku")) && (contains(header, "No such app") || contains(body, "No such app")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "tumblr.com") || contains(body, "tumblr.com")) && (contains(header, "There's nothing here.") || contains(body, "There's nothing here.")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "tumblr.com") || contains(body, "tumblr.com")) && (contains(header, "Whatever you were looking for doesn't currently exist at this address") || contains(body, "Whatever you were looking for doesn't currently exist at this address")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "myshopify.com") || contains(body, "myshopify.com")) && (contains(header, "Only one step left!") || contains(body, "Only one step left!")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "pageserve.co") || contains(body, "pageserve.co")) && (contains(header, "You've Discovered A Missing Link. Our Apologies!") || contains(body, "You've Discovered A Missing Link. Our Apologies!")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "tictail.com") || contains(body, "tictail.com")) && (contains(header, "Building a brand of your own?") || contains(body, "Building a brand of your own?")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "createsend.com") || contains(body, "createsend.com")) && (contains(header, "Trying to access your account?") || contains(body, "Trying to access your account?")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "cargocollective.com") || contains(body, "cargocollective.com")) && (contains(header, "404 Not Found") || contains(body, "404 Not Found")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "pantheon.io") || contains(body, "pantheon.io")) && (contains(header, "404 error unknown site") || contains(body, "404 error unknown site")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "fly.io") || contains(body, "fly.io")) && (contains(header, "404 Not Found") || contains(body, "404 Not Found")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "uptimerobot.com") || contains(body, "uptimerobot.com")) && (contains(header, "page not found") || contains(body, "page not found")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "strikinglydns.com") || contains(body, "strikinglydns.com")) && (contains(header, "page not found") || contains(body, "page not found")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "tilda.cc") || contains(body, "tilda.cc")) && (contains(header, "Please renew your subscription") || contains(body, "Please renew your subscription")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "azurewebsites.net") || contains(body, "azurewebsites.net")) && (contains(header, "404 Web Site not found") || contains(body, "404 Web Site not found")))
+  - type: dsl
+    dsl:
+    - (contains(header, "NoSuchBucket") || contains(body, "NoSuchBucket"))
+  - type: dsl
+    dsl:
+    - (contains(header, "The specified bucket does not exist") || contains(body, "The specified bucket does not exist"))
+  - type: dsl
+    dsl:
+    - ((contains(header, "smartling.com") || contains(body, "smartling.com")) && (contains(header, "Domain is not configured") || contains(body, "Domain is not configured")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "acquia.com") || contains(body, "acquia.com")) && (contains(header, "If you are an Acquia Cloud customer and expect to see your site at this address") || contains(body, "If you are an Acquia Cloud customer and expect to see your site at this address")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "fastly.net") || contains(body, "fastly.net")) && (contains(header, "Please check that this domain has been added to a service") || contains(body, "Please check that this domain has been added to a service")))
+  - type: dsl
+    dsl:
+    - '((contains(header, "fastly.net") || contains(body, "fastly.net")) && (contains(header, "Fastly error: unknown domain:") || contains(body, "Fastly error: unknown domain:")))'
+  - type: dsl
+    dsl:
+    - ((contains(header, "pantheonsite.io") || contains(body, "pantheonsite.io")) && (contains(header, "The gods are wise") || contains(body, "The gods are wise")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "uservoice.com") || contains(body, "uservoice.com")) && (contains(header, "This UserVoice subdomain is currently available!") || contains(body, "This UserVoice subdomain is currently available!")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "ghost.io") || contains(body, "ghost.io")) && (contains(header, "The thing you were looking for is no longer here") || contains(body, "The thing you were looking for is no longer here")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "redirect.feedpress.me") || contains(body, "redirect.feedpress.me")) && (contains(header, "The feed has not been found") || contains(body, "The feed has not been found")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "helpjuice.com") || contains(body, "helpjuice.com")) && (contains(header, "We could not find what you're looking for.") || contains(body, "We could not find what you're looking for.")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "surge.sh") || contains(body, "surge.sh")) && (contains(header, "project not found") || contains(body, "project not found")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "privatedomain.surveygizmo.eu") || contains(body, "privatedomain.surveygizmo.eu")) && (contains(header, "data-html-name") || contains(body, "data-html-name")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "wordpress") || contains(body, "wordpress")) && (contains(header, "Domain mapping upgrade for this domain not found") || contains(body, "Domain mapping upgrade for this domain not found")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "wordpress") || contains(body, "wordpress")) && (contains(header, "Do you want to register *.wordpress.com?") || contains(body, "Do you want to register *.wordpress.com?")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "bitbucket.io") || contains(body, "bitbucket.io")) && (contains(header, "Repository not found") || contains(body, "Repository not found")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "helpscoutdocs.com") || contains(body, "helpscoutdocs.com")) && (contains(header, "No settings were found for this company:") || contains(body, "No settings were found for this company:")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "myjetbrains.com") || contains(body, "myjetbrains.com")) && (contains(header, "is not a registered InCloud YouTrack") || contains(body, "is not a registered InCloud YouTrack")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "readme.io") || contains(body, "readme.io")) && (contains(header, "Project doesnt exist... yet!") || contains(body, "Project doesnt exist... yet!")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "kinsta.com") || contains(body, "kinsta.com")) && (contains(header, "No Site For Domain") || contains(body, "No Site For Domain")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "intercom.io") || contains(body, "intercom.io")) && (contains(header, "Uh oh. That page doesn't exist.") || contains(body, "Uh oh. That page doesn't exist.")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "launchrock.com") || contains(body, "launchrock.com")) && (contains(header, "It looks like you may have taken a wrong turn somewhere") || contains(body, "It looks like you may have taken a wrong turn somewhere")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "mashery.com") || contains(body, "mashery.com")) && (contains(header, "Unrecognized domain") || contains(body, "Unrecognized domain")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "Non-hub domain") || contains(body, "Non-hub domain")) && (contains(header, "The URL you've accessed does not provide a hub. Please check the URL and try again.") || contains(body, "The URL you've accessed does not provide a hub. Please check the URL and try again.")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "activecompaign") || contains(body, "activecompaign")) && (contains(header, "alt=\"LIGHTTPD - fly light.\"") || contains(body, "alt=\"LIGHTTPD - fly light.\"")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "404 - Not Found - Frontify") || contains(body, "404 - Not Found - Frontify")) && (contains(header, "looks like you got lost") || contains(body, "looks like you got lost")))
+  - type: dsl
+    dsl:
+    - ((contains(header, "404 - Invalid Host") || contains(body, "404 - Invalid Host")) && (contains(header, "is unknown to Read the Docs") || contains(body, "is unknown to Read the Docs")))

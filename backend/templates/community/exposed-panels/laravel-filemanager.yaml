@@ -1,0 +1,32 @@
+id: laravel-filemanager
+name: Laravel File Manager - Panel Detect
+author: princechaddha
+severity: info
+description: Laravel File Manager panel was detected.
+tags:
+- panel
+- laravel
+- filemanager
+- fileupload
+- intrusive
+- discovery
+- nuclei
+references:
+- https://github.com/UniSharp/laravel-filemanager
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /laravel-filemanager?type=Files
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Laravel FileManager
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,25 @@
+id: expression-engine-exception
+name: ExpressionEngine Exception - Page
+author: DhiyaneshDk
+severity: info
+tags:
+- error
+- expressionengine
+- log
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Exception - ExpressionEngine
+    - Exception Caught

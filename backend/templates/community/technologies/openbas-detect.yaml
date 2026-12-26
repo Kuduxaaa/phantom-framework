@@ -1,0 +1,33 @@
+id: openbas-detect
+name: OpenBAS - Detect
+author: rxerium
+severity: info
+description: OpenBAS, now OpenAEV, is an open-source adversarial exposure validation and breach and attack simulation platform.
+tags:
+- tech
+- detect
+- openbas
+- openaev
+- bas
+- security
+- nuclei
+references:
+- https://docs.openbas.io/
+- https://github.com/OpenAEV-Platform/openaev
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>OpenBAS - Open Breach & Attack Simulation Platform</title>
+    - OpenBAS is an open source platform allowing organizations to plan, schedule and conduct adversary simulation campaigns
+  - type: status
+    status:
+    - 200

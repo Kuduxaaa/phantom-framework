@@ -1,0 +1,34 @@
+id: antsword-backdoor
+name: AntSword Backdoor Detection
+author: ffffffff0x
+severity: critical
+description: An AntSword application backdoor shell was discovered.
+tags:
+- backdoor
+- antsword
+- vuln
+- nuclei
+references:
+- https://github.com/AntSwordProject/AntSword-Labs/tree/master/bypass_disable_functions/9
+info:
+  cwe-id: CWE-553
+  cvss-score: 10
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  remediation: Reinstall AnstSword on a new system due to the target system's compromise. Follow best practices for securing PHP servers/applications via the php.ini and other mechanisms.
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /.antproxy.php
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: ant=echo md5("antproxy.php");
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 951d11e51392117311602d0c25435d7f
+  - type: status
+    status:
+    - 200

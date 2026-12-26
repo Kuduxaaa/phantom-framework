@@ -1,0 +1,32 @@
+id: powerdns-admin-detect
+name: PowerDNS-Admin - Detect
+author: rxerium
+severity: info
+description: PowerDNS-Admin is an open-source web interface for administering PowerDNS services and zones.
+tags:
+- tech
+- powerdns-admin
+- dns
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/PowerDNS-Admin/PowerDNS-Admin
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Log In - PowerDNS-Admin</title>
+    - /static/generated/login.
+  - type: status
+    status:
+    - 200

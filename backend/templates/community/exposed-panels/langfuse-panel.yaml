@@ -1,0 +1,33 @@
+id: langfuse-panel
+name: Langfuse Panel - Detect
+author: ChrisJr404,infosec-asish
+severity: info
+description: Langfuse panel was detected. Langfuse is an open-source LLM engineering platform for observability, evaluations, prompt management and analytics. Exposed instances may reveal LLM prompts, traces, evaluations, and connected API keys.
+tags:
+- panel
+- langfuse
+- llm
+- ai
+- detect
+- login
+- nuclei
+references:
+- https://github.com/langfuse/langfuse
+- https://langfuse.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /api/public/health
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 200 && contains(to_lower(body), "<title>langfuse")
+    - status_code == 200 && contains(to_lower(header), "x-langfuse-")
+    - status_code == 200 && contains_all(body, "\"status\":\"OK\"", "\"version\"") && contains(to_lower(header), "application/json")

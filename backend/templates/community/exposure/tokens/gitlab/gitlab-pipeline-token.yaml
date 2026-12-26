@@ -1,0 +1,32 @@
+id: gitlab-pipeline-token
+name: GitLab Pipeline Trigger Token
+author: DhiyaneshDK
+severity: info
+tags:
+- gitlab
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/gitlab.yml
+- https://docs.gitlab.com/ee/ci/triggers/
+- https://gitlab.com/gitlab-org/gitlab/-/issues/371396
+- https://gitlab.com/gitlab-org/gitlab/-/issues/388379
+info:
+  cwe-id: CWE-540
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(glptt-[0-9a-f]{40})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

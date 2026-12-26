@@ -1,0 +1,27 @@
+id: adminset-panel
+name: Adminset Login Panel
+author: ffffffff0x
+severity: info
+description: An Adminset login panel was detected.
+tags:
+- adminset
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AdminSet Login</title>
+  - type: status
+    status:
+    - 200

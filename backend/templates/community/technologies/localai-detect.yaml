@@ -1,0 +1,28 @@
+id: localai-detect
+name: LocalAI - Detect
+author: s4e-io
+severity: info
+description: An instance running LocalAI was detected.
+tags:
+- localai
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/mudler/LocalAI
+- https://localai.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "alt=\"LocalAI Logo\"", "<title>LocalAI")
+    - status_code == 200

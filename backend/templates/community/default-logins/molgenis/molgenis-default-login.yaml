@@ -1,0 +1,46 @@
+id: molgenis-default-login
+name: Molgenis - Default Login
+author: ritikchaddha
+severity: high
+description: Attempts to login to Molgenis using the default credentials (admin/admin). Successful login may indicate a security risk due to unchanged default credentials.
+tags:
+- molgenis
+- default-login
+- exposure
+- vuln
+- nuclei
+references:
+- https://molgenis.org/
+- https://github.com/molgenis/molgenis-emx2
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'POST /login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username=admin&password=admin'
+  - 'GET /menu/admin/logmanager HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - 'contains(header_1, "Set-Cookie: JSESSIONID=")'
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_2, "Sign out</button>")
+    - contains(body_2, "Log manager</a>")

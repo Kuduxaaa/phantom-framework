@@ -1,0 +1,37 @@
+id: jaeles-laravel-env-exposed
+name: Laravel ENV Exposed
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{endpoint}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55.0
+  attack: batteringram
+  payloads:
+    endpoint:
+    - /.env
+    - /api/.env
+    - /laravel/.env
+    - /test/.env
+    - /vendor/.env
+    - /sites/.env
+    - /.env.dev.local
+    - /.env.development.local
+    - /.env.prod.local
+    - /.env.production.local
+    - /.env.local
+    - /.env.example
+    - /.env.stage
+    - /.env.live
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && contains(body, "APP_ENV") && (regex(".*Content-Type:.*octet-stream", header) || regex("text/plain", header)))

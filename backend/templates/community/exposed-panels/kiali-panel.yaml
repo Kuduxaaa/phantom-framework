@@ -1,0 +1,36 @@
+id: kiali-panel
+name: Kiali - Detect
+author: righettod
+severity: info
+description: kiali panel was detected.
+tags:
+- panel
+- kiali
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://kiali.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /kiali/api/status
+  - /kiali/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "kiali-ui", "<title>kiali</title>", "<title>kiali console</title>", "kiali version")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:"Kiali version":\s*"([a-z0-9.]+)")

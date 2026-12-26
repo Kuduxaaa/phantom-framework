@@ -1,0 +1,26 @@
+id: jaeles-gitea-install-exposure
+name: Gitea install exposure
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /install
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Gitea
+  - type: dsl
+    dsl:
+    - (contains(header, "Initial Configuration") || contains(body, "Initial Configuration"))

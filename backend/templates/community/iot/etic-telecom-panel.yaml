@@ -1,0 +1,29 @@
+id: etic-telecom-panel
+name: ETIC Telecom Device Login - Panel
+author: biero-el-corridor
+severity: info
+description: ETIC Telecom device login panel was discovered
+tags:
+- etic
+- panel
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.htm
+  - /common.etic_cgi_portal/login.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Please identify yourself
+    - ETIC Telecom device login
+  - type: status
+    status:
+    - 200

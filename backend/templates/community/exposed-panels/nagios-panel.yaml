@@ -1,0 +1,31 @@
+id: nagios-panel
+name: Nagios Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Nagios login panel was detected.
+tags:
+- panel
+- nagios
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nagios
+  - /nagios3
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - Nagios Access
+    case-insensitive: true
+  - type: status
+    status:
+    - 401

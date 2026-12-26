@@ -1,0 +1,37 @@
+id: phpsec-config
+name: phpspec Config - Detect
+author: DhiyaneshDK
+severity: info
+description: phpspec configuration information was detected.
+tags:
+- exposure
+- phpsec
+- php
+- devops
+- cicd
+- vuln
+- nuclei
+references:
+- https://phpspec.net/en/stable/cookbook/configuration.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.phpspec.yml
+  - /phpspec.yml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'suites:'
+    - 'main:'
+    - 'namespace:'
+  - type: status
+    status:
+    - 200

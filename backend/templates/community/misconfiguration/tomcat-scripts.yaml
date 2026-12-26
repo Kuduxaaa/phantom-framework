@@ -1,0 +1,39 @@
+id: tomcat-scripts
+name: Apache Tomcat Example Scripts - Detect
+author: Co0nan,Higor Melgaço
+severity: info
+description: Multiple Apache Tomcat example scripts were detected.
+tags:
+- apache
+- tomcat
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/apache-tomcat-examples-directory-vulnerabilities/
+- https://www.rapid7.com/db/vulnerabilities/apache-tomcat-example-leaks/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /examples/servlets/index.html
+  - /examples/jsp/index.html
+  - /examples/websocket/index.xhtml
+  - /examples/servlets/servlet/SessionExample
+  - /..;/examples/servlets/index.html
+  - /..;/examples/jsp/index.html
+  - /..;/examples/websocket/index.xhtml
+  - /..;/examples/servlets/servlet/SessionExample
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - JSP Examples
+    - JSP Samples
+    - Servlets Examples
+    - WebSocket Examples
+    - GET based form

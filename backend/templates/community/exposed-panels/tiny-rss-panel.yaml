@@ -1,0 +1,28 @@
+id: tiny-rss-panel
+name: Tiny RSS Panel - Detect
+author: userdehghani
+severity: info
+description: Tiny Tiny RSS is a free RSS feed reader
+tags:
+- panel
+- tiny-rss
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://tt-rss.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code==200
+    - contains_any(body, "Tiny Tiny RSS", "ttrss_login", "ttrss_utility")

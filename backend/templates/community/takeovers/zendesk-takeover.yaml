@@ -1,0 +1,30 @@
+id: zendesk-takeover
+name: Zendesk Takeover Detection
+author: pdteam
+severity: high
+description: Zendesk takeover was detected.
+tags:
+- takeover
+- zendesk
+- hackerone
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/23
+- https://hackerone.com/reports/869605
+- https://hackerone.com/reports/759454
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - this help centre no longer exists
+    - Help Centre Closed
+    case-insensitive: true

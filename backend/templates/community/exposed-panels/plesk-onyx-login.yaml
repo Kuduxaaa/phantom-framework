@@ -1,0 +1,42 @@
+id: plesk-onyx-login
+name: Plesk Login Panel - Detect
+author: dhiyaneshDK,daffainfo,righettod
+severity: info
+description: Plesk login panel was detected.
+tags:
+- panel
+- plesk
+- login
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6501
+- https://www.plesk.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login_up.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - alt="Plesk Onyx
+    - plesk-build
+    - plesk-revision
+    - plesk-root
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:alt="Plesk Onyx ([0-9.]+)")
+    - (?i-ms:"urlArgs":"([0-9.-]+)")

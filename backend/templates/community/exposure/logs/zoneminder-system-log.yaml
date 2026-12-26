@@ -1,0 +1,30 @@
+id: zoneminder-system-log
+name: ZoneMinder System Log - Detect
+author: pussycat0x
+severity: low
+description: ZoneMinder system log file exposed.
+tags:
+- logs
+- zoneminder
+- exposure
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6926
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?view=log
+  - /zm/?view=log
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ZM - System Log</title>
+  - type: status
+    status:
+    - 200

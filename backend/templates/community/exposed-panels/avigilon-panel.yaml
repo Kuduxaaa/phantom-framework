@@ -1,0 +1,33 @@
+id: avigilon-panel
+name: Avigilon Login Panel - Detect
+author: robotshell
+severity: info
+description: Avigilon login panel was detected.
+tags:
+- panel
+- avigilon
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cfg/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login - Avigilon Control Center Gateway</title>
+    - <title>Iniciar sesión - Puerta de enlace de Avigilon Control Center</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

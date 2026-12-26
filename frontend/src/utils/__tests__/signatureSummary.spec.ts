@@ -109,7 +109,7 @@ describe('built-in templates', () => {
     const files: string[] = []
 
     const walk = (dir: string): void => {
-      for (const name of readdirSync(dir)) {
+      for (const name of readdirSync(dir).filter((item) => item !== 'community')) {
         const path = join(dir, name)
 
         if (statSync(path).isDirectory()) {

@@ -1,0 +1,28 @@
+id: snoop-servlet
+name: Snoop Servlet - Information Disclosure
+author: omranisecurity
+severity: low
+description: The Snoop Servlet returns information about the HTTP request itself and sometimes. It could help an attacker to prepare more advanced attacks.
+tags:
+- config
+- exposure
+- snoop
+- snoop-servlet
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/snoop-servlet-information-disclosure/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /snoop
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "Snoop Servlet - Request/Client Information")

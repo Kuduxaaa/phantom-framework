@@ -1,0 +1,32 @@
+id: prometheus-promtail
+name: Prometheus Promtail - Exposure
+author: irshad ahamed
+severity: medium
+description: Prometheus Promtail is an agent that gathers log data from various sources, such as files or systemd journal.
+tags:
+- misconfig
+- prometheus
+- promtail
+- exposure
+- vuln
+- nuclei
+references:
+- https://grafana.com/docs/loki/latest/clients/promtail/
+- https://github.com/grafana/loki/issues/8680
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /service-discovery
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '>Promtail</a>'
+    - https://github.com/grafana/loki
+  - type: status
+    status:
+    - 200

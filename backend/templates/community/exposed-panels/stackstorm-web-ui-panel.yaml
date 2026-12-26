@@ -1,0 +1,28 @@
+id: stackstorm-web-ui-panel
+name: StackStorm Web UI - Panel Detect
+author: Th3l0newolf
+severity: info
+description: StackStorm Web UI interface was discovered.
+tags:
+- panel
+- stackstorm
+- webui
+- detect
+- nuclei
+references:
+- https://stackstorm.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>stackstorm web ui")

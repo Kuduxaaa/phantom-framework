@@ -1,0 +1,43 @@
+id: mixed-passive-content
+name: Mixed Passive Content
+author: Liwermor
+severity: info
+description: This check detects if there are any passive content being loaded over HTTP instead of HTTPS.
+tags:
+- misconfig
+- vuln
+- nuclei
+references:
+- https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content
+- https://portswigger.net/kb/issues/01000400_mixed-content
+- https://resources.infosecinstitute.com/topics/vulnerabilities/https-mixed-content-vulnerability/
+- https://docs.gitlab.com/ee/user/application_security/dast/checks/319.1.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: regex
+    name: img
+    regex:
+    - (?-ms:<img[^>]*src=['"]http://[^'">]+['"])
+  - type: regex
+    name: audio
+    regex:
+    - (?-ms:<audio[^>]*src=['"]http://[^'">]+['"])
+  - type: regex
+    name: video
+    regex:
+    - (?-ms:<video[^>]*src=['"]http://[^'">]+['"])
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<img[^>]*src=['"](http[^s'">][^'">]*)['"])
+    - (?-ms:<audio[^>]*src=['"](http[^s'">][^'">]*)['"])
+    - (?-ms:<video[^>]*src=['"](http[^s'">][^'">]*)['"])

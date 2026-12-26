@@ -1,0 +1,29 @@
+id: pega-detect
+name: Pega Infinity Detection
+author: sshell
+severity: info
+tags:
+- tech
+- pega
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /prweb/PRRestService/unauthenticatedAPI/v1/docs
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"description" :"The Pega API'
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true

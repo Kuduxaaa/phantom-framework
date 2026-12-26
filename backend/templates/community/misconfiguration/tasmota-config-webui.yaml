@@ -1,0 +1,40 @@
+id: tasmota-config-webui
+name: Tasmota Configuration Exposure
+author: ritikchaddha
+severity: medium
+description: Tasmota configuration is exposed.
+tags:
+- misconfig
+- tasmota
+- exposure
+- config
+- vuln
+- nuclei
+references:
+- https://github.com/arendst/Tasmota
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Firmware
+    - Tasmota
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - Theo Arends
+    - <h2>Tasmota</h2>
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Tasmota ([0-9.]+) )

@@ -1,0 +1,29 @@
+id: wordpress-super-forms
+name: WordPress super-forms Plugin Directory Listing
+author: pussycat0x
+severity: low
+description: Searches for sensitive directories present in the super-forms plugin.
+tags:
+- listing
+- plugin
+- edb
+- wordpress
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6776
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/super-forms/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Index of /wp-content/plugins/super-forms/
+  - type: status
+    status:
+    - 200

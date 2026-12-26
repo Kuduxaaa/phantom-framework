@@ -1,0 +1,32 @@
+id: vmware-horizon-panel
+name: VMware Horizon Login Panel - Detect
+author: dhiyaneshDK,pdteam
+severity: info
+description: VMware Horizon login panel was detected.
+tags:
+- horizon
+- vmware
+- edb
+- panel
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6496
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /portal/webclient/index.html
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:^Missing route token in request$)
+    - (?-ms:VMware Horizon)

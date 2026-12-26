@@ -1,0 +1,27 @@
+id: jaeles-oracle-ebs-desr
+name: Oracle EBS Deserialization
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://www.blackhat.com/docs/us-16/materials/us-16-Litchfield-Hackproofing-Oracle-eBusiness-Suite-wp-4.pdf
+- https://www.blackhat.com/docs/us-16/materials/us-16-Litchfield-Hackproofing-Oracle-eBusiness-Suite.pdf
+- http://www.davidlitchfield.com/AssessingOraclee-BusinessSuite11i.pdf
+- https://github.com/sahabrifki/erpscan/blob/master/javaSerDetect.py
+info:
+  imported-from: jaeles
+  confidence: tentative
+requests:
+- method: POST
+  path:
+  - /OA_HTML/iesRuntimeServlet
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  body: "��\0\x05sr\02sun.reflect.annotation.AnnotationInvocationHandlerU��\x0F\x15�~�\x02\0\x02L\0\fmemberValuest\0\x0FLjava/util/Map;L\0\x04typet\0\x11Ljava/lang/Class;xps}\0\0\0\x01\0\rjava.util.Mapxr\0\x17java.lang.reflect.Proxy�'� �\x10C�\x02\0\x01L\0\x01ht\0%Ljava/lang/reflect/InvocationHandler;xpsq\0~\0\0sr\0*org.apache.commons.collections.map.LazyMapn唂�y\x10�\x03\0\x01L\0\afactoryt\0,Lorg/apache/commons/collections/Transformer;xpsr\0:org.apache.commons.collections.functors.ChainedTransformer0Ǘ�(z�\x04\x02\0\x01[\0\riTransformerst\0-[Lorg/apache/commons/collections/Transformer;xpur\0-[Lorg.apache.commons.collections.Transformer;�V*��4\x18�\x02\0\0xp\0\0\0\x04sr\0;org.apache.commons.collections.functors.ConstantTransformerXv�\x11A\x02��\x02\0\x01L\0\tiConstantt\0\x12Ljava/lang/Object;xpvr\0\x10java.lang.Thread\0\0\0\0\0\0\0\0\0\0\0xpsr\0:org.apache.commons.collections.functors.InvokerTransformer���k{|�8\x02\0\x03[\0\x05iArgst\0\x13[Ljava/lang/Object;L\0\viMethodNamet\0\x12Ljava/lang/String;[\0\viParamTypest\0\x12[Ljava/lang/Class;xpur\0\x13[Ljava.lang.Object;��X�\x10s)l\x02\0\0xp\0\0\0\x02t\0\x05sleepur\0\x12[Ljava.lang.Class;�\x16׮��Z�\x02\0\0xp\0\0\0\x01vr\0\x04long\0\0\0\0\0\0\0\0\0\0\0xpt\0\tgetMethoduq\0~\0\x1E\0\0\0\x02vr\0\x10java.lang.String��8z;�B\x02\0\0xpvq\0~\0\x1Esq\0~\0\x16uq\0~\0\e\0\0\0\x02uq\0~\0\x1E\0\0\0\x01q\0~\0!uq\0~\0\e\0\0\0\x01sr\0\x0Ejava.lang.Long;��̏#�\x02\0\x01J\0\x05valuexr\0\x10java.lang.Number���\x1D\v���\x02\0\0xp\0\0\0\0\0\0'\x10t\0\x06invokeuq\0~\0\x1E\0\0\0\x02vr\0\x10java.lang.Object\0\0\0\0\0\0\0\0\0\0\0xpvq\0~\0\esq\0~\0\x11sr\0\x11java.lang.Integer\x12⠤���8\x02\0\x01I\0\x05valuexq\0~\0,\0\0\0\x01sr\0\x11java.util.HashMap\x05\a���\x16`�\x03\0\x02F\0\nloadFactorI\0\tthresholdxp?@\0\0\0\0\0\0w\b\0\0\0\x10\0\0\0\0xxvr\0\x12java.lang.Override\0\0\0\0\0\0\0\0\0\0\0xpq\0~\09"
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && (duration > 9) && contains(body, "java.lang"))

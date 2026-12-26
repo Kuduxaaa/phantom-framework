@@ -1,0 +1,33 @@
+id: CNVD-2023-96945
+name: McVie Safety Digital Management Platform - Arbitrary File Upload
+author: DhiyaneshDk
+severity: high
+description: Jiangsu Maiwei Intelligent Technology Co., Ltd. is a software technology service provider focusing on customized development of software products. There is a file upload vulnerability in Jiangsu Maiwei Intelligent Technology Co., Ltd.'s safe production digital management platform. An attacker can use this vulnerability to gain server permissions.
+tags:
+- cnvd
+- cnvd2023
+- file-upload
+- mcvie
+- vuln
+- nuclei
+references:
+- https://blog.csdn.net/weixin_42628854/article/details/136036109
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Content/Plugins/uploader/FileChoose.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 选择文件
+    - 提交
+    - FileChoose
+    - /Content/Plugins/uploader/
+  - type: status
+    status:
+    - 200

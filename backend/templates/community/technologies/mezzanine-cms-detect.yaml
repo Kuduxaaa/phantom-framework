@@ -1,0 +1,40 @@
+id: mezzanine-cms-detect
+name: Mezzanine CMS - Detect
+author: Chirag Mistry
+severity: info
+description: Detects instances of Mezzanine CMS based on unique fingerprints and identifiers.
+tags:
+- detect
+- mezzanine
+- cms
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  attack: batteringram
+  payloads:
+    paths:
+    - /
+    - /admin/login/
+    - /admin/dashboard/
+    - /static/js/mezzanine.js
+    - /settings.py
+    - /mezzanine/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - powered by Mezzanine
+    - Welcome to Mezzanine
+    - Mezzanine version
+    case-insensitive: true
+  - type: regex
+    regex:
+    - (?i-ms:mezzanine\s+(v[0-9.]+))
+    - (?i-ms:<title>Mezzanine CMS)

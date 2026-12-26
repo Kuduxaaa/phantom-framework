@@ -1,0 +1,49 @@
+id: oidc-signing-alg-none-supported
+name: OpenID Connect - Unsigned (alg none) ID Token Supported
+author: rocky55ayush
+severity: medium
+description: The OpenID Connect discovery document advertises "none" among its id_token_signing_alg_values_supported, meaning the authorization server is willing to issue ID tokens with no signature. A relying party that accepts such a token cannot verify its integrity, enabling JWT "alg:none" forgery and authentication bypass. The "none" algorithm should never be offered for ID tokens in production.
+tags:
+- oidc
+- openid
+- oauth
+- jwt
+- keycloak
+- misconfig
+- nuclei
+references:
+- https://openid.net/specs/openid-connect-discovery-1_0.html
+- https://datatracker.ietf.org/doc/html/rfc7518#section-3.6
+- https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics
+info:
+  cwe-id: CWE-347
+  cvss-score: 5.9
+  cvss-metrics: CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.well-known/openid-configuration
+  - /realms/master/.well-known/openid-configuration
+  - /auth/realms/master/.well-known/openid-configuration
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: word
+    words:
+    - '"id_token_signing_alg_values_supported"'
+  - type: regex
+    regex:
+    - (?-ms:"id_token_signing_alg_values_supported"\s*:\s*\[[^\]]*"none")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"issuer"\s*:\s*"([^"]+)")

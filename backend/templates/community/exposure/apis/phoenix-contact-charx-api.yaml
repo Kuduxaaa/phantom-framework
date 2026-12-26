@@ -1,0 +1,28 @@
+id: phoenix-contact-charx-api
+name: Phoenix Contact CHARX SEC-3XXX AC Charging Controller REST API - Detect
+author: inokii
+severity: info
+description: Phoenix Contact CHARX SEC-3XXX AC Charging Controller REST API was detected.
+tags:
+- phoenix-contact
+- charx
+- ics
+- api
+- discovery
+- nuclei
+references:
+- https://www.phoenixcontact.com/en-us/products/ac-charging-controllers
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1.0/web/retained-data
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "charging_controllers", "system")

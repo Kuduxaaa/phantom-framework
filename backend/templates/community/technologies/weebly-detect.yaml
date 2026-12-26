@@ -1,0 +1,50 @@
+id: weebly-detect
+name: Weebly Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Weebly is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- weebly
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /favicon.ico
+  - /index.php
+  - /weebly/
+  - /site/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Powered by Weebly
+    - weebly.com
+    - X-Powered-By-Weebly
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+    - 403
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Weebly ([0-9.]+))
+    - (?-ms:Powered by Weebly ([0-9.]+))
+  - type: regex
+    name: weebly_id
+    group: 0
+    regex:
+    - (?-ms:weebly-site-id=([a-z0-9]+))
+    - (?-ms:weebly\.com/([^/]+))

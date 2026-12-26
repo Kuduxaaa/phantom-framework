@@ -1,0 +1,35 @@
+id: efak-login-panel
+name: Eagle For Apache Kakfa Login - Detect
+author: irshad ahamed
+severity: info
+description: EFAK is a visualization and management software that allows one to query, visualize, alert on, and explore their metrics wherever they were stored.
+tags:
+- panel
+- efak
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/smartloli/efak
+- https://www.kafka-eagle.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /account/signin?/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login - EFAK</title>
+    - Eagle For Apache Kafka
+    - <h1>EFAK</h1>
+  - type: status
+    status:
+    - 200

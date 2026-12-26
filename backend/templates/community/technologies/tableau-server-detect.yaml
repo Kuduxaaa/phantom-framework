@@ -1,0 +1,36 @@
+id: tableau-server-detect
+name: Salesforce Tableau Server - Detect
+author: TechbrunchFR,aringo
+severity: info
+description: Detects Salesforce Tableau Server and extracts the buildid.
+tags:
+- tech
+- detect
+- tableau
+- salesforce
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'X-Tableau: Tableau Server'
+    - 'Server: Tableau'
+    case-insensitive: true
+  - type: word
+    words:
+    - VizPortalRun
+    - vizportal
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:data-build[iI]d="([0-9a-z_]*))

@@ -1,0 +1,38 @@
+id: exposed-alps-spring
+name: Exposed Spring Data REST Application-Level Profile Semantics (ALPS)
+author: dwisiswant0
+severity: medium
+description: Exposed Spring Data profile semantics is exposed.
+tags:
+- exposure
+- spring
+- files
+- vuln
+- nuclei
+references:
+- https://niemand.com.ar/2021/01/08/exploiting-application-level-profile-semantics-apls-from-spring-data-rest/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /profile
+  - /api/profile
+  - /alps/profile
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - _links
+    - /alps/
+    - profile
+  - type: word
+    part: header
+    words:
+    - application/hal+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

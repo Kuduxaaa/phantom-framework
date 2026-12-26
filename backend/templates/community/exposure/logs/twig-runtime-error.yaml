@@ -1,0 +1,25 @@
+id: twig-runtime-error
+name: Twig Runtime Error - Page
+author: DhiyaneshDk
+severity: info
+tags:
+- error
+- twig
+- log
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Twig Runtime Error – Twig\Error\RuntimeError
+  - type: status
+    status:
+    - 500

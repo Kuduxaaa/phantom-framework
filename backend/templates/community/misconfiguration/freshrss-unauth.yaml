@@ -1,0 +1,30 @@
+id: freshrss-unauth
+name: Freshrss Admin Dashboard - Exposed
+author: ritikchaddha
+severity: high
+description: Freshrss Admin Dashboard has been exposed.
+tags:
+- freshrss
+- misconfig
+- unauth
+- exposed
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /i/?a=logs
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - a=logout
+    - FreshRSS
+    - c=user&amp;a=profile
+  - type: status
+    status:
+    - 200

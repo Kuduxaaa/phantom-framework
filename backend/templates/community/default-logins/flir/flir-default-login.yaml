@@ -1,0 +1,50 @@
+id: flir-default-login
+name: Flir Default Login
+author: pikpikcu
+severity: medium
+description: Flir default login credentials (admin/admin) were discovered.
+tags:
+- default-login
+- flir
+- camera
+- iot
+- vuln
+- nuclei
+references:
+- https://securitycamcenter.com/flir-default-password/
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login/dologin HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: */*
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+
+    user_name={{username}}&user_password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"success"'
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(tolower(header), 'text/html')
+    - contains(tolower(header), 'phpsessid')
+    - contains(tolower(header), 'showcameraid')
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: rubrik-panel
+name: Rubrik - Login Panel
+author: rxerium
+severity: info
+description: Rubrik appliance web management login panel was detected. Rubrik provides data protection, backup, recovery, and cyber resilience capabilities.
+tags:
+- panel
+- rubrik
+- backup
+- storage
+- login
+- nuclei
+references:
+- https://www.rubrik.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Rubrik</title>
+    - ng-app="rubrikApp"
+  - type: status
+    status:
+    - 200

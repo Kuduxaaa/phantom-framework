@@ -1,0 +1,28 @@
+id: healthchecks-ui-exposure
+name: Healthchecks UI Exposure
+author: tess
+severity: low
+description: Healthchecks UI is exposed.
+tags:
+- misconfig
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Health Checks UI
+    - var webhookEndpoint
+  - type: status
+    status:
+    - 200

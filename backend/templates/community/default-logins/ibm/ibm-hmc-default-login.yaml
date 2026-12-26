@@ -1,0 +1,43 @@
+id: ibm-hmc-default-login
+name: IBM Power HMC - Default Login
+author: R3S OST
+severity: high
+description: IBM HMC default admin login credentials were discovered.
+tags:
+- default-login
+- ibm
+- hmc
+- vuln
+- nuclei
+references:
+- https://www.ibm.com/docs/en/power8?topic=tools-hardware-management-console
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /hmc/j_security_check HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    j_username={{username}}&j_password={{password}}&j_newConsole=Dashboard&j_security_check=Log+in'
+  attack: pitchfork
+  payloads:
+    username:
+    - hscroot
+    password:
+    - abc123
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - len(body) == 0
+    - status_code == 303
+    - 'contains(header, ''Location: /hmc/connect;jsessionid='')'

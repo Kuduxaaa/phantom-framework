@@ -1,0 +1,32 @@
+id: open-stack-dashboard-login
+name: OpenStack Dashboard Login Panel - Detect
+author: dhiyaneshDK,hackergautam
+severity: info
+description: OpenStack Dashboard login panel was detected.
+tags:
+- panel
+- openstack
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6464
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard/auth/login/
+  - /horizon/auth/login/?next=/horizon/
+  - /auth/login/?next=/
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login - OpenStack Dashboard</title>
+  - type: status
+    status:
+    - 200

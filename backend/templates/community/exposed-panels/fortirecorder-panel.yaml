@@ -1,0 +1,31 @@
+id: fortirecorder-panel
+name: FortiRecorder Panel - Detect
+author: rxerium
+severity: info
+description: FortiRecorder Panel was discovered.
+tags:
+- fortinet
+- fortirecorder
+- login
+- panel
+- discovery
+- nuclei
+references:
+- https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/FortiRecorder.pdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - FortiRecorder Admin
+    - Log In
+  - type: status
+    status:
+    - 200

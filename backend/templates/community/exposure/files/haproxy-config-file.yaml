@@ -1,0 +1,31 @@
+id: haproxy-config-file
+name: Haproxy Config - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Haproxy Config file is exposed.
+tags:
+- exposure
+- files
+- haproxy
+- vuln
+- nuclei
+references:
+- https://www.haproxy.com/documentation/haproxy-configuration-manual/latest/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /haproxy.cfg
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /var/run/haproxy.pid
+    - pidfile
+    case-insensitive: true
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/plain")

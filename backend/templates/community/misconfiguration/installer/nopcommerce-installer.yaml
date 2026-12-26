@@ -1,0 +1,38 @@
+id: nopcommerce-installer
+name: nopCommerce Installer - Detect
+author: DhiyaneshDk
+severity: critical
+description: nopCommerce installer panel was detected.
+tags:
+- misconfig
+- nopcommerce
+- install
+- vuln
+- nuclei
+references:
+- https://www.nopcommerce.com/
+info:
+  cwe-id: CWE-284
+  cvss-score: 9.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - nopCommerce installation
+    - Store information
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

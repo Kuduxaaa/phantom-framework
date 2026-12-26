@@ -1,0 +1,25 @@
+id: snapdrop-detect
+name: Snapdrop Detect
+author: tess
+severity: info
+description: Snapdrop panel was detected.
+tags:
+- iot
+- snapdrop
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="Snapdrop"
+  - type: status
+    status:
+    - 200

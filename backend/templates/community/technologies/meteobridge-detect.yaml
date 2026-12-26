@@ -1,0 +1,30 @@
+id: meteobridge-detect
+name: MeteoBridge - Detect
+author: rxerium
+severity: info
+description: Exposed MeteoBridge devices by identifying their unique HTTP response patterns.
+tags:
+- meteobridge
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://www.meteobridge.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/meteobridge.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - Basic realm="MeteoBridge"
+    case-insensitive: true
+  - type: status
+    status:
+    - 401

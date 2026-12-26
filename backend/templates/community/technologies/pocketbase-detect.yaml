@@ -1,0 +1,29 @@
+id: pocketbase-detect
+name: PocketBase Detection
+author: aykutgokbulut
+severity: info
+description: Detected the presence of the PocketBase backend.
+tags:
+- tech
+- pocketbase
+- detect
+- discovery
+- nuclei
+references:
+- https://pocketbase.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>PocketBase
+  - type: status
+    status:
+    - 200

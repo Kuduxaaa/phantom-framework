@@ -1,0 +1,41 @@
+id: ms-exchange-server
+name: Microsoft Exchange Server Detect
+author: pikpikcu,dhiyaneshDK
+severity: info
+description: Check for presence of Exchange Server using Outlook Web App path data.
+tags:
+- microsoft
+- exchange
+- tech
+- discovery
+- nuclei
+references:
+- https://github.com/GossiTheDog/scanning/blob/main/http-vuln-exchange.nse
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /owa/auth/logon.aspx
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:(X-Owa-Version:))
+  - type: regex
+    regex:
+    - (?-ms:/owa/auth/[0-9.]+/)
+  - type: word
+    words:
+    - <title>Exchange Log In</title>
+    - <title>Microsoft Exchange - Outlook Web Access</title>
+  extractors:
+  - type: kval
+    kval:
+    - x-owa-version
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:/owa/auth/([0-9.]+)/)

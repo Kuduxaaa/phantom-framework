@@ -1,0 +1,34 @@
+id: easyvista-panel
+name: EasyVista Login Panel - Detect
+author: righettod
+severity: info
+description: EasyVista login panel was detected.
+tags:
+- panel
+- easyvista
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.easyvista.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>easyvista apps</title>", "easyvista-bundle.min.js", "packages_com_easyvista_core")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:package:\s+"([a-z0-9._-]+)")
+    - (?i-ms:version&nbsp;:&nbsp;([a-z0-9._-]+))

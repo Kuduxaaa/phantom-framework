@@ -1,0 +1,45 @@
+id: inspur-clusterengine-default-login
+name: Inspur Clusterengine 4 - Default Admin Login
+author: ritikchaddha
+severity: high
+description: Inspur Clusterengine version 4 default admin login credentials were successful.
+tags:
+- default-login
+- inspur
+- clusterengine
+- vuln
+- nuclei
+references:
+- https://blog.csdn.net/qq_36197704/article/details/115665793
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /login HTTP/1.1
+
+    Host: {{Host}}
+
+
+    op=login&username={{username}}&password={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin|pwd
+    password:
+    - '123456'
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"exitcode":0'
+  - type: word
+    condition: and
+    part: header
+    words:
+    - username=admin|pwd
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

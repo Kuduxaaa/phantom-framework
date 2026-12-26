@@ -1,0 +1,28 @@
+id: phalcon-framework-source
+name: Phalcon Framework - Source Code Leakage
+author: philippedelteil
+severity: high
+description: Phalcon Framework source code was discovered.
+tags:
+- exposure
+- debug
+- phalcon
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /anything_here
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Phalcon Framework
+    - AnythingHereController
+  - type: status
+    status:
+    - 200

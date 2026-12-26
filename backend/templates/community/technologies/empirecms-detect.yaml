@@ -1,0 +1,21 @@
+id: empirecms-detect
+name: EmpireCMS Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- empirecms
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<meta (.*)EmpireCMS(.*)>)

@@ -1,0 +1,37 @@
+id: tracer-sc-login
+name: Tracer SC Login Panel - Detect
+author: geeknik
+severity: info
+description: Tracer SC login panel was detected.
+tags:
+- tracer
+- trane
+- iot
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://www.trane.com/commercial/north-america/us/en/products-systems/building-management---automation/building-automation-systems/tracer-sc-plus.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /hui/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>Tracer SC</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

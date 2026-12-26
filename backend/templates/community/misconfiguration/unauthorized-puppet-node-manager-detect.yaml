@@ -1,0 +1,25 @@
+id: unauthorized-puppet-node-manager
+name: Puppet Node Manager - Unauthorized Access
+author: pussycat0x
+severity: medium
+description: Pupper Node Manager is exposed to external users.
+tags:
+- node
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <a href="/nodes">Nodes</a>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,30 @@
+id: lexmark-detect
+name: Lexmark Device Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- airtame
+- printer
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>Lexmark (.*)</title>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<title>Lexmark (.*)</title>)

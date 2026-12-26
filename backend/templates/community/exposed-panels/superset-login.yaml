@@ -1,0 +1,36 @@
+id: superset-login
+name: Apache Superset Login Panel - Detect
+author: DhiyaneshDk,righettod,icarot
+severity: info
+description: Apache Superset login panel was detected.
+tags:
+- panel
+- superset
+- apache
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/html")
+    - contains_any(body, "alt=\"Superset\"", "<title>Superset</title>", "SUPERSET", "superset")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:&#34;version_string&#34;:\s+&#34;([0-9a-z\.\-]+)&#34;)

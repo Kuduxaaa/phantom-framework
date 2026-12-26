@@ -1,0 +1,27 @@
+id: loytec-device
+name: Loytec Device Info Detection
+author: pussycat0x
+severity: info
+description: Loytec Device info panel was detected.
+tags:
+- iot
+- loytec
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /webui/device_info/device_info
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - device_info
+    - syslog
+  - type: status
+    status:
+    - 200

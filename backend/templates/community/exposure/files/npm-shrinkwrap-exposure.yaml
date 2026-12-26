@@ -1,0 +1,37 @@
+id: npm-shrinkwrap-exposure
+name: Node Shrinkwrap Exposure
+author: DhiyaneshDk,noraj
+severity: info
+description: A file created by npm shrinkwrap. It is identical to package-lock.json.
+tags:
+- config
+- exposure
+- npm
+- files
+- node
+- vuln
+- nuclei
+references:
+- https://docs.npmjs.com/cli/v9/configuring-npm/npm-shrinkwrap-json
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /npm-shrinkwrap.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - version
+    - dependencies
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

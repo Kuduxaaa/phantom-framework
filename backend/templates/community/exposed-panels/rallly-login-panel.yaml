@@ -1,0 +1,28 @@
+id: rallly-login-panel
+name: Rallly Login - Panel Detect
+author: Th3l0newolf
+severity: info
+description: Rallly login interface was discovered.
+tags:
+- panel
+- login
+- rallly
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login | Rallly</title>
+  - type: status
+    status:
+    - 200

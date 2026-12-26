@@ -1,0 +1,45 @@
+id: wallabag-panel
+name: Wallabag Panel - Detect
+author: ChrisJr404
+severity: info
+description: wallabag (wallabag.org / github.com/wallabag/wallabag) is a popular open-source self-hosted read-it-later application built on Symfony. The login page and the anonymous /api/info.json endpoint expose the running instance and its version.
+tags:
+- panel
+- wallabag
+- readlater
+- selfhosted
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/wallabag/wallabag
+- https://wallabag.org/
+- https://doc.wallabag.org/developer/api/methods.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /api/info.json
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(to_lower(body), "wallabag</title>", "wallabag logo")
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"appname\"", "\"wallabag\"", "\"version")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([^"]+)")

@@ -1,0 +1,31 @@
+id: cal-com-detect
+name: Cal.com - Detect
+author: rxerium
+severity: info
+description: Cal.com, an open-source scheduling platform, was detected.
+tags:
+- tech
+- cal-com
+- calcom
+- scheduling
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/calcom/cal.com
+- https://cal.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<title>Login | Cal.com</title>", "href=\"/api/logo\"")

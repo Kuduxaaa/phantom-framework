@@ -1,0 +1,35 @@
+id: jolokia-mbean-search
+name: Jolokia - Searching MBeans
+author: pussycat0x
+severity: low
+description: Unauth users can search Mbeans in Jolokia.
+tags:
+- jolokia
+- springboot
+- mbean
+- tomcat
+- misconfig
+- vuln
+- nuclei
+references:
+- https://thinkloveshare.com/hacking/ssrf_to_rce_with_jolokia_and_mbeans/
+- https://github.com/laluka/jolokia-exploitation-toolkit
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jolokia/search/*:test=test
+  - /actuator/jolokia/search/*:test=test
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"type":"search"'
+    - '"value":'

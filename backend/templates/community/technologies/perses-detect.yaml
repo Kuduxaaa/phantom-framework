@@ -1,0 +1,35 @@
+id: perses-detect
+name: Perses - Detect
+author: rxerium
+severity: info
+description: Perses, an open-source observability visualisation and dashboard platform, was detected.
+tags:
+- tech
+- perses
+- observability
+- monitoring
+- dashboard
+- detect
+- nuclei
+references:
+- https://perses.dev/
+- https://github.com/perses/perses
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <meta name="description" content="Perses">
+    - <title>Perses</title>
+    - perses-dark-theme-enabled
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: netmaker-detect
+name: Netmaker - Detect
+author: rxerium
+severity: info
+description: Netmaker is a platform for creating and managing WireGuard-based networks.
+tags:
+- tech
+- netmaker
+- detect
+- wireguard
+- nuclei
+references:
+- https://www.netmaker.io/
+- https://github.com/gravitl/netmaker
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Netmaker</title>
+  - type: word
+    words:
+    - id="nmui-loading"
+    - The management UI for Netmaker. Netmaker makes networks.
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,25 @@
+id: subrion-cms-detect
+name: Subrion CMS Detect
+author: pikpikcu
+severity: info
+tags:
+- subrion
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - subrion.org" title="Open Source CMS">Subrion CMS
+    - Subrion CMS - Open Source Content Management System
+  - type: status
+    status:
+    - 200

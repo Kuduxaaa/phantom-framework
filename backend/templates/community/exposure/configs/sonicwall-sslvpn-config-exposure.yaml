@@ -1,0 +1,37 @@
+id: sonicwall-sslvpn-config-exposure
+name: SonicWall SSL VPN Public Configuration
+author: m4lwhere
+severity: info
+description: SonicOS exposes SSL VPN status, login domains, the user login port, the management port, and sometimes the authentication type through the unauthenticated /api/sonicos/is-sslvpn-enabled endpoint.
+tags:
+- sonicwall
+- sonicos
+- sslvpn
+- discovery
+- exposure
+- nuclei
+references:
+- https://www.greynoise.io/blog/active-reconnaissance-campaign-targets-sonicwall-firewalls-through-commercial-proxy-infrastructure
+info:
+  remediation: 'Review Internet exposure of the SSL VPN and management interfaces, restrict management access to trusted networks, and keep sensitive information out of public portal fields.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/sonicos/is-sslvpn-enabled
+  headers:
+    X-Snwl-Timer: no-reset
+    X-Snwl-Api-Scope: extended
+    Accept: application/json
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(tolower(content_type), "application/json")
+    - 'contains(tolower(all_headers), "server: sonicwall")'
+    - regex("\\\"enabled\\\"\\s*:\\s*true", body) && regex("\\\"domains\\\"\\s*:\\s*\\[", body) && regex("\\\"port\\\"\\s*:\\s*[0-9]+", body) && regex("\\\"management_port\\\"\\s*:\\s*[0-9]+", body)

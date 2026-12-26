@@ -1,0 +1,30 @@
+id: openbao-webui-detect
+name: OpenBao Web UI Panel - Detect
+author: ritikchaddha
+severity: info
+description: Detects the presence of the OpenBao web console.
+tags:
+- panel
+- openbao
+- detect
+- ui
+- nuclei
+references:
+- https://github.com/openbao/openbao
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenBao
+    - Welcome to OpenBao
+  - type: status
+    status:
+    - 200

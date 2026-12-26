@@ -1,0 +1,32 @@
+id: thanos-prometheus-exposure
+name: Thanos Prometheus Setup - Exposure
+author: DhiyaneshDk,righettod
+severity: high
+description: Thanos graph endpoint was detected.
+tags:
+- thanos
+- prometheus
+- exposure
+- setup
+- misconfig
+- vuln
+- nuclei
+references:
+- https://thanos.io/
+- https://github.com/thanos-io/thanos
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /graph
+  - /classic/graph
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "THANOS_COMPONENT", "THANOS_QUERY_URL") || contains_all(body, "<title>Thanos", "href=\"/classic/\">Thanos</a>")

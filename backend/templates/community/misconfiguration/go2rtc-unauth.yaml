@@ -1,0 +1,46 @@
+id: go2rtc-unauth
+name: go2rtc - Unauthenticated API Access
+author: s4e-io
+severity: high
+description: go2rtc contains a missing authentication caused by the HTTP API on port 1984 running without credentials unless api.username and api.password are set, letting remote attackers read stream sources and configuration, rewrite the configuration and restart or stop the process.
+tags:
+- go2rtc
+- camera
+- iot
+- exposure
+- misconfig
+- unauth
+- nuclei
+references:
+- https://github.com/AlexxIT/go2rtc#security
+- https://github.com/AlexxIT/go2rtc/blob/v1.9.15/internal/api/api.go
+info:
+  cwe-id: CWE-306
+  cvss-score: 8.6
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:L
+  remediation: 'Set api.username and api.password, or bind api.listen to 127.0.0.1 and restrict access to port 1984.
+
+    '
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "json")
+    - contains_all(body, "\"config_path\"", "\"default_query\"", "\"version\"")
+    - regex("\"rtsp\"\\s*:\\s*\\{\\s*\"listen\"", body)
+  extractors:
+  - type: json
+    json:
+    - version

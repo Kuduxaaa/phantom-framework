@@ -1,0 +1,35 @@
+id: crushftp-login
+name: CrushFTP WebInterface Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: CrushFTP WebInterface login panel was detected.
+tags:
+- panel
+- edb
+- crushftp
+- detect
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6591
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /WebInterface/login.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>CrushFTP WebInterface</title>
+    - <title>CrushFTP - Login</title>
+    - src="/WebInterface/Resources/js/crushftp.customize.js"
+  - type: word
+    part: header
+    words:
+    - 'Server: CrushFTP HTTP Server'
+    case-insensitive: true

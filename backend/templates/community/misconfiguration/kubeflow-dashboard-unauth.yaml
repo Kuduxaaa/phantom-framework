@@ -1,0 +1,35 @@
+id: kubeflow-dashboard-unauth
+name: Kubeflow Unauth
+author: dhiyaneshDk
+severity: high
+description: Kubeflow internal data is exposed.
+tags:
+- kubeflow
+- unauth
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/kubeflow/kubeflow
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /pipeline/apis/v1beta1/runs?page_size=5&sort_by=created_at%20desc
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '{"runs":[{"id":'
+    - resource_references
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

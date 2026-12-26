@@ -1,0 +1,38 @@
+id: microfocus-filr-panel
+name: Micro Focus Filr Login Panel - Detect
+author: ritikchaddha,righettod
+severity: info
+description: Micro Focus Filr login panel was detected.
+tags:
+- panel
+- microfocus
+- filr
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /filr/login
+  - /login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Micro Focus Filr
+    - Filr Appliance
+  - type: status
+    status:
+    - 404
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:\s+([0-9-]+)\s+Micro\s+Focus)

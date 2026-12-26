@@ -1,0 +1,30 @@
+id: sauce-token
+name: Sauce Token
+author: DhiyaneshDK
+severity: info
+tags:
+- sauce
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/sauce.yml
+- https://docs.saucelabs.com/dev/api/
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:sauce.{0,50}\b([a-f0-9-]{36})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

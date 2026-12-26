@@ -1,0 +1,30 @@
+id: prefect-detect
+name: Prefect - Detect
+author: rxerium
+severity: info
+description: Detected Prefect, a modern workflow orchestration platform with Orion UI for managing data pipelines.
+tags:
+- tech
+- prefect
+- workflow
+- orchestration
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/PrefectHQ/prefect
+- https://www.prefect.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(tolower(header), "www-authenticate")
+    - contains(header, "Prefect UI - Restricted Access")

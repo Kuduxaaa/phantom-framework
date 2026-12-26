@@ -1,0 +1,34 @@
+id: ckan-detect
+name: CKAN - Detect
+author: rxerium
+severity: info
+description: CKAN is an open-source data management system for publishing data hubs and portals.
+tags:
+- tech
+- detect
+- ckan
+- data
+- portal
+- nuclei
+references:
+- https://ckan.org/
+- https://github.com/ckan/ckan
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<meta name="generator" content="ckan [^"<]+"\s*/?>)
+  - type: word
+    words:
+    - /base/images/ckan.ico
+  - type: status
+    status:
+    - 200

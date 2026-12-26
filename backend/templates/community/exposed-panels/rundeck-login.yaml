@@ -1,0 +1,36 @@
+id: rundeck-login
+name: Rundeck Login Panel - Detect
+author: DhiyaneshDk, daffainfo
+severity: info
+description: Rundeck login panel was detected.
+tags:
+- panel
+- rundeck
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /user/login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - alt="Rundeck"
+    - /assets/rundeck
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:utm_medium=([0-9.]+)-)
+    - (?-ms:data-version-string=\"([0-9.-]+)\")
+    - (?-ms:<span class="version">([0-9.-]+)<\/span>)

@@ -1,0 +1,39 @@
+id: springboot-beans
+name: Detect Springboot Beans Actuator
+author: ajaysenr
+severity: low
+description: Displays a complete list of all the Spring beans in the application
+tags:
+- springboot
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /beans
+  - /actuator/beans
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"type"'
+    - '"beans"'
+    - '"dependencies"'
+    - '"scope"'
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    case-insensitive: true

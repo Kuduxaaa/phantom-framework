@@ -1,0 +1,23 @@
+id: jaeles-common-03-02
+name: Joomla Host header Injection
+severity: medium
+tags:
+- common
+- jaeles
+references:
+- https://0day.life/exploit/0day-1247.html
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    Host: whateveruniqqe.com
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - (contains(header, "whateveruniqqe.com") || contains(body, "whateveruniqqe.com"))

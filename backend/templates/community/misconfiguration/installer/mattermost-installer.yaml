@@ -1,0 +1,39 @@
+id: mattermost-installer
+name: Mattermost - Installer Exposure
+author: s4e-io
+severity: high
+description: Mattermost contains an installer exposure caused by the first account created on a server without users receiving the system_admin role while email sign-up is enabled by default, letting remote attackers register first and take full control of the server.
+tags:
+- misconfig
+- exposure
+- install
+- mattermost
+- nuclei
+references:
+- https://github.com/mattermost/mattermost
+- https://docs.mattermost.com/deployment-guide/quick-start-evaluation.html
+- https://github.com/mattermost/mattermost/blob/v12.1.0/server/channels/app/users/users.go#L49-L55
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /api/v4/config/client?format=old HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\"NoAccounts\"\\s*:\\s*\"true\"", body)
+    - regex("\"EnableUserCreation\"\\s*:\\s*\"true\"", body)
+    - regex("\"EnableSignUpWithEmail\"\\s*:\\s*\"true\"", body)
+    - status_code == 200
+  extractors:
+  - type: json
+    json:
+    - Version

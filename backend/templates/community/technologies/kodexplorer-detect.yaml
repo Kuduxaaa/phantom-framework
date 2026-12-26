@@ -1,0 +1,27 @@
+id: kodexplorer-detect
+name: KodExplorer-detect
+author: ffffffff0x
+severity: info
+tags:
+- kodexplorer
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>.* - Powered by KodExplorer</title>)
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Powered by KodExplorer ([a-z0-9.]+) \|)

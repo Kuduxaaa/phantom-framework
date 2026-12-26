@@ -1,0 +1,29 @@
+id: residential-gateway-login
+name: Residential Gateway Login Panel - Detect
+author: idealphase
+severity: info
+description: Residential Gateway login panel was detected.
+tags:
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /cgi-bin/wwwctrl.cgi?action=home
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login - Residential Gateway</title>
+  - type: status
+    status:
+    - 200

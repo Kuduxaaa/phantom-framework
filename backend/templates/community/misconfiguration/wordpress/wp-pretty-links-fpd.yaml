@@ -1,0 +1,37 @@
+id: wp-pretty-links-fpd
+name: WordPress Pretty Links - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress Pretty Links plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- pretty-links
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/pretty-link/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/pretty-link/app/models/PrliLink.php
+  - /wp-content/plugins/pretty-link/app/controllers/PrliLinksController.php
+  - /wp-content/plugins/pretty-link/app/helpers/PrliUtils.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - pretty-link
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

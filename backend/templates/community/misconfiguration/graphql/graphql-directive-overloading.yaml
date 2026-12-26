@@ -1,0 +1,39 @@
+id: graphql-directive-overloading
+name: GraphQL Directive Overloading
+author: shamo0
+severity: info
+description: GraphQL directive overloading occurs when multiple duplicated directives are allowed in a single query, potentially leading to denial of service attacks or resource exhaustion.
+tags:
+- graphql
+- misconfig
+- vuln
+- nuclei
+references:
+- https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/12-API_Testing/01-Testing_GraphQL
+- https://github.com/dolevf/graphql-cop/blob/main/lib/tests/dos_directive_overloading.py
+info:
+  remediation: 'Configure GraphQL server to limit or prevent directive overloading by implementing proper validation and rate limiting.
+
+    '
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /graphql HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"query": "query cop { __typename @aa@aa@aa@aa@aa@aa@aa@aa@aa@aa }", "operationName": "cop"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:\"errors\":\s*\[.*?\])
+    - (?-ms:\"message\":\s*\".*?@aa.*?\")
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")

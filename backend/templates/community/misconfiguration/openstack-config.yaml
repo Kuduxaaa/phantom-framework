@@ -1,0 +1,37 @@
+id: openstack-config
+name: Openstack - Infomation Disclosure
+author: MayankPandey01
+severity: low
+description: Openstack exposing Configuration or settings related to the Swift object storage system.
+tags:
+- exposure
+- misconfig
+- openstack
+- vuln
+- nuclei
+references:
+- https://docs.openstack.org/python-cloudkittyclient/stein/api_reference/info.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /info
+  - /v1/info
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '{"formpost"'
+    - '"bulk_'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

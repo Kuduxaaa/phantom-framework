@@ -1,0 +1,26 @@
+id: mitel-nupoint-panel
+name: Mitel NuPoint Unified Messaging Panel - Detect
+author: s4e-io
+severity: info
+description: Mitel NuPoint Unified Messaging login panel was detected.
+tags:
+- panel
+- mitel
+- nupoint-unified-messaging
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /npm-admin/showLoginPage.do
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>NuPoint Unified Messaging - Login</title>")
+    - status_code == 200

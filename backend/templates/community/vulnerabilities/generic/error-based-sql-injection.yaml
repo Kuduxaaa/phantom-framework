@@ -1,0 +1,450 @@
+id: error-based-sql-injection
+name: Error based SQL injection
+author: geeknik
+severity: critical
+description: A SQL injection vulnerability was identified based on an error message returned by the server.
+tags:
+- sqli
+- generic
+- error
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-89
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    negative: true
+    words:
+    - Adminer
+  - type: regex
+    regex:
+    - (?-ms:SQL syntax.{0,200}?MySQL)
+    - (?-ms:Warning.{0,200}?\Wmysqli?_)
+    - (?-ms:MySQLSyntaxErrorException)
+    - (?-ms:valid MySQL result)
+    - (?-ms:check the manual that (corresponds to|fits) your MySQL server version)
+    - (?-ms:Unknown column '[^ ]+' in 'field list')
+    - (?-ms:MySqlClient\.)
+    - (?-ms:com\.mysql\.jdbc)
+    - (?-ms:Zend_Db_(Adapter|Statement)_Mysqli_Exception)
+    - (?-ms:Pdo[./_\\]Mysql)
+    - (?-ms:MySqlException)
+    - '(?-ms:SQLSTATE\[\d+\]: Syntax error or access violation)'
+    - (?-ms:check the manual that (corresponds to|fits) your MariaDB server version)
+    - (?-ms:check the manual that (corresponds to|fits) your Drizzle server version)
+    - (?-ms:MemSQL does not support this type of query)
+    - (?-ms:is not supported by MemSQL)
+    - (?-ms:unsupported nested scalar subselect)
+    - (?-ms:PostgreSQL.{0,200}?ERROR)
+    - (?-ms:Warning.{0,200}?\Wpg_)
+    - (?-ms:valid PostgreSQL result)
+    - (?-ms:Npgsql\.)
+    - (?-ms:PG::SyntaxError:)
+    - (?-ms:org\.postgresql\.util\.PSQLException)
+    - (?-ms:ERROR:\s\ssyntax error at or near)
+    - '(?-ms:ERROR: parser: parse error at or near)'
+    - (?-ms:PostgreSQL query failed)
+    - (?-ms:org\.postgresql\.jdbc)
+    - (?-ms:Pdo[./_\\]Pgsql)
+    - (?-ms:PSQLException)
+    - (?-ms:Driver.{0,200}? SQL[\-\_\ ]*Server)
+    - (?-ms:OLE DB.{0,200}? SQL Server)
+    - (?-ms:\bSQL Server[^&lt;&quot;]+Driver)
+    - (?-ms:Warning.{0,200}?\W(mssql|sqlsrv)_)
+    - (?-ms:\bSQL Server[^&lt;&quot;]+[0-9a-fA-F]{8})
+    - (?-ms:System\.Data\.SqlClient\.SqlException\.(SqlException|SqlConnection\.OnError))
+    - (?s-m:Exception.{0,200}?\bRoadhouse\.Cms\.)
+    - (?-ms:Microsoft SQL Native Client error '[0-9a-fA-F]{8})
+    - (?-ms:\[SQL Server\])
+    - (?-ms:ODBC SQL Server Driver)
+    - (?-ms:ODBC Driver \d+ for SQL Server)
+    - (?-ms:SQLServer JDBC Driver)
+    - (?-ms:com\.jnetdirect\.jsql)
+    - (?-ms:macromedia\.jdbc\.sqlserver)
+    - (?-ms:Zend_Db_(Adapter|Statement)_Sqlsrv_Exception)
+    - (?-ms:com\.microsoft\.sqlserver\.jdbc)
+    - (?-ms:Pdo[./_\\](Mssql|SqlSrv))
+    - (?-ms:SQL(Srv|Server)Exception)
+    - (?-ms:Unclosed quotation mark after the character string)
+    - (?-ms:Microsoft Access (\d+ )?Driver)
+    - (?-ms:JET Database Engine)
+    - (?-ms:Access Database Engine)
+    - (?-ms:ODBC Microsoft Access)
+    - (?-ms:Syntax error \(missing operator\) in query expression)
+    - (?-ms:\bORA-\d{5})
+    - (?-ms:Oracle error)
+    - (?-ms:Oracle.{0,200}?Driver)
+    - (?-ms:Warning.{0,200}?\W(oci|ora)_)
+    - (?-ms:quoted string not properly terminated)
+    - (?-ms:SQL command not properly ended)
+    - (?-ms:macromedia\.jdbc\.oracle)
+    - (?-ms:oracle\.jdbc)
+    - (?-ms:Zend_Db_(Adapter|Statement)_Oracle_Exception)
+    - (?-ms:Pdo[./_\\](Oracle|OCI))
+    - (?-ms:OracleException)
+    - (?-ms:CLI Driver.{0,200}?DB2)
+    - (?-ms:DB2 SQL error)
+    - (?-ms:\bdb2_\w+\()
+    - (?-ms:SQLCODE[=:\d, -]+SQLSTATE)
+    - (?-ms:com\.ibm\.db2\.jcc)
+    - (?-ms:Zend_Db_(Adapter|Statement)_Db2_Exception)
+    - (?-ms:Pdo[./_\\]Ibm)
+    - (?-ms:DB2Exception)
+    - (?-ms:ibm_db_dbi\.ProgrammingError)
+    - (?-ms:Warning.{0,200}?\Wifx_)
+    - (?-ms:Exception.{0,200}?Informix)
+    - (?-ms:Informix ODBC Driver)
+    - (?-ms:ODBC Informix driver)
+    - (?-ms:com\.informix\.jdbc)
+    - (?-ms:weblogic\.jdbc\.informix)
+    - (?-ms:Pdo[./_\\]Informix)
+    - (?-ms:IfxException)
+    - (?-ms:Dynamic SQL Error)
+    - (?-ms:Warning.{0,200}?\Wibase_)
+    - (?-ms:org\.firebirdsql\.jdbc)
+    - (?-ms:Pdo[./_\\]Firebird)
+    - (?-ms:SQLite/JDBCDriver)
+    - (?-ms:SQLite\.Exception)
+    - (?-ms:(Microsoft|System)\.Data\.SQLite\.SQLiteException)
+    - (?-ms:Warning.{0,200}?\W(sqlite_|SQLite3::))
+    - (?-ms:\[SQLITE_ERROR\])
+    - (?-ms:SQLite error \d+:)
+    - (?-ms:sqlite3.OperationalError:)
+    - (?-ms:SQLite3::SQLException)
+    - (?-ms:org\.sqlite\.JDBC)
+    - (?-ms:Pdo[./_\\]Sqlite)
+    - (?-ms:SQLiteException)
+    - (?-ms:SQL error.{0,200}?POS([0-9]+))
+    - (?-ms:Warning.{0,200}?\Wmaxdb_)
+    - (?-ms:DriverSapDB)
+    - (?-ms:-3014.{0,200}?Invalid end of SQL statement)
+    - (?-ms:com\.sap\.dbtech\.jdbc)
+    - '(?-ms:\[-3008\].{0,200}?: Invalid keyword or missing delimiter)'
+    - (?-ms:Warning.{0,200}?\Wsybase_)
+    - (?-ms:Sybase message)
+    - (?-ms:Sybase.{0,200}?Server message)
+    - (?-ms:SybSQLException)
+    - (?-ms:Sybase\.Data\.AseClient)
+    - (?-ms:com\.sybase\.jdbc)
+    - (?-ms:Warning.{0,200}?\Wingres_)
+    - (?-ms:Ingres SQLSTATE)
+    - (?-ms:Ingres\W.{0,200}?Driver)
+    - (?-ms:com\.ingres\.gcf\.jdbc)
+    - (?-ms:Exception (condition )?\d+\. Transaction rollback)
+    - (?-ms:com\.frontbase\.jdbc)
+    - (?-ms:Syntax error 1. Missing)
+    - (?-ms:(Semantic|Syntax) error [1-4]\d{2}\.)
+    - (?-ms:Unexpected end of command in statement \[)
+    - (?-ms:Unexpected token.{0,200}?in statement \[)
+    - (?-ms:org\.hsqldb\.jdbc)
+    - (?-ms:org\.h2\.jdbc)
+    - (?-ms:\[42000-192\])
+    - (?-ms:![0-9]{5}![^\n]+(failed|unexpected|error|syntax|expected|violation|exception))
+    - (?-ms:\[MonetDB\]\[ODBC Driver)
+    - (?-ms:nl\.cwi\.monetdb\.jdbc)
+    - '(?-ms:Syntax error: Encountered)'
+    - (?-ms:org\.apache\.derby)
+    - (?-ms:ERROR 42X01)
+    - '(?-ms:, Sqlstate: (3F|42).{3}, (Routine|Hint|Position):)'
+    - (?-ms:/vertica/Parser/scan)
+    - (?-ms:com\.vertica\.jdbc)
+    - (?-ms:org\.jkiss\.dbeaver\.ext\.vertica)
+    - (?-ms:com\.vertica\.dsi\.dataengine)
+    - (?-ms:com\.mckoi\.JDBCDriver)
+    - (?-ms:com\.mckoi\.database\.jdbc)
+    - (?-ms:&lt;REGEX_LITERAL&gt;)
+    - (?-ms:com\.facebook\.presto\.jdbc)
+    - (?-ms:io\.prestosql\.jdbc)
+    - (?-ms:com\.simba\.presto\.jdbc)
+    - '(?-ms:UNION query has different number of fields: \d+, \d+)'
+    - (?-ms:Altibase\.jdbc\.driver)
+    - (?-ms:com\.mimer\.jdbc)
+    - (?-ms:Syntax error,[^\n]+assumed to mean)
+    - (?-ms:io\.crate\.client\.jdbc)
+    - (?-ms:encountered after end of query)
+    - (?-ms:A comparison operator is required here)
+    - '(?-ms:-10048: Syntax error)'
+    - (?-ms:rdmStmtPrepare\(.+?\) returned)
+    - '(?-ms:SQ074: Line \d+:)'
+    - '(?-ms:SR185: Undefined procedure)'
+    - '(?-ms:SQ200: No table )'
+    - (?-ms:Virtuoso S0002 Error)
+    - (?-ms:\[(Virtuoso Driver|Virtuoso iODBC Driver)\]\[Virtuoso Server\])
+  extractors:
+  - type: regex
+    name: MySQL
+    group: 0
+    regex:
+    - (?-ms:SQL syntax.{0,200}?MySQL)
+    - (?-ms:Warning.{0,200}?\Wmysqli?_)
+    - (?-ms:MySQLSyntaxErrorException)
+    - (?-ms:valid MySQL result)
+    - (?-ms:check the manual that (corresponds to|fits) your MySQL server version)
+    - (?-ms:Unknown column '[^ ]+' in 'field list')
+    - (?-ms:MySqlClient\.)
+    - (?-ms:com\.mysql\.jdbc)
+    - (?-ms:Zend_Db_(Adapter|Statement)_Mysqli_Exception)
+    - (?-ms:Pdo[./_\\]Mysql)
+    - (?-ms:MySqlException)
+    - '(?-ms:SQLSTATE[\d+]: Syntax error or access violation)'
+  - type: regex
+    name: MariaDB
+    group: 0
+    regex:
+    - (?-ms:check the manual that (corresponds to|fits) your MariaDB server version)
+  - type: regex
+    name: Drizzel
+    group: 0
+    regex:
+    - (?-ms:check the manual that (corresponds to|fits) your Drizzle server version)
+  - type: regex
+    name: MemSQL
+    group: 0
+    regex:
+    - (?-ms:MemSQL does not support this type of query)
+    - (?-ms:is not supported by MemSQL)
+    - (?-ms:unsupported nested scalar subselect)
+  - type: regex
+    name: PostgreSQL
+    group: 0
+    regex:
+    - (?-ms:PostgreSQL.{0,200}?ERROR)
+    - (?-ms:Warning.{0,200}?\Wpg_)
+    - (?-ms:valid PostgreSQL result)
+    - (?-ms:Npgsql\.)
+    - (?-ms:PG::SyntaxError:)
+    - (?-ms:org\.postgresql\.util\.PSQLException)
+    - (?-ms:ERROR:\s\ssyntax error at or near)
+    - '(?-ms:ERROR: parser: parse error at or near)'
+    - (?-ms:PostgreSQL query failed)
+    - (?-ms:org\.postgresql\.jdbc)
+    - (?-ms:Pdo[./_\\]Pgsql)
+    - (?-ms:PSQLException)
+  - type: regex
+    name: MicrosoftSQLServer
+    group: 0
+    regex:
+    - (?-ms:Driver.{0,200}? SQL[\-\_\ ]*Server)
+    - (?-ms:OLE DB.{0,200}? SQL Server)
+    - (?-ms:\bSQL Server[^&lt;&quot;]+Driver)
+    - (?-ms:Warning.{0,200}?\W(mssql|sqlsrv)_)
+    - (?-ms:\bSQL Server[^&lt;&quot;]+[0-9a-fA-F]{8})
+    - (?-ms:System\.Data\.SqlClient\.SqlException\.(SqlException|SqlConnection\.OnError))
+    - (?s-m:Exception.{0,200}?\bRoadhouse\.Cms\.)
+    - (?-ms:Microsoft SQL Native Client error '[0-9a-fA-F]{8})
+    - (?-ms:\[SQL Server\])
+    - (?-ms:ODBC SQL Server Driver)
+    - (?-ms:ODBC Driver \d+ for SQL Server)
+    - (?-ms:SQLServer JDBC Driver)
+    - (?-ms:com\.jnetdirect\.jsql)
+    - (?-ms:macromedia\.jdbc\.sqlserver)
+    - (?-ms:Zend_Db_(Adapter|Statement)_Sqlsrv_Exception)
+    - (?-ms:com\.microsoft\.sqlserver\.jdbc)
+    - (?-ms:Pdo[./_\\](Mssql|SqlSrv))
+    - (?-ms:SQL(Srv|Server)Exception)
+    - (?-ms:Unclosed quotation mark after the character string)
+  - type: regex
+    name: MicrosoftAccess
+    group: 0
+    regex:
+    - (?-ms:Microsoft Access (\d+ )?Driver)
+    - (?-ms:JET Database Engine)
+    - (?-ms:Access Database Engine)
+    - (?-ms:ODBC Microsoft Access)
+    - (?-ms:Syntax error \(missing operator\) in query expression)
+  - type: regex
+    name: Oracle
+    group: 0
+    regex:
+    - (?-ms:\bORA-\d{5})
+    - (?-ms:Oracle error)
+    - (?-ms:Oracle.{0,200}?Driver)
+    - (?-ms:Warning.{0,200}?\W(oci|ora)_)
+    - (?-ms:quoted string not properly terminated)
+    - (?-ms:SQL command not properly ended)
+    - (?-ms:macromedia\.jdbc\.oracle)
+    - (?-ms:oracle\.jdbc)
+    - (?-ms:Zend_Db_(Adapter|Statement)_Oracle_Exception)
+    - (?-ms:Pdo[./_\\](Oracle|OCI))
+    - (?-ms:OracleException)
+  - type: regex
+    name: IBMDB2
+    group: 0
+    regex:
+    - (?-ms:CLI Driver.{0,200}?DB2)
+    - (?-ms:DB2 SQL error)
+    - (?-ms:\bdb2_\w+\()
+    - (?-ms:SQLCODE[=:\d, -]+SQLSTATE)
+    - (?-ms:com\.ibm\.db2\.jcc)
+    - (?-ms:Zend_Db_(Adapter|Statement)_Db2_Exception)
+    - (?-ms:Pdo[./_\\]Ibm)
+    - (?-ms:DB2Exception)
+    - (?-ms:ibm_db_dbi\.ProgrammingError)
+  - type: regex
+    name: Informix
+    group: 0
+    regex:
+    - (?-ms:Warning.{0,200}?\Wifx_)
+    - (?-ms:Exception.{0,200}?Informix)
+    - (?-ms:Informix ODBC Driver)
+    - (?-ms:ODBC Informix driver)
+    - (?-ms:com\.informix\.jdbc)
+    - (?-ms:weblogic\.jdbc\.informix)
+    - (?-ms:Pdo[./_\\]Informix)
+    - (?-ms:IfxException)
+  - type: regex
+    name: Firebird
+    group: 0
+    regex:
+    - (?-ms:Dynamic SQL Error)
+    - (?-ms:Warning.{0,200}?\Wibase_)
+    - (?-ms:org\.firebirdsql\.jdbc)
+    - (?-ms:Pdo[./_\\]Firebird)
+  - type: regex
+    name: SQLite
+    group: 0
+    regex:
+    - (?-ms:SQLite/JDBCDriver)
+    - (?-ms:SQLite\.Exception)
+    - (?-ms:(Microsoft|System)\.Data\.SQLite\.SQLiteException)
+    - (?-ms:Warning.{0,200}?\W(sqlite_|SQLite3::))
+    - (?-ms:\[SQLITE_ERROR\])
+    - (?-ms:SQLite error \d+:)
+    - (?-ms:sqlite3.OperationalError:)
+    - (?-ms:SQLite3::SQLException)
+    - (?-ms:org\.sqlite\.JDBC)
+    - (?-ms:Pdo[./_\\]Sqlite)
+    - (?-ms:SQLiteException)
+  - type: regex
+    name: SAPMaxDB
+    group: 0
+    regex:
+    - (?-ms:SQL error.{0,200}?POS([0-9]+))
+    - (?-ms:Warning.{0,200}?\Wmaxdb_)
+    - (?-ms:DriverSapDB)
+    - (?-ms:-3014.{0,200}?Invalid end of SQL statement)
+    - (?-ms:com\.sap\.dbtech\.jdbc)
+    - '(?-ms:\[-3008\].{0,200}?: Invalid keyword or missing delimiter)'
+  - type: regex
+    name: Sybase
+    group: 0
+    regex:
+    - (?-ms:Warning.{0,200}?\Wsybase_)
+    - (?-ms:Sybase message)
+    - (?-ms:Sybase.{0,200}?Server message)
+    - (?-ms:SybSQLException)
+    - (?-ms:Sybase\.Data\.AseClient)
+    - (?-ms:com\.sybase\.jdbc)
+  - type: regex
+    name: Ingres
+    group: 0
+    regex:
+    - (?-ms:Warning.{0,200}?\Wingres_)
+    - (?-ms:Ingres SQLSTATE)
+    - (?-ms:Ingres\W.{0,200}?Driver)
+    - (?-ms:com\.ingres\.gcf\.jdbc)
+  - type: regex
+    name: FrontBase
+    group: 0
+    regex:
+    - (?-ms:Exception (condition )?\d+\. Transaction rollback)
+    - (?-ms:com\.frontbase\.jdbc)
+    - (?-ms:Syntax error 1. Missing)
+    - (?-ms:(Semantic|Syntax) error \[1-4\]\d{2}\.)
+  - type: regex
+    name: HSQLDB
+    group: 0
+    regex:
+    - (?-ms:Unexpected end of command in statement \[)
+    - (?-ms:Unexpected token.{0,200}?in statement \[)
+    - (?-ms:org\.hsqldb\.jdbc)
+  - type: regex
+    name: H2
+    group: 0
+    regex:
+    - (?-ms:org\.h2\.jdbc)
+    - (?-ms:\[42000-192\])
+  - type: regex
+    name: MonetDB
+    group: 0
+    regex:
+    - (?-ms:![0-9]{5}![^\n]+(failed|unexpected|error|syntax|expected|violation|exception))
+    - (?-ms:\[MonetDB\]\[ODBC Driver)
+    - (?-ms:nl\.cwi\.monetdb\.jdbc)
+  - type: regex
+    name: ApacheDerby
+    group: 0
+    regex:
+    - '(?-ms:Syntax error: Encountered)'
+    - (?-ms:org\.apache\.derby)
+    - (?-ms:ERROR 42X01)
+  - type: regex
+    name: Vertica
+    group: 0
+    regex:
+    - '(?-ms:, Sqlstate: (3F|42).{3}, (Routine|Hint|Position):)'
+    - (?-ms:/vertica/Parser/scan)
+    - (?-ms:com\.vertica\.jdbc)
+    - (?-ms:org\.jkiss\.dbeaver\.ext\.vertica)
+    - (?-ms:com\.vertica\.dsi\.dataengine)
+  - type: regex
+    name: Mckoi
+    group: 0
+    regex:
+    - (?-ms:com\.mckoi\.JDBCDriver)
+    - (?-ms:com\.mckoi\.database\.jdbc)
+    - (?-ms:&lt;REGEX_LITERAL&gt;)
+  - type: regex
+    name: Presto
+    group: 0
+    regex:
+    - (?-ms:com\.facebook\.presto\.jdbc)
+    - (?-ms:io\.prestosql\.jdbc)
+    - (?-ms:com\.simba\.presto\.jdbc)
+    - '(?-ms:UNION query has different number of fields: \d+, \d+)'
+  - type: regex
+    name: Altibase
+    group: 0
+    regex:
+    - (?-ms:Altibase\.jdbc\.driver)
+  - type: regex
+    name: MimerSQL
+    group: 0
+    regex:
+    - (?-ms:com\.mimer\.jdbc)
+    - (?-ms:Syntax error,[^\n]+assumed to mean)
+  - type: regex
+    name: CrateDB
+    group: 0
+    regex:
+    - (?-ms:io\.crate\.client\.jdbc)
+  - type: regex
+    name: Cache
+    group: 0
+    regex:
+    - (?-ms:encountered after end of query)
+    - (?-ms:A comparison operator is required here)
+  - type: regex
+    name: RaimaDatabaseManager
+    group: 0
+    regex:
+    - '(?-ms:-10048: Syntax error)'
+    - (?-ms:rdmStmtPrepare\(.+?\) returned)
+  - type: regex
+    name: Virtuoso
+    group: 0
+    regex:
+    - '(?-ms:SQ074: Line \d+:)'
+    - '(?-ms:SR185: Undefined procedure)'
+    - '(?-ms:SQ200: No table )'
+    - (?-ms:Virtuoso S0002 Error)
+    - (?-ms:\[(Virtuoso Driver|Virtuoso iODBC Driver)\]\[Virtuoso Server\])

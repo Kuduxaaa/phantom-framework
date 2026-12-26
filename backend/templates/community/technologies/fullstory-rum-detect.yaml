@@ -1,0 +1,29 @@
+id: fullstory-rum-detect
+name: FullStory RUM - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects FullStory Session Replay & Digital Experience Intelligence artifacts.
+tags:
+- tech
+- discovery
+- rum
+- fullstory
+- nuclei
+references:
+- https://www.fullstory.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - _fs_org
+    - _fs_host
+    - _fs_script
+    - _fs_namespace

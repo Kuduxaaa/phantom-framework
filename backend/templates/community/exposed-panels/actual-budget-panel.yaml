@@ -1,0 +1,35 @@
+id: actual-budget-panel
+name: Actual Budget - Panel
+author: HaroonArshad-53
+severity: info
+description: Actual Budget is a self-hosted, local-first personal finance application.An exposed login panel means the finance app's authentication surface is reachable from the network.
+tags:
+- panel
+- actual-budget
+- actual
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/actualbudget/actual
+- https://actualbudget.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Actual</title>
+  - type: word
+    words:
+    - /site.webmanifest
+  - type: status
+    status:
+    - 200

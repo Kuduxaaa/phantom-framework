@@ -1,0 +1,32 @@
+id: canon-ir-adv
+name: Canon iR-ADV Panel - Detect
+author: ritikchaddha,matejsmycka
+severity: info
+tags:
+- canon
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: all
+    words:
+    - iR-ADV
+    - Authentication
+    - CANON
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

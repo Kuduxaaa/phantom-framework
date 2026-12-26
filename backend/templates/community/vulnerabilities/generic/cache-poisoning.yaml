@@ -1,0 +1,45 @@
+id: cache-poisoning
+name: Cache Poisoning Detection
+author: melbadry9,xelkomy,akincibor,dogasantos
+severity: low
+description: This template detects Cache poisoning.
+tags:
+- cache
+- generic
+- vuln
+- nuclei
+references:
+- https://web.archive.org/web/20210422000653/https://blog.melbadry9.xyz/fuzzing/nuclei-cache-poisoning
+- https://portswigger.net/research/practical-web-cache-poisoning
+- https://portswigger.net/web-security/web-cache-poisoning
+info:
+  imported-from: nuclei
+variables:
+  cache_key: dtxoxi
+  cache_header: za1b4r
+requests:
+- raw:
+  - 'GET /?dtxoxi=9 HTTP/1.1
+
+    Host: {{Host}}
+
+    X-Forwarded-Prefix: za1b4r.xfp
+
+    X-Forwarded-Host: za1b4r.xfh
+
+    X-Forwarded-For: za1b4r.xff
+
+
+    '
+  - 'GET /?dtxoxi=9 HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(body_2, cache_header)

@@ -1,0 +1,41 @@
+id: dashdot-info-exposure
+name: Dashdot - Server Information Exposure
+author: HaroonArshad-53
+severity: medium
+description: 'Dashdot is a self-hosted server dashboard that ships with no authentication by design, and its backend serves an unauthenticated /info endpoint returning static host information: operating system and kernel details, CPU brand and model, memory and storage layout, network interface details including the public IP, and the running Dashdot version. Any unauthenticated visitor to an internet-facing instance can read this host inventory without a credential.'
+tags:
+- dashdot
+- exposure
+- misconfig
+- discovery
+- unauth
+- nuclei
+references:
+- https://github.com/MauriceNino/dashdot
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  remediation: 'Do not expose Dashdot on a public interface. Put it behind an authenticated reverse proxy, a VPN, or network-level access control, as the application itself provides no login mechanism.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /info
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"dash_version"'
+    - '"dash_buildhash"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

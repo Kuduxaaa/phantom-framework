@@ -1,0 +1,29 @@
+id: forgejo-panel
+name: Forgejo - Panel
+author: HaroonArshad-53
+severity: info
+description: Forgejo is a self-hosted Git forge (repositories, pull requests, issues and CI) that runs as a single binary. An exposed panel means the Forgejo web UI is reachable from the network; the sign-in page at /user/login serves the Forgejo login form and "Powered by Forgejo" footer without authentication.
+tags:
+- panel
+- forgejo
+- git
+- detect
+- discovery
+- nuclei
+references:
+- https://forgejo.org/
+- https://codeberg.org/forgejo/forgejo
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /user/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Powered by Forgejo", "action=\"/user/login\"", "id=\"user_name\"")

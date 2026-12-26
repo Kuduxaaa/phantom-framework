@@ -1,0 +1,28 @@
+id: reposilite-panel
+name: Reposilite Login Panel - Detect
+author: righettod
+severity: info
+description: Reposilite products was detected.
+tags:
+- panel
+- reposilite
+- login
+- discovery
+- nuclei
+references:
+- https://reposilite.com/
+- https://github.com/dzikoysk/reposilite
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "reposilite repository", "reposilite description", "hosted through the reposilite")

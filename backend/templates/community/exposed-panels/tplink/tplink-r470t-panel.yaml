@@ -1,0 +1,29 @@
+id: tplink-r470t-panel
+name: TP-LINK Router R470T - Detect
+author: ritikchaddha
+severity: info
+tags:
+- tplink
+- r470t
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    part: all
+    words:
+    - userRpm
+    - R470T
+    case-insensitive: true

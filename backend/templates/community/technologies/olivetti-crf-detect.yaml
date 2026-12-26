@@ -1,0 +1,24 @@
+id: olivetti-crf-detect
+name: Olivetti CRF Detect
+author: pussycat0x
+severity: info
+tags:
+- tech
+- olivetti
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <TITLE>Olivetti CRF</TITLE>
+  - type: status
+    status:
+    - 200

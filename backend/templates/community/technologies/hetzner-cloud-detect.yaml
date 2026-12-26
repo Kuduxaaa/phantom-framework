@@ -1,0 +1,26 @@
+id: hetzner-cloud-detect
+name: Hetzner Cloud Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- tech
+- hetzner
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Hetzner Cloud
+    - Hetzner Logo
+  - type: status
+    status:
+    - 200

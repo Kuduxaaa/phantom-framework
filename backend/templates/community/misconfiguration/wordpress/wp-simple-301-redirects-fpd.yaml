@@ -1,0 +1,30 @@
+id: wp-simple-301-redirects-fpd
+name: Simple 301 Redirects - Full Path Disclosure
+author: theamanrawat
+severity: low
+description: Simple 301 Redirects  WordPress plugin contains a full path disclosure vulnerability due to improper access restrictions in its source files, allowing unauthenticated attackers to retrieve full server paths and aiding exploitation.
+tags:
+- debug
+- wordpress
+- wp
+- wp-plugin
+- simple-301-redirects
+- fpd
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/simple-301-redirects/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /plugins/simple-301-redirects/wp-simple-301-redirects.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "Uncaught Error", "simple-301-redirects")

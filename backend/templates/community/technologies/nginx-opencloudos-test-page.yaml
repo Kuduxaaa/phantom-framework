@@ -1,0 +1,24 @@
+id: nginx-opencloudos-test-page
+name: Nginx Test Page for OpenCloudOS
+author: pussycat0x
+severity: info
+description: OpenCloudOS test page was discovered.
+tags:
+- tech
+- nginx
+- opencloudos
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>Nginx test page for OpenCloudOS</title>")

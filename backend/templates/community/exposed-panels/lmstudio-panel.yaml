@@ -1,0 +1,33 @@
+id: lmstudio-panel
+name: LM Studio Panel - Detect
+author: rxerium
+severity: info
+description: 'LM Studio is a desktop application for discovering, downloading, and running local
+
+  LLMs'
+tags:
+- panel
+- lmstudio
+- llm
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://lmstudio.ai
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - LM Studio
+  - type: status
+    status:
+    - 200

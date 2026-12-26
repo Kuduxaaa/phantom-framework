@@ -1,0 +1,28 @@
+id: jamf-setup-assistant
+name: Jamf Pro Setup Assistant Panel - Detect
+author: ritikchaddha
+severity: info
+description: Jamf Pro Setup Assistant panel was detected.
+tags:
+- jamf
+- setup
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setupAssistant.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Jamf Pro Setup Assistant
+  - type: status
+    status:
+    - 200

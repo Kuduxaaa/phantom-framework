@@ -1,0 +1,34 @@
+id: ems-webclient-panel
+name: EMS Web Client Login Panel - Detect
+author: pussycat0x,daffainfo
+severity: info
+description: EMS Web Client login panel was detected.
+tags:
+- panel
+- ems
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /emswebclient/Login.aspx
+  - /Login.aspx
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - EMS Web Client - Login
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Web Client Version (.*)</span>)

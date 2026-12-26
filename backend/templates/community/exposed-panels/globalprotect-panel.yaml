@@ -1,0 +1,29 @@
+id: globalprotect-panel
+name: Palo Alto Networks GlobalProtect Login Panel - Detect
+author: organiccrap
+severity: info
+description: Palo Alto Networks GlobalProtect login panel was detected.
+tags:
+- panel
+- panos
+- globalprotect
+- paloaltonetworks
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /global-protect/login.esp
+  - /sslmgr
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>GlobalProtect Portal</TITLE>
+    - <msg>Invalid parameters</msg>

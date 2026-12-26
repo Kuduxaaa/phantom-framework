@@ -1,0 +1,26 @@
+id: google-oauth-access-key
+name: Google OAuth Access Key Disclosure
+author: Ice3man
+severity: info
+tags:
+- exposure
+- token
+- google
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:ya29\.[0-9A-Za-z\-_]+)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

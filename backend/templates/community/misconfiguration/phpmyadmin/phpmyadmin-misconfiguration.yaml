@@ -1,0 +1,56 @@
+id: phpmyadmin-misconfiguration
+name: phpmyadmin Data Exposure
+author: pussycat0x
+severity: medium
+description: An unauthenticated instance of phpmyadmin was discovered, which could be leveraged to access sensitive information.
+tags:
+- phpmyadmin
+- misconfig
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6997
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+stop-at-first-match: true
+requests:
+- method: GET
+  path:
+  - /phpmyadmin/index.php?db=information_schema
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - regex("var\\s+db\\s*=\\s*\'information_schema\'",body)
+    - regex("var\\s+opendb_url\\s*=\\s*\'db_structure\\.php\'",body)
+  - type: dsl
+    negative: true
+    condition: and
+    dsl:
+    - contains(body, "name=\\\"login_form\\\"")
+    - contains(body, "id=\\\"input_username\\\"")
+- method: GET
+  path:
+  - /phpMyAdmin/index.php?db=information_schema
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - regex("var\\s+db\\s*=\\s*\'information_schema\'",body)
+    - regex("var\\s+opendb_url\\s*=\\s*\'db_structure\\.php\'",body)
+  - type: dsl
+    negative: true
+    condition: and
+    dsl:
+    - contains(body, "name=\\\"login_form\\\"")
+    - contains(body, "id=\\\"input_username\\\"")

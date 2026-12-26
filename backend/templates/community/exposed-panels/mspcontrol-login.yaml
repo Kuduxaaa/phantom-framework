@@ -1,0 +1,33 @@
+id: mspcontrol-login
+name: MSPControl Login Panel - Detect
+author: idealphase
+severity: info
+description: MSPControl login panel was detected.
+tags:
+- panel
+- mspcontrol
+- discovery
+- nuclei
+references:
+- https://mspcontrol.org/
+- https://mspcontrol.org/downloads/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Default.aspx?pid=Login
+  headers:
+    Cookie: UserCulture=en-US
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - MSPControl - Sign In
+    - Sign In to Control Panel
+  - type: status
+    status:
+    - 200

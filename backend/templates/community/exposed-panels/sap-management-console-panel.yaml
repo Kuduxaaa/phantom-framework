@@ -1,0 +1,28 @@
+id: sap-management-console-panel
+name: SAP Management Console - Panel
+author: LRVT,l4rm4nd
+severity: info
+description: Detected the SAP Management Console (SAP MC) web panel by requesting /sapmc/sapmc.html and checking for a gSOAP server header the page title.
+tags:
+- panel
+- sap
+- sapmc
+- ui
+- discovery
+- login
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sapmc/sapmc.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SAP Management Console</title>
+  - type: status
+    status:
+    - 200

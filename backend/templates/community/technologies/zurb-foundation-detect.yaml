@@ -1,0 +1,24 @@
+id: zurb-foundation-detect
+name: ZURB Foundation Framework - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects the presence of ZURB Foundation, a responsive front-end framework.
+tags:
+- tech
+- discovery
+- zurb
+- nuclei
+references:
+- https://get.foundation/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:foundation(?:\.min)?\.(?:css|js))

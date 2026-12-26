@@ -1,0 +1,29 @@
+id: hybris-administration-console
+name: Hybris Administration Console Login Panel - Detect
+author: princechaddha
+severity: info
+description: Hybris Administration Console login panel was detected.
+tags:
+- panel
+- hybris
+- sap
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - hybris administration console
+  - type: status
+    status:
+    - 200

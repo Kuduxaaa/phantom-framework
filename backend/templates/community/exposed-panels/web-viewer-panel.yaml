@@ -1,0 +1,26 @@
+id: web-viewer-panel
+name: Web Viewer for Samsung DVR - Detect
+author: JustaAcat
+severity: info
+tags:
+- panel
+- web-viewer
+- detect
+- samsung
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Web Viewer for Samsung DVR</title>
+  - type: status
+    status:
+    - 200

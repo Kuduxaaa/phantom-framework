@@ -1,0 +1,30 @@
+id: stripe-access-token
+name: Stripe Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- sumologic
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/stripe-access-token.go
+- https://github.com/semgrep/semgrep-rules/blob/develop/generic/secrets/gitleaks/stripe-access-token.yaml
+- https://stripe.com/docs/keys
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:\b((sk|rk)_(test|live|prod)_[0-9a-z]{10,99})(?:['|\"|\n|\r|\s|\x60|;]|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

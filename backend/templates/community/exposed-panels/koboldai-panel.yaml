@@ -1,0 +1,32 @@
+id: koboldai-panel
+name: KoboldAI Panel - Detect
+author: rxerium
+severity: info
+description: KoboldAI was detected. KoboldAI was an AI text adventure and story generation interface that supports multiple local and remote language models including koboldcpp and AI Horde.
+tags:
+- panel
+- koboldai
+- llm
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/LostRuins/koboldcpp
+- https://github.com/KoboldAI/KoboldAI-Client
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>KoboldAI Lite</title>
+  - type: status
+    status:
+    - 200

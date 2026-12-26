@@ -1,0 +1,28 @@
+id: firebase-database-extractor
+name: Firebase Database Extract Check
+author: rafaelwdornelas
+severity: info
+description: Extract Firebase Database
+tags:
+- miscellaneous
+- firebase
+- misc
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:[a-z0-9.-]+\.firebaseio\.com)
+    - (?-ms:[a-z0-9.-]+\.firebaseapp\.com)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

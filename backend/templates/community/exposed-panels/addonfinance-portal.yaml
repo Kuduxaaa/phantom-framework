@@ -1,0 +1,27 @@
+id: addonfinance-portal
+name: AddOnFinance Portal - Detect
+author: ritikchaddha
+severity: info
+description: AddOnFinance Portal Panel was detected.
+tags:
+- panel
+- addon
+- finance
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - AddOnFinancePortal</title>
+  - type: status
+    status:
+    - 200

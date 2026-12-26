@@ -1,0 +1,44 @@
+id: powerjob-default-login
+name: PowerJob - Default Login
+author: j4vaovo
+severity: high
+description: PowerJob default login credentials were discovered.
+tags:
+- powerjob
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.yuque.com/powerjob/guidence/trial
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /appInfo/assert HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"appName":{{username}},"password":{{password}}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - '"powerjob-worker-samples"'
+    password:
+    - '"powerjob123"'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '{"success":true,"data":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

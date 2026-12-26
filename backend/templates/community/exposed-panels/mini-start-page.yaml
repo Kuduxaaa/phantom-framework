@@ -1,0 +1,31 @@
+id: mini-start-page
+name: Miniweb Start Page Login Panel - Detect
+author: dhiyaneshDk
+severity: info
+description: Miniweb Start Page login panel was detected.
+tags:
+- edb
+- panel
+- miniweb_http_server_project
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6500
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /start.html
+  - /www/start.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Miniweb Start Page</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,24 @@
+id: citrix-vpn-detect
+name: Citrix VPN Panel - Detect
+author: pdteam
+severity: info
+description: Citrix VPN panel was detected.
+tags:
+- panel
+- citrix
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /vpn/index.html
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Citrix Gateway</title>

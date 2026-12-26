@@ -1,0 +1,49 @@
+id: routes-ini
+name: routes.ini File Exposure
+author: geeknik
+severity: info
+tags:
+- routes
+- config
+- exposure
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - routes.ini
+    - config/routes.ini
+    - admin/configs/routes.ini
+    - application/configs/routes.ini
+    - aplicacao/routes/configs/routes.ini
+    - routes/configs/routes.ini
+    - cloudexp/routes/configs/routes.ini
+    - cms/routes/configs/routes.ini
+    - moto/routes/configs/routes.ini
+    - Partners/routes/configs/routes.ini
+    - radio/routes/configs/routes.ini
+    - seminovos/routes/configs/routes.ini
+    - shop/routes/configs/routes.ini
+    - site_cg/routes/configs/routes.ini
+    - slr/routes/configs/routes.ini
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - defaults.action
+    - routes.admin
+  - type: word
+    condition: and
+    words:
+    - '[routes]'
+    - GET /

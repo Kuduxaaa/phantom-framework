@@ -1,0 +1,33 @@
+id: laragon-phpinfo
+name: Laragon - phpinfo Disclosure
+author: DhiyaneshDk
+severity: low
+description: Laragon phpinfo file was exposed.
+tags:
+- laragon
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?q=info
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - PHP Extension
+    - PHP Version
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:>PHP Version <\/td><td class="v">([0-9.]+))

@@ -1,0 +1,28 @@
+id: ariang-debug-console
+name: AriaNg Debug Console - Exposure
+author: DhiyaneshDk
+severity: medium
+description: Detects the presence of AriaNg Debug Console exposure
+tags:
+- exposure
+- ariang
+- debug
+- console
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - AriaNg Debug Console
+    - '''Downloading'''

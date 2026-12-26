@@ -1,0 +1,34 @@
+id: springboot-x-application-context
+name: Spring Boot `X-Application-Context` Header Exposure
+author: DhiyaneshDK
+severity: low
+description: Detected the presence of the X-Application-Context header in HTTP responses, which can expose sensitive application context information.
+tags:
+- springboot
+- misconfig
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/spring-projects/spring-boot/issues/1308
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - regex("(?m)^X-Application-Context:\\s*\\S.+$", header)
+  extractors:
+  - type: regex
+    part: header
+    group: 1
+    regex:
+    - (?im-s:^X-Application-Context:\s*(\S.+)$)

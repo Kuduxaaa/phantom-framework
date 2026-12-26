@@ -1,0 +1,29 @@
+id: mobileiron-sentry
+name: MobileIron Sentry Panel - Detect
+author: pdteam
+severity: info
+description: MobileIron Sentry panel was detected.
+tags:
+- panel
+- mobileiron
+- discovery
+- nuclei
+references:
+- https://help.ivanti.com/mi/help/en_us/sntry/9.9.0/gdcl/Content/SentryGuide/MobileIron_Sentry_overvi.htm
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mics/login.jsp
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - MobileIron System Manager
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:\?([\d.]+)")

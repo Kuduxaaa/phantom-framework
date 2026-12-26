@@ -1,0 +1,25 @@
+id: default-page-azure-container
+name: Azure Container Instance Default Page
+author: DhiyaneshDK
+severity: info
+tags:
+- tech
+- azure
+- cloud
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Welcome to Azure Container Instances!</title>
+  - type: status
+    status:
+    - 200

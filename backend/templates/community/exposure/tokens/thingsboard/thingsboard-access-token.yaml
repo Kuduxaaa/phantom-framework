@@ -1,0 +1,31 @@
+id: thingsboard-access-token
+name: ThingsBoard Access Token
+author: DhiyaneshDK
+severity: info
+tags:
+- thingsboard
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/thingsboard.yml
+- https://thingsboard.io/docs/paas/reference/http-api/
+- https://thingsboard.io/docs/paas/reference/coap-api/
+- https://thingsboard.io/docs/paas/user-guide/device-provisioning/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:thingsboard\.cloud/api/v1/([a-z0-9]{20}))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

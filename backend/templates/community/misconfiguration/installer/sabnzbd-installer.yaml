@@ -1,0 +1,31 @@
+id: sabnzbd-installer
+name: SABnzbd Quick-Start Wizard - Exposure
+author: DhiyaneshDk
+severity: high
+description: Default installation wizard page of SABnzbd was discovered.
+tags:
+- sabnzbd
+- wizard
+- installer
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.sabnzbd.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sabnzbd/wizard/
+  - /wizard/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SABnzbd Quick-Start Wizard
+  - type: status
+    status:
+    - 200

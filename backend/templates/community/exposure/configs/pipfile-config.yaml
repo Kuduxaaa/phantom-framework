@@ -1,0 +1,33 @@
+id: pipfile-config
+name: Pipfile Config - Detect
+author: DhiyaneshDK
+severity: info
+description: Pipfile configuration information was detected.
+tags:
+- exposure
+- pip
+- devops
+- cicd
+- vuln
+- nuclei
+references:
+- https://pypi.org/project
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Pipfile
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[[source]]'
+    - '[packages]'
+  - type: status
+    status:
+    - 200

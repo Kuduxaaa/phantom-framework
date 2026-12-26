@@ -1,0 +1,42 @@
+id: flask-debug-toolbar
+name: Flask Debug Toolbar - Exposure
+author: 0x_Akoko
+severity: medium
+description: Detected Flask Debug Toolbar was exposed in production, potentially leaking sensitive application information, SQL queries, request data, and configuration details.
+tags:
+- flask
+- python
+- debug
+- toolbar
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://flask-debugtoolbar.readthedocs.io/
+- https://github.com/flask-debugtoolbar/flask-debugtoolbar
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - flDebugToolbar
+    - flDebugPanelList
+  - type: word
+    words:
+    - /_debug_toolbar/
+    - flDebugVersionPanel
+    - DEBUG_TOOLBAR_STATIC_PATH
+  - type: status
+    status:
+    - 200

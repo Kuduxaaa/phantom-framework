@@ -1,0 +1,35 @@
+id: bitbucket-pipelines
+name: BitBucket Pipelines Configuration Exposure
+author: DhiyaneshDK
+severity: info
+tags:
+- exposure
+- bitbucket
+- devops
+- cicd
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /bitbucket-pipelines.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'pipelines:'
+    - 'step:'
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

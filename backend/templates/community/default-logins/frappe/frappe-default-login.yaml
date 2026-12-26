@@ -1,0 +1,39 @@
+id: frappe-default-login
+name: Frappe Framework - Default Login Credentials
+author: DhiyaneshDk
+severity: high
+description: Frappe Framework (and ERPNext) is accessible using the default credentials Administrator:admin. Successful login exposes full administrative access to the ERP/CRM system and underlying data.
+tags:
+- default-login
+- frappe
+- erpnext
+- nuclei
+references:
+- https://frappeframework.com
+- https://docs.erpnext.com
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /api/method/login
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+    Accept: application/json
+  body: usr=Administrator&pwd=admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Logged In
+    - full_name
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    name: full_name
+    json:
+    - full_name

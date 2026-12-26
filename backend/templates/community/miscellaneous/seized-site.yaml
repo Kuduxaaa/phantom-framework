@@ -1,0 +1,28 @@
+id: seized-site
+name: Seized Site
+author: rxerium
+severity: info
+description: This website has been seized by law enforcement
+tags:
+- seized
+- miscellaneous
+- misc
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - THIS WEBSITE HAS BEEN SEIZED
+    - This domain has been seized by the Federal Bureau of Investigation
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

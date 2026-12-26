@@ -1,0 +1,30 @@
+id: struts-problem-report
+name: Apache Struts Dev Mode - Detect
+author: dhiyaneshDK
+severity: low
+description: Multiple Apache Struts applications were detected in dev-mode.
+tags:
+- struts
+- debug
+- edb
+- exposure
+- apache
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/4278
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Struts Problem Report</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: cascade-cms-panel
+name: Cascade CMS Panel - Detect
+author: righettod
+severity: info
+description: Cascade CMS was detected — a web content management system for managing stand-out websites.
+tags:
+- panel
+- cascade
+- detect
+- discovery
+- nuclei
+references:
+- https://www.hannonhill.com/products/cascade-cms-web-content-management/index.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.act
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "cascade cms</title>", "window.cascade_")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:\-\s*v([0-9\.]+))

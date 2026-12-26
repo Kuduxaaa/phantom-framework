@@ -1,0 +1,33 @@
+id: flow-config-exposure
+name: Flow Configuration - Exposure
+author: theamanrawat
+severity: medium
+description: Detects an exposed Flow configuration file. These files may contain sensitive information such as credentials, internal endpoints, or environment settings.
+tags:
+- exposure
+- config
+- flow
+- devops
+- vuln
+- nuclei
+references:
+- https://flow.org/en/docs/config/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.flowconfig
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[include]'
+    - '[ignore]'
+    - build
+    - lib
+  - type: status
+    status:
+    - 200

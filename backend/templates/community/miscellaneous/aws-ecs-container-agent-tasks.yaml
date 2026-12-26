@@ -1,0 +1,31 @@
+id: aws-ecs-container-agent-tasks
+name: aws-ecs-container-agent-tasks
+author: dogasantos
+severity: info
+description: Aws container metadata content
+tags:
+- miscellaneous
+- aws
+- docker
+- ec2
+- misc
+- vuln
+- nuclei
+references:
+- https://docs.aws.amazon.com/en_us/elasticbeanstalk/latest/dg/create_deploy_docker_ecstutorial.html#create_deploy_docker_ecstutorial_connect_inspect
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /v1/metadata
+  - /v1/tasks
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - arn:aws:ecs
+  - type: status
+    status:
+    - 200

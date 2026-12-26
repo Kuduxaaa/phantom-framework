@@ -1,0 +1,30 @@
+id: wp-hello-dolly-fpd
+name: WordPress Plugin Hello Dolly - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Plugin Hello Dolly plugin files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- debug
+- wordpress
+- fpd
+- vuln
+- hello-dolly
+- wp-plugin
+- nuclei
+references:
+- https://wordpress.org/plugins/hello-dolly/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/hello-dolly/hello.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "hello-dolly")
+    - contains_any(body, "Fatal error", "Uncaught Error","Call to undefined") || contains_all(body, "Warning:","failed to open stream")

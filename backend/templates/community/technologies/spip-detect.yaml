@@ -1,0 +1,37 @@
+id: spip-detect
+name: SPIP - Detect
+author: s4e-io
+severity: info
+description: Detects a SPIP and SPIP version.
+tags:
+- spip
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://www.spip.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - '(?i-ms:Composed-By: SPIP)'
+    - (?i-ms:X-Spip-Cache:)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: spip_version
+    part: header
+    group: 1
+    regex:
+    - '(?i-ms:Composed-By: SPIP ([0-9]{1,2}.[0-9]{1,2}.[0-9]{1,2}) @ www.spip.net)'

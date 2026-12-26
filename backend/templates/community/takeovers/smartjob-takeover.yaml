@@ -1,0 +1,26 @@
+id: smartjob-takeover
+name: Smartjob Takeover Detection
+author: pdteam
+severity: high
+description: Smartjob takeover was detected.
+tags:
+- takeover
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/139
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Job Board Is Unavailable
+    - This job board website is either expired
+    - This job board website is either expired or its domain name is invalid.

@@ -1,0 +1,30 @@
+id: np-data-cache
+name: NP Data Cache Panel - Detect
+author: tess
+severity: info
+description: NP Data Cache panel was detected.
+tags:
+- np
+- panel
+- cache
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - NP Data Cache
+    - Server logs (if subscribed)
+  - type: status
+    status:
+    - 200

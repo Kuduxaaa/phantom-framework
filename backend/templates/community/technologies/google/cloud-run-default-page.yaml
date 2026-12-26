@@ -1,0 +1,29 @@
+id: cloud-run-default-page
+name: Google Cloud Run Default Page
+author: dhiyaneshDK
+severity: info
+tags:
+- tech
+- cloudrun
+- google
+- discovery
+- nuclei
+references:
+- https://cloud.google.com/run/docs/overview/what-is-cloud-run
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Congratulations | Cloud Run
+    - alt="A group celebrating
+  - type: status
+    status:
+    - 200

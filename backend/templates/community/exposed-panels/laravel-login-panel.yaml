@@ -1,0 +1,30 @@
+id: laravel-login-panel
+name: Laravel Login - Panel Detection
+author: ProjectDiscoveryAI
+severity: info
+description: A Laravel login panel was detected.
+tags:
+- laravel
+- login
+- panel
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login
+  - /authentication/login
+  - /login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="Laravel"
+    - Laravel Login
+  - type: status
+    status:
+    - 200

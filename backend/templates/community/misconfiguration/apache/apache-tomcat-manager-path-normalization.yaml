@@ -1,0 +1,42 @@
+id: apache-tomcat-manager-path-normalization
+name: Apache Tomcat Manager Path Normalization Panel - Detect
+author: brenocss,organiccrap
+severity: info
+description: Apache Tomcat Manager Path Normalization login panel was discovered via path normalization. Normalizing a path involves modifying the string that identifies a path or file so that it conforms to a valid path on the target operating system.
+tags:
+- panel
+- tomcat
+- apache
+- misconfig
+- intrusive
+- vuln
+- nuclei
+references:
+- https://i.blackhat.com/us-18/Wed-August-8/us-18-Orange-Tsai-Breaking-Parser-Logic-Take-Your-Path-Normalization-Off-And-Pop-0days-Out-2.pdf
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+variables:
+  randstr: vJXSdSFwBJIO4xED
+requests:
+- method: GET
+  path:
+  - /..;/manager/html
+  - /..;/..;/manager/html;/
+  - /..;/host-manager/html
+  - /..;/..;/host-manager/html;/
+  - /vJXSdSFwBJIO4xED/..;/manager/html
+  - /vJXSdSFwBJIO4xED/..;/host-manager/html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - username="tomcat" password="s3cret"
+    - manager-gui
+  - type: status
+    negative: true
+    status:
+    - 403

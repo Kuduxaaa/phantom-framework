@@ -1,0 +1,30 @@
+id: sage-panel
+name: Sage X3 Login Panel - Detect
+author: pikpikcu,daffainfo
+severity: info
+description: Sage X3 login panel was detected.
+tags:
+- panel
+- sage
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login/page
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Sage  X3</title>
+    - '''/auth/sage-id/registerStart'''
+  - type: status
+    status:
+    - 200

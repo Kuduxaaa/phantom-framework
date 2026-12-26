@@ -1,0 +1,32 @@
+id: cofense-vision-panel
+name: Cofense Vision Login Panel - Detect
+author: Adam Crosser
+severity: info
+description: Cofense Vision login panel was detected.
+tags:
+- panel
+- cofense
+- vision
+- discovery
+- nuclei
+references:
+- https://cofense.com
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Vision</title>
+    - Cofense Inc.
+  - type: status
+    status:
+    - 200

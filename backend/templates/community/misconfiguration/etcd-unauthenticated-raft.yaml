@@ -1,0 +1,40 @@
+id: http-etcd-unauthenticated-raft
+name: etcd RAFT Unauthenticated API
+author: x3lfyn
+severity: high
+description: etcd's v2 API is reachable without authentication, exposing the /v2/members endpoint. This endpoint discloses the full cluster membership list, including each member's name, internal peer URLs, and client URLs, without requiring any credentials.
+tags:
+- misconfig
+- unauth
+- etcd
+- exposure
+- nuclei
+references:
+- https://etcd.io/docs/v3.5/op-guide/authentication/
+- https://etcd.io/docs/v3.5/op-guide/security/
+info:
+  cwe-id: CWE-306
+  remediation: 'Disable the deprecated v2 API (etcd 3.4+ defaults to v2 disabled; confirm `--enable-v2=false`), enable client authentication and RBAC, and restrict network access to etcd''s client
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /members
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - peerURLs
+    - clientURLs
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

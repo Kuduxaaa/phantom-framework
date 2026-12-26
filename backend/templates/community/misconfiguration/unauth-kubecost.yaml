@@ -1,0 +1,35 @@
+id: unauth-kubecost
+name: KubeCost - Unauthenticated Dashboard Exposure
+author: pussycat0x
+severity: medium
+description: KubeCost Dashboard is exposed to external users.
+tags:
+- misconfig
+- exposure
+- unauth
+- kubecost
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/photo?fbid=470414125129112&set=pcb.470413798462478
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /overview.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cluster Overview | Kubecost</title>
+    - <title>Kubecost</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

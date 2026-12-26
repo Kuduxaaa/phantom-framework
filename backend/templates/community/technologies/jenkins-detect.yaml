@@ -1,0 +1,42 @@
+id: jenkins-detect
+name: Jenkins Detection
+author: philippdelteil,daffainfo,c-sh0,AdamCrosser
+severity: info
+tags:
+- tech
+- jenkins
+- detect
+- discovery
+- nuclei
+references:
+- https://www.jenkins.io/doc/book/using/remote-access-api/#RemoteaccessAPI-DetectingJenkinsversion
+- https://github.com/jenkinsci/jenkins/pull/470
+- https://www.jenkins.io/doc/book/security/access-control/permissions/#access-granted-without-overallread
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /whoAmI/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'x-jenkins:'
+    case-insensitive: true
+  - type: word
+    words:
+    - Jenkins
+  extractors:
+  - type: kval
+    name: version
+    kval:
+    - x-jenkins
+  - type: kval
+    kval:
+    - version

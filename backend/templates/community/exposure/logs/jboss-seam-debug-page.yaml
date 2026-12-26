@@ -1,0 +1,30 @@
+id: jboss-seam-debug-page
+name: Jboss Seam Debug Page Enabled
+author: dhiyaneshDK
+severity: medium
+description: Jboss Seam Debug Page was exposed.
+tags:
+- jboss
+- logs
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/jaeles-project/jaeles-signatures/blob/master/common/jboss-seam-debug-page.yaml
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /debug.seam
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - SeamDebugPage
+    - org.jboss.seam
+  - type: status
+    status:
+    - 200

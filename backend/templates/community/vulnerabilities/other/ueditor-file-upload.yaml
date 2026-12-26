@@ -1,0 +1,32 @@
+id: ueditor-file-upload
+name: UEditor - Arbitrary File Upload
+author: princechaddha
+severity: high
+description: UEditor contains an arbitrary file upload vulnerability. An attacker can upload arbitrary files to the server, which in turn can be used to make the application execute file content as code, As a result, an attacker can possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- ueditor
+- fileupload
+- intrusive
+- vuln
+- nuclei
+references:
+- https://zhuanlan.zhihu.com/p/85265552
+- https://www.freebuf.com/vuls/181814.html
+info:
+  cwe-id: CWE-434
+  cvss-score: 8.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ueditor/net/controller.ashx?action=catchimage&encode=utf-8
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - 没有指定抓取源

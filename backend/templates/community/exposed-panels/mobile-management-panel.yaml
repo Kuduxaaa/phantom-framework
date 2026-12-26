@@ -1,0 +1,34 @@
+id: mobile-management-panel
+name: Mobile Management Platform Panel - Detect
+author: ritikchaddha
+severity: info
+description: Mobile Management Platform panel was detected.
+tags:
+- panel
+- mobile
+- management
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 移动管理平台-企业管理
+    - Mobile management platform
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version = "(.*)")

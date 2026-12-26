@@ -1,0 +1,34 @@
+id: ec2-instance-information
+name: EC2 Instance Information
+author: DhiyaneshDk
+severity: low
+description: EC2 Instance information is exposed.
+tags:
+- misconfig
+- ec2
+- aws
+- amazon
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/ExWareLabs/photos/a.361854183878462/5567070616690100/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>EC2 Instance Information</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

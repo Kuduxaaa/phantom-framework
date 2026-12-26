@@ -1,0 +1,30 @@
+id: sharry-detect
+name: Sharry - Detect
+author: rxerium
+severity: info
+description: Sharry is a self-hosted file-sharing application supporting uploads through shareable links.
+tags:
+- tech
+- sharry
+- file-sharing
+- detect
+- nuclei
+references:
+- https://github.com/eikek/sharry
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Sharry</title>
+    - assets/sharry-webapp/
+  - type: status
+    status:
+    - 200

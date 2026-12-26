@@ -1,0 +1,19 @@
+id: jaeles-api-key-api-key-21
+name: Slack Token
+severity: high
+tags:
+- passive
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles reads every answer with this rule; this signature reads the page the scan starts from.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - (regex("(xox[pboa]-[0-9]{12}-[0-9]{12}-[0-9]{12}-[a-z0-9]{32})", header) || regex("(xox[pboa]-[0-9]{12}-[0-9]{12}-[0-9]{12}-[a-z0-9]{32})", body))

@@ -1,0 +1,40 @@
+id: opentouch-multimediaservices-panel
+name: OpenTouch Multimedia Services - Detect
+author: righettod
+severity: info
+description: OpenTouch Multimedia Services Login Panel was detected.
+tags:
+- panel
+- opentouch
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.al-enterprise.com/-/media/assets/internet/documents/opentouch-multimedia-services-datasheet-en.pdf
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /authenticationform/login
+  - /authenticationform/jsp/logonWeb.jsp
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - OpenTouch
+    - Multimedia Services
+    - Alcatel-Lucent
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Version\s+([0-9.-]+))

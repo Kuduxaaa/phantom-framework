@@ -1,0 +1,35 @@
+id: glance-dashboard-panel
+name: Glance Dashboard - Detect
+author: meisterlos
+severity: info
+description: Glance self-hosted dashboard was detected.
+tags:
+- panel
+- glance
+- dashboard
+- selfhosted
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/glanceapp/glance
+- https://github.com/glanceapp/glance/blob/main/docs/configuration.md
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - const pageData = {
+    - class="mobile-navigation-icons"
+    - class="theme-choices"
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,33 @@
+id: phoronix-panel
+name: Phoronix Test Suite Panel - Detect
+author: pikpikcu
+severity: info
+description: Phoronix Test Suite panel was detected.
+tags:
+- panel
+- phoronix
+- phoronix-media
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>Phoronix Test Suite (.*) - Phoromatic - Welcome</title>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<title>Phoronix Test Suite (.*) - Phoromatic - Welcome</title>)

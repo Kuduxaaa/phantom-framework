@@ -1,0 +1,25 @@
+id: spinnaker-detect
+name: Spinnaker Detect
+author: Adam Crosser
+severity: info
+description: Detects the Spinnaker continuous delivery software
+tags:
+- tech
+- spinnaker
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <spinnaker ng-if="!authenticating"></spinnaker>
+  - type: dsl
+    dsl:
+    - contains(tolower(header), 'x-spinnaker-priority')

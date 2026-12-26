@@ -1,0 +1,29 @@
+id: hugegraph-studio-detect
+name: HugeGraph Studio - Detect
+author: pussycat0x
+severity: info
+description: HugeGraph Studio was detected.
+tags:
+- hugegraph
+- studio
+- detect
+- tech
+- discovery
+- nuclei
+references:
+- https://github.com/hugegraph/hugegraph-studio
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>HugeGraph Studio
+  - type: status
+    status:
+    - 200

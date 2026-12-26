@@ -1,0 +1,32 @@
+id: zenphoto-setup
+name: Zenphoto <1.5 Installer - Detect
+author: pdteam
+severity: critical
+description: Zenphoto setup page before version 1.5 is susceptible to sensitive information disclosure due to misconfiguration.
+tags:
+- misconfig
+- panel
+- zenphoto
+- setup
+- installer
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-284
+  cvss-score: 9.4
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /zp-core/setup/index.php
+  - /zp/zp-core/setup/index.php
+  - /gallery/zp-core/setup/index.php
+  - /zenphoto/zp-core/setup/index.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Welcome to Zenphoto! This page will set up Zenphoto

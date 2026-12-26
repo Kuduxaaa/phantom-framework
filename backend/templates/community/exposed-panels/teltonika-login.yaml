@@ -1,0 +1,31 @@
+id: teltonika-login
+name: Teltonika Login Panel - Detect
+author: idealphase
+severity: info
+description: Teltonika login panel was detected.
+tags:
+- panel
+- teltonika
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7819
+- https://teltonika-iot-group.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/luci
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>Teltonika(.*) - Web UI</title>)
+  - type: status
+    status:
+    - 200

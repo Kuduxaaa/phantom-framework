@@ -1,0 +1,23 @@
+id: parallels-html-client
+name: Parallels HTML5 Client Login Panel - Detect
+author: pdteam
+severity: info
+description: Parallels HTML5 Client login panel was detected.
+tags:
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /RASHTML5Gateway/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Parallels HTML5 Client</title>

@@ -1,0 +1,67 @@
+id: phpinfo-files
+name: PHPinfo Page - Detect
+author: pdteam,daffainfo,meme-lord,dhiyaneshDK,wabafet,mastercho
+severity: low
+description: PHPinfo page was detected. The output of the phpinfo() command can reveal sensitive and detailed PHP environment information.
+tags:
+- config
+- exposure
+- phpinfo
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  remediation: Remove PHP Info pages from publicly accessible sites, or restrict access to authorized users only.
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  attack: batteringram
+  payloads:
+    paths:
+    - php.php
+    - php2.php
+    - phpinfo.php
+    - info.php
+    - infophp.php
+    - php_info.php
+    - test.php
+    - i.php
+    - a.php
+    - p.php
+    - pi.php
+    - asdf.php
+    - pinfo.php
+    - phpversion.php
+    - time.php
+    - inf0.php
+    - index.php
+    - temp.php
+    - old_phpinfo.php
+    - infos.php
+    - linusadmin-phpinfo.php
+    - php-info.php
+    - dashboard/phpinfo.php
+    - _profiler/phpinfo.php
+    - _profiler/phpinfo
+    - ?phpinfo=1
+    - l.php?act=phpinfo
+    - testxx.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - PHP Extension
+    - PHP Version
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:>PHP Version <\/td><td class="v">([0-9.]+))

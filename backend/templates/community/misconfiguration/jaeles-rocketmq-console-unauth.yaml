@@ -1,0 +1,26 @@
+id: jaeles-rocketmq-console-unauth
+name: RocketMq Console Unauth
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /cluster/list.query
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "putMessageDistributeTime") || contains(body, "putMessageDistributeTime"))
+  - type: dsl
+    dsl:
+    - (contains(header, "runtime") || contains(body, "runtime"))

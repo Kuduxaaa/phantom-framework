@@ -1,0 +1,38 @@
+id: monsta-ftp-detect
+name: Monsta FTP - Detect
+author: rxerium
+severity: info
+description: Detects Monsta FTP web-based file manager interface.
+tags:
+- tech
+- monsta
+- ftp
+- detect
+- discovery
+- nuclei
+references:
+- https://www.monstaftp.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - ng-app="MonstaFTP"
+    - <title>Monsta FTP
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:monsta-min-([0-9.]+)\.js)

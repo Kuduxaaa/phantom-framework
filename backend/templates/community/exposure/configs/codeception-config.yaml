@@ -1,0 +1,30 @@
+id: codeception-config
+name: Codeception YAML Configuration File - Detect
+author: DhiyaneshDk
+severity: low
+description: Codeception YAML configuration file was detected.
+tags:
+- exposure
+- devops
+- codeception
+- config
+- cicd
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /codeception.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'paths:'
+    - 'settings:'
+  - type: status
+    status:
+    - 200

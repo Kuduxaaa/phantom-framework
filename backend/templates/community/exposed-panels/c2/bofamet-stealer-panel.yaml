@@ -1,0 +1,33 @@
+id: bofamet-stealer-panel
+name: Bofamet Stealer C2 Panel - Detect
+author: pussycat0x
+severity: info
+description: Bofamet Stealer C2 Login Panel was discovered
+tags:
+- c2
+- bofamet
+- stealer
+- panel
+- cti
+- login
+- vuln
+- nuclei
+references:
+- https://x.com/solostalking/status/1937841436029812974
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>BOFAMET
+    - Powered by BOFAMET.
+  - type: status
+    status:
+    - 200

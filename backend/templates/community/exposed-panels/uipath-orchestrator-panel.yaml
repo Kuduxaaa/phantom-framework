@@ -1,0 +1,33 @@
+id: uipath-orchestrator-panel
+name: UiPath Orchestrator Login Panel - Detect
+author: righettod
+severity: info
+description: UiPath Orchestrator login panel was detected.
+tags:
+- panel
+- uipath
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.uipath.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Account/Login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>uipath orchestrator")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:\?(?:version|v)=([0-9.]+))

@@ -1,0 +1,41 @@
+id: wp-better-wp-security-login-disclosure
+name: WordPress Solid Security < 9.0.1 - Unauthenticated Login Page Disclosure
+author: 0x_Akoko
+severity: medium
+description: WordPress Solid Security (formerly iThemes Security/Better WP Security) plugin before 9.0.1 is vulnerable to login page disclosure. When the Hide Backend feature is enabled and comments require user registration, the secret login URL token is exposed in the HTML source via the itsec-hb-token parameter in the comment form login links.
+tags:
+- wordpress
+- wp-plugin
+- wp
+- exposure
+- ithemes
+- solid-security
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/better-wp-security/
+- https://wpscan.com/vulnerability/b7201fc1-d825-484f-aca9-ba14a968179b/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "itsec-hb-token=")
+  extractors:
+  - type: regex
+    name: secret-login-slug
+    group: 1
+    regex:
+    - (?-ms:itsec-hb-token=([a-zA-Z0-9_-]+))

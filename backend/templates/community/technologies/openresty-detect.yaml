@@ -1,0 +1,28 @@
+id: openresty-detect
+name: OpenResty detection
+author: jcockhren
+severity: info
+description: Some deployments of OpenResty spill their version numbers.
+tags:
+- tech
+- openresty
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(server, "openresty")
+  extractors:
+  - type: regex
+    part: header
+    group: 0
+    regex:
+    - (?i-ms:openresty/[0-9.]+)

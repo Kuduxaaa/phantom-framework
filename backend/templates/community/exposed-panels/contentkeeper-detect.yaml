@@ -1,0 +1,36 @@
+id: contentkeeper-detect
+name: ContentKeeper Cloud Panel - Detect
+author: geeknik
+severity: info
+description: ContentKeeper Cloud panel was detected.
+tags:
+- contentkeeper
+- panel
+- discovery
+- nuclei
+references:
+- https://www.contentkeeper.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/ck/domenu.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - ContentKeeper Technologies</div>
+    - ContentKeeper</span>.com
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

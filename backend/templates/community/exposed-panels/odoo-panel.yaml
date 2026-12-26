@@ -1,0 +1,38 @@
+id: odoo-panel
+name: Odoo - Panel Detect
+author: DhiyaneshDK,righettod
+severity: info
+tags:
+- login
+- panel
+- odoo
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web/login
+  - /
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Odoo</title>
+    - odoo.session_info
+    - web.layout.odooscript
+  - type: word
+    words:
+    - Log in
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

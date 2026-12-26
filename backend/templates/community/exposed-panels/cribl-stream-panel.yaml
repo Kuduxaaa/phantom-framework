@@ -1,0 +1,35 @@
+id: cribl-stream-panel
+name: Cribl Stream - Login Panel
+author: rxerium
+severity: info
+description: Cribl Stream, formerly known as Cribl LogStream, web interface was detected.
+tags:
+- panel
+- cribl
+- stream
+- logstream
+- nuclei
+references:
+- https://docs.cribl.io/stream/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cribl LogStream</title>
+    - <title>Cribl Stream</title>
+    - <title>Cribl</title>
+  - type: word
+    words:
+    - stream.ico
+    - window.CRIBL
+    - static/css/main-light.css
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,41 @@
+id: springboot-startup
+name: Springboot Actuator startup
+author: ELSFA7110
+severity: low
+description: The startup endpoint provides information about the application’s startup sequence.
+tags:
+- misconfig
+- springboot
+- exposure
+- vuln
+- nuclei
+references:
+- https://docs.spring.io/spring-boot/docs/current/actuator-api/htmlsingle/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /startup
+  - /actuator/startup
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - springBootVersion
+    - startTime
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    - application/vnd.spring-boot.actuator.v2+json
+    - application/vnd.spring-boot.actuator.v3+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

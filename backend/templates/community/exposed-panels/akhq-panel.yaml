@@ -1,0 +1,28 @@
+id: akhq-panel
+name: AKHQ Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: AKHQ Panel was discovered.
+tags:
+- akhq
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ui/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>AKHQ</title>
+    - AKHQ_PREFIX_UI
+  - type: status
+    status:
+    - 200

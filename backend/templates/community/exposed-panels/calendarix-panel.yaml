@@ -1,0 +1,29 @@
+id: calendarix-panel
+name: Calendarix Admin Login Panel - Detect
+author: r3dg33k
+severity: info
+description: Calendarix admin login panel was detected.
+tags:
+- panel
+- calendarix
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /calendarix/admin/cal_login.php
+  - /calendar/admin/cal_login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Calendarix Admin Login

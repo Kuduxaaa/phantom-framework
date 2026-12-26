@@ -1,0 +1,29 @@
+id: logto-panel
+name: Logto - Panel
+author: HaroonArshad-53
+severity: info
+description: Logto admin console was detected.
+tags:
+- panel
+- logto
+- iam
+- detect
+- nuclei
+references:
+- https://logto.io/
+- https://github.com/logto-io/logto
+- https://docs.logto.io/quick-start
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "/console/assets/@logto-", "/console/assets/index-")

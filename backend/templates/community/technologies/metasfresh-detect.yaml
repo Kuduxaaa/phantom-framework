@@ -1,0 +1,35 @@
+id: metasfresh-detect
+name: metasfresh - Detect
+author: rxerium
+severity: info
+description: metasfresh is an open-source enterprise resource planning system.
+tags:
+- tech
+- metasfresh
+- erp
+- detect
+- nuclei
+references:
+- https://metasfresh.com/
+- https://github.com/metasfresh/metasfresh
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?i-ms:<title>metasfresh</title>)
+    - (?-ms:/bundle-[a-z0-9-]+\.js)
+  - type: word
+    words:
+    - <script src="/config.js"></script>
+  - type: status
+    status:
+    - 200

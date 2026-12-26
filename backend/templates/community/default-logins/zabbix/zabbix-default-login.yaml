@@ -1,0 +1,49 @@
+id: zabbix-default-login
+name: Zabbix Default Login
+author: pdteam
+severity: high
+description: Zabbix default admin credentials were discovered.
+tags:
+- zabbix
+- default-login
+- vuln
+- nuclei
+references:
+- https://openbaton.github.io/documentation/zabbix-server-configuration-3.0/
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /{{path}} HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+
+    X-Requested-With: XMLHttpRequest
+
+
+    name={{username}}&password={{password}}&autologin=1&enter=Sign+in'
+  attack: clusterbomb
+  payloads:
+    path:
+    - index.php
+    - zabbix/index.php
+    username:
+    - Admin
+    password:
+    - zabbix
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - zabbix.php?action=dashboard.view
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

@@ -1,0 +1,24 @@
+id: bigbluebutton-detect
+name: BigBlueButton Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- bigbluebutton
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>BigBlueButton</title>
+  - type: status
+    status:
+    - 200

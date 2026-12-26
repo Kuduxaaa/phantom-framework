@@ -1,0 +1,32 @@
+id: strapi-panel
+name: Strapi Login Panel - Detect
+author: idealphase,righettod
+severity: info
+description: Strapi login panel was detected.
+tags:
+- panel
+- strapi
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/strapi/strapi
+- https://strapi.io/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/auth/login
+  - /admin/plugins/users-permissions/auth/login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>strapi admin</title>", "<title>welcome to your strapi app</title>")

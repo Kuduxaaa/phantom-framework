@@ -1,0 +1,31 @@
+id: 3cx-config
+name: 3CX Config - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: 3CX Configuration file was discovered.
+tags:
+- 3cx
+- config
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.3cx.com/docs/configure-pbx-automatically/
+info:
+  cwe-id: CWE-219
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /SetupConfig.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 3CX
+    - <SetupConfig
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/xml")

@@ -1,0 +1,37 @@
+id: appspace-panel
+name: Appspace Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: Appspace is the workplace experience platform for your whole team that lets you manage it all – from employee communications to your physical office spaces.
+tags:
+- appspace
+- panel
+- detect
+- discovery
+- nuclei
+references:
+- https://www.appspace.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /app/login.aspx
+  - /signin/#!/login?returnUrl=%2Fapp%2Fdefault.aspx
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - .appspace-ui
+    - appspace-logo
+    - <title>Appspace</title>
+    - class="btnSSOAppspace
+    - Sign in to Appspace Core
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

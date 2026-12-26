@@ -1,0 +1,26 @@
+id: anteon-dashboard-unauth
+name: Anteon Dashboard - Unauthenticated
+author: DhiyaneshDk
+severity: medium
+description: The Anteon Dashboard was found to be accessible via the /dashboard endpoint without authentication.This exposure may allow unauthorized users to gain insights into internal services, configurations, or sensitive operational data depending on the permissions and features enabled on the dashboard.
+tags:
+- anteon
+- misconfig
+- dashboard
+- unauth
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, 'Anteon','Monitoring Solution')
+    - status_code == 200

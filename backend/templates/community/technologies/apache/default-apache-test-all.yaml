@@ -1,0 +1,27 @@
+id: default-apache-test-all
+name: Apache HTTP Server Test Page
+author: andydoering
+severity: info
+description: Detects default installations of apache (not just apache2 or installations on CentOS)
+tags:
+- tech
+- apache
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>.*?Apache(|\d+) .*?(Default|Test).*?</title>)
+    - (?-ms:<title>(Default|Test).*? Apache(|\d+).*?</title>)
+  extractors:
+  - type: kval
+    kval:
+    - server

@@ -1,0 +1,39 @@
+id: chronograf-unauth
+name: Chronograf - Unauthenticated API Access
+author: s4e-io
+severity: high
+description: Detects Chronograf instances running without authentication, exposing stored InfluxDB and Kapacitor sources that can be read or used to query and write data through the Chronograf proxy.
+tags:
+- misconfig
+- chronograf
+- influxdb
+- unauth
+- nuclei
+references:
+- https://docs.influxdata.com/chronograf/v1/administration/managing-security/
+- https://docs.influxdata.com/chronograf/v1/administration/managing-influxdb-users/
+info:
+  cwe-id: CWE-306
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /chronograf/v1/sources HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "json")
+    - contains(to_lower(header), "x-chronograf-version")
+    - contains(body, "\"sources\"")
+  extractors:
+  - type: kval
+    kval:
+    - x-chronograf-version

@@ -1,0 +1,48 @@
+id: home-assistant-installer
+name: Home Assistant - Installer Exposure
+author: s4e-io
+severity: high
+description: Home Assistant contains an installer exposure caused by the onboarding API accepting a new owner account without authentication until the first user is created, letting remote attackers become the owner and take full control of the smart home and its connected devices.
+tags:
+- misconfig
+- exposure
+- install
+- homeassistant
+- nuclei
+references:
+- https://github.com/home-assistant/core/blob/2026.11.2/homeassistant/components/onboarding/views.py
+- https://www.home-assistant.io/getting-started/onboarding/
+- https://www.home-assistant.io/installation/linux
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET /manifest.json HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'GET /api/onboarding HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\\{\\s*\"step\"\\s*:\\s*\"user\"\\s*,\\s*\"done\"\\s*:\\s*false\\s*\\}", body)
+    - contains(body, "\"core_config\"")
+    - contains(content_type, "json")
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (contains_all(body_1, "\"name\":\"Home Assistant\"", "Home automation platform that puts local control and privacy first") && contains(content_type_1, "application/manifest+json") && (status_code_1 == 200))

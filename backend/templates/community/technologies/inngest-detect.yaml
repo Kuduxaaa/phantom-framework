@@ -1,0 +1,32 @@
+id: inngest-detect
+name: Inngest - Detect
+author: rxerium
+severity: info
+description: Inngest is a workflow orchestration platform for stateful functions, event-driven applications, and AI workflows.
+tags:
+- tech
+- inngest
+- workflow
+- orchestration
+- automation
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/inngest/inngest
+- https://www.inngest.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>Inngest Server</title>")
+    - contains(to_lower(header), "x-inngest-server-kind:")

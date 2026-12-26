@@ -1,0 +1,47 @@
+id: collibra-properties
+name: Collibra Properties Exposure
+author: 0xPugal
+severity: high
+description: Detected exposed Collibra Properties.
+tags:
+- exposure
+- config
+- collibra-properties
+- collibra
+- vuln
+- nuclei
+references:
+- https://twitter.com/shaybt12/status/1662431219223605254
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /collibra.properties
+  - /app/collibra.properties
+  - /src/collibra.properties
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - collibra.url
+    - collibra.port
+    - collibra.user
+    - collibra.password
+  - type: word
+    part: header
+    words:
+    - text/plain
+    - bytes
+    case-insensitive: true
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

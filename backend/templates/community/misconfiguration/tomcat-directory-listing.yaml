@@ -1,0 +1,38 @@
+id: tomcat-directory-listing
+name: Apache Tomcat - Directory Listing Enabled
+author: oleveloper
+severity: medium
+description: Directory listing is enabled on the Apache Tomcat server, allowing users to view the contents of web directories.This could lead to unauthorized access to sensitive files and potential information disclosure.
+tags:
+- tomcat
+- misconfig
+- listing
+- kisa
+- vuln
+- nuclei
+references:
+- https://isms.kisa.or.kr
+info:
+  remediation: 'Disable directory listings by setting the listings parameter to false in the web.xml under the DefaultServlet. This helps prevent unauthorized directory browsing and protects sensitive files.
+
+    '
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Directory Listing For
+    - <a href=
+  - type: regex
+    part: header
+    regex:
+    - (?i-ms:content-type:.*text/html)
+  - type: status
+    status:
+    - 200

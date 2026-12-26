@@ -1,0 +1,33 @@
+id: zincsearch-detect
+name: ZincSearch - Detect
+author: rxerium
+severity: info
+description: ZincSearch, a lightweight search engine written in Go, was detected.
+tags:
+- tech
+- zincsearch
+- search
+- detect
+- nuclei
+references:
+- https://github.com/zincsearch/zincsearch
+- https://zincsearch.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ZincSearch</title>
+  - type: regex
+    regex:
+    - (?-ms:\./assets/index[.-][A-Za-z0-9_-]+\.js)
+  - type: status
+    status:
+    - 200

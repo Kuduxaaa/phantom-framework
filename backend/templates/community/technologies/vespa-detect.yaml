@@ -1,0 +1,37 @@
+id: vespa-detect
+name: Vespa - Detect
+author: rxerium
+severity: info
+description: Vespa, an open-source big-data serving engine used for low-latency search, recommendation, and vector/embedding retrieval, increasingly deployed as the retrieval backend in AI and RAG (retrieval-augmented generation) pipelines, was detected. Exposed config-server or container endpoints could have leaked application deployment metadata, cluster status, and version information, and may have allowed unauthenticated access to indexed/vectorized data if the query API was left open.
+tags:
+- tech
+- vespa
+- ai
+- vector-db
+- search
+- detect
+- discovery
+- nuclei
+references:
+- https://vespa.ai/
+- https://github.com/vespa-engine/vespa
+- https://docs.vespa.ai/en/reference/state-v1.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ApplicationStatus
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"vespa"'
+    - '"version"'
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"vespa"\s*:\s*\{\s*"version"\s*:\s*"([0-9\.]+)")

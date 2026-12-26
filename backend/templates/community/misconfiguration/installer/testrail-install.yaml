@@ -1,0 +1,27 @@
+id: testrail-install
+name: TestRail Installation Wizard
+author: DhiyaneshDk
+severity: high
+description: TestRail is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- testrail
+- install
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php?/installer
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - TestRail Installation Wizard
+  - type: status
+    status:
+    - 200

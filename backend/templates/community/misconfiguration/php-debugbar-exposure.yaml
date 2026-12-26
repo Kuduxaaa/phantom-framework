@@ -1,0 +1,33 @@
+id: php-debugbar-exposure
+name: Php Debug Bar - Exposure
+author: ritikchaddha,pdteam,DhiyaneshDk,geeknik
+severity: high
+description: The DebugBar integrates easily into projects and can display profiling data from any part of your application.This template detects exposed PHP Debug Bars by looking for known response bodies and the `phpdebugbar-id` in headers.
+tags:
+- misconfig
+- php
+- phpdebug
+- exposure
+- debug
+- vuln
+- nuclei
+references:
+- https://hackerone.com/reports/1883806
+- http://phpdebugbar.com/
+- https://github.com/maximebf/php-debugbar
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /_debugbar/open
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains_all(body, "phpdebugbar", "widget") && status_code == 200
+    - contains(header, "phpdebugbar-id")
+    - contains_all(body, "\"utime\"","\"datetime\"","{\"id") && contains(content_type, "application/json")

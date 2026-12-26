@@ -1,0 +1,31 @@
+id: hugo-detect
+name: Hugo Detect
+author: daffainfo
+severity: info
+description: Hugo is a fast and modern static site generator written in Go
+tags:
+- tech
+- hugo
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta name=generator content="Hugo
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?m-s:<meta name=generator content="Hugo ([0-9.]+)">)

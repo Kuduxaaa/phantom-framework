@@ -1,0 +1,38 @@
+id: python-requirements-disclosure
+name: Python Requirements File Disclosure
+author: 0x_Akoko
+severity: low
+description: Detected Python requirements.txt file. This file contains Python package dependencies and versions that could reveal technology stack, vulnerable package versions, and internal dependencies.
+tags:
+- exposure
+- python
+- config
+- misconfig
+- vuln
+- nuclei
+references:
+- https://pip.pypa.io/en/stable/reference/requirements-file-format/
+info:
+  cwe-id: CWE-538
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /requirements.txt
+  - /requirements/requirements.txt
+  - /app/requirements.txt
+  - /src/requirements.txt
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "text/plain")
+    - contains_any(body, "==", ">=", "<=", "~=")
+    - '!contains(body, "<!DOCTYPE") && !contains(body, "<html") && !contains(body, "{\"props\"") && !contains(body, "<script")'
+    - len(body) > 10 && len(body) < 20000

@@ -1,0 +1,29 @@
+id: elemiz-network-manager
+name: Elemiz Network Manager Login Panel - Detect
+author: pussycat0x
+severity: info
+description: Elemiz Network Manager login panel was detected.
+tags:
+- elemiz
+- manager
+- login
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Elemiz Network Manager
+  - type: status
+    status:
+    - 200

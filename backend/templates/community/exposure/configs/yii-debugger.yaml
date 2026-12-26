@@ -1,0 +1,42 @@
+id: yii-debugger
+name: View Yii Debugger Information
+author: geeknik,rumble773
+severity: low
+description: Detects potential exposure to Yii Debugger information.
+tags:
+- yii
+- debug
+- exposure
+- vuln
+- nuclei
+references:
+- https://yii2-framework.readthedocs.io/en/stable/guide/tool-debugger/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /debug/default/view.html
+  - /debug/default/view
+  - /frontend/web/debug/default/view
+  - /web/debug/default/view
+  - /sapi/debug/default/view
+  - /debug/default
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Yii Debugger</title>
+    - Status
+    - Route
+    - Log
+    - Time
+    - Memory
+    - DB
+  - type: status
+    status:
+    - 200

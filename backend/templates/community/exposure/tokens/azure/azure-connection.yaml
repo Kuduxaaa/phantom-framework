@@ -1,0 +1,30 @@
+id: azure-connection
+name: Azure Connection String
+author: DhiyaneshDK
+severity: info
+tags:
+- azure
+- exposure
+- token
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/rules/azure.yml
+- https://azure.microsoft.com/en-us/blog/windows-azure-web-sites-how-application-strings-and-connection-strings-work/
+- https://docs.microsoft.com/en-us/azure/storage/common/storage-configure-connection-string
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:(?:AccountName|SharedAccessKeyName|SharedSecretIssuer)\s*=\s*([^;]{1,80})\s*;\s*.{0,10}\s*(?:AccountKey|SharedAccessKey|SharedSecretValue)\s*=\s*([^;]{1,100})(?:;|$))
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

@@ -1,0 +1,30 @@
+id: sglang-detect
+name: SGLang - Detect
+author: insidetrust,hdm
+severity: info
+description: Detects SGLang, a high-performance LLM serving framework that provides an OpenAI-compatible API (default port 30000). This template identifies SGLang by checking for the unique /get_model_info endpoint (returning "model_path" and "is_generation") and Prometheus metrics prefixed with "sglang:". An unauthenticated server exposes inference access and reveals the underlying model path, which is extracted if found.
+tags:
+- tech
+- detect
+- sglang
+- llm
+- nuclei
+references:
+- https://github.com/sgl-project/sglang
+- https://docs.sglang.ai/backend/openai_api_completions.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /get_model_info
+  - /metrics
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "\"model_path\"", "\"is_generation\"") || contains(body, "sglang")

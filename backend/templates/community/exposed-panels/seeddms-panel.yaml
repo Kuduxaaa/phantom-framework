@@ -1,0 +1,32 @@
+id: seeddms-panel
+name: SeedDMS Login Panel - Detect
+author: pussycat0x,daffainfo
+severity: info
+description: SeedDMS login panel was detected.
+tags:
+- panel
+- seeddms
+- login
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /out/out.Login.php?referuri=%2Fout%2Fout.ViewFolder.php
+  - /dms/out/out.Login.php?referuri=%2Fout%2Fout.ViewFolder.php
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - href="/out/out.ViewFolder.php">SeedDMS</a>
+    - href="../out/out.ViewFolder.php?folderid=1">SeedDMS</a>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,35 @@
+id: ragflow-panel
+name: RAGFlow Panel - Detect
+author: rxerium
+severity: info
+description: 'RAGFlow is an open-source RAG (Retrieval-Augmented Generation) engine based on deep
+
+  document understanding.'
+tags:
+- panel
+- ragflow
+- llm
+- ai
+- rag
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/infiniflow/ragflow
+- https://ragflow.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - RAGFlow
+  - type: status
+    status:
+    - 200

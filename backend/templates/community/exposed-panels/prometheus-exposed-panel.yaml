@@ -1,0 +1,26 @@
+id: prometheus-exposed-panel
+name: Prometheus Panel - Detect
+author: organiccrap,jfbes
+severity: info
+description: Prometheus panel was detected.
+tags:
+- panel
+- prometheus
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /graph
+  - /prometheus/graph
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Prometheus Time Series Collection and Processing Server</title>

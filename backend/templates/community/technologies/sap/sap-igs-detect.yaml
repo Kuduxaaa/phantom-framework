@@ -1,0 +1,38 @@
+id: sap-igs-detect
+name: SAP Internet Graphics Server (IGS) Detection
+author: _generic_human_
+severity: info
+description: Detection of SAP Internet Graphics Server (IGS)
+tags:
+- sap
+- tech
+- igs
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - SAP IGS
+    - is running
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - SAP Internet Graphics Server
+    case-insensitive: true
+  extractors:
+  - type: kval
+    kval:
+    - Server

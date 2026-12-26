@@ -1,0 +1,28 @@
+id: baget-exposure
+name: BaGet - Exposure
+author: DhiyaneshDk
+severity: medium
+description: BaGet Package Manager is being exposed.
+tags:
+- misconfig
+- glitchtip
+- nuclei
+references:
+- https://loic-sharma.github.io/BaGet/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - content="BaGet"
+    - BaGet.Web
+  - type: status
+    status:
+    - 200

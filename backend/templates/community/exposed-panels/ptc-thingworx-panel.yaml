@@ -1,0 +1,39 @@
+id: ptc-thingworx-panel
+name: PTC ThingWorx - Panel
+author: rxerium
+severity: info
+description: 'PTC ThingWorx is an Industrial IoT (IIoT) platform for building and deploying
+
+  connected industrial applications, machine monitoring, and remote service solutions.
+
+  Exposed instances may provide unauthenticated access to IIoT dashboards and
+
+  connected device management interfaces.'
+tags:
+- panel
+- ics
+- iot
+- ptc
+- thingworx
+- discovery
+- nuclei
+references:
+- https://www.ptc.com/en/products/thingworx
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Thingworx</title>
+    - /Thingworx/Home
+    - thingworx.com
+  - type: status
+    status:
+    - 200

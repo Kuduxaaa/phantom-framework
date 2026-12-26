@@ -1,0 +1,25 @@
+id: shopizer-detect
+name: Shopizer Detection
+author: pikpikcu
+severity: info
+tags:
+- tech
+- shopizer
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /shop/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Powered by <a href="http://www.shopizer.com"

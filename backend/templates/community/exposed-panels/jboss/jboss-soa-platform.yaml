@@ -1,0 +1,38 @@
+id: jboss-soa-platform
+name: JBoss SOA Platform Login Panel - Detect
+author: ritikchaddha,righettod
+severity: info
+description: JBoss SOA Platform login panel was detected.
+tags:
+- panel
+- jboss
+- soa
+- redhat
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /css/footer.js
+  - /
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to the JBoss SOA Platform
+    - 'JBoss Enterprise SOA Platform: Embedded ESB Server'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Version\s+([A-Z0-9.]+))

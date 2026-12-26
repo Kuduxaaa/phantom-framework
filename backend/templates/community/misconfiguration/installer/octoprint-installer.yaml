@@ -1,0 +1,27 @@
+id: octoprint-installer
+name: OctoPrint Installation Page - Exposure
+author: DhiyaneshDk
+severity: high
+description: Checks for the presence of a OctoPrint Installer Page.
+tags:
+- install
+- octoprint
+- misconfig
+- intrusive
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Thank you for installing OctoPrint
+  - type: status
+    status:
+    - 200

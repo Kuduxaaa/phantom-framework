@@ -1,0 +1,54 @@
+id: confluent-schema-registry-unauth
+name: Confluent Schema Registry - Unauthenticated API Access
+author: s4e-io
+severity: high
+description: Confluent Schema Registry contains a missing authentication caused by authentication.method defaulting to NONE on the REST API, letting remote attackers read, register and delete Kafka topic schemas and change compatibility settings.
+tags:
+- confluent
+- schema-registry
+- kafka
+- exposure
+- misconfig
+- nuclei
+references:
+- https://docs.confluent.io/platform/current/schema-registry/security/index.html
+- https://docs.confluent.io/platform/current/schema-registry/develop/api.html
+- https://github.com/confluentinc/rest-utils/blob/v7.9.1/core/src/main/java/io/confluent/rest/RestConfig.java
+info:
+  cwe-id: CWE-306
+  cvss-score: 7.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L
+  remediation: 'Set authentication.method to BASIC or use mTLS, and restrict network access to the Schema Registry listener.
+
+    '
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET /config HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'GET /subjects HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - regex("\\[\\s*(\"|\\])", body)
+    - contains(content_type, "application/vnd.schemaregistry")
+    - status_code == 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (regex("\"compatibilityLevel\"\\s*:\\s*\"(NONE|BACKWARD|FORWARD|FULL)(_TRANSITIVE)?\"", body_1) && contains(content_type_1, "application/vnd.schemaregistry") && (status_code_1 == 200))

@@ -1,0 +1,36 @@
+id: weberp-detect
+name: webERP - Detect
+author: rxerium
+severity: info
+description: webERP is an open-source web-based accounting and business management system.
+tags:
+- tech
+- weberp
+- erp
+- accounting
+- detect
+- nuclei
+references:
+- https://www.weberp.org/
+- https://github.com/timschofield/webERP
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>webERP Login screen</title>)
+  - type: word
+    condition: and
+    words:
+    - name="CompanyNameField"
+    - name="UserNameEntryField"
+  - type: status
+    status:
+    - 200

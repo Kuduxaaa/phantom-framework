@@ -1,0 +1,30 @@
+id: s3cmd-config
+name: S3CMD Configuration - Detect
+author: Ice3man
+severity: info
+description: S3CMD configuration information was detected.
+tags:
+- amazon
+- config
+- exposure
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /s3cmd.ini
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '[default]'
+    - access_key
+  - type: status
+    status:
+    - 200

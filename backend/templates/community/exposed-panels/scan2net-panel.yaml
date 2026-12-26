@@ -1,0 +1,30 @@
+id: scan2net-panel
+name: Scan2Net - Panel
+author: matejsmycka
+severity: info
+description: Scan2Net Login was detected. This software is used to manage ImageAccess devices.Universities and public institutions often use ImageAccess devices.
+tags:
+- panel
+- scan2net
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /cgi/index.cgi
+    - /scanner_ico.gif
+    - Enhanced Scanning
+  - type: status
+    status:
+    - 200

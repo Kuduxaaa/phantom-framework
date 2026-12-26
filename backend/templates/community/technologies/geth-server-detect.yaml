@@ -1,0 +1,42 @@
+id: geth-server-detect
+name: Go Ethereum JSON-RPC HTTP Server - Detect
+author: Nullfuzz
+severity: info
+description: Go-ethereum (aka Geth) is an Ethereum client built in Go. Geth runs a JSON-RPC HTTP server on port 8545/TCP
+tags:
+- tech
+- geth
+- ethereum
+- web3
+- blockchain
+- discovery
+- nuclei
+references:
+- https://geth.ethereum.org/docs
+- https://github.com/ethereum/go-ethereum
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST / HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"method":"web3_clientVersion","params":[],"id":1,"jsonrpc":"2.0"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(header, "application/json")
+    - contains(body, "Geth")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:(v[0-9a-z-_.]+))

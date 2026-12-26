@@ -1,0 +1,42 @@
+id: vtscada-panel
+name: VTScada - Internet Client Panel
+author: rxerium
+severity: info
+description: 'VTScada (by Trihedral Engineering) is a SCADA platform used in water/
+
+  wastewater, oil and gas, and utilities. The Internet Client feature exposes
+
+  a browser-based view of process data, and is commonly deployed by municipal
+
+  water systems across North America.'
+tags:
+- panel
+- scada
+- ics
+- vtscada
+- trihedral
+- utilities
+- water
+- oil-gas
+- discovery
+- nuclei
+references:
+- https://www.trihedral.com/vtscada/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - VTScada Anywhere
+    - VTScada
+    - trihedral.com
+  - type: status
+    status:
+    - 200

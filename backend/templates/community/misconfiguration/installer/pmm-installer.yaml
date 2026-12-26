@@ -1,0 +1,32 @@
+id: pmm-installer
+name: PMM Installation Wizard
+author: pussycat0x
+severity: high
+description: PMM is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- exposure
+- install
+- pmm
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /password-page/ovf/account-credentials-ovf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - PMM Installation Wizard
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

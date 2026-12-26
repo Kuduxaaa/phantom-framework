@@ -1,0 +1,28 @@
+id: hue-personal-wireless-panel
+name: HUE Personal Wireless Lighting Panel
+author: Hardik-Solanki
+severity: info
+description: HUE personal wireless lighting panel was detected.
+tags:
+- hue
+- iot
+- wireless
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - hue personal wireless lighting
+    - Open Source
+  - type: status
+    status:
+    - 200

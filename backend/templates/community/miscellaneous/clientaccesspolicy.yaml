@@ -1,0 +1,27 @@
+id: clientaccesspolicy
+name: Silverlight cross-domain policy
+author: emadshanab
+severity: info
+tags:
+- miscellaneous
+- misc
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /clientaccesspolicy.xml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <access-policy>
+    - <cross-domain-access>
+    - domain uri=
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,35 @@
+id: jaeles-wordpress-directory-listing-01
+name: Multiples Wordpress Directory Listing
+severity: medium
+tags:
+- common
+- wordpress
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /{{vul}}
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    vul:
+    - wp-includes/
+    - wp-includes/images/
+    - wp-content/
+    - wp-content/uploads/
+    - wp-content/themes/
+    - wp-content/plugins/
+    - wp-content/plugins/hustle/views/admin/dashboard/
+    - wp-admin/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "Index of /") || contains(body, "Index of /"))

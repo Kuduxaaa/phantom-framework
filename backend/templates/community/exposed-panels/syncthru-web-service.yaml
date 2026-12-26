@@ -1,0 +1,37 @@
+id: syncthru-web-service
+name: SyncThru Web Service Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: SyncThru Web Service panel was detected.
+tags:
+- edb
+- panel
+- syncthru
+- printer
+- samsung
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7843
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sws/index.sws
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>SyncThru Web Service</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

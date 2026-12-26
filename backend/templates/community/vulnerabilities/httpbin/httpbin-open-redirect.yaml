@@ -1,0 +1,31 @@
+id: httpbin-open-redirect
+name: HTTPBin - Open Redirect
+author: Adam Crosser
+severity: medium
+description: HTTPBin contains an open redirect vulnerability. An attacker can redirect a user to a malicious site and possibly obtain sensitive information, modify data, and/or execute unauthorized operations.
+tags:
+- redirect
+- httpbin
+- oss
+- vuln
+- nuclei
+references:
+- https://github.com/postmanlabs/httpbin
+info:
+  cwe-id: CWE-601
+  cvss-score: 6.1
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /redirect-to?url=https%3A%2F%2Finteract.sh
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - location == "https://interact.sh"
+  - type: status
+    status:
+    - 302

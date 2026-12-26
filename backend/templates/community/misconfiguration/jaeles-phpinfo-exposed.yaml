@@ -1,0 +1,26 @@
+id: jaeles-phpinfo-exposed
+name: PHPInfo Page disclosure
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{endpoint}}'
+  attack: batteringram
+  payloads:
+    endpoint:
+    - /
+    - /info
+    - /info.php
+    - /phpinfo.php
+    - /pinfo.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && ((contains(body, "Build Date") && contains(body, "PHP Extension")) || contains(body, "phpinfo()</title>")))

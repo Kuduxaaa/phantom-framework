@@ -1,0 +1,31 @@
+id: tiny-file-manager-unauth
+name: Tiny File Manager - Unauthorized Access
+author: ritikchaddha,HuTa0
+severity: medium
+description: Unauthenticated Tiny File Manager panel was detected.
+tags:
+- misconfig
+- filemanager
+- detect
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Tiny File Manager
+    - <th>Actions
+    - New Item
+    - Upload
+  - type: status
+    status:
+    - 200

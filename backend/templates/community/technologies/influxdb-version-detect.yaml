@@ -1,0 +1,34 @@
+id: influxdb-version-detect
+name: InfluxDB Version Information - Detect
+author: c-sh0
+severity: info
+description: InfluxDB version information check was conducted.
+tags:
+- tech
+- influxdb
+- api
+- discovery
+- nuclei
+references:
+- https://docs.influxdata.com/influxdb/v1.8/tools/api/#ping-http-endpoint
+- https://github.com/influxdata/influxdb/blob/master/http/platform_handler.go#L62
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - X-Influxdb-
+    case-insensitive: true
+  extractors:
+  - type: kval
+    kval:
+    - X-Influxdb-Version

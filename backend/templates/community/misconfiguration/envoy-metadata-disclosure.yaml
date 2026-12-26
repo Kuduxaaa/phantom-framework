@@ -1,0 +1,29 @@
+id: envoy-metadata-disclosure
+name: Envoy Proxy - Metadata Disclosure
+author: theamanrawat
+severity: info
+description: Detected misconfigured Envoy proxy instances that disclose sensitive information about the target infrastructure via the "x-envoy-peer-metadata" response header.
+tags:
+- envoy
+- exposure
+- misconfig
+- disclosure
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/envoy-metadata-disclosure/
+- https://www.envoyproxy.io/docs/envoy/latest/configuration/configuration
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - x-envoy-peer-metadata
+    case-insensitive: true

@@ -1,0 +1,32 @@
+id: rethinkdb-admin-console
+name: RethinkDB Administration Console - Detect
+author: tess
+severity: medium
+description: RethinkDB Administration Console was detected.
+tags:
+- misconfig
+- rethinkdb
+- console
+- dashboard
+- vuln
+- nuclei
+references:
+- https://rethinkdb.com/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#dashboard
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - RethinkDB Administration Console
+  - type: status
+    status:
+    - 200

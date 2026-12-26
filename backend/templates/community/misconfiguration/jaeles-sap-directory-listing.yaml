@@ -1,0 +1,34 @@
+id: jaeles-sap-directory-listing
+name: SAP Directory Listing
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{prefix}}irj/go/km/navigation/'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/74.0.3729.169 Safari/537.36
+  attack: batteringram
+  payloads:
+    prefix:
+    - /
+    - /sap/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "~system") || contains(body, "~system"))
+  - type: dsl
+    dsl:
+    - (contains(header, "Changed") || contains(body, "Changed"))
+  - type: dsl
+    dsl:
+    - (contains(header, ".webdav.") || contains(body, ".webdav."))

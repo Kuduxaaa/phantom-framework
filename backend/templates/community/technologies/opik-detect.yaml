@@ -1,0 +1,35 @@
+id: opik-detect
+name: Comet Opik - Detect
+author: rxerium
+severity: info
+description: Opik is an open-source observability and evaluation platform for LLM applications, RAG systems, and AI agents.
+tags:
+- tech
+- opik
+- comet
+- ai
+- llm
+- observability
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/comet-ml/opik
+- https://www.comet.com/site/products/opik/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Comet Opik</title>
+    - <div class="size-full" id="root"></div>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: okiok-sfiler-portal
+name: OKIOK S-Filer Portal Login Panel - Detect
+author: johnk3r
+severity: info
+description: OKIOK S-Filer Portal login panel was detected.
+tags:
+- okiok
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sfiler/Login.action
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>S-Filer Portal - Login</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<br\/>S\-Filer\/([A-Za-z 0-9.]+)<\/p>)

@@ -1,0 +1,30 @@
+id: openssl-detect
+name: Openssl Detect
+author: h4kux,princechaddha
+severity: info
+tags:
+- tech
+- openssl
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(server, "OpenSSL")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    part: header
+    group: 0
+    regex:
+    - (?i-ms:OpenSSL\/([0-9.a-z]+))

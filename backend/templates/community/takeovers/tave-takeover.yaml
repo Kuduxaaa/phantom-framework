@@ -1,0 +1,24 @@
+id: tave-takeover
+name: tave takeover detection
+author: pdteam
+severity: high
+description: tave takeover was detected.
+tags:
+- takeover
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '<h1>Error 404: Page Not Found</h1>'

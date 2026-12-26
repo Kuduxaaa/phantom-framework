@@ -1,0 +1,37 @@
+id: marimo-panel
+name: Marimo Panel - Detect
+author: rxerium
+severity: info
+description: 'Marimo is an open-source reactive Python notebook and app framework that replaces Jupyter
+
+  with git-friendly, reproducible notebooks.'
+tags:
+- panel
+- marimo
+- notebook
+- python
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/marimo-team/marimo
+- https://marimo.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - data-marimo="true"
+    - marimo-version
+  - type: status
+    status:
+    - 200

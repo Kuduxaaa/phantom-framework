@@ -1,0 +1,29 @@
+id: keycloak-json
+name: Keycloak JSON File
+author: oppsec
+severity: info
+tags:
+- exposure
+- keycloak
+- config
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /keycloak.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - realm
+    - resource
+    - auth-server-url
+  - type: status
+    status:
+    - 200

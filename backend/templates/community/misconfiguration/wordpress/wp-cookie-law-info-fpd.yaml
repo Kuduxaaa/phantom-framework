@@ -1,0 +1,35 @@
+id: wp-cookie-law-info-fpd
+name: WordPress Plugin GDPR Cookie Consent - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress GDPR Cookie Consent (cookie-law-info) plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- gdpr
+- cookie
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/cookie-law-info/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/cookie-law-info/includes/class-cookie-law-info.php
+  - /wp-content/plugins/cookie-law-info/admin/class-cookie-law-info-admin.php
+  - /wp-content/plugins/cookie-law-info/legacy/class-cookie-law-info.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "cookie-law-info")
+    - contains_all(body, "Fatal error", "Uncaught Error:") || contains_all(body, "Warning:","failed to open stream")

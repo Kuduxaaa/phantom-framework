@@ -1,0 +1,40 @@
+id: fortinet-fortios-management-panel
+name: Fortinet FortiOS Management Interface Panel - Detect
+author: mbmy
+severity: info
+description: Fortinet FortiOS Management interface panel was detected.
+tags:
+- panel
+- fortinet
+- fortios
+- fortigate
+- fortiproxy
+- fortiap
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login?redir=/ng
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <html class="main-app">
+    - <f-icon class="fa-warning
+    - </f-icon>
+  - type: word
+    part: header
+    words:
+    - APSCOOKIE_
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

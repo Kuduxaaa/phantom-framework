@@ -1,0 +1,35 @@
+id: dnsmasq-config
+name: Dnsmasq Config - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Dnsmasq Config file is exposed.
+tags:
+- exposure
+- dnsmasq
+- files
+- config
+- vuln
+- nuclei
+references:
+- https://github.com/imp/dnsmasq/blob/master/dnsmasq.conf.example
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dnsmasq.conf
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(content_type, "application/octet-stream","application/x-zip-compressed","text/plain")
+    - contains_all(body, "server=/","ipset=/")
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(content_type, "application/octet-stream","application/x-zip-compressed","text/plain")
+    - contains_all(body, "dhcp-range=","dhcp-authoritative")

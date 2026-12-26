@@ -1,0 +1,46 @@
+id: mealie-panel
+name: Mealie Panel - Detect
+author: ChrisJr404
+severity: info
+description: Detected Mealie was a self-hosted recipe manager and meal planner with a Vue/Nuxt frontend and FastAPI backend.
+tags:
+- panel
+- mealie
+- recipe
+- selfhosted
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/mealie-recipes/mealie
+- https://mealie.io/
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+- method: GET
+  path:
+  - /api/app/about
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "\"production\"", "\"version\"", "\"demoStatus\"", "\"allowSignup\"")
+    - contains(content_type, "application/json")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(to_lower(body_1), "<title>mealie</title>"))
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"version"\s*:\s*"([^"]+)")

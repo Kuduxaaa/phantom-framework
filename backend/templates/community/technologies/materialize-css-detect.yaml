@@ -1,0 +1,28 @@
+id: materialize-css-detect
+name: Materialize CSS - Detect
+author: Shivam Kamboj
+severity: info
+description: Detected the presence of Materialize, a modern responsive front-end framework based on Material Design.
+tags:
+- tech
+- materialize
+- discovery
+- nuclei
+references:
+- https://materializecss.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:href=["'][^"']*materialize(?:[\.-]min)?\.css)
+    - (?i-ms:src=["'][^"']*materialize(?:[\.-]min)?\.js)
+    - (?i-ms:class=["'][^"']*waves-effect)
+    - (?i-ms:class=["'][^"']*materialize-textarea)

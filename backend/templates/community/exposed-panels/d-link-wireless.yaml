@@ -1,0 +1,32 @@
+id: dlink-wireless
+name: D-Link Wireless Router Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: D-Link Wireless Router panel was detected.
+tags:
+- dlink
+- router
+- edb
+- panel
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6784
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /status.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>D-LINK SYSTEMS, INC. | WIRELESS ROUTER | HOME</title>
+    - <title>D-LINK SYSTEMS, INC. | WIRELESS ACCESS POINT | HOME</title>
+  - type: status
+    status:
+    - 200

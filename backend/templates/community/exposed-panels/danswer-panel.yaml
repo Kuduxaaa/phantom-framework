@@ -1,0 +1,28 @@
+id: danswer-panel
+name: Danswer Panel - Detect
+author: s4e-io
+severity: info
+description: Danswer panel was discovered.
+tags:
+- panel
+- login
+- danswer
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/danswer-ai/danswer
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>Danswer</title>", "Log In to Danswer")
+    - status_code == 200

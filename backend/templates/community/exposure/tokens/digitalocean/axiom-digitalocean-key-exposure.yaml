@@ -1,0 +1,41 @@
+id: axiom-digitalocean-key-exposure
+name: DigitalOcean Key Exposure via Axiom
+author: geeknik
+severity: critical
+description: Axiom is a dynamic infrastructure framework to efficiently work with multi-cloud environments.
+tags:
+- axiom
+- digitalocean
+- key
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/pry0cc/axiom
+info:
+  cwe-id: CWE-425
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  remediation: Restrict access to the do.json file or upgrade to a newer version of Axiom
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.axiom/accounts/do.json
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"do_key"'
+    - '"region"'
+    - '"provider"'
+  extractors:
+  - type: regex
+    group: 0
+    regex:
+    - '(?-ms:\"do_key\"\: .*)'

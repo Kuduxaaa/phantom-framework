@@ -1,0 +1,24 @@
+id: zerof-webserver-detect
+name: ZEROF Web Server Detect
+author: princechaddha
+severity: info
+tags:
+- tech
+- zerof
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ZEROF Web Server</title>
+  - type: status
+    status:
+    - 200

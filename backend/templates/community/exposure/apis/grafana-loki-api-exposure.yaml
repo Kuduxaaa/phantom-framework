@@ -1,0 +1,35 @@
+id: grafana-loki-api-exposure
+name: Grafana Loki - Unauthenticated API Access
+author: RootKaito
+severity: medium
+description: Grafana Loki API is accessible without authentication, allowing unauthorized access to log streams.
+tags:
+- exposure
+- loki
+- grafana
+- unauth
+- misconfig
+- nuclei
+references:
+- https://grafana.com/docs/loki/latest/operations/authentication/
+- https://grafana.com/docs/loki/latest/reference/loki-http-api/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /loki/api/v1/labels
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"status":"success"'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    name: labels
+    json:
+    - data

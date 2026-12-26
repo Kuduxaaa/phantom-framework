@@ -1,0 +1,26 @@
+id: webtrees-install
+name: WebTrees Exposed Installation
+author: ritikchaddha
+severity: high
+description: WebTrees is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- webtrees
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Setup wizard for webtrees
+  - type: status
+    status:
+    - 200

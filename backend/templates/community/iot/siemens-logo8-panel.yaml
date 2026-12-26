@@ -1,0 +1,29 @@
+id: siemens-logo8-panel
+name: Siemens Logo! 8 Web - Panel
+author: biero-el-corridor
+severity: info
+description: Siemens Logo! 8 Web Login Panel was discovered.
+tags:
+- ics
+- siemens
+- panel
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /logo_login.shtm?!App-Language=1
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - LOGO! Login
+    - ReadMe OSS
+  - type: status
+    status:
+    - 200

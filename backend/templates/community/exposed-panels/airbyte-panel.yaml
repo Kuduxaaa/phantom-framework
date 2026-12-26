@@ -1,0 +1,32 @@
+id: airbyte-panel
+name: Airbyte Panel - Detect
+author: ChrisJr404
+severity: info
+description: Airbyte panel was detected. Airbyte is a popular open-source data integration platform.
+tags:
+- panel
+- airbyte
+- login
+- detect
+- nuclei
+references:
+- https://github.com/airbytehq/airbyte
+- https://airbyte.com/
+- https://docs.airbyte.com/api-documentation
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /api/v1/health
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(to_lower(body), "<title>airbyte", "name=\"airbyte:")
+    - status_code == 200

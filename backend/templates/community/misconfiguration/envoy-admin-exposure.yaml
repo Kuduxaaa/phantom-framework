@@ -1,0 +1,33 @@
+id: envoy-admin-exposure
+name: Envoy Admin Exposure
+author: DhiyaneshDk
+severity: medium
+description: Envoy Admin page exposed.
+tags:
+- misconfig
+- envoy
+- exposure
+- vuln
+- nuclei
+references:
+- https://www.envoyproxy.io/docs/envoy/latest/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Envoy Admin</title>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: cloudron-detect
+name: Cloudron - Detect
+author: rxerium
+severity: info
+description: Cloudron is a platform for running and managing web applications on a server.
+tags:
+- tech
+- cloudron
+- detect
+- platform
+- nuclei
+references:
+- https://www.cloudron.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Cloudron - Not Found</title>
+  - type: status
+    status:
+    - 200
+    - 404

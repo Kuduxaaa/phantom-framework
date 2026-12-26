@@ -1,0 +1,29 @@
+id: peplink-panel
+name: Peplink Login Panel - Detect
+author: pussycat0x
+severity: info
+description: peplink login panel was detected.
+tags:
+- panel
+- peplink
+- router
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/MANGA/index.cgi
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - init_company_name = "Peplink"
+    - <title>Web Admin | Welcome
+  - type: status
+    status:
+    - 200

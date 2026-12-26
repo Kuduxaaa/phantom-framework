@@ -1,0 +1,29 @@
+id: django-debug-config-enabled
+name: Django Debug Configuration Enabled
+author: dhiyaneshDK,hackergautam
+severity: medium
+description: Django debug configuration is enabled, which allows an attacker to obtain system configuration information such as paths or settings.
+tags:
+- django
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /NON_EXISTING_PATH/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - URLconf defined
+    - Page not found
+    - Django tried these URL patterns, in this order
+  - type: status
+    status:
+    - 404

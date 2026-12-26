@@ -1,0 +1,46 @@
+id: jaeles-grafana-ssrf-probing
+name: Grafana DoS Probing CVE-2020-13379 (DoS POC)
+severity: info
+tags:
+- common
+- cve
+- ssrf
+- jaeles
+references:
+- https://grafana.com/blog/2020/06/03/grafana-6.7.4-and-7.0.2-released-with-important-security-fix/
+info:
+  imported-from: jaeles
+  cve-id: CVE-2020-13379
+  limitations: Jaeles also asks ports 3000; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - '{{endpoint}}avatar/120'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    endpoint:
+    - /
+    - /grafana/
+    - /debug/grafana/
+    - /-/grafana/
+    - /gitlab/-/grafana/
+    - /-/debug/grafana/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    part: header
+    words:
+    - 'Content-Type: image/jpeg'
+    case-insensitive: true
+  - type: word
+    words:
+    - IEND
+  - type: word
+    words:
+    - PNG

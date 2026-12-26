@@ -1,0 +1,29 @@
+id: linktap-gateway-exposure
+name: LinkTap Gateway Exposure
+author: DhiyaneshDk
+severity: low
+description: LinkTap Gateway is exposed.
+tags:
+- misconfig
+- linktap
+- iot
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Device infomation
+    - Ethernet settings
+  - type: status
+    status:
+    - 200

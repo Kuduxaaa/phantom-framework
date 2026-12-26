@@ -1,0 +1,37 @@
+id: chroma-db-unauth
+name: Chroma DB - Information Disclosure
+author: Shay Ben Tikva
+severity: high
+description: Chroma DB API endpoints were accessible and exposed collection metadata, enabling enumeration of collections under the default tenant and database, potentially leading to sensitive vector data disclosure.
+tags:
+- misconfig
+- api
+- info-leak
+- unauth
+- vuln
+- nuclei
+references:
+- https://www.trychroma.com/security
+- https://github.com/shaybentk/chroma-db-unauthorized-info-disclosure
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/collections?tenant=default_tenant&database=default_database
+  - /api/v2/tenants/default_tenant/databases/default_database/collections
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"sync_threshold":'
+    - '"log_position"'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

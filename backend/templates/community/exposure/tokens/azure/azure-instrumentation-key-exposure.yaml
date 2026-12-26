@@ -1,0 +1,50 @@
+id: azure-instrumentation-key-exposure
+name: Azure Instrumentation Key - Exposure
+author: pussycat0x
+severity: medium
+description: Detected exposed Azure Application Insights Instrumentation Keys (classic ikey format) in HTTP responses, which allowed anyone to send telemetry data and, in some older configurations, could enable read access via undocumented or legacy APIs.
+tags:
+- exposure
+- azure
+- instrumentation
+- appinsights
+- token
+- vuln
+- nuclei
+references:
+- https://learn.microsoft.com/en-us/azure/azure-monitor/app/connection-strings
+- http://www.medic-consulting.com/2016/07/10/Share-Asp-Net-Core-appsettings-json-with-Service-Fabric-Microservices/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /appsettings.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - InstrumentationKey
+    - instrumentationKey
+    - APPINSIGHTS_INSTRUMENTATIONKEY
+    - <InstrumentationKey>
+  - type: regex
+    regex:
+    - (?-ms:instrumentationKey:"([0-9a-z-]+)")
+    - (?-ms:<InstrumentationKey>(.*)</InstrumentationKey>)
+    - (?-ms:APPINSIGHTS_INSTRUMENTATIONKEY=([a-z0-9-]+))
+    - '(?-ms:InstrumentationKey": "([0-9a-z-]+)")'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:instrumentationKey:"([0-9a-z-]+)")
+    - (?-ms:<InstrumentationKey>(.*)</InstrumentationKey>)
+    - (?-ms:APPINSIGHTS_INSTRUMENTATIONKEY=([a-z0-9-]+))
+    - '(?-ms:InstrumentationKey": "([0-9a-z-]+)")'

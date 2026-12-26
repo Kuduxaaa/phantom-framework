@@ -1,0 +1,31 @@
+id: ombi-panel
+name: Ombi - Panel
+author: ZweeTy23
+severity: info
+description: Ombi is a self-hosted web application that lets users request movies and TV shows for a Plex, Emby or Jellyfin media server. This template detects an exposed Ombi web interface.
+tags:
+- panel
+- ombi
+- detect
+- discovery
+- media
+- nuclei
+references:
+- https://github.com/Ombi-app/Ombi
+- https://ombi.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  - /
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "<app-ombi>", "window[\"baseHref\"]")

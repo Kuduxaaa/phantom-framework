@@ -1,0 +1,39 @@
+id: gitpod-dockerfile-exposure
+name: Gitpod Dockerfile - Exposure
+author: theamanrawat
+severity: info
+description: Detected exposed .gitpod.Dockerfile files. These files define the development environment and may disclose installed software versions, internal paths, or potentially hardcoded secrets.
+tags:
+- gitpod
+- docker
+- exposure
+- config
+- vuln
+- nuclei
+references:
+- https://www.gitpod.io/docs/configure/docker
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.gitpod.Dockerfile
+  - /.gitpod.dockerfile
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    condition: and
+    regex:
+    - (?-ms:^(?:FROM(?:CACHE)?|RUN|ADD|WORKDIR|ENV|EXPOSE|\#)\s+[ -~]+)
+    - (?-ms:gitpod)
+  - type: status
+    status:
+    - 200
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

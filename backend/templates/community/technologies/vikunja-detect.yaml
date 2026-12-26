@@ -1,0 +1,33 @@
+id: vikunja-detect
+name: Vikunja - Detect
+author: ChrisJr404
+severity: info
+description: Detects Vikunja instances through the unauthenticated info API endpoint and extracts the running version. Vikunja is a self hosted to-do and project management application.
+tags:
+- tech
+- vikunja
+- detect
+- nuclei
+references:
+- https://vikunja.io/
+- https://github.com/go-vikunja/vikunja
+- https://vikunja.io/docs/config-options/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/info
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"link_sharing_enabled\"", "\"available_migrators\"", "\"caldav_enabled\"")
+  extractors:
+  - type: json
+    json:
+    - version

@@ -1,0 +1,30 @@
+id: ocs-inventory-login
+name: OCS Inventory Login Panel - Detect
+author: pikpikcu,ritikchaddha
+severity: info
+description: OCS Inventory login panel was detected.
+tags:
+- ocs-inventory
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /ocsreports
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OCS Inventory
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,54 @@
+id: wix-detect
+name: Wix Detection
+author: Chirag Mistry
+severity: info
+description: An instance running Wix is detected by looking for specific HTTP headers, HTML tags, and known endpoints.
+tags:
+- wix
+- detect
+- tech
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /robots.txt
+  - /sitemap.xml
+  - /favicon.ico
+  - /_static/
+  - /wix-api
+  - /user/login
+  - /wix.js
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: all
+    words:
+    - Powered by Wix
+    - X-Wix-Request-Id
+    - Wix Static Site
+    - wixsite.com
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+    - 403
+    - 404
+  extractors:
+  - type: regex
+    name: version
+    group: 0
+    regex:
+    - (?-ms:Wix.com ([0-9.]+))
+    - (?-ms:Wix version ([0-9.]+))
+    - (?-ms:Wix Static Site Version ([0-9.]+))
+  - type: regex
+    name: wix_id
+    group: 0
+    regex:
+    - (?-ms:wix-id=([a-z0-9]+))
+    - (?-ms:siteid="([a-zA-Z0-9]+)")

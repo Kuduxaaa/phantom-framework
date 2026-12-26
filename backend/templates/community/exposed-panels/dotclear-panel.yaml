@@ -1,0 +1,29 @@
+id: dotclear-panel
+name: Dotclear Admin Login Panel - Detect
+author: pikpikcu,daffainfo
+severity: info
+description: Dotclear admin login panel was detected.
+tags:
+- panel
+- dotclear
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dc2/admin/auth.php
+  - /auth.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <body id="dotclear-admin" class="auth">
+    - <title>Dotclear</title>
+  - type: status
+    status:
+    - 200

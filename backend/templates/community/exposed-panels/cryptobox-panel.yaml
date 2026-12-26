@@ -1,0 +1,36 @@
+id: cryptobox-panel
+name: Cryptobox Panel - Detect
+author: righettod
+severity: info
+description: Cryptobox was detected.
+tags:
+- panel
+- cryptobox
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.ercom.com/solutions/cryptobox-presentation
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Cryptobox</title>
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version[0-9%A]+v([0-9.\-a-z]+))

@@ -1,0 +1,40 @@
+id: dynamicweb-panel
+name: Dynamicweb Login Panel - Detect
+author: pdteam
+severity: info
+description: Dynamicweb login panel was detected.
+tags:
+- panel
+- dynamicweb
+- discovery
+- nuclei
+references:
+- https://www.dynamicweb.com
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /Admin/Access/default.aspx HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept-Encoding: gzip, deflate
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Dynamicweb
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version ([0-9.]+))

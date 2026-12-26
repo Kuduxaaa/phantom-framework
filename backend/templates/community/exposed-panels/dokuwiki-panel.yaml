@@ -1,0 +1,27 @@
+id: dokuwiki-panel
+name: Dokuwiki Login Panel - Detect
+author: righettod
+severity: info
+description: Dokuwiki login panel was detected.
+tags:
+- panel
+- dokuwiki
+- login
+- discovery
+- nuclei
+references:
+- https://www.dokuwiki.org/dokuwiki
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /doku.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "dokuwiki__header", "content=\"DokuWiki", "/dokuwiki/")

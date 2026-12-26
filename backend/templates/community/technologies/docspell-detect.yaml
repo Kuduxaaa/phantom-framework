@@ -1,0 +1,32 @@
+id: docspell-detect
+name: Docspell - Detect
+author: rxerium
+severity: info
+description: Docspell is an open-source document organiser and management system.
+tags:
+- tech
+- docspell
+- dms
+- detect
+- nuclei
+references:
+- https://docspell.org/
+- https://github.com/eikek/docspell
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Docspell</title>
+    - /assets/docspell-webapp/
+  - type: status
+    status:
+    - 200

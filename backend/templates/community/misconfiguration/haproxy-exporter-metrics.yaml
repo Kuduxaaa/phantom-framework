@@ -1,0 +1,31 @@
+id: haproxy-exporter-metrics
+name: Detect Haproxy Exporter
+author: pussycat0x
+severity: low
+description: Haproxy metrics is exposed.
+tags:
+- haproxy
+- exposure
+- debug
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - HELP haproxy_
+  - type: word
+    words:
+    - haproxy_exporter
+    - haproxy_backend
+  - type: status
+    status:
+    - 200

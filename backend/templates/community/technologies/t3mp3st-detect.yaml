@@ -1,0 +1,31 @@
+id: t3mp3st-detect
+name: T3MP3ST - Detect
+author: rxerium,shadowserver
+severity: info
+description: Detected the T3MP3ST command-and-control dashboard, the multi-agent red-team harness’s Express web UI. The dashboard lived behind a 302 redirect from the service root to /ui/, so redirects were followed.
+tags:
+- tech
+- t3mp3st
+- detect
+- ai
+- ai-attack-framework
+- nuclei
+references:
+- https://github.com/elder-plinius/t3mp3st
+- https://blog.gitguardian.com/ai-pentesting-tools-beyond-artex/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - T3MP3ST - Command & Control Dashboard
+  - type: status
+    status:
+    - 200

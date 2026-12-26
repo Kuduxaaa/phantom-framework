@@ -1,0 +1,28 @@
+id: adobe-media-server
+name: Adobe Media Server Login Panel
+author: dhiyaneshDK
+severity: info
+description: An Adobe Media Server login panel was detected.
+tags:
+- panel
+- adobe
+- discovery
+- nuclei
+references:
+- https://helpx.adobe.com/support/adobe-media-server.html
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Adobe Media Server</title>
+  - type: status
+    status:
+    - 200

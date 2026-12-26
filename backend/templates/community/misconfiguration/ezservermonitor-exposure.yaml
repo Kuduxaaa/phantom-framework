@@ -1,0 +1,46 @@
+id: ezservermonitor-exposure
+name: eZ Server Monitor - Exposure
+author: pussycat0x
+severity: low
+description: Detected exposed eZ Server Monitor instances that revealed sensitive server information, including hostname, OS, kernel version, CPU details, memory usage, disk space, network interfaces with IP addresses, service status, and user login history.
+tags:
+- misconfig
+- exposure
+- ezservermonitor
+- monitoring
+- vuln
+- nuclei
+references:
+- https://github.com/shevabam/ezservermonitor-web
+- https://www.ezservermonitor.com/esm-web/features
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /esm/
+  - /monitoring/
+  - /ezservermonitor/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>eZ Server Monitor
+    - eZ Server Monitor - v
+  - type: word
+    words:
+    - web/css/frontend.css
+    - <span class="icon-gauge"></span>eSM
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:eZ Server Monitor - v([0-9.]+))

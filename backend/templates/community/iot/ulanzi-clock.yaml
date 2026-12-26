@@ -1,0 +1,26 @@
+id: ulanzi-clock
+name: Ulanzi Clock Detect
+author: fabaff
+severity: info
+description: Ulanzi Clock panel was detected.
+tags:
+- panel
+- ulanzi
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Ulanzi Clock</title>
+  - type: status
+    status:
+    - 200

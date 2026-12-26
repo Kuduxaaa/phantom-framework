@@ -1,0 +1,31 @@
+id: gatus-detect
+name: Gatus - Detect
+author: rxerium
+severity: info
+description: Gatus, an automated status page for monitoring service health, was detected.
+tags:
+- tech
+- gatus
+- monitoring
+- detect
+- nuclei
+references:
+- https://github.com/TwiN/gatus
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Health Dashboard | Gatus</title>
+    - content="Gatus is an advanced automated status page
+  - type: status
+    status:
+    - 200

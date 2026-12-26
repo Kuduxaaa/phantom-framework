@@ -1,0 +1,27 @@
+id: vmware-nsx-login
+name: VMware NSX Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: VMware NSX login panel was detected.
+tags:
+- panel
+- vmware
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>VMware Appliance Management</title>
+  - type: status
+    status:
+    - 200

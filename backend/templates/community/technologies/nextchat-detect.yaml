@@ -1,0 +1,32 @@
+id: nextchat-detect
+name: NextChat - Detect
+author: s4e-io
+severity: info
+description: NextChat was detected.
+tags:
+- tech
+- chatgpt
+- nextchat
+- detect
+- discovery
+- ai
+- nuclei
+references:
+- https://github.com/ChatGPTNextWeb/NextChat
+- https://nextchat.dev
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>NextChat
+    - content="NextChat"
+  - type: status
+    status:
+    - 200

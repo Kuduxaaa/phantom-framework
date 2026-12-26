@@ -1,0 +1,32 @@
+id: nymea-detect
+name: nymea - Detect
+author: rxerium
+severity: info
+description: nymea is an open-source IoT and smart-home platform for connecting and controlling devices.
+tags:
+- nymea
+- tech
+- iot
+- smart-home
+- home-automation
+- detect
+- nuclei
+references:
+- https://nymea.io/
+- https://github.com/nymea/nymea
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    part: header
+    regex:
+    - (?im-s:^Server:\s*nymea/[0-9])
+  - type: status
+    status:
+    - 404

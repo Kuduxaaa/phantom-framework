@@ -1,0 +1,27 @@
+id: nagiosxi-installer
+name: Nagios XI Installer
+author: ritikchaddha
+severity: high
+description: Nagios XI is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- exposure
+- install
+- nagiosxi
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nagiosxi/install.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Nagios XI Installation
+  - type: status
+    status:
+    - 200

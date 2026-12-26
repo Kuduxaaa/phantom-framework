@@ -1,0 +1,35 @@
+id: automation-direct
+name: AutomationDirect Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: AutomationDirect panel was detected.
+tags:
+- panel
+- iot
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7295
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <TITLE>C-more -- the best HMI presented by AutomationDirect</TITLE>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<P align="right">([A-Za-z. 0-9]+)<\/P>)

@@ -1,0 +1,28 @@
+id: ampache-debug
+name: Ampache Debug Page
+author: ritikchaddha
+severity: info
+tags:
+- misconfig
+- ampache
+- debug
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /test.php?action=config
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Ampache Debug
+  - type: status
+    status:
+    - 200

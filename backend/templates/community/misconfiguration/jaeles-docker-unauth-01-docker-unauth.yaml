@@ -1,0 +1,26 @@
+id: jaeles-docker-unauth-01-docker-unauth
+name: K8S API Exposed
+severity: high
+tags:
+- common
+- jaeles
+references:
+- https://github.com/vulhub/vulhub/tree/master/docker/unauthorized-rce
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /info
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "KernelVersion") || contains(body, "KernelVersion"))
+  - type: dsl
+    dsl:
+    - (contains(header, "RegistryConfig") || contains(body, "RegistryConfig"))

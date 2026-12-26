@@ -1,0 +1,64 @@
+id: grocy-default-login
+name: Grocy - Default Admin Credentials
+author: 0x_Akoko
+severity: high
+description: Detected Grocy was found using default credentials admin:admin.Successful authentication grants full access to the household management platform including all stock data, chores, recipes, and user settings.
+tags:
+- default-login
+- grocy
+- auth
+- nuclei
+references:
+- https://github.com/grocy/grocy
+- https://docs.linuxserver.io/images/docker-grocy/
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  username: admin
+  password: admin
+requests:
+- raw:
+  - 'GET /login HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: text/html
+
+
+    '
+  redirects: false
+- raw:
+  - 'POST /login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+    Accept: text/html
+
+
+    username=admin&password=admin'
+  redirects: false
+- raw:
+  - 'GET /stockoverview HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: text/html
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(to_lower(body), "stock overview", "grocy")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains_all(to_lower(body_1), "grocy", "username", "password"))
+    - ((status_code_2 == 302) && !contains(to_lower(header_2), "/login"))

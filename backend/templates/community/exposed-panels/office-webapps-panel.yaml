@@ -1,0 +1,37 @@
+id: office-webapps-panel
+name: Office Web Apps Server Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: Microsoft Office Web App Login Panel was discovered.
+tags:
+- panel
+- office-webapps
+- login
+- microsoft
+- discovery
+- nuclei
+references:
+- https://www.microsoft.com/en-in/microsoft-365/free-office-online-for-the-web
+info:
+  cwe-id: CWE-668
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /op/generate.aspx
+  - /op/wrongfiletype.htm
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Provide a link that opens Word
+    - PowerPoint files in a web browser
+  - type: word
+    condition: and
+    words:
+    - _OFUError
+    - Wrong file type

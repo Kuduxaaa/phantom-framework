@@ -1,0 +1,38 @@
+id: raygun-rum-detect
+name: Raygun RUM - Detect
+author: Shivam Kamboj
+severity: info
+description: Detects ACTIVE Raygun (Raygun4JS) Error Tracking & Real User Monitoring implementations.
+tags:
+- tech
+- discovery
+- rum
+- raygun
+- nuclei
+references:
+- https://raygun.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: dsl
+    condition: and
+    dsl:
+    - '!contains(body, ''markdown-body'')'
+    - '!contains(body, ''blob-code'')'
+  - type: regex
+    regex:
+    - (?m-s:^[^/\n]*rg4js\s*\(\s*['"]apiKey['"])
+    - (?m-s:^[^/\n]*rg4js\s*\(\s*['"]enableCrashReporting['"]\s*,\s*(?:true|!))
+    - (?m-s:^[^/\n]*rg4js\s*\(\s*['"]enableRealUserMonitoring['"]\s*,\s*true)

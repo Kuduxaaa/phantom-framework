@@ -1,0 +1,32 @@
+id: jaeles-crlf-fuzz-02
+name: CRLF Potential
+severity: medium
+tags:
+- crlf
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  - /{{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - unimmque{{prefix}}mmque
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((contains(header, "unimmque") || contains(body, "unimmque")) && !(!((contains(header, "unimmquemmque") || contains(body, "unimmquemmque")))))

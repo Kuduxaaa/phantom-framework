@@ -1,0 +1,30 @@
+id: httpbin-panel
+name: HTTPBin Login Panel - Detect
+author: Adam Crosser
+severity: info
+description: HTTPBin login panel was detected.
+tags:
+- panel
+- httpbin
+- oss
+- discovery
+- nuclei
+references:
+- https://github.com/postmanlabs/httpbin
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>httpbin.org</title>
+  - type: status
+    status:
+    - 200

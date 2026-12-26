@@ -1,0 +1,27 @@
+id: aws-access-key-value
+name: AWS Access Key ID Value
+author: Swissky
+severity: info
+tags:
+- exposure
+- token
+- aws
+- amazon
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:\b(A3T[A-Z0-9]|AKIA|AGPA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

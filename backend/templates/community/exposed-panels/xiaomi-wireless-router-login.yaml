@@ -1,0 +1,30 @@
+id: xiaomi-wireless-router-login
+name: Xiaomi Wireless Router Admin Panel - Detect
+author: lu4nx
+severity: info
+description: Xiaomi Wireless router admin panel was detected.
+tags:
+- panel
+- xiaomi
+- discovery
+- nuclei
+references:
+- https://www.mi.com/shop/search?keyword=%E8%B7%AF%E7%94%B1%E5%99%A8
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/luci/web
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>小米路由器</title>
+    - <title>Redmi路由器</title>
+  - type: status
+    status:
+    - 200

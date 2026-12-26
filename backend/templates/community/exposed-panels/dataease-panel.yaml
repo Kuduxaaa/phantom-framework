@@ -1,0 +1,28 @@
+id: dataease-panel
+name: Dataease - Login Panel
+author: DhiyaneshDK
+severity: info
+description: Dataease Login Panel is discovered
+tags:
+- login
+- panel
+- dataease
+- discovery
+- nuclei
+references:
+- https://github.com/dataease/dataease
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/login?redirect=%2F
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - DataEase doesn't work
+  - type: status
+    status:
+    - 200

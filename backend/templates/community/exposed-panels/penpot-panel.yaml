@@ -1,0 +1,35 @@
+id: penpot-panel
+name: Penpot - Login Panel
+author: ashish-cybersec
+severity: info
+description: Penpot is an open-source design and prototyping platform. The web interface was detected.
+tags:
+- panel
+- penpot
+- design
+- oss
+- detect
+- nuclei
+references:
+- https://help.penpot.app/technical-guide/getting-started/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Penpot
+    - .penpotVersion
+    - penpotBuildDate
+    - penpotWorkerURI
+    - penpotTranslations
+    - content="Penpot
+  - type: status
+    status:
+    - 200

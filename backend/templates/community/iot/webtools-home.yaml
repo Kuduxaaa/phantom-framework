@@ -1,0 +1,24 @@
+id: webtools-home
+name: Webtools Home
+author: dhiyaneshDK
+severity: info
+description: Webtools panel was detected.
+tags:
+- iot
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wt2parser.cgi?home_en
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>WebTools | Home</title>
+  - type: status
+    status:
+    - 200

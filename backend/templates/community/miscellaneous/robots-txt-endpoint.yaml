@@ -1,0 +1,34 @@
+id: robots-txt-endpoint
+name: robots.txt endpoint prober
+author: CasperGN,pdteam,TheZakMan
+severity: info
+tags:
+- miscellaneous
+- misc
+- generic
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /robots.txt
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'User-agent:'
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/plain")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    name: endpoints
+    group: 1
+    regex:
+    - (?-ms:(?i:(?:Allow|Disallow):\s*(/[\.a-zA-Z0-9/_-]+/?)))

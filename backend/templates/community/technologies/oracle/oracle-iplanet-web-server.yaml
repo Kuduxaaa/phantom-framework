@@ -1,0 +1,24 @@
+id: oracle-iplanet-web-server
+name: Detect Oracle-iPlanet-Web-Server
+author: pussycat0x
+severity: info
+tags:
+- tech
+- oracle
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Oracle iPlanet Web Server
+  - type: status
+    status:
+    - 200

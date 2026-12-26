@@ -1,0 +1,37 @@
+id: wp-wp-mail-smtp-fpd
+name: WordPress WP Mail SMTP - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress WP Mail SMTP plugin is vulnerable to full path disclosure via direct access to plugin files.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- wp-mail-smtp
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/wp-mail-smtp/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/wp-mail-smtp/src/WPMailSMTP.php
+  - /wp-content/plugins/wp-mail-smtp/vendor/autoload.php
+  - /wp-content/plugins/wp-mail-smtp/src/Core.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Fatal error
+    - wp-mail-smtp
+    - 'Uncaught Error:'
+  - type: status
+    status:
+    - 200

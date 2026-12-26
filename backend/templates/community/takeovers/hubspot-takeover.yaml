@@ -1,0 +1,47 @@
+id: hubspot-takeover
+name: hubspot takeover detection
+author: pdteam
+severity: high
+description: hubspot takeover was detected.
+tags:
+- takeover
+- hubspot
+- hackerone
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/59
+- https://hackerone.com/reports/335330
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Domain not found
+    - does not exist in our system
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 404
+    - contains(to_lower(header), "x-hubspot-notfound")
+    - contains_all(to_lower(header), "x-hs-cfworker-meta", "{\"resolver\":\"notfoundresolver\"}")
+  extractors:
+  - type: kval
+    name: hubspot-reason
+    kval:
+    - x-hs-reason

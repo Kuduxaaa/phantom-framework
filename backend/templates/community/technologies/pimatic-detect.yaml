@@ -1,0 +1,33 @@
+id: pimatic-detect
+name: pimatic - Detect
+author: rxerium
+severity: info
+description: pimatic is a plugin-based home automation framework with a web management interface.
+tags:
+- pimatic
+- tech
+- iot
+- home-automation
+- detect
+- nuclei
+references:
+- https://pimatic.org/
+- https://github.com/pimatic/pimatic
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>pimatic</title>
+    - src="api/decl-api-client.js"
+  - type: status
+    status:
+    - 200

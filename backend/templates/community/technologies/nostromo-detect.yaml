@@ -1,0 +1,30 @@
+id: nostromo-detect
+name: Nostromo Web Server
+author: Shivam Kamboj
+severity: info
+description: Detected servers running the Nostromo web server by identifying the Server header in HTTP responses.
+tags:
+- tech
+- nostromo
+- server
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, "nostromo")
+  extractors:
+  - type: regex
+    name: nostromo_version
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:nostromo\s*([0-9.]+))

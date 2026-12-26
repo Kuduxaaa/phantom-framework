@@ -1,0 +1,39 @@
+id: symfony-database-config
+name: Symfony Database Configuration File - Detect
+author: pdteam,geeknik
+severity: high
+description: Symfony database configuration file was detected and may contain database credentials.
+tags:
+- config
+- exposure
+- symfony
+- vuln
+- nuclei
+references:
+- https://symfony.com/legacy/doc/reference/1_3/en/07-Databases
+info:
+  cwe-id: CWE-200
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config/databases.yml
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - 'class:'
+    - 'param:'

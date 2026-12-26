@@ -1,0 +1,28 @@
+id: openemr-detect
+name: OpenEMR Product Registration Panel - Detect
+author: pussycat0x
+severity: info
+description: OpenEMR Product Registration panel was detected.
+tags:
+- panel
+- openemr
+- open-emr
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /interface/login/login.php?site=default
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"title":"OpenEMR Product Registration"'
+  - type: status
+    status:
+    - 200

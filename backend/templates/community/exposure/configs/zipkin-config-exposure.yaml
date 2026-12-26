@@ -1,0 +1,39 @@
+id: zipkin-config-exposure
+name: Zipkin Configuration - Exposure
+author: theamanrawat
+severity: low
+description: Detected the exposure of the Zipkin configuration endpoint (/config.json), which may reveal internal configuration details.
+tags:
+- zipkin
+- exposure
+- config
+- vuln
+- nuclei
+references:
+- https://zipkin.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /config.json
+  - /zipkin/config.json
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"queryLimit":'
+    - '"environment":'
+    - '"instrumented":'
+    - '"defaultLookback":'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,35 @@
+id: powerbi-report-server-detect
+name: PowerBI Report Server - Detect
+author: righettod
+severity: info
+description: PowerBI Report Server was detected.
+tags:
+- panel
+- powerbi
+- detect
+- discovery
+- nuclei
+references:
+- https://www.microsoft.com/en-us/power-platform/products/power-bi/report-server
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /reports/api/v2.0/System
+  - /reports/browse
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "power bi report server", "powerbireportserver", "<title>report server web portal</title>")
+  extractors:
+  - type: json
+    name: version
+    json:
+    - ProductVersion

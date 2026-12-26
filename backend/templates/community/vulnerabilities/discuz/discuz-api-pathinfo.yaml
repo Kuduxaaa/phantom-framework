@@ -1,0 +1,36 @@
+id: discuz-api-pathinfo
+name: Discuz! X2.5 - Path Disclosure
+author: ritikchaddha
+severity: low
+description: Discuz! X2.5 api.php path disclosure vulnerability
+tags:
+- discuz
+- info
+- disclosure
+- vuln
+- nuclei
+references:
+- https://crx.xmspace.net/discuz_x25_api_php.html
+- http://www.1314study.com/t/87417.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api.php?mod[]=auto
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - .php</b> on line
+    - function.array
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: uptime-kuma-installer
+name: Uptime Kuma - Installer
+author: 0x_Akoko
+severity: high
+description: Detected Uptime Kuma setup page is publicly accessible with needSetup enabled, allowing unauthenticated users to complete installation and gain full admin access by access /setup-database.
+tags:
+- exposure
+- setup
+- installer
+- uptime-kuma
+- nuclei
+references:
+- https://github.com/louislam/uptime-kuma
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup-database-info
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "\"needSetup\":true", "runningSetup", "isEnabledEmbeddedMariaDB")
+    - contains(content_type, "application/json")
+    - status_code == 200

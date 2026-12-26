@@ -1,0 +1,31 @@
+id: wordpress-joinchat-fpd
+name: WordPress Joinchat - Full Path Disclosure
+author: DhiyaneshDk
+severity: low
+description: WordPress Plugin Joinchat files are publicly accessible without ABSPATH protection, exposing sensitive server path information through PHP error messages when accessed directly.
+tags:
+- wp
+- wordpress
+- wp-plugin
+- fpd
+- creame-whatsapp-me
+- misconfig
+- vuln
+- nuclei
+references:
+- https://wordpress.org/plugins/creame-whatsapp-me/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/creame-whatsapp-me/includes/class-joinchat-elementor-finder.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200 || status_code == 500
+    - contains(body, "creame-whatsapp-me")
+    - contains_all(body, "Fatal error", "Uncaught Error") || contains_all(body, "Warning:","failed to open stream")

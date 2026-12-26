@@ -1,0 +1,33 @@
+id: laravel-sessions-exposure
+name: Laravel Sessions Folder Exposure
+author: DhiyaneshDk
+severity: high
+description: Detected unauthenticated access to the Laravel session storage directory, allowing attackers to browse and download session files that may contain active authentication tokens, CSRF tokens, and serialized user data.
+tags:
+- laravel
+- exposure
+- misconfig
+- storage
+- session
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /storage/framework/sessions/
+  - /storage/sessions/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Index of
+    - Parent Directory
+    - <title>Index of
+    - Directory listing for
+  - type: status
+    status:
+    - 200

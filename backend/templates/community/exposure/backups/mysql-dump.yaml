@@ -1,0 +1,56 @@
+id: mysql-dump
+name: MySQL - Dump Files
+author: geeknik,dwisiswant0,ELSFA7110,mastercho
+severity: medium
+description: A MySQL dump file was found
+tags:
+- exposure
+- backup
+- mysql
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /{{paths}}
+  headers:
+    Range: bytes=0-3000
+  attack: batteringram
+  payloads:
+    paths:
+    - 1.sql
+    - backup.sql
+    - database.sql
+    - data.sql
+    - db_backup.sql
+    - dbdump.sql
+    - db.sql
+    - dump.sql
+    - '{{Host}}.sql'
+    - '{{Host}}_db.sql'
+    - localhost.sql
+    - mysqldump.sql
+    - mysql.sql
+    - site.sql
+    - sql.sql
+    - temp.sql
+    - translate.sql
+    - users.sql
+    - www.sql
+    - wp-content/uploads/dump.sql
+    - wp-content/mysql.sql
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?m-s:(?:DROP|CREATE|(?:UN)?LOCK) TABLE|INSERT INTO)
+  - type: status
+    status:
+    - 200
+    - 206

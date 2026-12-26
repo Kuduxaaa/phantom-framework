@@ -1,0 +1,36 @@
+id: linkwarden-panel
+name: Linkwarden Panel - Detect
+author: ChrisJr404
+severity: info
+description: Linkwarden (linkwarden.app / github.com/linkwarden/linkwarden) is a popular open-source self-hosted bookmark and link archiving manager. Default Docker port 3000. Exposed instances may reveal users' archived link collections, screenshots, and PDFs.
+tags:
+- panel
+- linkwarden
+- bookmarks
+- selfhosted
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/linkwarden/linkwarden
+- https://linkwarden.app/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "<title>linkwarden</title>")
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "linkwarden", "_next")

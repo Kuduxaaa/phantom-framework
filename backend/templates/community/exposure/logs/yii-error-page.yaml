@@ -1,0 +1,26 @@
+id: yii-error-page
+name: Yii Error Page - Detct
+author: DhiyaneshDk
+severity: info
+description: Yii (An application framework to handle and manage errors) error page detected.
+tags:
+- exposure
+- yii
+- logs
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>yii\base\ErrorException</title>
+  - type: status
+    status:
+    - 500

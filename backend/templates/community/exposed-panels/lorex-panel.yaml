@@ -1,0 +1,29 @@
+id: lorex-panel
+name: Lorex Panel - Detect
+author: rxerium
+severity: info
+description: A lorex panel was detected.
+tags:
+- panel
+- login
+- detect
+- lorex
+- discovery
+- nuclei
+references:
+- https://www.lorex.com/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - contains_all(tolower(body), "<title>web service</title>", "lorex")
+    - contains_any(body, "/LOREX_webplugin", "lorex_msg")

@@ -1,0 +1,49 @@
+id: homebridge-unfinished-install
+name: Homebridge - Unfinished Installation
+author: theamanrawat
+severity: high
+description: Homebridge instance with incomplete installation detected. The setup wizard is exposed, allowing anyone to create the first admin account and gain full control over the Homebridge instance. This can lead to unauthorized access to smart home devices and potential network compromise.
+tags:
+- homebridge
+- misconfig
+- exposure
+- iot
+- smart-home
+- unauth
+- vuln
+- nuclei
+references:
+- https://homebridge.io/
+- https://github.com/homebridge/homebridge-config-ui-x
+info:
+  cwe-id: CWE-284
+  cvss-score: 9.8
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /api/auth/settings
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"setupWizardComplete":false'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && contains(body_1, "<title>Homebridge"))

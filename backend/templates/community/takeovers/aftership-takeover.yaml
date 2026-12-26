@@ -1,0 +1,24 @@
+id: aftership-takeover
+name: Aftership - Subdomain Takeover Detection
+author: pdteam
+severity: high
+description: Aftership subdomain takeover was detected.
+tags:
+- takeover
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Oops.</h2><p class="text-muted text-tight">The page you're looking for doesn't exist.

@@ -1,0 +1,43 @@
+id: google-calendar-exposure
+name: Google Calendar - Exposure
+author: DhiyaneshDk
+severity: low
+description: Detected publicly accessible Google Calendar embedded on the target that may expose sensitive information including meeting details, attendee names, event schedules, and internal organizational data.
+tags:
+- google
+- calendar
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://support.google.com/calendar/answer/37083
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - calendar.google.com/calendar/embed
+    - calendar.google.com/calendar/ical
+    - calendar.google.com/calendar/u/0/embed
+    - www.googleapis.com/calendar
+  - type: status
+    status:
+    - 200
+  - type: word
+    negative: true
+    words:
+    - reviewable_default_visibility
+  extractors:
+  - type: regex
+    name: calendar-url
+    group: 0
+    regex:
+    - (?-ms:(https?://calendar\.google\.com/calendar/(?:embed|ical|u/0/embed)[^"'\s>]+))

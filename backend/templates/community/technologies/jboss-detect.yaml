@@ -1,0 +1,29 @@
+id: jboss-detect
+name: JBoss detected
+author: daffainfo,idealphase
+severity: info
+tags:
+- tech
+- jboss
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - JBoss EAP 7
+  - type: regex
+    regex:
+    - (?-ms:<title>Welcome to JBoss(.*)</title>)
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<h1>Welcome to (.+)<\/h1>)

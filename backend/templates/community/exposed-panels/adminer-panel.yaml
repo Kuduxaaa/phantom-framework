@@ -1,0 +1,45 @@
+id: adminer-panel
+name: Adminer Login Panel - Detect
+author: random_robbie,meme-lord,ritikchaddha
+severity: info
+description: An Adminer login panel was detected.
+tags:
+- panel
+- adminer
+- discovery
+- nuclei
+references:
+- https://blog.sorcery.ie/posts/adminer/
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /adminer.php
+  - /_adminer.php
+  - /adminer/
+  - /editor.php
+  - /mysql.php
+  - /sql.php
+  - /wp-content/plugins/adminer/adminer.php
+  - /admin.php
+  - /modules/sfkdbmanage/adminer.php
+  headers:
+    Accept-Language: en-US,en;q=0.5
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Adminer</title>
+    - Adminer</a>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<span class="version">([0-9.]+))

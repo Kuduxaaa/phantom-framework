@@ -1,0 +1,30 @@
+id: formbricks-detect
+name: Formbricks - Detect
+author: rxerium
+severity: info
+description: Formbricks is an open-source survey platform.
+tags:
+- formbricks
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/formbricks/formbricks
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Formbricks</title>
+    - <meta name="description" content="Open-Source Survey Suite"
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: total-web-solutions-panel
+name: Total Web Solutions Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Total Web Solutions panel was detected.
+tags:
+- panel
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6811
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Total Web Solutions</title>
+  - type: status
+    status:
+    - 200

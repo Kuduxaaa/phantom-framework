@@ -1,0 +1,33 @@
+id: kubernetes-metrics
+name: Detect Kubernetes Exposed Metrics
+author: pussycat0x
+severity: low
+description: Information Disclosure of Garbage Collection
+tags:
+- kubernetes
+- exposure
+- devops
+- misconfig
+- vuln
+- nuclei
+references:
+- https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/#metrics-in-kubernetes
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - namespace
+    - HELP
+    - TYPE
+    - kube
+  - type: status
+    status:
+    - 200

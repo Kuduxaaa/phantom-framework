@@ -1,0 +1,35 @@
+id: typebot-panel
+name: Typebot Panel - Detect
+author: rxerium
+severity: info
+description: 'Typebot is an open-source chatbot builder that allows you to create advanced
+
+  chatbots visually.'
+tags:
+- panel
+- typebot
+- chatbot
+- ai
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/baptisteArno/typebot.io
+- https://typebot.io
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - typebot
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

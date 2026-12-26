@@ -1,0 +1,30 @@
+id: moveit-transfer-detect
+name: Moveit File Transfer - Detect
+author: tess
+severity: info
+tags:
+- tech
+- moveit
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /human.aspx
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - stylesheet_MOVEit
+    - moveit.transfer
+    - MOVEitPopUp
+    - MOVEit Automation
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

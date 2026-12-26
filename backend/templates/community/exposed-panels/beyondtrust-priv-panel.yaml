@@ -1,0 +1,30 @@
+id: beyondtrust-priv-panel
+name: BeyondTrust Privileged Remote Access - Panel
+author: righettod
+severity: info
+description: BeyondTrust Privileged Remote Access login panel was detected.
+tags:
+- panel
+- beyondtrust
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.beyondtrust.com/products/privileged-remote-access
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login/login
+  - /login/pre_login_agreement
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>beyondtrust privileged remote access login", "privileged-remote-access") && contains(to_lower(body), "login")

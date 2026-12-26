@@ -1,0 +1,32 @@
+id: lago-detect
+name: Lago - Detect
+author: rxerium
+severity: info
+description: Lago is an open-source metering and usage-based billing platform.
+tags:
+- tech
+- lago
+- billing
+- subscription
+- detect
+- nuclei
+references:
+- https://www.getlago.com/
+- https://github.com/getlago/lago
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Lago
+    - <script src="env-config.js"></script>
+  - type: status
+    status:
+    - 200

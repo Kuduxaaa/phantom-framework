@@ -1,0 +1,29 @@
+id: owncloud-status-page
+name: Owncloud StatusPage detection
+author: myztique,invisiblethreat
+severity: info
+tags:
+- tech
+- owncloud
+- status
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /status.php
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"versionstring":'
+    - '"installed":'
+    - '"edition":'
+  extractors:
+  - type: json
+    json:
+    - version

@@ -1,0 +1,33 @@
+id: flowable-detect
+name: Flowable - Detect
+author: rxerium
+severity: info
+description: Flowable is a workflow and business process management platform for developers, administrators, and business users.
+tags:
+- tech
+- flowable
+- bpm
+- workflow
+- automation
+- low-code
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/flowable/flowable-engine
+- https://www.flowable.com/open-source
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Flowable Design</title>", "<title>Flowable Control</title>", "<title>Flowable</title>")
+    - contains_any(body, "xmlns:flowable=", "ng-app=flowableModeler", "window.flowable", "flowable-logo.png")

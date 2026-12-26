@@ -1,0 +1,26 @@
+id: suprema-biostar-panel
+name: Suprema BioStar 2 Panel - Detect
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- login
+- biostar
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /#/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - BioStar 2</title>
+  - type: status
+    status:
+    - 200

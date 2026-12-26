@@ -1,0 +1,33 @@
+id: mealie-detect
+name: Mealie - Detect
+author: ChrisJr404
+severity: info
+description: Detects Mealie instances through the unauthenticated about API endpoint and extracts the running version. Mealie is a self hosted recipe manager and meal planner.
+tags:
+- tech
+- mealie
+- detect
+- nuclei
+references:
+- https://mealie.io/
+- https://github.com/mealie-recipes/mealie
+- https://docs.mealie.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/app/about
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "json")
+    - contains_all(body, "\"allowPasswordLogin\"", "\"defaultHouseholdSlug\"", "\"allowedIframeHosts\"")
+  extractors:
+  - type: json
+    json:
+    - version

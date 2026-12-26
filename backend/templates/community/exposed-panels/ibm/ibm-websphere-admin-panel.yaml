@@ -1,0 +1,33 @@
+id: ibm-websphere-admin-panel
+name: IBM WebSphere Application Server Community Edition Admin Login Panel - Detect
+author: ritikchaddha
+severity: info
+description: IBM WebSphere Application Server Community Edition admin login panel was detected.
+tags:
+- websphere
+- panel
+- ibm
+- discovery
+- nuclei
+references:
+- https://www.ibm.com/support/pages/what-default-username-and-password-websphere-application-server-community-edition-and-how-add-users-admin-group
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Administrative Console Login
+    - Log in to the Administrative Console
+  - type: status
+    status:
+    - 200

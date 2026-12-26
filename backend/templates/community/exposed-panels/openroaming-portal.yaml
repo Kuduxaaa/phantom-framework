@@ -1,0 +1,26 @@
+id: openroaming-portal
+name: OpenRoaming Portal - Detect
+author: johnk3r
+severity: info
+tags:
+- tech
+- discovery
+- openroaming
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - openroaming@wballiance.com
+    - Welcome to OpenRoaming Provisioning Service
+  - type: status
+    status:
+    - 200

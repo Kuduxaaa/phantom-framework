@@ -1,0 +1,28 @@
+id: haivision-media-platform-panel
+name: Haivision Media Platform Login Panel - Detect
+author: righettod
+severity: info
+description: Haivision Media Platform login panel was detected.
+tags:
+- panel
+- haivision
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.haivision.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>Haivision Media Platform", "content=\"Haivision Network Video")

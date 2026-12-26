@@ -1,0 +1,26 @@
+id: jaeles-jfrog-unauth-panel
+name: JFrog Unauth Panel
+severity: info
+tags:
+- common
+- jaeles
+references:
+- https://www.ciphertechs.com/blog/jfrog-artifactory-advisory/
+info:
+  imported-from: jaeles
+  limitations: Jaeles also asks ports 8081; scan those as targets of their own.
+requests:
+- method: GET
+  path:
+  - /artifactory/ui/repodata?deploy=true
+  headers:
+    User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4271.0 Safari/537.36
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && contains(body, "{\"repoList\":[\"") && contains(header, "application/json"))
+  - type: dsl
+    dsl:
+    - ((status_code == 200) && contains(body, "repoTypesList") && contains(header, "application/json"))

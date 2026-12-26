@@ -1,0 +1,29 @@
+id: node-express-status
+name: Node Express Status - Detect
+author: DhiyaneshDk
+severity: low
+description: Node Express Status is detected.
+tags:
+- node
+- express
+- misconfig
+- status
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Express Status
+    - CPU Usage
+  - type: status
+    status:
+    - 200

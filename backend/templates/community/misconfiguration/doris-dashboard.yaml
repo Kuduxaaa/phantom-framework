@@ -1,0 +1,31 @@
+id: doris-dashboard
+name: Doris Dashboard - Exposed
+author: ritikchaddha
+severity: medium
+description: Unauthorized access to the Doris Dashboard.
+tags:
+- doris
+- exposure
+- unauth
+- logs
+- misconfig
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Doris</title>
+    - CPU Profile</a>
+    - Heap Profile</a>
+  - type: status
+    status:
+    - 200

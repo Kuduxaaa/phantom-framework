@@ -1,0 +1,41 @@
+id: azure-pipelines-exposed
+name: Azure Pipelines Configuration File Disclosure
+author: DhiyaneshDk
+severity: medium
+description: Azure Pipelines internal critical file is disclosed.
+tags:
+- config
+- exposure
+- azure
+- microsoft
+- cloud
+- devops
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.azure-pipelines.yml
+  - /azure-pipelines.yml
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'trigger:'
+    - 'pool:'
+    - 'variables:'
+  - type: word
+    negative: true
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,28 @@
+id: unauth-mercurial
+name: Unauthenticated Mercurial Detect
+author: pussycat0x
+severity: high
+description: Mercurial repositories index is disclosed.
+tags:
+- misconfig
+- unauth
+- mercurial
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Mercurial Repositories
+    - Last modified
+  - type: status
+    status:
+    - 200

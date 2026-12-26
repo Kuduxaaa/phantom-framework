@@ -1,0 +1,29 @@
+id: adobe-connect-central-login
+name: Adobe Connect Central Login Panel
+author: dhiyaneshDk
+severity: info
+description: An Adobe Connect Central login panel was detected.
+tags:
+- adobe
+- panel
+- connect-central
+- discovery
+- nuclei
+references:
+- https://www.adobe.com/products/adobeconnect.html
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /system/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Adobe Connect Central Login</title>
+  - type: status
+    status:
+    - 200

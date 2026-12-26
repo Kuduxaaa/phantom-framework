@@ -1,0 +1,37 @@
+id: opennebula-panel
+name: OpenNebula Login Panel - Detect
+author: kh4sh3i,darses
+severity: info
+description: OpenNebula login panel was detected.
+tags:
+- panel
+- opennebula
+- discovery
+- nuclei
+references:
+- https://opennebula.io/
+- https://github.com/OpenNebula
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OpenNebula
+    - OpenNebula Systems
+    - target="_blank">OpenNebula
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:href="css/app\.min\.css\?v=([\d\.]+)")

@@ -1,0 +1,30 @@
+id: homer-panel
+name: Homer Panel - Detect
+author: rxerium
+severity: info
+description: A simple static homepage was discovered
+tags:
+- panel
+- homer
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/bastienwirtz/homer
+- https://homer-demo.netlify.app/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Homer</title>
+  - type: status
+    status:
+    - 200

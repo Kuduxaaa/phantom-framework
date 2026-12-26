@@ -1,0 +1,27 @@
+id: pqube-power-analyzers
+name: PQube 3 Power Analyzers
+author: pussycat0x
+severity: low
+description: PQube 3 Power Analyzer panel was detected.
+tags:
+- iot
+- exposure
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /status.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - PQube 3 Information
+    - 'Power Configuration:'
+  - type: status
+    status:
+    - 200

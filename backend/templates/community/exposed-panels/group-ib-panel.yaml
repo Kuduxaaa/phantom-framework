@@ -1,0 +1,29 @@
+id: group-ib-panel
+name: Group-IB Managed XDR Login Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: Group-IB Managed XDR login panel was detected.
+tags:
+- panel
+- groupib
+- discovery
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=566951735475350&set=a.467014098802448
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Group-IB Managed XDR</title>
+  - type: status
+    status:
+    - 200

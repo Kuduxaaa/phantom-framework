@@ -1,0 +1,34 @@
+id: sap-netweaver-cet-detect
+name: SAP NetWeaver Composition Environment Tools - Detect
+author: ap3r
+severity: info
+description: Detects the presence of the SAP NetWeaver Process Integration / Composition Environment Tools page
+tags:
+- sap
+- netweaver
+- cet
+- detect
+- discovery
+- nuclei
+references:
+- https://help.sap.com/doc/saphelp_scm700_ehp02/7.0.2/en-US/f6/2a7cb018bc4b239ea5b7af675a18ef/content.htm?no_cache=true
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /rep/start/index.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Composition Environment Tools
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

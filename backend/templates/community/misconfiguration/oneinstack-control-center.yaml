@@ -1,0 +1,33 @@
+id: oneinstack-control-center
+name: OneinStack Control Center Dashboard - Detect
+author: theabhinavgaur
+severity: medium
+description: OneinStack Control Center dashboard was detected.
+tags:
+- misconfig
+- exposure
+- panel
+- oneinstack
+- vuln
+- nuclei
+references:
+- https://github.com/oneinstack/oneinstack
+- https://oneinstack.com/
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "OneinStack")
+    - contains_any(body, "Control center", "控制中心" , "id=\"backup_link")

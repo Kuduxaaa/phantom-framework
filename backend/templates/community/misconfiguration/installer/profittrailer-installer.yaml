@@ -1,0 +1,29 @@
+id: profittrailer-installer
+name: ProfitTrailer Setup Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed ProfitTrailer Setup page.
+tags:
+- misconfig
+- install
+- exposure
+- profittrailer
+- vuln
+- nuclei
+references:
+- https://profittrailer.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /setup/license
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ProfitTrailer Setup
+  - type: status
+    status:
+    - 200

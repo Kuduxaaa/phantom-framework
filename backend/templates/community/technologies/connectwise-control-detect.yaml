@@ -1,0 +1,24 @@
+id: connectwise-control-detect
+name: ConnectWise Control  Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- connectwise
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ConnectWise Control Remote Support Software
+  - type: status
+    status:
+    - 200

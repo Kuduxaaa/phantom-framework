@@ -1,0 +1,29 @@
+id: jaeles-iis-directory-listing
+name: IIS Directory Listing
+severity: low
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{end}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    end:
+    - /
+    - /aspnet_client/
+    - /App_Data/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?-ms:<\/title><\/head><body><H1>.*-.*<\/H1><hr>)

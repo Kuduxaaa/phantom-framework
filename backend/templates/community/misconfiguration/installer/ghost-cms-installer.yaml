@@ -1,0 +1,37 @@
+id: ghost-cms-installer
+name: Ghost CMS Installation Setup - Exposure
+author: 0x_Akoko
+severity: high
+description: 'Detected Ghost CMS installation setup wizard accessible without authentication. An unauthenticated remote attacker can navigate to
+
+  /ghost/#/setup and complete the installation to gain full owner-level administrative control of the site.'
+tags:
+- ghost
+- cms
+- exposure
+- setup
+- takeover
+- unauth
+- nuclei
+references:
+- https://ghost.org/docs/install/
+- https://ghost.org/docs/config/
+- https://github.com/TryGhost/Ghost
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ghost/api/admin/authentication/setup/
+  - /ghost/api/v3/admin/authentication/setup/
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, "application/json")
+    - contains_all(body, "\"setup\"", "\"status\"", "false")

@@ -1,0 +1,36 @@
+id: cheatsh-detect
+name: cheat.sh Instance - Detection
+author: ritikchaddha
+severity: info
+description: Detects exposed cheat.sh instances. cheat.sh is a community-driven cheat sheet service that provides quick command-line reference for programming languages and Unix commands. While designed to be public, self-hosted instances may expose internal documentation.
+tags:
+- tech
+- cheatsh
+- detection
+- devtools
+- discovery
+- nuclei
+references:
+- https://github.com/chubin/cheat.sh
+- https://cheat.sh/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - cheat.sh
+    - curl cheat.sh
+  - type: word
+    words:
+    - :firstpage
+    - cht.sh
+    - /files/style.css
+  - type: status
+    status:
+    - 200

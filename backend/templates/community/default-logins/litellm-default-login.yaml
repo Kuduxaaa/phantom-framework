@@ -1,0 +1,46 @@
+id: litellm-default-login
+name: LiteLLM - Default Login
+author: icarot
+severity: high
+description: LiteLLM enables default admin credential. An attacker can execute unauthorized operations.
+tags:
+- litellm
+- default-login
+- misconfig
+- nuclei
+references:
+- https://github.com/BerriAI/litellm
+info:
+  imported-from: nuclei
+variables:
+  username: admin
+  password: sk-1234
+requests:
+- raw:
+  - 'POST /v2/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"admin","password":"sk-1234"}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"redirect_url":'
+    - '"token":'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    name: token
+    json:
+    - token

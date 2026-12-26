@@ -1,0 +1,32 @@
+id: zimbra-detect
+name: Zimbra Detect
+author: UdinChan
+severity: info
+description: Send a GET request to js file on Zimbra server to obtain version information
+tags:
+- tech
+- zimbra
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /js/zimbraMail/share/model/ZmSettings.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Zimbra Collaboration Suite Web Client
+  - type: word
+    part: header
+    words:
+    - application/x-javascript
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - "(?-ms:CLIENT_VERSION\\\",\t\t\t\t\t{type:ZmSetting.T_CONFIG, defaultValue:\\\"(.*?)\")"

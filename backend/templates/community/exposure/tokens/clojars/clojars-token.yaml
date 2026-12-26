@@ -1,0 +1,30 @@
+id: clojars-token
+name: Clojars Token
+author: DhiyaneshDK
+severity: info
+tags:
+- clojars
+- exposure
+- tokens
+- vuln
+- nuclei
+references:
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/clojars-api-token.yaml
+- https://github.com/returntocorp/semgrep-rules/blob/develop/generic/secrets/gitleaks/clojars-api-token.go
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:(CLOJARS_)[a-z0-9]{60})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

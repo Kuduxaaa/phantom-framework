@@ -1,0 +1,31 @@
+id: wordpress-elementor-plugin-listing
+name: WordPress Elementor Plugin Directory Listing
+author: dhiyaneshDK
+severity: info
+description: Searches for sensitive directories present in the elementor wordpress plugin.
+tags:
+- listing
+- plugin
+- edb
+- wordpress
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6297
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/plugins/elementor/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Index of
+    - /wp-content/plugins/elementor/
+  - type: status
+    status:
+    - 200

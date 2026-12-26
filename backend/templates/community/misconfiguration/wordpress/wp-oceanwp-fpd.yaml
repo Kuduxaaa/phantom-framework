@@ -1,0 +1,33 @@
+id: wp-oceanwp-fpd
+name: WordPress OceanWP - Full Path Disclosure
+author: ritikchaddha
+severity: low
+description: WordPress OceanWP theme is vulnerable to full path disclosure via direct access to theme files.
+tags:
+- wp
+- wordpress
+- wp-theme
+- fpd
+- oceanwp
+- exposure
+- vuln
+- nuclei
+references:
+- https://wordpress.org/themes/oceanwp/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /wp-content/themes/oceanwp/inc/helpers.php
+  - /wp-content/themes/oceanwp/inc/customizer/customizer.php
+  - /wp-content/themes/oceanwp/inc/walker/menu-walker.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Fatal error", "/themes/oceanwp", "Uncaught Error:")

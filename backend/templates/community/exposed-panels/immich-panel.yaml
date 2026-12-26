@@ -1,0 +1,32 @@
+id: immich-panel
+name: Immich Panel - Detect
+author: rxerium
+severity: info
+description: Immich is a self-hosted photo and video backup solution
+tags:
+- panel
+- immich
+- detect
+- discovery
+- nuclei
+references:
+- https://immich.app/
+- https://github.com/immich-app/immich
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Login - Immich
+    - '"PUBLIC_IMMICH_'
+    - alt="Immich Logo
+    - Welcome to Immich
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: jfrog-unauth-build-exposed
+name: JFrog Unauthentication Builds
+author: dhiyaneshDK
+severity: medium
+description: JFrog Builds are exposed to Unauthenticated users.
+tags:
+- jfrog
+- vuln
+- nuclei
+references:
+- https://github.com/jaeles-project/jaeles-signatures/blob/master/common/jfrog-unauth-build-exposed.yaml
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /ui/api/v1/global-search/builds?jfLoader=true HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"name":"","before":"","after":"","direction":"desc","order_by":"date","num_of_rows":100}'
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - last_build_number
+    - build_name
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

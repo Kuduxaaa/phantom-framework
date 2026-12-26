@@ -1,0 +1,56 @@
+id: dell-dpi-default-login
+name: Dell DPI Remote Power Management - Default Login
+author: megamansec
+severity: medium
+description: The Dell Metered Rack Power Distribution Unit uses a default username and password which is widely known, and any user could change the default password with access.
+tags:
+- dell
+- dpi
+- rpm
+- default-login
+- vuln
+- nuclei
+references:
+- https://dl.dell.com/manuals/all-products/esuprt_ser_stor_net/esuprt_rack_infrastructure/dell-metered-pdu_user%27s%20guide3_en-us.pdf
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+variables:
+  def_user: admin
+  def_pass: admin
+  str: buuvb
+requests:
+- raw:
+  - 'POST /index2.html HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YWRtaW46YWRtaW4=
+
+
+    '
+  redirects: true
+  max-redirects: 2
+- raw:
+  - 'POST /index2.html HTTP/1.1
+
+    Host: {{Host}}
+
+    Authorization: Basic YnV1dmI6YnV1dmI=
+
+
+    '
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 401
+    - contains(body, "Unauthorized")
+  - type: dsl
+    condition: and
+    dsl:
+    - ((status_code_1 == 200) && !contains(body_1, "/index.html") && contains_any(tolower(body_1), "<title>dell dpi remote power management", "title=\"dell dpi remote power management"))

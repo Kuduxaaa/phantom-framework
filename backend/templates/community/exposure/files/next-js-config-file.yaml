@@ -1,0 +1,31 @@
+id: next-js-config-file
+name: Next JS Config - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Next JS Config file is exposed.
+tags:
+- exposure
+- files
+- nextjs
+- vuln
+- nuclei
+references:
+- https://nextjs.org/docs/app/api-reference/config/next-config-js
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /next.config.js
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - nextConfig
+    - module.exports =
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

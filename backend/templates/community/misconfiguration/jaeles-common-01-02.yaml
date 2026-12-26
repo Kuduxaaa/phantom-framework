@@ -1,0 +1,21 @@
+id: jaeles-common-01-02
+name: PHP Debug bar
+severity: high
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /_debugbar/open?max=20&offset=0
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "{\"id\":\"") || contains(body, "{\"id\":\""))

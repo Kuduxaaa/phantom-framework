@@ -1,0 +1,31 @@
+id: nebula-gate-detect
+name: Nebula Gate - Detect
+author: rxerium,shadowserver
+severity: info
+description: Nebula Gate is a Chinese-language, self-hosted Shadowsocks proxy provisioning panel (chacha20-ietf-poly1305, ss:// credentials, 50 GB quota) exposed over HTTP. It is identified here by its distinctive page title; no dedicated public vendor project or official site was identified, so the references point to the underlying Shadowsocks protocol.
+tags:
+- tech
+- shadowsocks
+- proxy
+- nebula-gate
+- detect
+- nuclei
+references:
+- https://shadowsocks.org
+- https://github.com/shadowsocks/shadowsocks-libev
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Nebula Gate
+  - type: status
+    status:
+    - 200

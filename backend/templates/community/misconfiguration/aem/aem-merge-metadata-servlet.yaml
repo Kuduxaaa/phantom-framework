@@ -1,0 +1,27 @@
+id: aem-merge-metadata-servlet
+name: AEM MergeMetadataServlet
+author: DhiyaneshDk
+severity: info
+tags:
+- aem
+- misconfig
+- vuln
+- nuclei
+references:
+- https://speakerdeck.com/0ang3el/aem-hacker-approaching-adobe-experience-manager-webapps-in-bug-bounty-programs?slide=91
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /libs/dam/merge/metadata.html?path=/etc&.ico
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - assetPaths

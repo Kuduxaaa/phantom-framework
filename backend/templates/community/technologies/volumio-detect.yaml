@@ -1,0 +1,30 @@
+id: volumio-detect
+name: Volumio - Detect
+author: rxerium
+severity: info
+description: Volumio is a music player operating system with a web-based interface.
+tags:
+- volumio
+- tech
+- detect
+- nuclei
+references:
+- https://github.com/volumio/Volumio2
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Volumio - The Music Player</title>
+    - ng-app="volumio"
+  - type: status
+    status:
+    - 200

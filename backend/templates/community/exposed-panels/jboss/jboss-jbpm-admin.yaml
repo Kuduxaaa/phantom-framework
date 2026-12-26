@@ -1,0 +1,31 @@
+id: jboss-jbpm-admin
+name: JBoss jBPM Administration Console Login Panel - Detect
+author: DhiyaneshDK
+severity: info
+description: JBoss jBPM Administration Console login panel was detected.
+tags:
+- jboss
+- panel
+- login
+- redhat
+- discovery
+- nuclei
+references:
+- https://github.com/PortSwigger/j2ee-scan/blob/master/src/main/java/burp/j2ee/issues/impl/JBossjBPMAdminConsole.java
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jbpm-console/app/tasks.jsf
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - JBoss jBPM Administration Console
+  - type: status
+    status:
+    - 200

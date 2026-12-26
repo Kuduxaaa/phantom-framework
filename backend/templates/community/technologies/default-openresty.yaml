@@ -1,0 +1,21 @@
+id: default-openresty
+name: OpenResty Default Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- openresty
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Welcome to OpenResty!</title>

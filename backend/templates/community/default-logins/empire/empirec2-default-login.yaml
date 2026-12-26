@@ -1,0 +1,75 @@
+id: empirec2-default-login
+name: Empire C2 / Starkiller Interface - Default Login
+author: clem9669,parzival
+severity: high
+description: Empire C2 / Starkiller Default Administrator Credentials Discovered.
+tags:
+- default-login
+- empire
+- c2
+- intrusive
+- vuln
+- nuclei
+references:
+- https://github.com/BC-SECURITY/Empire
+- https://github.com/BC-SECURITY/empire-docs/blob/main/restful-api/README.md
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /token HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: multipart/form-data; boundary=----WebKitFormBoundaryoZwyedGcQU4FrcFV
+
+    Accept: application/json, text/plain, */*
+
+
+    ------WebKitFormBoundaryoZwyedGcQU4FrcFV
+
+    Content-Disposition: form-data; name="username"
+
+
+    {{username}}
+
+    ------WebKitFormBoundaryoZwyedGcQU4FrcFV
+
+    Content-Disposition: form-data; name="password"
+
+
+    {{password}}
+
+    ------WebKitFormBoundaryoZwyedGcQU4FrcFV--'
+  - 'POST /api/admin/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"username":"{{username}}","password":"{{password}}"}'
+  attack: pitchfork
+  payloads:
+    username:
+    - empireadmin
+    password:
+    - password123
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - access_token
+    - '{"token":".*"}'
+  - type: word
+    negative: true
+    words:
+    - '"code":1001'
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/json")
+  - type: status
+    status:
+    - 200

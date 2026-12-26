@@ -1,0 +1,29 @@
+id: apple-cups-exposure
+name: Apple CUPS Sources - Exposure
+author: DhiyaneshDK
+severity: info
+description: Apple CUPS Sources was exposed.
+tags:
+- apple
+- cups
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://github.com/apple/cups
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>Home \- CUPS ([0-9.]+)<\/title>)
+  - type: status
+    status:
+    - 200

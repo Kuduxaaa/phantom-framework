@@ -1,0 +1,36 @@
+id: omeka-s-detect
+name: Omeka S - Detect
+author: rxerium
+severity: info
+description: Omeka S is an open-source web publishing platform for digital cultural heritage collections.
+tags:
+- tech
+- detect
+- omeka
+- omeka-s
+- library
+- research
+- nuclei
+references:
+- https://omeka.org/s/
+- https://github.com/omeka/omeka-s
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>[^<]*Omeka S[^<]*</title>)
+  - type: word
+    words:
+    - /application/asset/
+    - '&#x2F;application&#x2F;asset&#x2F;'
+  - type: status
+    status:
+    - 200

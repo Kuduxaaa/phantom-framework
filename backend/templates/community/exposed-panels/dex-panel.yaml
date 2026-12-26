@@ -1,0 +1,30 @@
+id: dex-panel
+name: Dex Authentication - Panel
+author: rxerium
+severity: info
+tags:
+- dex
+- sso
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://dexidp.io
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dex/auth
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Log in to dex
+  - type: status
+    status:
+    - 200

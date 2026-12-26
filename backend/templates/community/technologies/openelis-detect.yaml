@@ -1,0 +1,34 @@
+id: openelis-detect
+name: OpenELIS Global - Detect
+author: rxerium
+severity: info
+description: OpenELIS Global open-source laboratory information system was detected.
+tags:
+- tech
+- openelis
+- lis
+- science
+- detect
+- nuclei
+references:
+- https://openelis-global.org/
+- https://github.com/DIGI-UW/OpenELIS-Global-2
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <meta name="description" content="OpenELIS Global FrontEnd"
+  - type: regex
+    regex:
+    - (?i-ms:<title>OpenELIS</title>)
+  - type: status
+    status:
+    - 200

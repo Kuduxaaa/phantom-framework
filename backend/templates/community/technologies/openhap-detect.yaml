@@ -1,0 +1,28 @@
+id: opnhap-detect
+name: OpenHAP Detection
+author: fabaff
+severity: info
+tags:
+- tech
+- iot
+- openhab
+- discovery
+- nuclei
+references:
+- https://www.openhab.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - openHAB
+  - type: status
+    status:
+    - 200

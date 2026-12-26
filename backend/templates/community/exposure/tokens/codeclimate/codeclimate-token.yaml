@@ -1,0 +1,31 @@
+id: codeclimate-token
+name: CodeClimate Token
+author: DhiyaneshDK
+severity: info
+tags:
+- codeclimate
+- token
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/praetorian-inc/noseyparker/blob/main/crates/noseyparker/data/default/builtin/rules/codeclimate.yml
+- https://github.com/codeclimate/ruby-test-reporter/issues/34
+- https://docs.codeclimate.com/docs/finding-your-test-coverage-token#should-i-keep-my-test-reporter-id-secret
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?i-ms:codeclima.{0,50}\b([a-f0-9]{64})\b)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

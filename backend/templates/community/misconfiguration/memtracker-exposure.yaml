@@ -1,0 +1,26 @@
+id: memtracker-exposure
+name: MemTracker - Exposure
+author: DhiyaneshDk
+severity: high
+description: MemTracker was detected and appeared to be accessible without authentication.
+tags:
+- memtracker
+- misconfig
+- unauth
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /mem_tracker
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "MemTracker","Configs")
+    - status_code == 200

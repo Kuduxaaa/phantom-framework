@@ -1,0 +1,30 @@
+id: interactsh-server
+name: Interactsh Server
+author: pdteam
+severity: info
+tags:
+- tech
+- interactsh
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Interactsh Server
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<b>(.*)<\/b> server)
+    - (?-ms:from <b>(.*)<\/b>)

@@ -40,6 +40,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **More than 9,000 signatures from Nuclei and Jaeles ship with Phantom**, sorted by topic. They start off; turn on the ones or the groups you need ([Signatures](./signatures/index.md#built-in-and-custom-signatures)). The first start after the update takes longer while they are loaded.
+- **Jaeles signatures and whole folders of Nuclei templates can be converted.** `python -m scripts.convert_templates` writes them as Phantom signatures, lists what it left out and why, and adds them to the library with `--install` ([Nuclei templates](./signatures/nuclei.md)).
 - **A scan opens the pages behind a menu by default.** The crawler setting that posts a menu form to read the pages it opens is now on in the built-in defaults, so a scan started through the API, by an agent or from CI reaches a site's deeper pages on its own, as a scan from the new-scan form already did.
 - **The injection engines now test the forms the crawl found.** They read a form's fields under the name the crawler records them by, so reflected-input, SQL injection, open-redirect, template-injection and path-traversal checks reach every form parameter, not only query-string parameters. Pages whose inputs are a POST or GET form (a search box, a login, a comment field) were being skipped.
 - **The page of a scan is built around what it found.** The top is one line instead of a quarter of the window, the list and the finding use the whole height, and a finding opens with its proof: what was sent, what came back and the payload marked in both.

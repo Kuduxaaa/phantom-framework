@@ -1,0 +1,47 @@
+id: leostream-default-login
+name: Leostream Default Login
+author: bhutch
+severity: high
+description: Leostream default admin credentials were discovered.
+tags:
+- leostream
+- default-login
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    login_type=0&user={{username}}&password={{password}}&submit=SIGN+IN'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - leo
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: lld=%21'
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - index.pl
+    - server.pl
+    - status.pl
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

@@ -1,0 +1,31 @@
+id: goodjob-dashboard
+name: goodjob-dashboard
+author: hahwul
+severity: medium
+description: Rails GoodJob Dashboard panel was detected.
+tags:
+- unauth
+- panel
+- goodjob
+- discovery
+- nuclei
+references:
+- https://github.com/bensheldon/good_job
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /jobs
+  - /good_job/jobs
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Good Job Dashboard</title>
+  - type: status
+    status:
+    - 200

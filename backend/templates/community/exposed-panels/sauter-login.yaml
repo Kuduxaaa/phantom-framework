@@ -1,0 +1,30 @@
+id: sauter-login
+name: Sauter moduWeb Login Panel - Detect
+author: DhiyaneshDk
+severity: info
+description: Sauter moduWeb login panel was detected.
+tags:
+- panel
+- sauter
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6883
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?locale=en
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Sauter moduWeb - Login</title>
+  - type: status
+    status:
+    - 200

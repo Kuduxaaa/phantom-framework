@@ -1,0 +1,29 @@
+id: smokeping-grapher
+name: SmokePing Latency Page for Network Latency Grapher
+author: DhiyaneshDk
+severity: low
+description: SmokePing Latency Page is exposed.
+tags:
+- misconfig
+- smokeping
+- latency
+- grapher
+- vuln
+- nuclei
+references:
+- https://www.facebook.com/photo/?fbid=620494143454442&set=a.467014098802448
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /smokeping/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SmokePing Latency Page for
+  - type: status
+    status:
+    - 200

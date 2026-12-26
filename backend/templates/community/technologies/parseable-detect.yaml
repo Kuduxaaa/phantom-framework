@@ -1,0 +1,36 @@
+id: parseable-detect
+name: Parseable - Detect
+author: rxerium
+severity: info
+description: Parseable, an open-source observability platform for logs, metrics, traces, and events, was detected.
+tags:
+- tech
+- parseable
+- observability
+- logs
+- detect
+- nuclei
+references:
+- https://github.com/parseablehq/parseable
+- https://www.parseable.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - '(?i-ms:<title>Parseable(?: Log Storage| \| (?:Fast )?Observability[^<]*)</title>)'
+  - type: word
+    words:
+    - Fast Observability on Object Store
+    - Observability for agents, apps and systems
+    - Parseable Log Storage
+  - type: status
+    status:
+    - 200

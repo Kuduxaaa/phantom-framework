@@ -1,0 +1,33 @@
+id: highlight-io-detect
+name: Highlight.io - Detect
+author: rxerium
+severity: info
+description: Highlight.io is an open-source full-stack monitoring and observability platform.
+tags:
+- tech
+- highlight
+- detect
+- monitoring
+- observability
+- nuclei
+references:
+- https://www.highlight.io/
+- https://github.com/highlight/highlight
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>highlight.io</title>
+    - highlight.io | The Open Source, Fullstack Monitoring Platform
+    - '@highlight-run/rrweb'
+  - type: status
+    status:
+    - 200

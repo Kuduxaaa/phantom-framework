@@ -1,0 +1,24 @@
+id: traefik-dashboard-detect
+name: Traefik Dashboard Panel - Detect
+author: schniggie,StreetOfHackerR007
+severity: info
+description: Traefik Dashboard panel was detected.
+tags:
+- panel
+- traefik
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <meta name=description content="Traefik UI">

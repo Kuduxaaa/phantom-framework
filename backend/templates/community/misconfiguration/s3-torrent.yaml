@@ -1,0 +1,27 @@
+id: s3-torrent
+name: Amazon S3 Torrent Download - Detect
+author: ambassify
+severity: info
+description: Amazon S3 Torrent download was detected, which can allow a malicious user to download files.
+tags:
+- misconfig
+- aws
+- s3
+- bucket
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /?torrent
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - RequestTorrentOfBucketError
+    - s3-tracker

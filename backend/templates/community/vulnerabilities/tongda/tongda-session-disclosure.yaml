@@ -1,0 +1,35 @@
+id: tongda-session-disclosure
+name: Tongda User Session Disclosure
+author: ritikchaddha
+severity: medium
+description: Tongda User session exposed.
+tags:
+- tongda
+- disclosure
+- vuln
+- nuclei
+references:
+- https://mp.weixin.qq.com/s/llyGEBRo0t-C7xOLMDYfFQ
+info:
+  imported-from: nuclei
+requests:
+- method: POST
+  path:
+  - /general/userinfo.php?UID=1
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"dept_name":"'
+    - '"online_flag":'
+  - type: word
+    condition: and
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

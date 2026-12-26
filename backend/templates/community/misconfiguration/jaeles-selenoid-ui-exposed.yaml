@@ -1,0 +1,29 @@
+id: jaeles-selenoid-ui-exposed
+name: Selenoid UI Exposed
+severity: medium
+tags:
+- common
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - '{{infos}}'
+  headers:
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:55.0) Gecko/20100101 Firefox/55
+  attack: batteringram
+  payloads:
+    infos:
+    - /
+    - :8081/
+    - /selenoid/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    dsl:
+    - (contains(header, "Selenoid UI</title>") || contains(body, "Selenoid UI</title>"))

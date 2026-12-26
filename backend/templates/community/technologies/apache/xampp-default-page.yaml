@@ -1,0 +1,26 @@
+id: xampp-default-page
+name: XAMPP Default Page
+author: dhiyaneshDK
+severity: info
+tags:
+- tech
+- php
+- xampp
+- apache
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Welcome to XAMPP</title>
+  - type: status
+    status:
+    - 200

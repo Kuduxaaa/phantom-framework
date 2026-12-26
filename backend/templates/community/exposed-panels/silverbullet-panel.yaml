@@ -1,0 +1,32 @@
+id: silverbullet-panel
+name: SilverBullet Panel - Detect
+author: ChrisJr404
+severity: info
+description: SilverBullet (silverbullet.md / github.com/silverbulletmd/silverbullet) is an open-source self-hosted, browser-based markdown notes and personal knowledge database. Instances left without authentication expose the full note space for reading and editing.
+tags:
+- panel
+- silverbullet
+- notes
+- markdown
+- selfhosted
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/silverbulletmd/silverbullet
+- https://silverbullet.md/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(body, "<title>SilverBullet</title>")

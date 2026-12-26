@@ -1,0 +1,45 @@
+id: openx-panel
+name: OpenX/Revive Adserver Login Panel - Detect
+author: pikpikcu,righettod
+severity: info
+description: OpenX login panel was detected. Note that OpenX is now a Revive Adserver.
+tags:
+- panel
+- openx
+- revive
+- adserver
+- login
+- revive-adserver
+- discovery
+- nuclei
+references:
+- https://www.revive-adserver.com/download/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /www/admin/index.php
+  - /admin/index.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:<title>OpenX</title>)
+    - (?-ms:<title>Revive Adserver</title>)
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:(.*)- http://www.openx.org)
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:v=([0-9a-z.\-]+))

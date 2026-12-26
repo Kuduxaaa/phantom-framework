@@ -1,0 +1,21 @@
+id: jira-unauthenticated-user-picker
+name: Jira Unauthenticated User Picker
+author: TechbrunchFR
+severity: info
+tags:
+- atlassian
+- jira
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /secure/popups/UserPickerBrowser.jspa
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - user-picker

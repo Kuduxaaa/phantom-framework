@@ -1,0 +1,61 @@
+id: cs141-default-login
+name: UPS Adapter CS141 SNMP Module Default Login
+author: socketz
+severity: medium
+description: UPS Adapter CS141 SNMP Module default login credentials were discovered.
+tags:
+- hiawatha
+- iot
+- default-login
+- vuln
+- nuclei
+references:
+- https://www.generex.de/media/pages/packages/documents/manuals/f65348d5b6-1628841637/manual_CS141_en.pdf
+info:
+  cwe-id: CWE-798
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /api/login HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: application/json, text/plain, */*
+
+    Content-Type: application/json
+
+
+    {"userName":"{{user}}","password":"{{pass}}"}'
+  attack: pitchfork
+  payloads:
+    user:
+    - admin
+    - engineer
+    - guest
+    pass:
+    - cs141-snmp
+    - engineer
+    - guest
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - accessToken
+    - application/json
+    case-insensitive: true
+  - type: word
+    condition: and
+    words:
+    - accessToken
+    - AdminFirstTime
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - accessToken

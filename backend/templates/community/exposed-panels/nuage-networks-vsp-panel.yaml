@@ -1,0 +1,36 @@
+id: nuage-networks-vsp-panel
+name: Nokia Nuage Networks VSP - Dashboard Panel
+author: rxerium
+severity: info
+description: 'Nokia Nuage Networks VSP (Virtualized Services Platform) is a software-defined
+
+  networking platform for enterprise and service provider SDN/NFV deployments.
+
+  The web dashboard is exposed on ports 8443, 9090, or 11443.'
+tags:
+- panel
+- nuage
+- nokia
+- vsp
+- sdn
+- vpn
+- network
+- nuclei
+references:
+- https://www.nokia.com/networks/solutions/nuage-networks-virtualized-services-platform/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Nuage Networks
+    - Nuage Network
+  - type: status
+    status:
+    - 200

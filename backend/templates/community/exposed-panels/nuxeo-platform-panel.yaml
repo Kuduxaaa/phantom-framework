@@ -1,0 +1,28 @@
+id: nuxeo-platform-panel
+name: Nuxeo Platform Login Panel - Detect
+author: kishore-hariram
+severity: info
+description: Nuxeo Platform login panel was detected.
+tags:
+- panel
+- nuxeo
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /nuxeo/login.jsp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Nuxeo Platform
+    - alt="Nuxeo"
+  - type: status
+    status:
+    - 200

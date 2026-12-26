@@ -1,0 +1,28 @@
+id: luftguitar-arbitrary-file-upload
+name: Luftguitar CMS Arbitrary File Upload
+author: pikpikcu
+severity: high
+description: A vulnerability in Luftguitar CMS allows remote unauthenticated users to upload files to the remote service via the 'ftb.imagegallery.aspx' endpoint.
+tags:
+- luftguitar
+- edb
+- vuln
+- nuclei
+references:
+- https://www.exploit-db.com/exploits/14991
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ftb.imagegallery.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Insert Image</title>
+    - <title>Image Gallery</title>
+  - type: status
+    status:
+    - 200

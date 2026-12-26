@@ -1,0 +1,34 @@
+id: gitlab-explore
+name: GitLab Instance Explore - Detect
+author: Sujal Tuladhar
+severity: info
+description: This template checks for GitLab instances by verifying if /explore and /api/v4/projects endpoints are accessible with a 200 response.
+tags:
+- gitlab
+- explore
+- panel
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /explore
+  - /api/v4/projects
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    name: gitlab-community
+    dsl:
+    - contains_all(body, ">Most stars", "Hide archived projects")
+    - contains_all(body, "description\":", "name_with_namespace\":")
+  - type: dsl
+    name: gitlab-enterprise
+    condition: and
+    dsl:
+    - contains_all(body, ">Most starred", "Explore public groups")
+    - status_code == 200

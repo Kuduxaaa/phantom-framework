@@ -1,0 +1,27 @@
+id: dizquetv-detect
+name: dizqueTV - Detect
+author: s4e-io
+severity: info
+description: An instance running dizqueTV was detected.
+tags:
+- dizquetv
+- tech
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/vexorian/dizquetv
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>dizqueTV</title>", "dizquetv-logo")
+    - status_code == 200

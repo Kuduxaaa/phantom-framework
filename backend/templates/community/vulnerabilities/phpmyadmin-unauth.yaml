@@ -1,0 +1,56 @@
+id: phpmyadmin-unauth-access
+name: PhpMyAdmin - Unauthenticated Access
+author: pwnhxl
+severity: high
+description: Unauthenticated Access to phpmyadmin dashboard.
+tags:
+- misconfig
+- phpmyadmin
+- unauth
+- vuln
+- nuclei
+references:
+- https://www.phpmyadmin.net
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /{{path}} HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  attack: batteringram
+  payloads:
+    path:
+    - index.php
+    - pma/index.php
+    - pmd/index.php
+    - phpMyAdmin/index.php
+    - phpmyadmin/index.php
+    - _phpmyadmin/index.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - server_sql.php
+    - server_status.php
+    - server_variables.php
+    - server_databases.php
+  - type: word
+    part: header
+    words:
+    - 'Set-Cookie: phpMyAdmin='
+    case-insensitive: true
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

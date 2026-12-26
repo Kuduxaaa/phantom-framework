@@ -1,0 +1,31 @@
+id: php-cs-cache
+name: PHP-CS-Fixer Cache - File Disclosure
+author: DhiyaneshDk
+severity: medium
+description: PHP CS fixer cache internal file is disclosed.
+tags:
+- exposure
+- files
+- php
+- vuln
+- nuclei
+references:
+- https://www.acunetix.com/vulnerabilities/web/php-cs-fixer-cache-file-publicly-accessible-php_cs-cache/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.php_cs.cache
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '{"php":'
+    - '"version":'
+    - '"indent":'
+  - type: status
+    status:
+    - 200

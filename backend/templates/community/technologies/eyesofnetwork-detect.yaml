@@ -1,0 +1,28 @@
+id: eyesofnetwork-detect
+name: EyesOfNetwork Detect
+author: praetorian-thendrickson
+severity: info
+description: EyesOfNetwork detection
+tags:
+- tech
+- cisa
+- eyesofnetwork
+- discovery
+- nuclei
+references:
+- https://www.eyesofnetwork.com/en
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>EyesOfNetwork</title>
+  - type: status
+    status:
+    - 200

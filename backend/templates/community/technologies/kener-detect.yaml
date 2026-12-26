@@ -1,0 +1,37 @@
+id: kener-detect
+name: Kener - Detect
+author: rxerium
+severity: info
+description: Kener, an open-source service status page and incident management system, was detected.
+tags:
+- tech
+- kener
+- status
+- incident-management
+- monitoring
+- detect
+- nuclei
+references:
+- https://kener.ing/
+- https://github.com/rajnandan1/kener
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:<title>Kener - (?:Open source )?status page system</title>)
+  - type: word
+    condition: and
+    words:
+    - id="kener-app-favicon"
+    - og:site_name" content="Kener"
+  - type: status
+    status:
+    - 200

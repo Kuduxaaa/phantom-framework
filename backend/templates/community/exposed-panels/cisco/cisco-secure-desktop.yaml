@@ -1,0 +1,29 @@
+id: cisco-secure-desktop
+name: Cisco Secure Desktop Installation Panel - Detect
+author: pdteam
+severity: info
+description: Cisco Secure Desktop installation panel was detected.
+tags:
+- cisco
+- panel
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /CACHE/sdesktop/install/start.htm
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Installation
+    - WebLaunch
+  - type: status
+    status:
+    - 200

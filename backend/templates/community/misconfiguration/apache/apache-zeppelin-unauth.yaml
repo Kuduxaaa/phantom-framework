@@ -1,0 +1,39 @@
+id: apache-zeppelin-unauth
+name: Apache Zeppelin - Unauthenticated Access
+author: j4vaovo
+severity: high
+description: Apache Zeppelin server was able to be accessed because no authentication was required.
+tags:
+- misconfig
+- apache
+- zeppelin
+- unauth
+- vuln
+- nuclei
+references:
+- https://www.adminxe.com/2172.html
+info:
+  cwe-id: CWE-285
+  cvss-score: 8.6
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:L
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/security/ticket
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - status":"OK
+    - '"ticket":"anonymous"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,27 @@
+id: elasticpot-honeypot-detect
+name: ElasticPot Honeypot - Detect
+author: UnaPibaGeek
+severity: info
+description: 'A ElasticPot (ElasticSearch) honeypot has been identified.
+
+  The response to a ''_cluster/settings'' request differs from real installations, signaling a possible deceptive setup.'
+tags:
+- elasticpot
+- elasticsearch
+- honeypot
+- ir
+- cti
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /_cluster/settings
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - index_not_found_exception

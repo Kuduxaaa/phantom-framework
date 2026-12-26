@@ -1,0 +1,31 @@
+id: projectsend-installer
+name: ProjectSend Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed ProjectSend installation page.
+tags:
+- misconfig
+- install
+- exposure
+- projectsend
+- vuln
+- nuclei
+references:
+- https://www.projectsend.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/index.php
+  - /install/make-config.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Install &raquo; ProjectSend
+  - type: status
+    status:
+    - 200

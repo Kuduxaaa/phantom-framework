@@ -1,0 +1,42 @@
+id: rancher-panel
+name: Rancher Login Panel - Detect
+author: princechaddha,idealphase,ritikchaddha
+severity: info
+description: Rancher login panel was detected.
+tags:
+- panel
+- rancher
+- kubernetes
+- devops
+- cloud
+- login
+- suse
+- discovery
+- nuclei
+references:
+- https://github.com/rancher/rancher
+- https://rancher.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Loading
+    - ember-basic-dropdown-wormhole
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<!\-\- ([0-9. ]+)\-\->)

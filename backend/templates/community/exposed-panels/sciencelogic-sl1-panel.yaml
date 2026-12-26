@@ -1,0 +1,33 @@
+id: sciencelogic-sl1-panel
+name: ScienceLogic SL1 (EM7) Panel - Detect
+author: cham423
+severity: info
+description: ScienceLogic SL1 (formerly EM7) login panel was detected. SL1 is an IT infrastructure monitoring and AIOps platform.
+tags:
+- panel
+- sciencelogic
+- sl1
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.sciencelogic.com/
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET /em7/index.em7 HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "login.em7", "css.em7")
+    - status_code == 200

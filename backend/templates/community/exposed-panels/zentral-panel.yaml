@@ -1,0 +1,30 @@
+id: zentral-panel
+name: Zentral Panel - Detect
+author: Adam Crosser
+severity: info
+description: Zentral panel was detected.
+tags:
+- panel
+- zentral
+- oss
+- discovery
+- nuclei
+references:
+- https://github.com/zentralopensource/zentral
+- https://zentral.io
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Zentral</title>
+    - <div class="panel-footer btn-group btn-group-justified"

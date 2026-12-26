@@ -1,0 +1,33 @@
+id: joomla-installer
+name: Joomla! Installer Exposure
+author: DhiyaneshDk
+severity: high
+description: Joomla is susceptible to the Installation page exposure due to misconfiguration.
+tags:
+- misconfig
+- joomla
+- install
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /installation/index.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Joomla! Web Installer
+    - Configuration
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,35 @@
+id: desktop-ini-exposure
+name: desktop.ini exposure
+author: dhiyaneshDk
+severity: info
+tags:
+- exposure
+- config
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /desktop.ini
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    negative: true
+    condition: and
+    part: header
+    words:
+    - application/json
+    - application/html
+    case-insensitive: true
+  - type: word
+    words:
+    - '[.ShellClassInfo]'
+    - '[LocalizedFileNames]'
+    - '[ViewState]'
+  - type: status
+    status:
+    - 200

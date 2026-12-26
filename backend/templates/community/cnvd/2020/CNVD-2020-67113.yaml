@@ -1,0 +1,46 @@
+id: CNVD-2020-67113
+name: H5S CONSOLE - Unauthorized Access
+author: ritikchaddha
+severity: medium
+description: H5S CONSOLE is susceptible to an unauthorized access vulnerability.
+tags:
+- cnvd
+- cnvd2020
+- h5s
+- unauth
+- h5sconsole
+- vuln
+- nuclei
+references:
+- https://vul.wangan.com/a/CNVD-2020-67113
+info:
+  cwe-id: CWE-425
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/GetSrc
+  - /api/v1/GetDevice
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - strUser
+    - strPasswd
+  - type: word
+    words:
+    - H5_AUTO
+    - H5_DEV
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

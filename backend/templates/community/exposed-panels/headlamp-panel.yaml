@@ -1,0 +1,34 @@
+id: headlamp-panel
+name: Headlamp Kubernetes UI Panel - Detect
+author: shamo0
+severity: medium
+description: Detected Headlamp Kubernetes Web UI panel exposed, which could lead to unauthorized access to Kubernetes cluster management if not properly secured.
+tags:
+- panel
+- headlamp
+- kubernetes
+- exposure
+- nuclei
+references:
+- https://headlamp.dev/
+- https://github.com/kubernetes-sigs/headlamp
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /settings/plugins
+  - /settings/cluster
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - 'contains_all(body, "Headlamp: Kubernetes Web UI", "headlampBaseUrl")'

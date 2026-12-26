@@ -1,0 +1,30 @@
+id: ws-ftp-ini
+name: WS FTP File Disclosure
+author: DhiyaneshDK
+severity: low
+description: WS FTP file is disclosed.
+tags:
+- exposure
+- ftp
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /ws_ftp.ini
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - HOST=
+    - UID=
+    - DIR=
+  - type: status
+    status:
+    - 200

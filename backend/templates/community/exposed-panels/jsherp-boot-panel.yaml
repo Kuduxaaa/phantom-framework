@@ -1,0 +1,27 @@
+id: jsherp-boot-panel
+name: JshERP Boot Panel - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- panel
+- jsherp
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /user/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - jshERP-boot
+    - ERP系统
+  - type: status
+    status:
+    - 200

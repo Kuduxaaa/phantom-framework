@@ -1,0 +1,29 @@
+id: metube-detect
+name: MeTube Instance Detected
+author: rxerium
+severity: info
+description: A MeTube instance was detected.
+tags:
+- metube
+- detect
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/alexta69/metube
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>MeTube</title>
+  - type: status
+    status:
+    - 200

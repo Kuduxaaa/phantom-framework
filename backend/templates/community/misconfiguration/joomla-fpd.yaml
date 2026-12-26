@@ -1,0 +1,60 @@
+id: joomla-fpd
+name: Joomla! - Full Path Disclosure
+author: pussycat0x
+severity: low
+description: Detects full path disclosure in Joomla! sending requests to specific paths and identifying fatal error stack traces that leaked absolute filesystem paths.
+tags:
+- joomla
+- misconfiguration
+- fpd
+- disclosure
+- vuln
+- nuclei
+references:
+- https://developer.joomla.org/security-centre/884-20220801-core-multiple-full-path-disclosures-because-of-missing-jexec-or-die-check.html
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /administrator/manifests/files/joomla.xml
+  - /language/en-GB/en-GB.xml
+  - /README.txt
+  - /modules/custom.xml
+  - /
+  redirects: true
+  max-redirects: 2
+- method: GET
+  path:
+  - /libraries/phputf8/utils/bad.php
+  - /libraries/php-inputfilter/inputfilter.php
+  - /libraries/php-fileupload/fileupload.php
+  - /libraries/joomla/filesystem/archive/archive.php
+  - /libraries/joomla/filesystem/archive/tar.php
+  - /libraries/joomla/filesystem/archive/zip.php
+  - /libraries/phpmailer/phpmailer.php
+  - /libraries/phputf8/utils/unicode.php
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?i-ms:in\s+/.*\.php\s+on\s+line\s+\d+)
+    - (?i-ms:fatal\s+error)
+    - (?i-ms:warning)
+    - (?i-ms:notice)
+  - type: status
+    status:
+    - 200
+  - type: regex
+    regex:
+    - (?-ms:(/[^\s:]+/joomla[^\s:]*))
+    - (?-ms:(/[^\s:]+/libraries[^\s:]*))
+  - type: dsl
+    condition: and
+    dsl:
+    - (((contains(body_1, "<version>") && contains(body_1, "<creationDate>") && contains(body_1, "</metafile>")) || (regex("(?-ms:(?:<div[^>]+id=\"wrapper_r\"|<(?:link|script)[^>]+(?:feed|components)/com_|<table[^>]+class=\"pill))", body_1) || regex("(?i-ms:<meta\\s+name=[\"']generator[\"']\\s+content=[\"']\\s*joomla[^\"']*)", body_1) || regex("(?i-ms:Joomla_([\\d.|\\d]+)_version_history)", body_1) || regex("(?-ms:FILES_JOOMLA_XML_DESCRIPTION)", body_1))) || ((contains(body_2, "<version>") && contains(body_2, "<creationDate>") && contains(body_2, "</metafile>")) || (regex("(?-ms:(?:<div[^>]+id=\"wrapper_r\"|<(?:link|script)[^>]+(?:feed|components)/com_|<table[^>]+class=\"pill))", body_2) || regex("(?i-ms:<meta\\s+name=[\"']generator[\"']\\s+content=[\"']\\s*joomla[^\"']*)", body_2) || regex("(?i-ms:Joomla_([\\d.|\\d]+)_version_history)", body_2) || regex("(?-ms:FILES_JOOMLA_XML_DESCRIPTION)", body_2))) || ((contains(body_3, "<version>") && contains(body_3, "<creationDate>") && contains(body_3,
+      "</metafile>")) || (regex("(?-ms:(?:<div[^>]+id=\"wrapper_r\"|<(?:link|script)[^>]+(?:feed|components)/com_|<table[^>]+class=\"pill))", body_3) || regex("(?i-ms:<meta\\s+name=[\"']generator[\"']\\s+content=[\"']\\s*joomla[^\"']*)", body_3) || regex("(?i-ms:Joomla_([\\d.|\\d]+)_version_history)", body_3) || regex("(?-ms:FILES_JOOMLA_XML_DESCRIPTION)", body_3))) || ((contains(body_4, "<version>") && contains(body_4, "<creationDate>") && contains(body_4, "</metafile>")) || (regex("(?-ms:(?:<div[^>]+id=\"wrapper_r\"|<(?:link|script)[^>]+(?:feed|components)/com_|<table[^>]+class=\"pill))", body_4) || regex("(?i-ms:<meta\\s+name=[\"']generator[\"']\\s+content=[\"']\\s*joomla[^\"']*)", body_4) || regex("(?i-ms:Joomla_([\\d.|\\d]+)_version_history)", body_4) || regex("(?-ms:FILES_JOOMLA_XML_DESCRIPTION)", body_4))) || ((contains(body_5, "<version>") && contains(body_5, "<creationDate>") && contains(body_5, "</metafile>")) || (regex("(?-ms:(?:<div[^>]+id=\"wrapper_r\"|<(?:link|script)[^>]+(?:feed|components)/com_|<table[^>]+class=\"pill))",
+      body_5) || regex("(?i-ms:<meta\\s+name=[\"']generator[\"']\\s+content=[\"']\\s*joomla[^\"']*)", body_5) || regex("(?i-ms:Joomla_([\\d.|\\d]+)_version_history)", body_5) || regex("(?-ms:FILES_JOOMLA_XML_DESCRIPTION)", body_5))))

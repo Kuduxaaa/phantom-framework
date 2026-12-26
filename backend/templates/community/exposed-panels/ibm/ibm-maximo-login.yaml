@@ -1,0 +1,41 @@
+id: ibm-maximo-login
+name: IBM Maximo Login Panel - Detect
+author: ritikchaddha,righettod
+severity: info
+description: IBM Maximo login panel was detected.
+tags:
+- maximo
+- panel
+- ibm
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.ibm.com/support/pages/what-default-username-and-password-websphere-application-server-community-edition-and-how-add-users-admin-group
+- https://www.ibm.com/products/maximo
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /maximo/webclient/login/login.jsp?appservauth=true
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - maximo-icon.png
+    - IBM
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:Copyright\s+IBM\s+Corp\.\s+([0-9-]+))

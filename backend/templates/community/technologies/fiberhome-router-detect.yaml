@@ -1,0 +1,35 @@
+id: fiberhome-router-detect
+name: Fiberhome Router - Detect
+author: K3ysTr0K3R
+severity: info
+description: Fiberhome network devices were detected by fingerprinting the web management interface.
+tags:
+- tech
+- fiberhome
+- router
+- iot
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - <title>Fiberhome</title>
+    case-insensitive: true
+  - type: word
+    words:
+    - /faviconFH.ico
+    - ais_fibre
+    case-insensitive: true

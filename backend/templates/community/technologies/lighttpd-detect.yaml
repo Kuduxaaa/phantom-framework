@@ -1,0 +1,32 @@
+id: lighttpd-detect
+name: Lighttpd Web Server - Detect
+author: Shivam Kamboj
+severity: info
+description: Detected servers running the Lighttpd web server by identifying the Server header in HTTP responses.
+tags:
+- tech
+- lighttpd
+- server
+- discovery
+- nuclei
+references:
+- https://www.lighttpd.net/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - contains(header, "lighttpd")
+  extractors:
+  - type: regex
+    name: lighttpd_version
+    part: header
+    group: 1
+    regex:
+    - (?i-ms:lighttpd/([0-9.]+))

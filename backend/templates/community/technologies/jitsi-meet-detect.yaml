@@ -1,0 +1,32 @@
+id: jitsi-meet-detect
+name: Jitsi Meet Page Detect
+author: DhiyaneshDk,righettod
+severity: info
+description: Jitsi was detected — a free open-source video conferencing software for web and mobile.
+tags:
+- tech
+- jitsi
+- discovery
+- nuclei
+references:
+- https://jitsi.org/
+- https://github.com/jitsi
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>jitsi meet</title>", "jitsimeetjs.app")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:lib\-jitsi\-meet\.min\.js\?v=([0-9]+))

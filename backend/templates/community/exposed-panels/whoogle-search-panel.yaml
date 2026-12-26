@@ -1,0 +1,29 @@
+id: whoogle-search-panel
+name: Whoogle Search Panel - Detect
+author: ZweeTy23
+severity: info
+description: Whoogle Search is a self-hosted, ad-free, privacy-respecting metasearch front end for Google results. An exposed instance can be used as an open search proxy.
+tags:
+- panel
+- whoogle
+- detect
+- search
+- discovery
+- nuclei
+references:
+- https://github.com/benbusby/whoogle-search
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, "Whoogle Search", "opensearch.xml")

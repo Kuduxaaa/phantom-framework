@@ -1,0 +1,26 @@
+id: gryphon-login
+name: Gryphon Panel - Detect
+author: pdteam
+severity: info
+description: Gryphon router panel was detected.
+tags:
+- panel
+- gryphon
+- router
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cgi-bin/luci/
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - Gryphon
+    - Welcome to GryphonCare

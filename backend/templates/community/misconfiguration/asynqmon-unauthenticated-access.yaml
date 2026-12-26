@@ -1,0 +1,28 @@
+id: asynqmon-unauthenticated-access
+name: Asynqmon - Unauthenticated Access
+author: Kazgangap
+severity: high
+description: Unauthenticated network access to the Asynqmon web interface (Web UI for the Asynq task queue) was detected.
+tags:
+- config
+- unauth
+- asynqmon
+- misconfig
+- nuclei
+references:
+- https://github.com/hibiken/asynqmon
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "<title>Asynq - Monitoring</title>", "Asynq monitoring web console")
+    - status_code == 200

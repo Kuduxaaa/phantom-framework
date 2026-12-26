@@ -1,0 +1,32 @@
+id: raneto-detect
+name: Raneto - Detect
+author: rxerium
+severity: info
+description: Raneto is a Markdown-powered knowledge base and wiki for Node.js.
+tags:
+- tech
+- detect
+- raneto
+- wiki
+- nuclei
+references:
+- https://github.com/ryanlelek/Raneto
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - var rn_base_url =
+  - type: word
+    words:
+    - /styles/raneto.css
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,32 @@
+id: otter-wiki-detect
+name: Otter Wiki - Detect
+author: rxerium
+severity: info
+description: Otter Wiki is an open-source wiki powered by Python, Markdown, and Git.
+tags:
+- tech
+- otterwiki
+- wiki
+- markdown
+- detect
+- nuclei
+references:
+- https://github.com/redimp/otterwiki
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - /static/css/otterwiki.css
+    - An Otter Wiki Logo
+  - type: status
+    status:
+    - 200

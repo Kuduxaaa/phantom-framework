@@ -1,0 +1,45 @@
+id: runtipi-detect
+name: Runtipi - Detect
+author: rxerium
+severity: info
+description: Runtipi is a self-hosted personal home server platform.
+tags:
+- tech
+- runtipi
+- detect
+- self-hosted
+- nuclei
+references:
+- https://runtipi.io/
+- https://github.com/runtipi/runtipi
+info:
+  imported-from: nuclei
+  limitations: Every step is sent even when an earlier one did not match; it is reported only when all of them did.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /icons/site.webmanifest
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"name": "Runtipi"'
+    - '"short_name": "Runtipi"'
+  - type: word
+    part: header
+    words:
+    - 'Content-Type: application/manifest+json'
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  - type: dsl
+    condition: and
+    dsl:
+    - (contains(body_1, "<title>Runtipi</title>") && (status_code_1 == 200))

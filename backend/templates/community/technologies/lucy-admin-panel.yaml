@@ -1,0 +1,28 @@
+id: lucy-admin-panel
+name: Lucy Security Admin Panel
+author: ritikchaddha
+severity: info
+tags:
+- tech
+- lucy
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /admin/login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - title="Lucy"
+    - aria-label="Lucy
+  - type: status
+    status:
+    - 200

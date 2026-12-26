@@ -1,0 +1,26 @@
+id: hal-management-panel
+name: HAL Management Console Panel
+author: DhiyaneshDK
+severity: info
+description: HAL Management Console login panel was discovered.
+tags:
+- panel
+- login
+- hal
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /console/index.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>HAL Management Console</title>
+  - type: status
+    status:
+    - 200

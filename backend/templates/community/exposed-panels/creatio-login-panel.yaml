@@ -1,0 +1,29 @@
+id: creatio-login-panel
+name: Creatio Login Panel - Detect
+author: theamanrawat
+severity: info
+description: Creatio login panel was detected.
+tags:
+- panel
+- creatio
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Login/NuiLogin.aspx
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - /creatio/widget
+    - creatio-sdk/
+    - Creatio Debug mode
+  - type: status
+    status:
+    - 200

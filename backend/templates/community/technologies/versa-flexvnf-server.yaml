@@ -1,0 +1,37 @@
+id: versa-flexvnf-server
+name: Versa FlexVNF Server
+author: c-sh0
+severity: info
+description: Versa FlexVNF Server Detection (magic request params exposes Server signature/version)
+tags:
+- tech
+- versa
+- flexvnf
+- discovery
+- nuclei
+references:
+- https://versa-networks.com/products/components/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /&?=?
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - 'Server: Versa'
+    - FlexVNF
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: kval
+    kval:
+    - Server

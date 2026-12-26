@@ -1,0 +1,33 @@
+id: citrix-honeypot-detect
+name: Citrix Honeypot - Detect
+author: UnaPibaGeek
+severity: info
+description: 'A Citrix honeypot has been identified.
+
+  The HTTP response reveals a possible setup of the Citrix web application honeypot.'
+tags:
+- citrix
+- honeypot
+- ir
+- cti
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    dsl:
+    - len(body)<2000
+  - type: word
+    words:
+    - <title>Citrix Login</title>
+  - type: word
+    negative: true
+    words:
+    - In order to use our services, you must agree to Citrix's Terms of Service.

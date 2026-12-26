@@ -1,0 +1,34 @@
+id: access-log-file
+name: Publicly accessible access-log file
+author: sheikhrishad
+severity: low
+description: Log file was exposed.
+tags:
+- logs
+- exposure
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-219
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /access.log
+  - /log/access.log
+  - /logs/access.log
+  - /application/logs/access.log
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"GET /'
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

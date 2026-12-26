@@ -1,0 +1,37 @@
+id: konga-panel
+name: Konga Panel - Detect
+author: princechaddha
+severity: info
+description: Konga panel was detected.
+tags:
+- tech
+- konga
+- oss
+- panel
+- pantsel
+- discovery
+- nuclei
+references:
+- https://github.com/pantsel/konga
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Konga</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:konga_version = "(.*)";)

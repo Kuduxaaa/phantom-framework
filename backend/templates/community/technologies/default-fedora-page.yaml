@@ -1,0 +1,21 @@
+id: default-fedora-page
+name: Fedora Default Test Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- fedora
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Test Page for the HTTP Server on Fedora</title>

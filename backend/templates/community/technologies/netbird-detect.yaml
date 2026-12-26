@@ -1,0 +1,31 @@
+id: netbird-detect
+name: NetBird - Detect
+author: rxerium
+severity: info
+description: NetBird is an open-source networking platform that provides secure peer-to-peer connectivity and centralised access control.
+tags:
+- tech
+- detect
+- netbird
+- nuclei
+references:
+- https://netbird.io/
+- https://github.com/netbirdio/netbird
+- https://github.com/netbirdio/dashboard
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>NetBird Dashboard</title>
+    - content="NetBird combines a configuration-free peer-to-peer private network
+  - type: status
+    status:
+    - 200

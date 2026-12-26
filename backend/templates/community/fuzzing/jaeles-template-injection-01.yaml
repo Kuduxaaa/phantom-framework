@@ -1,0 +1,102 @@
+id: jaeles-template-injection-01
+name: Template Injection
+severity: high
+tags:
+- ssti
+- jaeles
+info:
+  imported-from: jaeles
+  limitations: Jaeles also puts the payload in form bodies; Phantom does that for JSON bodies seen in traffic.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  - /{{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - ${3*313373133731337}
+    - ${{3*313373133731337}}
+    - <%= 3 * 313373133731337 %>
+    - '#{ 3 * 313373133731337 }'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((contains(header, "940119401194011") || contains(body, "940119401194011")) && ((len(header) - len(replace(header, "940119401194011", ""))) + (len(body) - len(replace(body, "940119401194011", ""))) > (len(header_1) - len(replace(header_1, "940119401194011", ""))) + (len(body_1) - len(replace(body_1, "940119401194011", "")))))
+- method: GET
+  path:
+  - /
+  headers:
+    Cookie: session={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - ${3*313373133731337}
+    - ${{3*313373133731337}}
+    - <%= 3 * 313373133731337 %>
+    - '#{ 3 * 313373133731337 }'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((contains(header, "940119401194011") || contains(body, "940119401194011")) && ((len(header) - len(replace(header, "940119401194011", ""))) + (len(body) - len(replace(body, "940119401194011", ""))) > (len(header_1) - len(replace(header_1, "940119401194011", ""))) + (len(body_1) - len(replace(body_1, "940119401194011", "")))))
+- method: GET
+  path:
+  - /?id={{payload}}
+  - /?q={{payload}}
+  - /?url={{payload}}
+  - /?page={{payload}}
+  - /?file={{payload}}
+  - /?path={{payload}}
+  - /?search={{payload}}
+  - /?redirect={{payload}}
+  - /?next={{payload}}
+  - /?lang={{payload}}
+  - /{{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '%24%7B3%2A313373133731337%7D'
+    - '%24%7B%7B3%2A313373133731337%7D%7D'
+    - '%3C%25%3D%203%20%2A%20313373133731337%20%25%3E'
+    - '%23%7B%203%20%2A%20313373133731337%20%7D'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((contains(header, "940119401194011") || contains(body, "940119401194011")) && ((len(header) - len(replace(header, "940119401194011", ""))) + (len(body) - len(replace(body, "940119401194011", ""))) > (len(header_1) - len(replace(header_1, "940119401194011", ""))) + (len(body_1) - len(replace(body_1, "940119401194011", "")))))
+- method: GET
+  path:
+  - /
+  headers:
+    Cookie: session={{payload}}
+  attack: batteringram
+  payloads:
+    payload:
+    - '%24%7B3%2A313373133731337%7D'
+    - '%24%7B%7B3%2A313373133731337%7D%7D'
+    - '%3C%25%3D%203%20%2A%20313373133731337%20%25%3E'
+    - '%23%7B%203%20%2A%20313373133731337%20%7D'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - ((contains(header, "940119401194011") || contains(body, "940119401194011")) && ((len(header) - len(replace(header, "940119401194011", ""))) + (len(body) - len(replace(body, "940119401194011", ""))) > (len(header_1) - len(replace(header_1, "940119401194011", ""))) + (len(body_1) - len(replace(body_1, "940119401194011", "")))))

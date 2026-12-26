@@ -1,0 +1,40 @@
+id: hp-switch-default-login
+name: HP 1820-8G Switch J9979A Default Login
+author: pussycat0x
+severity: high
+description: HP 1820-8G Switch J9979A default admin login credentials were discovered.
+tags:
+- default-login
+- hp
+- vuln
+- nuclei
+references:
+- https://support.hpe.com/hpesc/public/docDisplay?docId=a00077779en_us&docLocale=en_US
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /htdocs/login/login.lua HTTP/1.1
+
+    Host: {{Host}}
+
+
+    username={{username}}&password='
+  attack: batteringram
+  payloads:
+    username:
+    - admin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"redirect": "/htdocs/pages/main/main.lsp"'
+    - '"error": ""'
+  - type: status
+    status:
+    - 200

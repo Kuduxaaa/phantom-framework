@@ -1,0 +1,35 @@
+id: aerohive-netconfig-ui
+name: Aerohive NetConfig UI
+author: pussycat0x
+severity: info
+description: An Aerohive NetConfig user interface was detected. The NetConfig UI provides a fundamental set of configurations for configuring basic network and HiveManager connectivity settings, and uploading new IQ Engine images to Extreme Networks APs.
+tags:
+- panel
+- tech
+- hiveos
+- aerohive
+- discovery
+- nuclei
+references:
+- https://docs.aerohive.com/330000/docs/help/english/ng/Content/reference/docs/online-help-systems.htm
+info:
+  cwe-id: CWE-200
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php5
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Aerohive NetConfig UI</title>
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:version" align="right" valign="bottom">([0-9.a-z]+)<\/td>)

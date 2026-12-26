@@ -1,0 +1,36 @@
+id: perforce-repository
+name: Perforce Repository Disclosure
+author: DhiyaneshDk
+severity: low
+description: Detected an exposed .p4ignore file, which could have revealed ignored files, sensitive paths, or developer-specific information useful for further enumeration.
+tags:
+- exposure
+- perforce
+- repo
+- disclosure
+- vuln
+- nuclei
+references:
+- https://help.perforce.com/helix-core/server-apps/cmdref/current/Content/CmdRef/P4IGNORE.html
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.p4ignore
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '*.log'
+    - yarn-error.log
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/octet-stream")
+  - type: dsl
+    dsl:
+    - '!contains_any(tolower(body), ''<html'',''<body'',''<!doctype'')'
+  - type: status
+    status:
+    - 200

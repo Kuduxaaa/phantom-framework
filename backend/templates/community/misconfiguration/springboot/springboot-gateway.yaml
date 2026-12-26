@@ -1,0 +1,37 @@
+id: springboot-gateway
+name: Detect Spring Gateway Actuator
+author: wdahlenb
+severity: medium
+description: Sensitive environment variables may not be masked
+tags:
+- springboot
+- exposure
+- misconfig
+- vuln
+- nuclei
+references:
+- https://wya.pl/2021/12/20/bring-your-own-ssrf-the-gateway-actuator/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /gateway/routes
+  - /actuator/gateway/routes
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - predicate
+    - route_id
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

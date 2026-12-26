@@ -1,0 +1,27 @@
+id: mongodb-ops-manager
+name: MongoDB Ops Manager Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: MongoDB Ops Manager login panel was detected.
+tags:
+- panel
+- mongodb
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /account/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - MongoDB Ops Manager</title>
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,31 @@
+id: unauth-munin
+name: Munin Monitoring Dashboard - Exposure
+author: 0x_Akoko
+severity: medium
+description: Detected Munin monitoring dashboard, exposing system metrics and server statistics.
+tags:
+- exposure
+- munin
+- monitoring
+- misconfig
+- vuln
+- nuclei
+references:
+- https://munin-monitoring.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /munin/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - regex("(?i)<title>[^<]*munin[^<]*</title>", body)
+    - contains_all(body, "Munin", "Overview", "munin-monitoring")

@@ -1,0 +1,26 @@
+id: default-lucee-page
+name: Lucee Default Page
+author: dhiyaneshDk
+severity: info
+tags:
+- tech
+- lucee
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Rapid web development with Lucee!</title>
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Lucee ([0-9.\-A-Z]+) on your system)

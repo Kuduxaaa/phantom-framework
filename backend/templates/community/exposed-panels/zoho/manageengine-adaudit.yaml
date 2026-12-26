@@ -1,0 +1,35 @@
+id: manageengine-adaudit
+name: ZOHO ManageEngine ADAudit/ADManager Panel - Detect
+author: dhiyaneshDK,PR3R00T,idealphase
+severity: info
+description: ZOHO ManageEngine ADAudit/ADManager panel was detected.
+tags:
+- panel
+- zoho
+- manageengine
+- zohocorp
+- discovery
+- nuclei
+references:
+- https://www.manageengine.com/products/active-directory-audit/
+- https://www.manageengine.com/products/ad-manager/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /authorization.do
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - ManageEngine - ADManager Plus
+    - ADAudit Plus
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,39 @@
+id: checkmarx-cxsast-panel
+name: Checkmarx CxSAST Login Panel - Detect
+author: joanbonon,righettod
+severity: info
+description: Checkmarx CxSAST login panel was detected.
+tags:
+- panel
+- checkmarx
+- cxsast
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://docs.checkmarx.com/en/34965-44074-checkmarx-sast.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /cxrestapi/help/system/version
+  - /cxwebclient/Login.aspx
+  - /cxrestapi/auth/identity/.well-known/openid-configuration
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "cxsastmanageruri", "cxauthorityconfigurations", "/cxwebclient/webapp/", "sast_api", "sast_rest_api" , "sast-permissions", "hotfix")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:"version":\s*"([0-9.]+)")

@@ -1,0 +1,33 @@
+id: openvpn-hhi
+name: OpenVPN Host Header Injection
+author: twitter.com/Dheerajmadhukar
+severity: info
+description: A vulnerability in OpenVPN Access Server allows remote attackers to inject arbitrary redirection URLs by using the 'Host' HTTP header field.
+tags:
+- openvpn
+- hostheader-injection
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  randstr: MtMoI3UY5JruIqPa
+requests:
+- method: GET
+  path:
+  - /
+  headers:
+    Host: MtMoI3UY5JruIqPa.tld
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    part: header
+    words:
+    - https://MtMoI3UY5JruIqPa.tld/__session_start__/
+    - openvpn_sess
+    case-insensitive: true
+  - type: status
+    status:
+    - 302

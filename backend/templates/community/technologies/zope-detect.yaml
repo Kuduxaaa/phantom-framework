@@ -1,0 +1,24 @@
+id: zope-detect
+name: Zope Quick Start Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- zope
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - <title>Zope QuickStart</title>
+  - type: dsl
+    dsl:
+    - contains(server, "Zope/")

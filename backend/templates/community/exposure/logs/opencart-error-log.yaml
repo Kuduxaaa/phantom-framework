@@ -1,0 +1,51 @@
+id: opencart-error-log
+name: OpenCart Error Log Disclosure
+author: DhiyaneshDk
+severity: medium
+description: 'Detected exposed OpenCart error log files that may contain sensitive information
+
+  including file paths, database errors, PHP warnings, and internal application details.'
+tags:
+- opencart
+- exposure
+- logs
+- disclosure
+- vuln
+- nuclei
+references:
+- https://www.opencart.com/
+- https://docs.opencart.com/en-gb/administration/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /system/storage/logs/error.log
+  - /opencart/system/storage/logs/error.log
+  - /storage/logs/error.log
+  - /error.log
+  - /system/logs/error.log
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - PHP Notice
+    - PHP Warning
+    - PHP Error
+    - PHP Fatal error
+    - opencart
+    - catalog/controller
+    - catalog/model
+    - system/library
+    - Undefined index
+    - MySQL
+    - mysqli
+  - type: regex
+    regex:
+    - (?-ms:\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})
+    - (?-ms:\[error\]|\[warning\]|\[notice\])
+  - type: status
+    status:
+    - 200

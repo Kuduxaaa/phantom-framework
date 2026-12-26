@@ -1,0 +1,31 @@
+id: blue-yonder-panel
+name: Blue Yonder Panel - Detect
+author: sorrowx3
+severity: info
+description: Blue Yonder login panel was discovered
+tags:
+- panel
+- login
+- blue-yonder
+- detect
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /base/home
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "title=\"blue yonder\"")

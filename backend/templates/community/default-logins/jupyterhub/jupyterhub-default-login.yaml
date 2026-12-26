@@ -1,0 +1,46 @@
+id: jupyterhub-default-login
+name: Jupyterhub - Default Admin Discovery
+author: For3stCo1d
+severity: high
+description: Jupyterhub default admin credentials were discovered.
+tags:
+- jupyterhub
+- default-login
+- vuln
+- nuclei
+references:
+- https://github.com/jupyterhub/jupyterhub
+info:
+  cwe-id: CWE-522
+  cvss-score: 8.3
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST /hub/login?next= HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/x-www-form-urlencoded
+
+
+    username={{user}}&password={{pass}}'
+  attack: pitchfork
+  payloads:
+    user:
+    - admin
+    - jovyan
+    pass:
+    - admin
+    - jupyter
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(tolower(header), 'jupyterhub-session-id=')
+    - contains(tolower(header), 'jupyterhub-hub-login=')
+  - type: status
+    status:
+    - 302

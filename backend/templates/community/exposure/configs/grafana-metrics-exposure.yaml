@@ -1,0 +1,46 @@
+id: grafana-metrics-exposure
+name: Grafana Metrics Endpoint - Information Disclosure
+author: 0x_Akoko
+severity: low
+description: Detected Grafana metrics endpoint exposed without authentication revealed sensitive infrastructure information, including version, edition, user counts, dashboard statistics, datasources, and database connection details.
+tags:
+- grafana
+- exposure
+- metrics
+- misconfig
+- vuln
+- nuclei
+references:
+- https://grafana.com/docs/grafana/latest/setup-grafana/set-up-grafana-monitoring/
+- https://hackerone.com/reports/1448218
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - grafana_build_info
+    - '# TYPE grafana_'
+  - type: word
+    part: header
+    words:
+    - text/plain
+    case-insensitive: true
+  extractors:
+  - type: regex
+    name: version
+    group: 1
+    regex:
+    - (?-ms:grafana_build_info\{[^}]*version="([0-9.]+)")

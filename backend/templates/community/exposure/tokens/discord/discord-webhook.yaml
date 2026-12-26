@@ -1,0 +1,27 @@
+id: discord-webhook
+name: Discord Webhook Disclosure
+author: Ice3man, apapedulimu
+severity: info
+tags:
+- exposure
+- token
+- discord
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:https://discordapp\.com/api/webhooks/[0-9]+/[A-Za-z0-9\-]+)
+    - (?-ms:https://discord\.com/api/webhooks/[0-9]+/[A-Za-z0-9\-]+)
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

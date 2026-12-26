@@ -1,0 +1,26 @@
+id: kafka-monitoring
+name: Apache Kafka Monitor Login Panel - Detect
+author: pdteam
+severity: info
+description: Apache Kafka Monitor login panel was detected.
+tags:
+- panel
+- kafka
+- apache
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - '>KafkaMonitor</a>'
+    - '>Kafka Monitor GUI</h1>'

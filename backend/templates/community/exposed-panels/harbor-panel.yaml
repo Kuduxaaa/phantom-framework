@@ -1,0 +1,40 @@
+id: harbor-panel
+name: Harbor Login Panel - Detect
+author: daffainfo,righettod
+severity: info
+description: Harbor login panel was detected.
+tags:
+- panel
+- harbor
+- linuxfoundation
+- detect
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/goharbor/harbor
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v2.0/systeminfo
+  - /api/systeminfo
+  - /account/sign-in
+  - /harbor/sign-in
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>harbor</title>", "<harbor-app>", "harbor_version")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?i-ms:"harbor_version":\s*"([a-z0-9.\-]+)")

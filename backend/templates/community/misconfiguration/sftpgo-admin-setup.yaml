@@ -1,0 +1,27 @@
+id: sftpgo-admin-setup
+name: SFTPGo Admin - Setup
+author: ritikchaddha
+severity: high
+description: SFTPGo Admin Password setup page has been exposed.
+tags:
+- sftpgo
+- misconfig
+- setup
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web/admin/setup
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - SFTPGo - Setup
+    - SFTPGo you need to create an admin user
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,29 @@
+id: gunicorn-config-file
+name: Gunicorn Config File - File Disclosure
+author: DhiyaneshDk
+severity: low
+description: Gunicorn Config file is exposed.
+tags:
+- exposure
+- files
+- gunicorn
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /gunicorn.conf.py
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - bind =
+    - workers =
+    case-insensitive: true
+  - type: dsl
+    dsl:
+    - contains(content_type, "text/x-python")

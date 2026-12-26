@@ -1,0 +1,29 @@
+id: aapanel-linux-panel
+name: aaPanel Linux Panel - Detect
+author: Th3l0newolf
+severity: info
+description: Detected aaPanel Linux management panel login interface.
+tags:
+- panel
+- aapanel
+- linux
+- detect
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /login
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(body, "<title>aaPanel Linux panel", "Login with aaPanel Mobile", "aaPanel Linux panel")

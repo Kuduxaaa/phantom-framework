@@ -1,0 +1,30 @@
+id: sonarqube-public-projects
+name: Sonarqube with public projects
+author: sickwell
+severity: low
+description: Sonarqube public projects detected.
+tags:
+- sonarqube
+- misconfig
+- vuln
+- nuclei
+references:
+- https://next.sonarqube.com/sonarqube/web_api/api/components/suggestions?internal=true
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/components/suggestions?recentlyBrowsed=
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"results":'
+    - '"items":'
+    - '"more":'

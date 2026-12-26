@@ -1,0 +1,32 @@
+id: pangolin-detect
+name: Pangolin - Detect
+author: rxerium
+severity: info
+description: Pangolin is an identity-aware VPN and tunneled reverse proxy for remote access based on WireGuard.
+tags:
+- tech
+- detect
+- pangolin
+- vpn
+- proxy
+- nuclei
+references:
+- https://pangolin.net/
+- https://github.com/fosrl/pangolin
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Dashboard - Pangolin</title>
+    - NEXT_REDIRECT;replace;/auth/login;307;
+  - type: status
+    status:
+    - 200

@@ -1,0 +1,43 @@
+id: nethermind-server-detect
+name: Nethermind JSON-RPC HTTP Server - Detect
+author: Nullfuzz
+severity: info
+description: Nethermind is a high-performance, highly configurable full Ethereum protocol execution client built on .NET that runs on Linux, Windows, and macOS, and supports Clique, Aura, and Ethash. By default Nethermind runs a JSON-RPC HTTP server on port 8545/TCP
+tags:
+- tech
+- nethermind
+- ethereum
+- web3
+- blockchain
+- discovery
+- nuclei
+references:
+- https://nethermind.io/
+- https://docs.nethermind.io/nethermind/ethereum-client/json-rpc/web3
+- https://github.com/NethermindEth/nethermind
+info:
+  imported-from: nuclei
+requests:
+- raw:
+  - 'POST / HTTP/1.1
+
+    Host: {{Host}}
+
+    Content-Type: application/json
+
+
+    {"method":"web3_clientVersion","params":[],"id":1,"jsonrpc":"2.0"}'
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(header, "application/json")
+    - contains(body, "Nethermind")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:(v[0-9a-z-_.]+))

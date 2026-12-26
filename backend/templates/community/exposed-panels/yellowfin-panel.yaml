@@ -1,0 +1,27 @@
+id: yellowfin-panel
+name: Yellowfin Information Collaboration - Detect
+author: DhiyaneshDK
+severity: info
+tags:
+- yellowfin
+- panel
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Yellowfin Information Collaboration</title>
+    - alt="Yellowfin"
+  - type: status
+    status:
+    - 200

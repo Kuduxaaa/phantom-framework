@@ -1,0 +1,25 @@
+id: acontent-detect
+name: AContent Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- acontent
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '<title>AContent : Home</title>'
+    - AContent - Copyright 2010 by IDRC/IDI http://inclusivedesign.ca/
+  - type: status
+    status:
+    - 200

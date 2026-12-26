@@ -1,0 +1,25 @@
+id: jeecg-boot-detect
+name: Jeecg-Boot Detect
+author: pikpikcu
+severity: info
+tags:
+- jeecg-boot
+- tech
+- discovery
+- nuclei
+references:
+- http://www.jeecg.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /jeecg-boot/
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Jeecg-Boot

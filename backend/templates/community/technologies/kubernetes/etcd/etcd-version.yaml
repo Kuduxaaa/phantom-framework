@@ -1,0 +1,37 @@
+id: etcd-version
+name: Etcd Version - Detect
+author: pussycat0x
+severity: info
+description: Template detects Etcd version.
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- etcd
+- discovery
+- nuclei
+references:
+- https://etcd.io/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /version
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"etcdserver"'
+    - '"etcdcluster"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

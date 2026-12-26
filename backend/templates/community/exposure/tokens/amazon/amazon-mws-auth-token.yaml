@@ -1,0 +1,29 @@
+id: amazon-mws-auth-token
+name: Amazon MWS Auth Token
+author: puzzlepeaches
+severity: info
+tags:
+- exposure
+- token
+- aws
+- amazon
+- auth
+- vuln
+- nuclei
+info:
+  cwe-id: CWE-522
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: regex
+    regex: &id001
+    - (?-ms:amzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})
+  extractors:
+  - type: regex
+    group: 0
+    regex: *id001

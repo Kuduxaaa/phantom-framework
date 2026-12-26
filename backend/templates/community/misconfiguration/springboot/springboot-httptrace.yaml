@@ -1,0 +1,39 @@
+id: springboot-httptrace
+name: Detect Springboot httptrace
+author: that_juan_,dwisiswant0,wdahlenb
+severity: low
+description: View recent HTTP requests and responses
+tags:
+- springboot
+- exposure
+- misconfig
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /httptrace
+  - /actuator/httptrace
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - '"traces"'
+    - '"timestamp"'
+    - '"principal"'
+    - '"session"'
+  - type: word
+    part: header
+    words:
+    - application/json
+    - application/vnd.spring-boot.actuator
+    - application/vnd.spring-boot.actuator.v1+json
+    case-insensitive: true
+  - type: status
+    status:
+    - 200

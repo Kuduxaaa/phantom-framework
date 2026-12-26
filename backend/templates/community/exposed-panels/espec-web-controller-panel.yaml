@@ -1,0 +1,34 @@
+id: espec-web-controller-panel
+name: Espec Web Controller - Panel
+author: darses
+severity: info
+description: Espec Web Controller panel was discovered.
+tags:
+- panel
+- espec
+- ics
+- login
+- discovery
+- nuclei
+references:
+- https://espec.com/na/products/option_detail/web_controller/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /version
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Espec Web Controller
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - '(?-ms:Version: ([\d\.]+))'

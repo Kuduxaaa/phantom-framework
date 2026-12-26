@@ -1,0 +1,32 @@
+id: taiga-detect
+name: Taiga - Detect
+author: rxerium
+severity: info
+description: Taiga, an open-source agile project management platform, was detected.
+tags:
+- tech
+- taiga
+- detect
+- discovery
+- nuclei
+references:
+- https://taiga.io/
+- https://github.com/taigaio/taiga-front
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 3
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Taiga</title>
+    - window.TAIGA_VERSION =
+  - type: status
+    status:
+    - 200

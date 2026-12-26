@@ -1,0 +1,29 @@
+id: ruckus-wireless-admin-login
+name: Ruckus Wireless Admin Login Panel - Detect
+author: pussycat0x
+severity: info
+description: Ruckus Wireless admin login panel was detected.
+tags:
+- panel
+- exposed
+- ruckus
+- ruckuswireless
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login.asp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Ruckus Wireless Admin</title>
+  - type: status
+    status:
+    - 200

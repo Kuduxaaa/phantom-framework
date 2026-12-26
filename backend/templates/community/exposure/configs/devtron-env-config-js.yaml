@@ -1,0 +1,28 @@
+id: devtron-env-config-js
+name: Devtron JavaScript Environment Configuration - Exposure
+author: johnk3r
+severity: low
+description: Devtron JavaScript environment configuration file was identified at /dashboard/env-config.js, exposing internal API endpoints and feature flag settings.
+tags:
+- javascript
+- config
+- exposure
+- devtron
+- nuclei
+references:
+- https://github.com/devtron-labs/devtron
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /dashboard/env-config.js
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_all(body, "window._env_", "CENTRAL_API_ENDPOINT", "DEVTRON_APP_DETAILS_POLLING_INTERVAL")
+    - contains(content_type, "application/javascript")
+    - status_code == 200

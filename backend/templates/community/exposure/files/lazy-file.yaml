@@ -1,0 +1,24 @@
+id: lazy-file-manager
+name: Lazy File Manager
+author: amsda
+severity: medium
+description: lfm.php file in exposed in Lazy File Manager.
+tags:
+- exposure
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /lfm.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Lazy File Manager

@@ -1,0 +1,29 @@
+id: wowonder-installer
+name: WoWonder Installation Page - Exposure
+author: DhiyaneshDK
+severity: high
+description: Detects exposed WoWonder installation page.
+tags:
+- misconfig
+- install
+- exposure
+- wowonder
+- vuln
+- nuclei
+references:
+- https://www.wowonder.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /install/
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - WoWonder | Installation
+  - type: status
+    status:
+    - 200

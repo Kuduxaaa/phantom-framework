@@ -1,0 +1,69 @@
+id: jaeles-cors-fuzz-01
+name: CORS Misconfiguration Simple
+severity: medium
+tags:
+- cors
+- jaeles
+info:
+  imported-from: jaeles
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+- method: GET
+  path:
+  - /
+  headers:
+    Referer: http://example.com
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - '((contains(header, "Access-Control-Allow-Origin: http://example.com") || contains(body, "Access-Control-Allow-Origin: http://example.com")) && (contains(header, "Access-Control-Allow-Credentials: true") || contains(body, "Access-Control-Allow-Credentials: true")))'
+  - type: dsl
+    dsl:
+    - '((contains(header, "Access-Control-Allow-Origin: *") || contains(body, "Access-Control-Allow-Origin: *")) && (contains(header, "Access-Control-Allow-Credentials: true") || contains(body, "Access-Control-Allow-Credentials: true")))'
+- method: GET
+  path:
+  - /
+  headers:
+    Origin: http://example.com
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - '((contains(header, "Access-Control-Allow-Origin: http://example.com") || contains(body, "Access-Control-Allow-Origin: http://example.com")) && (contains(header, "Access-Control-Allow-Credentials: true") || contains(body, "Access-Control-Allow-Credentials: true")))'
+  - type: dsl
+    dsl:
+    - '((contains(header, "Access-Control-Allow-Origin: *") || contains(body, "Access-Control-Allow-Origin: *")) && (contains(header, "Access-Control-Allow-Credentials: true") || contains(body, "Access-Control-Allow-Credentials: true")))'
+- method: GET
+  path:
+  - /
+  headers:
+    Referer: example.com
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - '((contains(header, "Access-Control-Allow-Origin: example.com") || contains(body, "Access-Control-Allow-Origin: example.com")) && (contains(header, "Access-Control-Allow-Credentials: true") || contains(body, "Access-Control-Allow-Credentials: true")))'
+  - type: dsl
+    dsl:
+    - '((contains(header, "Access-Control-Allow-Origin: *") || contains(body, "Access-Control-Allow-Origin: *")) && (contains(header, "Access-Control-Allow-Credentials: true") || contains(body, "Access-Control-Allow-Credentials: true")))'
+- method: GET
+  path:
+  - /
+  headers:
+    Origin: example.com
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - '((contains(header, "Access-Control-Allow-Origin: example.com") || contains(body, "Access-Control-Allow-Origin: example.com")) && (contains(header, "Access-Control-Allow-Credentials: true") || contains(body, "Access-Control-Allow-Credentials: true")))'
+  - type: dsl
+    dsl:
+    - '((contains(header, "Access-Control-Allow-Origin: *") || contains(body, "Access-Control-Allow-Origin: *")) && (contains(header, "Access-Control-Allow-Credentials: true") || contains(body, "Access-Control-Allow-Credentials: true")))'

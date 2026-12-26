@@ -1,0 +1,29 @@
+id: lollms-webui-detect
+name: LoLLMS WebUI - Detect
+author: s4e-io
+severity: info
+description: An instance running LoLLMS WebUI was detected.
+tags:
+- lollms-webui
+- tech
+- detect
+- discovery
+- ai
+- nuclei
+references:
+- https://github.com/ParisNeo/lollms-webui
+- https://lollms.com
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "LoLLMS WebUI - Welcome")
+    - status_code == 200

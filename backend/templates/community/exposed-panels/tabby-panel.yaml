@@ -1,0 +1,29 @@
+id: tabby-panel
+name: Tabby Panel - Detect
+author: s4e-io
+severity: info
+description: Tabby panel was discovered.
+tags:
+- panel
+- login
+- tabby
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/TabbyML/tabby
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /auth/signin
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "<title>Tabby - Sign In")
+    - status_code == 200

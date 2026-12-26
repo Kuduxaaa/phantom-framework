@@ -1,0 +1,33 @@
+id: raritan-pdu-panel
+name: Raritan PDU - Login Panel
+author: rxerium
+severity: info
+description: Raritan intelligent PDU web interface panel has been detected.
+tags:
+- panel
+- raritan
+- pdu
+- ics
+- power
+- discovery
+- nuclei
+references:
+- https://www.raritan.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 'Product: Raritan PDU'
+    - PDU G2
+    - responsive-gui
+  - type: status
+    status:
+    - 200

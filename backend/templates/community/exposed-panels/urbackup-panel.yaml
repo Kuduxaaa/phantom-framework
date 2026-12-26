@@ -1,0 +1,26 @@
+id: urbackup-panel
+name: UrBackup Panel - Detect
+author: DhiyaneshDk
+severity: info
+tags:
+- urbackup
+- panel
+- login
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>UrBackup - Keeps your data safe</title>
+  - type: status
+    status:
+    - 200

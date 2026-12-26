@@ -1,0 +1,38 @@
+id: ypareo-panel
+name: YPAREO Panel - Detect
+author: righettod
+severity: info
+description: YPAREO was detected — an Enterprise Resource Planning system.
+tags:
+- panel
+- ymag
+- login
+- detect
+- discovery
+- nuclei
+references:
+- https://www.ypareo.com/legacy
+- https://www.ymag.fr/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /index.php
+  - /net-ypareo/index.php
+  - /netypareo/index.php
+  - /index.html
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_any(to_lower(body), "<title>ypareo", "<title>NetYParéo")
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:script.js\?v=([0-9.]+))

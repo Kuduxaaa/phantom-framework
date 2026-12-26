@@ -1,0 +1,33 @@
+id: craftercms-detect
+name: CrafterCMS - Detect
+author: righettod
+severity: info
+description: CrafterCMS was detected.
+tags:
+- tech
+- craftercms
+- detect
+- discovery
+- nuclei
+references:
+- https://craftercms.org/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: word
+    part: header
+    words:
+    - CrafterCMS
+    case-insensitive: true
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:Copyright\s+\(C\)\s+([0-9-]+)\s+Crafter)

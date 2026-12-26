@@ -1,0 +1,28 @@
+id: rails-debug-mode
+name: Rails Debug Mode
+author: pdteam
+severity: medium
+description: Rails debug mode is enabled.
+tags:
+- debug
+- rails
+- exposure
+- intrusive
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+variables:
+  randstr: Rgv0GuG8GzkavcGe
+requests:
+- method: GET
+  path:
+  - /Rgv0GuG8GzkavcGe
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - 'Rails.root:'
+    - 'Action Controller: Exception caught'

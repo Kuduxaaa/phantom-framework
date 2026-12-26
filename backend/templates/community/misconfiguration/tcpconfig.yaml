@@ -1,0 +1,33 @@
+id: tcpconfig
+name: Rockwell Automation TCP/IP Configuration Information - Detect
+author: dhiyaneshDK
+severity: medium
+description: TCP/IP configuration information was detected.
+tags:
+- config
+- edb
+- logs
+- misconfig
+- vuln
+- nuclei
+references:
+- https://www.rockwellautomation.com/
+- https://www.exploit-db.com/ghdb/6782
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /tcpconfig.html
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - TCP/IP Configuration
+  - type: status
+    status:
+    - 200

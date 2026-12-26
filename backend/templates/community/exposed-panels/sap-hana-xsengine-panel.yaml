@@ -1,0 +1,24 @@
+id: sap-hana-xsengine-panel
+name: SAP HANA XS Engine Admin Login Panel - Detect
+author: PR3R00T
+severity: info
+description: SAP HANA XS Engine admin login panel was detected.
+tags:
+- panel
+- sap
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sap/hana/xs/formLogin/login.html
+  redirects: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    words:
+    - /sap/hana/xs/formLogin/images/sap.png

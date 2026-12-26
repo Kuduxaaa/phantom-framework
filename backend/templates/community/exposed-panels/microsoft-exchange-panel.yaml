@@ -1,0 +1,30 @@
+id: microsoft-exchange-panel
+name: Microsoft Exchange Admin Center Login Panel - Detect
+author: r3dg33k
+severity: info
+description: Microsoft Exchange Admin Center login panel was detected.
+tags:
+- microsoft
+- panel
+- exchange
+- discovery
+- nuclei
+references:
+- https://docs.microsoft.com/en-us/answers/questions/58814/block-microsoft-exchange-server-2016-exchange-admi.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /owa/auth/logon.aspx?replaceCurrent=1&url={{BaseURL}}/ecp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    words:
+    - Exchange Admin Center

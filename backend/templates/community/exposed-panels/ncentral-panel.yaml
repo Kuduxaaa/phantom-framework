@@ -1,0 +1,32 @@
+id: ncentral-panel
+name: N-central Login Panel - Detect
+author: theabhinavgaur
+severity: info
+description: N-central login panel was detected.
+tags:
+- panel
+- n-central
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - class="ncentral"
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:ncentralVersion:\s+"([\d\.]+)",)

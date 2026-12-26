@@ -1,0 +1,34 @@
+id: oracle-business-control
+name: Oracle Commerce Business Control Center Login Panel - Detect
+author: dhiyaneshDk,righettod
+severity: info
+description: Oracle Commerce Business Control Center login panel was detected.
+tags:
+- oracle
+- login
+- panel
+- discovery
+- nuclei
+references:
+- https://docs.oracle.com/cd/E23095_01/Platform.93/ATGBCCAdminGuide/html/s0101introductiontotheatgbusinesscont01.html
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /atg/bcc
+  - /atg/user/html/login.jsp
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Oracle Commerce Business Control Center</title>
+    - /atg/userprofiling/InternalProfileFormHandler.loginSuccessURL
+    - /atg/userprofiling/InternalProfileFormHandler.loginErrorURL
+  - type: status
+    status:
+    - 200

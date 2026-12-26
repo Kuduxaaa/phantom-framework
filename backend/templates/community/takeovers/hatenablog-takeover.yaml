@@ -1,0 +1,26 @@
+id: hatenablog-takeover
+name: Hatenablog Takeover Detection
+author: pdteam
+severity: high
+description: Hatenablog takeover was detected.
+tags:
+- takeover
+- hatenablog
+- vuln
+- nuclei
+references:
+- https://beaglesecurity.com/blog/vulnerability/hatenablog-takeover-detection.html
+- https://github.com/EdOverflow/can-i-take-over-xyz
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - 404 Blog is not found

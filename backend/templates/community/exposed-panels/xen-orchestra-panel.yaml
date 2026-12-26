@@ -1,0 +1,32 @@
+id: xen-orchestra-panel
+name: Xen Orchestra - Login Panel
+author: rxerium
+severity: info
+description: Xen Orchestra central management and backup web interface was detected.
+tags:
+- panel
+- xen-orchestra
+- xcp-ng
+- vates
+- virtualization
+- login
+- discovery
+- nuclei
+references:
+- https://docs.xcp-ng.org/management/manage-at-scale/xo-web-ui/
+- https://github.com/vatesfr/xen-orchestra
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /signin
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Xen Orchestra</title>
+  - type: status
+    status:
+    - 200

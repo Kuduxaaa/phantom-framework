@@ -1,0 +1,33 @@
+id: xeams-admin-console
+name: Xeams Admin Console Login Panel - Detect
+author: theamanrawat
+severity: info
+description: Xeams Admin Console login panel was detected.
+tags:
+- panel
+- xeams
+- admin
+- console
+- synametrics
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /FrontController
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Xeams Admin Console
+    - eXtended Email And Messaging Server</span>
+  - type: status
+    status:
+    - 200

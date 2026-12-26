@@ -1,0 +1,27 @@
+id: gilacms-detect
+name: GilaCMS Detect
+author: pikpikcu
+severity: info
+tags:
+- tech
+- gilacms
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /user
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Homepage | Gila CMS
+    - <meta name="generator" content="Gila CMS">
+  - type: status
+    status:
+    - 200

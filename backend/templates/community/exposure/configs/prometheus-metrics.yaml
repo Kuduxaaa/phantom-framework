@@ -1,0 +1,51 @@
+id: prometheus-metrics
+name: Prometheus Metrics - Detect
+author: dhiyaneshDK,philippedelteil
+severity: medium
+description: Prometheus metrics page was detected.
+tags:
+- exposure
+- prometheus
+- hackerone
+- config
+- vuln
+- nuclei
+references:
+- https://github.com/prometheus/prometheus
+- https://hackerone.com/reports/1026196
+info:
+  cwe-id: CWE-200
+  cvss-score: 5.3
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /metrics
+  - /api/metrics
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - cpu_seconds_total
+    - http_request_duration_seconds
+    - process_virtual_memory_bytes
+    - process_start_time_seconds
+  - type: word
+    negative: true
+    words:
+    - lvm_
+    - kube
+    - namedprocess
+    - mysqld
+    - collectd_
+    - libvirt_
+    - mongodb
+    - blackbox_
+    - haproxy_
+    - rabbitmq_
+  - type: status
+    status:
+    - 200

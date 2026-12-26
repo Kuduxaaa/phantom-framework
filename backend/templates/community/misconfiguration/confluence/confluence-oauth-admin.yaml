@@ -1,0 +1,29 @@
+id: confluence-oauth-admin
+name: Confluence OAuth Administration Endpoint
+author: DhiyaneshDK
+severity: info
+tags:
+- misconfig
+- jira
+- confluence
+- atlassian
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /plugins/servlet/oauth/view-consumer-info
+  - /confluence/plugins/servlet/oauth/view-consumer-info
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>OAuth Consumer Information
+    - OAuth Administration
+  - type: status
+    status:
+    - 200

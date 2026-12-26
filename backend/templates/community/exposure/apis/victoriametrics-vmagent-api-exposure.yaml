@@ -1,0 +1,39 @@
+id: victoriametrics-vmagent-api-exposure
+name: VictoriaMetrics vmagent - Unauthenticated Targets Exposure
+author: RootKaito
+severity: low
+description: VictoriaMetrics vmagent targets endpoint is exposed without authentication, leaking internal service inventory and scrape configuration.
+tags:
+- exposure
+- victoriametrics
+- vmagent
+- unauth
+- misconfig
+- nuclei
+references:
+- https://docs.victoriametrics.com/victoriametrics/vmagent/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /api/v1/targets
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - '"activeTargets"'
+  - type: word
+    part: header
+    words:
+    - X-Server-Hostname
+    case-insensitive: true
+  - type: status
+    status:
+    - 200
+  extractors:
+  - type: json
+    name: active_targets
+    json:
+    - data.activeTargets

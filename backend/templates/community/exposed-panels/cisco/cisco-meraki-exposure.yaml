@@ -1,0 +1,35 @@
+id: cisco-meraki-exposure
+name: Cisco Meraki Local Status Page - Detect
+author: dhiyaneshDK,r3naissance,cham423
+severity: info
+description: Cisco Meraki local status page was detected. Meraki MX, MS, MR and MG devices serve this page to show their status and uplink details and to allow local configuration.
+tags:
+- panel
+- cisco
+- meraki
+- disclosure
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/6708
+- https://documentation.meraki.com/General_Administration/Tools_and_Troubleshooting/Using_the_Cisco_Meraki_Device_Local_Status_Page
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- raw:
+  - 'GET / HTTP/1.1
+
+    Host: {{Host}}
+
+
+    '
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    dsl:
+    - status_code == 200 && contains_all(body, "device_noun", "healthy_message", "Your client connection")
+    - status_code >= 300 && status_code < 400 && contains(header, "devices.meraki.direct")

@@ -1,0 +1,30 @@
+id: asus-router-panel
+name: Asus Router Login Panel - Detect
+author: arafatansari
+severity: info
+description: Asus router login panel was detected.
+tags:
+- panel
+- asus
+- router
+- iot
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /Main_Login.asp
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>ASUS Login</title>
+    - Sign in with your ASUS router account
+  - type: status
+    status:
+    - 200

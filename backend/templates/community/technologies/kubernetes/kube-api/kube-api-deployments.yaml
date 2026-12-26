@@ -1,0 +1,30 @@
+id: kube-api-deployments
+name: Kube API Deployments
+author: sharath
+severity: info
+description: Scans for kube deployments
+tags:
+- tech
+- k8s
+- kubernetes
+- devops
+- kube
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /apis/apps/v1/namespaces/default/deployments
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: status
+    status:
+    - 200
+  - type: word
+    condition: and
+    words:
+    - '"DeploymentList":'
+    - '"items":'

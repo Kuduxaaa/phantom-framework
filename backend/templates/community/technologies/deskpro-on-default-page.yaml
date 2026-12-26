@@ -1,0 +1,28 @@
+id: deskpro-on-default-page
+name: Deskpro On-Premise Controller - Default Page Detect
+author: Th3l0newolf
+severity: info
+description: Deskpro On-Premise Controller default page detected.
+tags:
+- tech
+- deskpro
+- default-page
+- discovery
+- nuclei
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains_all(body, '<title>Deskpro On-Premise Controller</title>','OPC Default Page')

@@ -1,0 +1,39 @@
+id: jenkins-script
+name: Jenkins - Remote Code Execution
+author: philippedelteil,DhiyaneshDK
+severity: critical
+description: Jenkins is susceptible to a remote code execution vulnerability due to accessible script functionality.
+tags:
+- devops
+- hackerone
+- jenkins
+- rce
+- vuln
+- nuclei
+references:
+- https://hackerone.com/reports/403402
+- https://medium.com/@gokulsspace/the-30000-bounty-affair-3f025ee6b834
+info:
+  cwe-id: CWE-78
+  cvss-score: 10
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /script/
+  - /jenkins/script
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - println(Jenkins.instance.pluginManager.plugins)
+  - type: word
+    words:
+    - Script Console
+    - Scriptconsole
+  - type: status
+    status:
+    - 200

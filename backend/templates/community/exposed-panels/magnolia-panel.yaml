@@ -1,0 +1,34 @@
+id: magnolia-panel
+name: Magnolia CMS Login Panel - Detect
+author: pussycat0x
+severity: info
+description: Magnolia CMS login panel was detected.
+tags:
+- magnolia
+- panel
+- login
+- discovery
+- nuclei
+references:
+- https://www.magnolia-cms.com/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /.magnolia/admincentral
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Magnolia is a registered trademark
+  - type: word
+    part: header
+    words:
+    - text/html
+    case-insensitive: true

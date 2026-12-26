@@ -1,0 +1,32 @@
+id: apache-struts-showcase
+name: Apache Struts - ShowCase Application Exposure
+author: DhiyaneshDK
+severity: low
+description: Apache Structs ShowCase Application is exposed.
+tags:
+- apache
+- struts
+- showcase
+- misconfig
+- exposure
+- vuln
+- nuclei
+references:
+- https://github.com/PortSwigger/j2ee-scan/blob/master/src/main/java/burp/j2ee/issues/impl/ApacheStrutsWebConsole.java
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /struts2-showcase/showcase.action
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Struts2 Showcase
+  - type: status
+    status:
+    - 200

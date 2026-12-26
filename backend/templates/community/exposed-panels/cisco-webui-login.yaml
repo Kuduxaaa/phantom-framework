@@ -1,0 +1,32 @@
+id: cisco-webui-login
+name: Cisco Web UI Login - Detect
+author: drewvravick
+severity: info
+description: Detects the presence of Cisco Web UI login panels
+tags:
+- webui
+- cisco
+- login
+- panel
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /webui/
+  redirects: true
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - Cisco Systems
+    - webui-centerpanel
+  - type: status
+    status:
+    - 200

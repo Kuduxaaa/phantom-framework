@@ -1,0 +1,23 @@
+id: abyss-web-server
+name: Detect Abyss Web Server
+author: pussycat0x
+severity: info
+tags:
+- tech
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Welcome to Abyss Web Server
+  - type: status
+    status:
+    - 200

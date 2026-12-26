@@ -1,0 +1,31 @@
+id: discuz-panel
+name: Discuz Panel - Detection
+author: ritikchaddha
+severity: info
+tags:
+- panel
+- discuz
+- detect
+- login
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - discuz_uid =
+    - discuz</a>
+    - Powered by Discuz!
+    - content="Discuz
+  extractors:
+  - type: regex
+    group: 1
+    regex:
+    - (?-ms:<em>X([0-9.]+)<\/em><\/p>)

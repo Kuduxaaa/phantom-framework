@@ -1,0 +1,27 @@
+id: uberflip-takeover
+name: Uberflip Takeover Detection
+author: pdteam
+severity: high
+description: Uberflip takeover was detected.
+tags:
+- takeover
+- uberflip
+- hackerone
+- vuln
+- nuclei
+references:
+- https://github.com/EdOverflow/can-i-take-over-xyz/issues/150
+- https://hackerone.com/reports/863551
+info:
+  imported-from: nuclei
+  limitations: Nuclei skips this check when the target is an IP address; Phantom does not, so ignore a match there.
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - Non-hub domain, The URL you've accessed does not provide a hub.

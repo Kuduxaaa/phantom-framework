@@ -1,0 +1,32 @@
+id: memos-panel
+name: Memos Panel - Detect
+author: rxerium
+severity: info
+description: Memos is a privacy-first, lightweight note-taking service
+tags:
+- panel
+- memos
+- detect
+- usememos
+- discovery
+- nuclei
+references:
+- https://github.com/usememos/memos
+- https://www.usememos.com/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /explore
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Memos
+  - type: status
+    status:
+    - 200

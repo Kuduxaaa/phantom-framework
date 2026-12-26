@@ -1,0 +1,50 @@
+id: wadl-api
+name: WADL API - Detect
+author: 0xrudra,manuelbua
+severity: info
+description: WADL API was detected.
+tags:
+- exposure
+- api
+- discovery
+- nuclei
+references:
+- https://github.com/dwisiswant0/wadl-dumper
+- https://www.nopsec.com/leveraging-exposed-wadl-xml-in-burp-suite/
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /application.wadl
+  - /application.wadl?detail=true
+  - /api/application.wadl
+  - /api/v1/application.wadl
+  - /api/v2/application.wadl
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    name: http-get
+    words:
+    - This is simplified WADL with user and core resources only
+    - http://jersey.java.net
+    - http://wadl.dev.java.net/2009/02
+- method: OPTIONS
+  path:
+  - /
+  - /api/v1
+  - /api/v2
+  redirects: false
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: word
+    name: http-options
+    words:
+    - This is simplified WADL with user and core resources only
+    - http://jersey.java.net
+    - http://wadl.dev.java.net/2009/02

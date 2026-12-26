@@ -1,0 +1,30 @@
+id: honeywell-xl-web-controller
+name: Honeywell Excel Web Control Login Panel - Detect
+author: dhiyaneshDK
+severity: info
+description: Honeywell Excel Web Control login panel was detected.
+tags:
+- panel
+- honeywell
+- edb
+- discovery
+- nuclei
+references:
+- https://www.exploit-db.com/ghdb/7130
+info:
+  cwe-id: CWE-200
+  cvss-metrics: CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /standard/default.php
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Honeywell XL Web Controller</title>
+  - type: status
+    status:
+    - 200

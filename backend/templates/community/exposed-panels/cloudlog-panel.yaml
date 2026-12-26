@@ -1,0 +1,32 @@
+id: cloudlog-panel
+name: Cloudlog Panel - Detect
+author: s4e-io
+severity: info
+description: Cloudlog panel was discovered.
+tags:
+- panel
+- login
+- cloudlog
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/magicbug/Cloudlog
+- https://lab.uberspace.de/guide_cloudlog/
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  - /index.php/user/login
+  redirects: true
+  max-redirects: 2
+  stop-at-first-match: true
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains_any(body, "<title>Login - Cloudlog", "Login to Cloudlog", "/CloudLog_logo.png")
+    - status_code == 200

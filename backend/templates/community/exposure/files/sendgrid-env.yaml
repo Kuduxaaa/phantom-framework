@@ -1,0 +1,29 @@
+id: sendgrid-env
+name: SendGrid Env File Exposure
+author: DhiyaneshDk
+severity: medium
+description: SendGrid file is exposed containing environment variables.
+tags:
+- exposure
+- sendgrid
+- key
+- api
+- files
+- vuln
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /sendgrid.env
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: regex
+    regex:
+    - (?-ms:SG\.[a-zA-Z0-9-_]{22}\.[a-zA-Z0-9_-]{43})
+  - type: status
+    negative: true
+    status:
+    - 429

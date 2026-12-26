@@ -1,0 +1,35 @@
+id: gcloudignore-file-exposure
+name: Google Cloud Ignore File Exposure
+author: DhiyaneshDK
+severity: low
+description: Detected exposed .gcloudignore files which may reveal directory structure,deployment configurations, and sensitive project information used by Google Cloud SDK (gcloud) during deployments.
+tags:
+- exposure
+- gcloud
+- google
+- config
+- files
+- cloud
+- vuln
+- nuclei
+references:
+- https://cloud.google.com/sdk/gcloud/reference/topic/gcloudignore
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /.gcloudignore
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - deployment
+    - Cloud Build
+  - type: dsl
+    dsl:
+    - contains(content_type, "application/octet-stream")
+  - type: status
+    status:
+    - 200

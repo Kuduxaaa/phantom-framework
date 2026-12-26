@@ -1,0 +1,27 @@
+id: reolink-panel
+name: Reolink Panel - Detect
+author: s4e-io
+severity: info
+description: Reolink panel was discovered.
+tags:
+- panel
+- login
+- reolink
+- detect
+- discovery
+- nuclei
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: true
+  max-redirects: 2
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - contains(body, "Reolink</title>")
+    - status_code == 200

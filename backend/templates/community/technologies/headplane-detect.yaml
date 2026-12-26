@@ -1,0 +1,32 @@
+id: headplane-detect
+name: Headplane - Detect
+author: rxerium
+severity: info
+description: Headplane is an open-source web management interface for Headscale deployments.
+tags:
+- tech
+- headplane
+- headscale
+- remote-access
+- detect
+- discovery
+- nuclei
+references:
+- https://github.com/tale/headplane
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /admin/login
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    condition: and
+    words:
+    - <title>Headplane</title>
+    - /admin/assets/entry.client-
+  - type: status
+    status:
+    - 200

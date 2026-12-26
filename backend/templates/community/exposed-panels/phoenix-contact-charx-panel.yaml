@@ -1,0 +1,29 @@
+id: phoenix-contact-charx-panel
+name: Phoenix Contact CHARX SEC-3XXX AC Charging Controller Panel - Detect
+author: inokii
+severity: info
+description: Phoenix Contact CHARX SEC-3XXX AC Charging Controller panel was detected.
+tags:
+- panel
+- phoenix-contact
+- charx
+- ics
+- discovery
+- nuclei
+references:
+- https://www.phoenixcontact.com/en-us/products/ac-charging-controllers
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /
+  redirects: false
+  matchers-condition: and
+  matchers:
+  - type: word
+    words:
+    - <title>Phoenix Contact - CHARX</title>
+  - type: status
+    status:
+    - 200

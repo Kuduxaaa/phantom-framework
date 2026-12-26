@@ -1,0 +1,27 @@
+id: openobserve-panel
+name: OpenObserve Login Panel - Detect
+author: righettod
+severity: info
+description: OpenObserve products was detected.
+tags:
+- panel
+- openobserve
+- login
+- discovery
+- nuclei
+references:
+- https://github.com/openobserve/openobserve
+info:
+  imported-from: nuclei
+requests:
+- method: GET
+  path:
+  - /web/login
+  redirects: false
+  matchers-condition: or
+  matchers:
+  - type: dsl
+    condition: and
+    dsl:
+    - status_code == 200
+    - contains(to_lower(body), "openobserve</title>")
