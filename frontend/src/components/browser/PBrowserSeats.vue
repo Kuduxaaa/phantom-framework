@@ -5,6 +5,7 @@
  * use.
  */
 
+import { ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import type { BrowserSeat } from '@/api/driveTypes'
 import { useBrowserDriveStore } from '@/stores/browserDrive'
@@ -16,8 +17,24 @@ const emit = defineEmits<{ watch: [name: string] }>()
 const drive = useBrowserDriveStore()
 const ui = useUiStore()
 
+const saving = ref<boolean>(false)
+
 function where(seat: BrowserSeat): string {
-  return seat.url && seat.url !== 'about:blank' ? shortUrl(seat.url) : seat.isolated ? 'Signed in and waiting' : 'Your own profile'
+  return seat.url && seat.url !== 'about:blank' ? shortUrl(seat.url) : seat.profile_id !== null ? 'Signed in and waiting' : seat.isolated ? 'A clean session' : 'Your own profile'
+}
+
+async function save(seat: BrowserSeat): Promise<void> {
+  saving.value = true
+
+  try {
+    const { name } = await drive.saveAccount(seat)
+
+    ui.notify(`Saved as ${name}. Scans, Repeater and access checks can use it now.`)
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -29,6 +46,7 @@ function where(seat: BrowserSeat): string {
         <strong>{{ seat.name === 'main' ? 'You' : seat.name }}</strong>
         <small>{{ seat.holder === 'agent' ? `${seat.by ?? 'An agent'} is driving · ` : '' }}{{ where(seat) }}</small>
       </span>
+      <PButton v-if="seat.live" :disabled="saving" title="Keep this sign-in as a test account" @click="save(seat)">Save sign-in</PButton>
       <PButton v-if="seat.live" @click="emit('watch', seat.name)">Watch</PButton>
       <PButton v-if="seat.isolated" @click="drive.closeSession(seat.name).catch(ui.fail)">Close</PButton>
     </li>

@@ -8,7 +8,6 @@
 
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { driveApi } from '@/api/resources'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PBrowserSeats from '@/components/browser/PBrowserSeats.vue'
@@ -17,7 +16,7 @@ import PBrowserSteps from '@/components/browser/PBrowserSteps.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import PPageHead from '@/components/molecules/PPageHead.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
-import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useBrowserDriveStore } from '@/stores/browserDrive'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
@@ -31,7 +30,6 @@ const router = useRouter()
 
 const busy = ref<boolean>(false)
 
-const main = computed(() => drive.drive.sessions[0] ?? null)
 const hint = computed<string | undefined>(() => {
   if (!drive.drive.running) {
     return undefined
@@ -44,15 +42,11 @@ const opensWhere = computed<string>(() => (drive.drive.windowed
   ? 'A real browser opens on your screen, with its own profile.'
   : 'A real browser runs here, with its own profile, shown in the live view.'))
 
-async function act(action: () => Promise<unknown>, said?: string): Promise<void> {
+async function act(action: () => Promise<unknown>): Promise<void> {
   busy.value = true
 
   try {
     await action()
-
-    if (said) {
-      ui.notify(said)
-    }
   } catch (error) {
     ui.fail(error)
   } finally {
@@ -73,14 +67,6 @@ function live(name = 'main'): void {
     ui.notify('Your browser stopped the new window. Allow pop-ups for Phantom and try again.')
   }
 }
-
-function saveAccount(): void {
-  if (main.value && workspace.ready) {
-    const input = main.value.profile_id !== null ? {} : { name: 'Browser sign-in' }
-
-    void act(() => driveApi.saveAccount('main', input), 'Saved. Scans, Repeater and access checks can use this sign-in now.')
-  }
-}
 </script>
 
 <template>
@@ -90,8 +76,6 @@ function saveAccount(): void {
         <PPageHead title="Browser" :hint="hint">
           <template v-if="drive.drive.running">
             <PMoreMenu>
-              <DropdownMenuItem @select="saveAccount">Save this sign-in as an account</DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem @select="act(drive.quit)">Close the browser</DropdownMenuItem>
             </PMoreMenu>
             <PButton :variant="drive.drive.windowed ? 'secondary' : 'primary'" size="md" @click="live()"><template #icon><PIcon name="external" :size="14" /></template>Live view</PButton>

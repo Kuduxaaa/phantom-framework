@@ -3,26 +3,30 @@
  * Add a test account without leaving the check: a name, a role,
  * and one pasted header line — a `Cookie:` or `Authorization:` header
  * taken from a captured request. The line is parsed here into the saved
- * account; its value is sent once and never shown again.
+ * account; its value is sent once and never shown again. A session open in
+ * the research browser is saved with one click instead.
  */
 
 import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import { sessionProfilesApi } from '@/api/resources'
+import type { BrowserSeat } from '@/api/driveTypes'
 import type { SessionProfileInput } from '@/api/sessionProfileTypes'
-import { useAccessStore } from '@/stores/access'
+import { useBrowserDriveStore } from '@/stores/browserDrive'
 import { useUiStore } from '@/stores/ui'
 
 const props = defineProps<{ host: string }>()
 const emit = defineEmits<{ added: [] }>()
 
-const access = useAccessStore()
+const drive = useBrowserDriveStore()
 const ui = useUiStore()
 
 const name = ref<string>('')
 const role = ref<string>('')
 const header = ref<string>('')
 const busy = ref<boolean>(false)
+
+const seats = computed<BrowserSeat[]>(() => drive.drive.sessions.filter((seat) => seat.live && seat.profile_id === null))
 
 const parsed = computed<SessionProfileInput | null>(() => {
   const line = header.value.trim()
@@ -55,14 +59,31 @@ const parsed = computed<SessionProfileInput | null>(() => {
 })
 
 async function save(): Promise<void> {
-  if (!parsed.value) {
-    return
-  }
+  const input = parsed.value
 
+  if (input) {
+    await keep(() => sessionProfilesApi.create(input))
+  }
+}
+
+/**
+ * Save the sign-in of a browser session, under the typed name if any.
+ */
+async function take(seat: BrowserSeat): Promise<void> {
+  await keep(async () => {
+    const saved = await drive.saveAccount(seat, name.value.trim())
+
+    if (role.value.trim()) {
+      await sessionProfilesApi.update(saved.id, { role: role.value.trim() })
+    }
+  })
+}
+
+async function keep(create: () => Promise<unknown>): Promise<void> {
   busy.value = true
 
   try {
-    await sessionProfilesApi.create(parsed.value)
+    await create()
     name.value = ''
     role.value = ''
     header.value = ''
@@ -91,6 +112,10 @@ async function save(): Promise<void> {
     />
 
     <div class="p-access-add__foot">
+      <div v-if="seats.length" class="p-access-add__seats">
+        <span>Or signed in in the browser:</span>
+        <PButton v-for="seat in seats" :key="seat.name" :disabled="busy" @click="take(seat)">{{ seat.name === 'main' ? 'You' : seat.name }}</PButton>
+      </div>
       <PButton type="submit" variant="accent" :disabled="!parsed || busy">Save account</PButton>
     </div>
   </form>
@@ -128,5 +153,17 @@ async function save(): Promise<void> {
 .p-access-add__foot {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+.p-access-add__seats {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--fg-faint);
 }
 </style>

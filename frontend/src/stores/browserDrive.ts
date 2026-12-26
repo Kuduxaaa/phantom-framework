@@ -7,6 +7,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { BrowserDrive, BrowserSeat, BrowserStep } from '@/api/driveTypes'
+import type { SessionProfile } from '@/api/sessionProfileTypes'
 import { realtime } from '@/api/realtime'
 import { browserApi, driveApi } from '@/api/resources'
 import { useProxyStore } from '@/stores/proxy'
@@ -83,6 +84,19 @@ export const useBrowserDriveStore = defineStore('browserDrive', () => {
     await load()
   }
 
+  /**
+   * Keep a session's sign-in as a test account. A session that already
+   * belongs to one renews it, unless a name asks for a new one.
+   */
+  async function saveAccount(from: BrowserSeat, name = ''): Promise<SessionProfile> {
+    const fallback = from.name === 'main' ? 'Browser sign-in' : from.name
+    const saved = await driveApi.saveAccount(from.name, name || from.profile_id === null ? { name: name || fallback } : {})
+
+    await load()
+
+    return saved
+  }
+
   async function control(holder: 'user' | null): Promise<void> {
     if (seat.value) {
       await driveApi.control(seat.value.name, holder)
@@ -121,5 +135,5 @@ export const useBrowserDriveStore = defineStore('browserDrive', () => {
     void loadSteps()
   }, { immediate: true })
 
-  return { drive, steps, chosen, seat, ready, failed, load, loadSteps, launch, quit, openSession, closeSession, control, open }
+  return { drive, steps, chosen, seat, ready, failed, load, loadSteps, launch, quit, openSession, closeSession, saveAccount, control, open }
 })

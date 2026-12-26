@@ -81,8 +81,9 @@ you watch, and take over whenever you like.
   delete, pay, send or submit, waits for your approval.
 - **It keeps to the scope** when scope is on, and to the engagement rules
   and the emergency stop always.
-- **Accounts stay apart.** Each session has its own cookies. A sign-in
-  can be saved as a [test account](./session-profiles.md).
+- **Accounts stay apart.** Each session has its own cookies. **Save
+  sign-in** beside a session keeps it as a
+  [test account](./session-profiles.md).
 - **Page text is untrusted.** The model receives it as data, not as
   instructions.
 

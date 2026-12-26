@@ -40,7 +40,8 @@ profiles) and, always, signed out. Mark an account that is allowed to see
 everything, such as an administrator, as **may see everything**: what it
 gets is never reported. With no account saved yet, the first one is added
 right on the setup screen — paste a `Cookie` or `Authorization` header from
-a captured request — instead of going to Settings.
+a captured request, or pick a session you signed in with in the
+[research browser](research-browser.md) — instead of going to Settings.
 
 The **owner** of a request is the account it was captured with. The check
 recognises it by comparing credentials; when a request does not show one,
