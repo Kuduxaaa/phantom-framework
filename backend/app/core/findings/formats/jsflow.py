@@ -103,6 +103,8 @@ DB_HINT = re.compile(r'db|sql|conn|connection|pool|client|knex|sequelize|session
 
 NOT_DB = re.compile(r'xpath|dom|http|axios|fetch|url|element|\$', re.I)
 
+INCIDENTAL_DB = re.compile(r'feedback|disconnect|carpool|poolside', re.I)
+
 MAX_FINDINGS = 400
 
 MAX_DEPTH = 400
@@ -709,7 +711,7 @@ class Script:
             kind, index, context = REDIRECT, 0, 'url'
         elif name == 'open' and (root in ('window', 'self', 'top') or path == 'open'):
             kind, index, context = REDIRECT, 0, 'url'
-        elif name in ('query', 'raw') and DB_HINT.search(owner) and not NOT_DB.search(path):
+        elif name in ('query', 'raw') and DB_HINT.search(owner) and DB_HINT.search(INCIDENTAL_DB.sub('', owner)) and not NOT_DB.search(path):
             kind, index, context = SQL, 0, 'sql'
         elif name == 'fetch' or path in FETCH_OWNERS or (name in FETCH_VERBS and (owner in FETCH_OWNERS or root in FETCH_OWNERS)):
             kind, index, context = FETCH, 0, 'url'
