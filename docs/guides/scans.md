@@ -5,7 +5,8 @@ the application, then the reflected-input engine probes the parameters it
 found for cross-site scripting, the security-header engine reads the
 target's own response for missing protections, the database-injection engine
 tests the parameters the crawl found for SQL injection, the open-redirect
-engine tests them for a redirect to an unrelated host, the signature engine
+engine tests them for a redirect to an unrelated host, the path-traversal
+engine tests them for reading a file outside the web root, the signature engine
 sends the checks
 described by signatures and records a finding for every match, and
 [research](./scan-research.md) tests what looks promising beyond them. Scans run inside the
@@ -111,6 +112,19 @@ phishing or token-leak link abuses. The redirect is never followed, and only
 the `Location` header counts, so a parameter that is merely echoed into the
 page, or a redirect the application keeps on its own host, is not mistaken
 for a hole.
+
+### Path traversal
+
+The path-traversal engine is the scanner's own check for a parameter that
+reads a file path; it needs no signature. For each parameter the crawl found
+it sends a value that climbs out of the served directory and names a file
+every host has (`/etc/passwd`, a Windows `win.ini`), in a few forms
+including an encoded and a nested variant that some filters miss, and reads
+whether the answer carries that file's unmistakable content. A response that
+discloses the file, which the parameter's benign value did not, is reported
+as local file disclosure. The match rests on the file's own signature, so an
+error page or a page that already holds it is not mistaken for a hole. The
+files are only read, never written.
 
 ### Profiles
 

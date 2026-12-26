@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- A new path-traversal engine, in the default pipeline, tests each parameter the crawl found for reading a file outside the web root, reported from the disclosed file (`/etc/passwd`, `win.ini`) without a signature.
 - A new open-redirect engine, in the default pipeline, tests each parameter the crawl found for a redirect it controls to an unrelated host, reported from the `Location` header without a signature.
 - The database-injection engine now tests each top-level field of a JSON request body seen in the proxy traffic, so a scan reaches a JSON API on its own, without a signature.
 - Reflected-XSS testing now also marks numeric path segments (the `7` in `/user/7`), not only query and form parameters.
