@@ -20,7 +20,7 @@ from tests.scan_lab import scan_lab
 
 TEMPLATES = Path(__file__).resolve().parents[1] / 'templates'
 
-EXPECTED_ON_VULNERABLE = {'xss-reflected', 'xss-reflected-executable', 'xss-polyglot', 'sqli-error-based', 'ssrf-detection', 'fuzz-param-ssrf', 'cors-reflected-origin', 'exposed-git-config', 'exposed-dotenv', 'directory-listing', 'exposed-phpinfo', 'exposed-openapi-spec', 'exposed-spring-actuator', 'exposed-private-key', 'exposed-sql-dump', 'exposed-apache-server-status'}
+EXPECTED_ON_VULNERABLE = {'xss-reflected', 'xss-reflected-executable', 'xss-polyglot', 'sqli-error-based', 'ssrf-detection', 'fuzz-param-ssrf', 'cors-reflected-origin', 'exposed-git-config', 'exposed-dotenv', 'directory-listing', 'exposed-phpinfo', 'exposed-openapi-spec', 'exposed-spring-actuator', 'exposed-private-key', 'exposed-sql-dump', 'exposed-apache-server-status', 'exposed-aws-credentials', 'exposed-npmrc-token', 'exposed-htpasswd', 'exposed-web-config'}
 
 MAX_REQUESTS = 2_000
 

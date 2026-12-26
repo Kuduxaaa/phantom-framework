@@ -8,8 +8,10 @@ two modes.
   address returns the metadata listing (server-side request forgery),
   `/api/user` returns JSON with a token,
   `/.git/config` and `/.env` serve their real contents, `/files/` lists
-  its directory, a request with an `Origin` header is answered with that
-  origin reflected and credentials allowed,
+  its directory, credential and config files (`/.aws/credentials`,
+  `/.npmrc`, `/.htpasswd`, `/web.config`) are served in the clear, a
+  request with an `Origin` header is answered with that origin reflected
+  and credentials allowed,
   and every response carries version headers.
 - `hardened` serves the same routes the careful way: input HTML-escaped,
   no database errors, no secrets, no version headers.
@@ -87,6 +89,22 @@ def answer(lab: Lab, request: web.Request) -> web.Response:
     if vulnerable and request.path == '/server-status':
         status = '<html><head><title>Apache Status</title></head><body><h1>Apache Server Status for lab</h1><dl><dt>Server Version: Apache/2.2.15</dt><dt>Total accesses: 4211</dt></dl></body></html>'
         return web.Response(text=status, content_type='text/html', headers=headers)
+
+    if vulnerable and request.path in ('/.aws/credentials', '/aws/credentials'):
+        creds = '[default]\naws_access_key_id = AKIAIOSFODNN7EXAMPLE\naws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\n'
+        return web.Response(text=creds, content_type='text/plain', headers=headers)
+
+    if vulnerable and request.path in ('/.npmrc', '/npmrc'):
+        rc = '//registry.npmjs.org/:_authToken=npm_0123456789abcdefghijklmnopqrstuvwx\nalways-auth=true\n'
+        return web.Response(text=rc, content_type='text/plain', headers=headers)
+
+    if vulnerable and request.path in ('/.htpasswd', '/htpasswd'):
+        passwd = 'admin:$apr1$Zx9mK3qQ$aBcDeFgHiJkLmNoPqRsTuv\nops:$2y$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ012\n'
+        return web.Response(text=passwd, content_type='text/plain', headers=headers)
+
+    if vulnerable and request.path in ('/web.config', '/web.config.bak'):
+        cfg = '<?xml version="1.0" encoding="UTF-8"?>\n<configuration>\n  <connectionStrings>\n    <add name="Default" connectionString="Server=db;Database=app;User Id=sa;Password=s3cr3t;" />\n  </connectionStrings>\n  <system.web>\n    <compilation debug="true" />\n  </system.web>\n</configuration>\n'
+        return web.Response(text=cfg, content_type='application/xml', headers=headers)
 
     if request.path == '/api/user':
         body: Dict[str, Any] = {'user': {'id': 7, 'name': 'lab'}}

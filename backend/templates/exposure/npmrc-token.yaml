@@ -1,0 +1,41 @@
+id: exposed-npmrc-token
+name: Exposed npm Auth Token
+version: 1.0
+author: Phantom Team
+severity: high
+info:
+  cwe-id: CWE-538
+  confidence: firm
+  limitations: >
+    Matches a served .npmrc that carries an auth token at a common path; a registry config without a token, or one behind authentication, is not covered.
+description: >
+  Requests common .npmrc paths. A served npm config with an auth token
+  lets an attacker publish or pull packages as the owner, so the token
+  must be revoked and treated as compromised.
+
+tags:
+  - exposure
+  - secrets
+  - supply-chain
+  - disclosure
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/.npmrc"
+      - "/npmrc"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "_authToken\\s*="
+
+stop-at-first-match: true

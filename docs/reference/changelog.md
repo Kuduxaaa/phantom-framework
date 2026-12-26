@@ -20,6 +20,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **The scanner looks for four more exposed secrets.** A scan now flags a
+  served AWS credentials file, an `.npmrc` with an auth token, an Apache
+  `.htpasswd`, and an IIS `web.config` — each matched by its own contents,
+  not just its path, so a catch-all page that answers every request does
+  not raise them.
 - **New scan warns before you start one outside the scope.** When the scope
   is on, the address field now checks what you type against it and, if the
   scope would refuse it, says so under the field and holds the start button

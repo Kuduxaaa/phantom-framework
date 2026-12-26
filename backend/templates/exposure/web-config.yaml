@@ -1,0 +1,42 @@
+id: exposed-web-config
+name: Exposed IIS web.config
+version: 1.0
+author: Phantom Team
+severity: medium
+info:
+  cwe-id: CWE-538
+  confidence: firm
+  limitations: >
+    Matches a served ASP.NET web.config at a common path; a configuration under a different name, or one the server refuses to serve, is not covered.
+description: >
+  Requests common web.config paths. A served IIS configuration exposes
+  the application's settings and often connection strings or machine
+  keys, which must be rotated once disclosed.
+
+tags:
+  - exposure
+  - config
+  - disclosure
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/web.config"
+      - "/web.config.bak"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "<configuration\\b"
+          - "<(connectionStrings|system\\.web|appSettings|machineKey)\\b"
+        condition: and
+
+stop-at-first-match: true
