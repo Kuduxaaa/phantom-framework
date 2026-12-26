@@ -61,18 +61,20 @@ def assess(url: str, headers: Dict[str, str], set_cookies: Optional[List[str]] =
     lower = {str(name).lower(): str(value) for name, value in (headers or {}).items()}
     https = urlsplit(url).scheme == 'https'
     csp = lower.get('content-security-policy', '')
+    content_type = lower.get('content-type', '')
+    renders = 'html' in content_type.lower() or not content_type
     issues: List[Dict[str, Any]] = []
 
     if https and 'strict-transport-security' not in lower:
         issues.append(_issue('hsts', 'No HTTP Strict Transport Security', 'low', 'CWE-319', 'The site answers over HTTPS but sends no `Strict-Transport-Security` header, so a browser can still be steered to its plain-HTTP address, where the connection can be read or changed on the way.', HSTS))
 
-    if 'content-security-policy' not in lower:
+    if renders and 'content-security-policy' not in lower:
         issues.append(_issue('csp', 'No Content Security Policy', 'low', 'CWE-693', 'The response sets no `Content-Security-Policy`, so the browser places no limit on where scripts may load from. A policy is the second line of defence that keeps a cross-site scripting hole from running foreign code.', CSP))
 
-    if lower.get('x-content-type-options', '').strip().lower() != 'nosniff':
+    if renders and lower.get('x-content-type-options', '').strip().lower() != 'nosniff':
         issues.append(_issue('nosniff', 'Content type is not pinned', 'low', 'CWE-693', 'The response does not send `X-Content-Type-Options: nosniff`, so a browser may guess a response\'s type and treat, say, an uploaded text file as script.', NOSNIFF))
 
-    if 'x-frame-options' not in lower and 'frame-ancestors' not in csp.lower():
+    if renders and 'x-frame-options' not in lower and 'frame-ancestors' not in csp.lower():
         issues.append(_issue('clickjacking', 'The page can be framed by any site', 'low', 'CWE-1021', 'Nothing stops another site from loading this page in a hidden frame, so a visitor can be tricked into clicking it (clickjacking). No `X-Frame-Options` and no `frame-ancestors` rule is set.', FRAME))
 
     for raw in set_cookies or []:

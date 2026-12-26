@@ -89,3 +89,10 @@ def test_the_engine_reports_header_weaknesses_end_to_end() -> None:
     assert titles == {'https://lab.test/home'}
     assert any(report.affected_parameter == 'session' and report.severity == 'medium' for report in found)
     assert all(report.confidence == 'firm' for report in found)
+
+
+def test_a_json_api_response_is_not_blamed_for_framing() -> None:
+    issues = keys(assess('https://api.test/v1/users', {'Content-Type': 'application/json'}, ['t=1; Path=/']))
+
+    assert 'csp' not in issues and 'clickjacking' not in issues and 'nosniff' not in issues
+    assert {'hsts', 'cookie:t'} <= issues

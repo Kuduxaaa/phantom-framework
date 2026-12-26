@@ -380,6 +380,7 @@ def reflections(url: str, form: Optional[str], headers: Dict[str, str], body: st
         brackets or a `javascript:` address only.
     """
 
+    body = body[:MAX_MARKUP_CHARS]
     pairs = parse_qsl(urlsplit(url).query, keep_blank_values=True)
 
     if form:

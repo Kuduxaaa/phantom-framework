@@ -40,12 +40,6 @@ def marker() -> str:
     return f'{token}"\'<x{token}>'
 
 
-def _with_marker(query: str, name: str, value: str, probe: str) -> str:
-    pairs = [(key, probe if (key, held) == (name, value) else held) for key, held in parse_qsl(query, keep_blank_values=True)]
-
-    return urlencode(pairs)
-
-
 def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base_url: str, probe: str) -> List[Dict[str, Any]]:
     """
     One probe per parameter the crawl found: the request to send with the
@@ -125,9 +119,14 @@ def verdict(point: Dict[str, Any], response: Dict[str, Any], probe: str) -> Opti
         return None
 
     form = point['body'] if point.get('body') is not None else None
+    sources = [response.get('url') or point['url']]
 
-    for item in reflections(response.get('url') or point['url'], form, response.get('headers') or {}, body):
-        if item['parameter'] == point['parameter'] and item['result'] in TELLING:
-            return item['result'], item['meaning']
+    if point['url'] not in sources:
+        sources.append(point['url'])
+
+    for source in sources:
+        for item in reflections(source, form, response.get('headers') or {}, body):
+            if item['parameter'] == point['parameter'] and item['result'] in TELLING:
+                return item['result'], item['meaning']
 
     return None

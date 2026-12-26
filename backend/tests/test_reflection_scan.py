@@ -120,3 +120,12 @@ def test_the_engine_reports_reflected_xss_end_to_end() -> None:
     assert places == {('http://lab.test/s', 'q', 'medium'), ('http://lab.test/js', 'cb', 'high')}
     assert all(report.cwe_id == 'CWE-79' for report in found)
     assert ('http://lab.test/ok', 'safe', 'medium') not in places
+
+
+def test_a_reflection_survives_a_redirect_that_drops_the_query() -> None:
+    probe = marker()
+    point = {'method': 'GET', 'url': f'http://shop.test/go?next={probe}', 'body': None, 'parameter': 'next'}
+    landed = {'url': 'http://shop.test/landing', 'headers': HTML, 'body': f'<p>Welcome {probe}</p>'}
+    result, _ = verdict(point, landed, probe)
+
+    assert result == 'markup'
