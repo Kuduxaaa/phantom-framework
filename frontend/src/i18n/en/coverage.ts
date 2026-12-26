@@ -6,10 +6,22 @@ const coverage = {
   tab:       'Coverage',
   missed:    'Not covered',
   stages:    'Stages',
-  numbers:   'Numbers',
+  numbers:   'All numbers',
   whole:     'Nothing was left out',
   wholeText: 'Every stage this scan was asked to run has finished.',
   gaps:      '{count} gap | {count} gaps',
+
+  split: {
+    answers:   'How the site answered',
+    status2:   'Answered',
+    status3:   'Redirected',
+    status4:   'Refused or not found',
+    status5:   'Server error',
+    checks:    'Signature checks',
+    succeeded: 'Completed',
+    skipped:   'Skipped',
+    failed:    'Failed',
+  },
 
   nothing: {
     title:      'No findings',

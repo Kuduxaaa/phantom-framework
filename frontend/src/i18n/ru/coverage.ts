@@ -8,10 +8,22 @@ const coverage: CoverageMessages = {
   tab:       'Покрытие',
   missed:    'Не охвачено',
   stages:    'Этапы',
-  numbers:   'Цифры',
+  numbers:   'Все числа',
   whole:     'Ничего не пропущено',
   wholeText: 'Все этапы, которые вы выбрали, завершены.',
   gaps:      '{count} пробел | {count} пробела | {count} пробелов',
+
+  split: {
+    answers:   'Как отвечал сайт',
+    status2:   'Ответил',
+    status3:   'Перенаправил',
+    status4:   'Отказал или не нашёл',
+    status5:   'Ошибка сервера',
+    checks:    'Проверки сигнатур',
+    succeeded: 'Завершены',
+    skipped:   'Пропущены',
+    failed:    'С ошибкой',
+  },
 
   nothing: {
     title:      'Находок нет',

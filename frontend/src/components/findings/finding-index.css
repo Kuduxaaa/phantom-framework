@@ -15,7 +15,7 @@
 .p-findex__bar {
   display: flex;
   gap: 2px;
-  height: 3px;
+  height: 5px;
   padding: 0 16px;
 }
 
@@ -134,7 +134,7 @@
 }
 
 .p-findex__row.is-on {
-  background: var(--selected);
+  background: color-mix(in srgb, var(--tone) 9%, var(--fill-1));
 }
 
 .p-findex__group:focus-visible,

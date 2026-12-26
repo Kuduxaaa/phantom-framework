@@ -108,6 +108,10 @@ onBeforeUnmount(() => store.inspect(null))
   background: var(--surface);
 }
 
+.p-fsplit:not(.is-wide) :deep(.p-fdetail) {
+  background: none;
+}
+
 .p-fsplit__back {
   display: inline-flex;
   align-items: center;

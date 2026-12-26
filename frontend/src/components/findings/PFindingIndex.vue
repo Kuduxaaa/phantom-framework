@@ -165,6 +165,7 @@ watch(() => groups.value[0]?.findings[0]?.id ?? null, (id) => emit('first', id),
               type="button"
               class="p-findex__row"
               :class="{ 'is-on': finding.id === read, 'is-settled': !isOpenFinding(finding), 'is-place': group.findings.length > 1 }"
+              :style="{ '--tone': `var(--sev-${finding.severity.toLowerCase()})` }"
               :data-row="rowOf(finding)"
               :tabindex="stop === rowOf(finding) ? 0 : -1"
               :aria-current="finding.id === read || undefined"

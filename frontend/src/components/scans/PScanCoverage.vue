@@ -1,17 +1,20 @@
 <script setup lang="ts">
 /**
  * How far a scan got: what it left out with the step that closes each
- * gap, every stage with what it did, and the numbers it kept.
+ * gap, every stage with what it did, how the site answered and the checks
+ * ended, and every number it kept.
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import PDisclosure from '@/components/atoms/PDisclosure.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { IconName } from '@/components/icons/icon-paths'
 import { t } from '@/i18n'
 import type { ScanRecord } from '@/types'
-import { coverageNumbers, type ScanGap } from '@/utils/scanCoverage'
+import { coverageNumbers, coverageSplits, type ScanGap } from '@/utils/scanCoverage'
 import type { ScanStage } from '@/utils/scanStages'
 import PScanGaps from './PScanGaps.vue'
+import PScanSplit from './PScanSplit.vue'
 
 interface Props {
   scan:   ScanRecord
@@ -27,6 +30,9 @@ const ICONS: Record<ScanStage['state'], IconName> = { done: 'check', running: 'd
 
 const HEADLINE = ['read', 'inputs', 'exchanges', 'succeeded']
 
+const all = ref<boolean>(false)
+
+const splits = computed(() => coverageSplits(props.scan))
 const numbers = computed(() => coverageNumbers(props.scan))
 const headline = computed(() => numbers.value.filter((row) => HEADLINE.includes(row.key)))
 const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row.key)))
@@ -61,15 +67,17 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
       </section>
     </div>
 
-    <section v-if="rest.length" class="p-block">
-      <header class="p-block__head"><h2>{{ t('coverage.numbers') }}</h2></header>
-      <dl class="p-props">
-        <div v-for="row in rest" :key="row.key">
-          <dt>{{ row.label }}</dt>
-          <dd>{{ row.value }}</dd>
-        </div>
-      </dl>
-    </section>
+    <div v-if="splits.length || rest.length" class="p-coverage__side">
+      <PScanSplit v-for="split in splits" :key="split.key" :split="split" />
+      <PDisclosure v-if="rest.length" v-model:open="all" :title="t('coverage.numbers')" :count="rest.length">
+        <dl class="p-props">
+          <div v-for="row in rest" :key="row.key">
+            <dt>{{ row.label }}</dt>
+            <dd>{{ row.value }}</dd>
+          </div>
+        </dl>
+      </PDisclosure>
+    </div>
   </div>
 </template>
 
@@ -78,16 +86,29 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
   display: grid;
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   align-items: start;
-  gap: 40px 72px;
-  max-width: 1120px;
+  gap: 40px 64px;
+  max-width: 1160px;
 }
 
 .p-coverage__headline {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   grid-column: 1 / -1;
-  gap: 20px 56px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
   margin: 0;
+  overflow: hidden;
+  border-radius: var(--r-4);
+  background: var(--fill-1);
+}
+
+.p-coverage__headline > div {
+  padding: 18px 20px 16px;
+  box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line);
+}
+
+.p-coverage__side {
+  display: grid;
+  gap: 40px;
 }
 
 .p-coverage__headline dt {
@@ -96,8 +117,8 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
 }
 
 .p-coverage__headline dd {
-  margin: 2px 0 0;
-  font-size: 28px;
+  margin: 6px 0 0;
+  font-size: 32px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
@@ -137,7 +158,7 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
 .p-coverage__stages {
   display: grid;
   grid-template-columns: 13px minmax(110px, 0.7fr) minmax(0, 1fr) auto;
-  column-gap: 12px;
+  column-gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -149,13 +170,23 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
   grid-template-columns: subgrid;
   align-items: baseline;
   row-gap: 2px;
-  padding: 8px 0;
+  padding: 9px 0;
   font-size: 13px;
   line-height: 1.45;
 }
 
-.p-coverage__stages li + li {
-  border-top: 1px solid var(--line-soft);
+.p-coverage__stages li {
+  position: relative;
+}
+
+.p-coverage__stages li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 29px;
+  bottom: -9px;
+  left: 6px;
+  width: 1px;
+  background: var(--line-strong);
 }
 
 .p-coverage__stages svg {
@@ -208,10 +239,6 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
 }
 
 @container (max-width: 560px) {
-  .p-coverage__headline {
-    gap: 16px 32px;
-  }
-
   .p-coverage__stages {
     grid-template-columns: 13px minmax(0, 1fr) auto;
   }
@@ -220,6 +247,10 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
     grid-column: 2 / -1;
     grid-row: 2;
     margin-top: -10px;
+  }
+
+  .p-coverage__headline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .p-props {

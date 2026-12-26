@@ -28,6 +28,13 @@ const open = defineModel<boolean>('open', { default: false })
 const raw = ref<boolean>(false)
 
 const payload = computed<string>(() => maskText(props.match.payload ?? ''))
+const address = computed(() => {
+  const url = maskUrl(props.match.url ?? '—')
+  const sent = [payload.value, encodeURI(payload.value), encodeURIComponent(payload.value)].find((form) => form.length > 1 && url.includes(form))
+
+  return markedParts(url, sent ?? '')
+})
+
 const answer = computed(() => markedParts(maskText(props.match.reflection ?? ''), payload.value))
 const extracted = computed(() => extractedEntries(props.match))
 const body = computed<string>(() => matchBody(props.match))
@@ -48,8 +55,8 @@ async function copyCurl(): Promise<void> {
     <button type="button" class="p-match__head" :aria-expanded="open" @click="open = !open">
       <PIcon name="chevron-right" :size="12" />
       <b>{{ match.method ?? 'GET' }}</b>
-      <code>{{ maskUrl(match.url ?? '—') }}</code>
-      <span v-if="match.status_code">{{ match.status_code }}</span>
+      <code><component :is="part.marked ? 'mark' : 'span'" v-for="(part, at) in address" :key="at">{{ part.text }}</component></code>
+      <span v-if="match.status_code" class="p-match__status">{{ match.status_code }}</span>
     </button>
 
     <div v-if="open" class="p-match__body">
@@ -108,6 +115,11 @@ async function copyCurl(): Promise<void> {
   transform: rotate(90deg);
 }
 
+.p-match__head mark {
+  padding-inline: 0;
+  border-radius: 3px;
+}
+
 .p-match__head b {
   font-weight: 400;
   color: var(--fg-subtle);
@@ -125,34 +137,57 @@ async function copyCurl(): Promise<void> {
   white-space: normal;
 }
 
-.p-match__head span {
+.p-match__status {
   color: var(--fg-subtle);
 }
 
 .p-match dl {
   display: grid;
-  gap: 10px;
+  gap: 16px;
   margin: 0;
-  padding: 6px 18px 12px 42px;
+  padding: 6px 18px 14px 42px;
 }
 
 .p-match dl > div {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 12px;
+  position: relative;
+}
+
+.p-match dl > div::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: -21.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone, var(--accent));
+}
+
+.p-match dl > div:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  bottom: -18px;
+  left: -18.5px;
+  width: 1px;
+  background: var(--line-strong);
 }
 
 .p-match dt {
+  margin-bottom: 6px;
   font-size: 12.5px;
   line-height: 1.6;
   overflow-wrap: anywhere;
-  color: var(--fg-faint);
+  color: var(--fg-subtle);
 }
 
 .p-match dd {
   max-height: 220px;
   margin: 0;
+  padding: 10px 14px;
   overflow: auto;
+  border-radius: var(--r-2);
+  background: var(--surface);
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.65;
@@ -162,16 +197,16 @@ async function copyCurl(): Promise<void> {
 
 .p-match mark {
   padding: 1px 3px;
-  border-radius: 5px;
+  border-radius: 4px;
   color: inherit;
-  background: var(--accent-strong);
+  background: color-mix(in srgb, var(--tone, var(--accent)) 26%, transparent);
 }
 
 .p-match footer {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
-  padding: 2px 18px 16px 42px;
+  padding: 4px 18px 18px 42px;
 }
 
 .p-match footer button {
@@ -192,12 +227,7 @@ async function copyCurl(): Promise<void> {
 @container finding (max-width: 480px) {
   .p-match dl,
   .p-match footer {
-    padding-left: 18px;
-  }
-
-  .p-match dl > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    padding-left: 38px;
   }
 }
 </style>

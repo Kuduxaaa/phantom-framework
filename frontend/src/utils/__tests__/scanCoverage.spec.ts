@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanRecord } from '@/types'
-import { coverageNumbers, scanGaps } from '../scanCoverage'
+import { coverageNumbers, coverageSplits, scanGaps } from '../scanCoverage'
 
 const scanOf = (summary: Record<string, unknown>, http: Record<string, unknown> = {}): ScanRecord =>
   ({ status: 'COMPLETED', findings_count: 0, config: { http }, summary }) as unknown as ScanRecord
@@ -45,5 +45,17 @@ describe('coverageNumbers', () => {
 
   it('leaves out what the scan did not keep', () => {
     expect(coverageNumbers(scanOf({}))).toEqual([])
+  })
+})
+
+describe('coverageSplits', () => {
+  it('adds up the answers of one kind and leaves out the parts that are empty', () => {
+    const splits = coverageSplits(scanOf({ request_metrics: { http_statuses: { 200: 5, 204: 1, 404: 2 } }, coverage: { signature_checks: { succeeded: 3, failed: 1, skipped: 0 } } }))
+
+    expect(splits.map((split) => split.parts.map((part) => part.count))).toEqual([[6, 2], [3, 1]])
+  })
+
+  it('has none for a scan that kept neither', () => {
+    expect(coverageSplits(scanOf({}))).toEqual([])
   })
 })

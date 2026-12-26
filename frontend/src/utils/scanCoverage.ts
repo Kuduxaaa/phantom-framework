@@ -113,6 +113,48 @@ export function scanGaps(scan: ScanRecord): ScanGap[] {
   return gaps
 }
 
+export interface CoverageSplit {
+  key:   string
+  title: string
+  parts: { key: string; label: string; count: number; tone: 'strong' | 'middle' | 'soft' | 'wrong' }[]
+}
+
+const ANSWERS: Record<string, CoverageSplit['parts'][number]['tone']> = { '2': 'strong', '3': 'middle', '4': 'soft', '5': 'wrong' }
+
+/**
+ * The two totals worth seeing as a whole: how the site answered and how
+ * the signature checks ended. One the scan did not keep is left out.
+ */
+export function coverageSplits(scan: ScanRecord): CoverageSplit[] {
+  const statuses = Object.entries((scan.summary.request_metrics?.http_statuses ?? {}) as Record<string, number>)
+  const checks = scan.summary.coverage?.signature_checks
+
+  const answers: CoverageSplit = {
+    key:   'answers',
+    title: t('coverage.split.answers'),
+    parts: Object.entries(ANSWERS).map(([first, tone]) => ({
+      key:   first,
+      label: t(`coverage.split.status${first}` as MessageKey),
+      count: statuses.reduce((sum, [status, count]) => (status.startsWith(first) ? sum + count : sum), 0),
+      tone,
+    })),
+  }
+
+  const signatures: CoverageSplit = {
+    key:   'checks',
+    title: t('coverage.split.checks'),
+    parts: [
+      { key: 'succeeded', label: t('coverage.split.succeeded'), count: checks?.succeeded ?? 0, tone: 'strong' },
+      { key: 'skipped', label: t('coverage.split.skipped'), count: checks?.skipped ?? 0, tone: 'soft' },
+      { key: 'failed', label: t('coverage.split.failed'), count: checks?.failed ?? 0, tone: 'wrong' },
+    ],
+  }
+
+  return [answers, signatures]
+    .map((split) => ({ ...split, parts: split.parts.filter((part) => part.count > 0) }))
+    .filter((split) => split.parts.length > 0)
+}
+
 function spread(counts: Record<string, number> | undefined): string {
   return Object.entries(counts ?? {}).map(([key, count]) => `${key.replaceAll('_', ' ')} (${count.toLocaleString()})`).join(', ')
 }

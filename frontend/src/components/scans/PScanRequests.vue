@@ -78,7 +78,7 @@ const stage = (row: SentRequest): string => (['crawler', 'signature', 'research'
 
 .p-scan-sent__row {
   display: grid;
-  grid-template-columns: 62px 78px 52px minmax(0, 1fr) 44px 64px 64px;
+  grid-template-columns: 62px 112px 52px minmax(0, 1fr) 44px 64px 64px;
   align-items: baseline;
   gap: 12px;
   width: 100%;
@@ -190,6 +190,12 @@ button.p-scan-sent__row:focus-visible {
   .p-scan-sent__row {
     animation: none;
   }
+}
+
+.p-scan-sent__stage {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @container (max-width: 760px) {
