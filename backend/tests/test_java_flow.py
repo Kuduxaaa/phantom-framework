@@ -44,6 +44,9 @@ WEAK = {
     'request body command': ('void f(@RequestBody String body) throws Exception { Runtime.getRuntime().exec(body); }', 'CWE-78'),
     'string format sql':    ('void f(@RequestParam String n) throws Exception { st.executeQuery(String.format("select %s", n)); }', 'CWE-89'),
     'cookie value redirect': ('void f(@CookieValue String back, HttpServletResponse response) throws Exception { response.sendRedirect(back); }', 'CWE-601'),
+    'spel parseExpression': ('void f(@RequestParam String x) { parser.parseExpression(x).getValue(); }', 'CWE-917'),
+    'ognl getValue':        ('void f(@RequestParam String x) throws Exception { Ognl.getValue(x, root); }', 'CWE-917'),
+    'mvel eval':            ('void f(@RequestParam String x) { MVEL.eval(x); }', 'CWE-917'),
 }
 
 SAFE = {
@@ -73,6 +76,8 @@ SAFE = {
     'number cast':          'void f(@RequestParam String q) throws Exception { st.executeQuery("select " + Long.parseLong(q)); }',
     'builder fixed':        'void f() throws Exception { new ProcessBuilder("ls", "-la"); }',
     'unbound parameter':    'void f(String n) throws Exception { st.executeQuery("select " + n); }',
+    'fixed expression':     'void f() { parser.parseExpression("#{1 + 1}").getValue(); }',
+    'map value not el':     'void f(@RequestParam String n) { Object v = map.getValue(); log(v); }',
 }
 
 

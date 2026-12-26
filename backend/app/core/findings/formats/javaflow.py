@@ -11,8 +11,9 @@ a request object yields (`request.getParameter`, `getHeader`,
 (`Statement.executeQuery`, `createQuery`, a `JdbcTemplate` call), a shell
 command (`Runtime.exec`, `new ProcessBuilder`), a file path (`new File`,
 `Paths.get`), a redirect (`sendRedirect`), the response writer, a script
-engine (`eval`), an outgoing request (`new URL`, a `RestTemplate` call) or
-an unsafe deserialiser (`new ObjectInputStream`, `new XMLDecoder`,
+engine (`eval`), an expression language (SpEL or OGNL `parseExpression`,
+an OGNL or MVEL call), an outgoing request (`new URL`, a `RestTemplate`
+call) or an unsafe deserialiser (`new ObjectInputStream`, `new XMLDecoder`,
 `XStream.fromXML`, a SnakeYAML `load`).
 
 As with Python (`pyflow.py`), PHP (`phpflow.py`) and JavaScript
@@ -30,6 +31,25 @@ from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
 from app.core.findings.formats.phpflow import XSS
 from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, UNPACK, Kind
 
+
+EL = Kind('Expression language injection in source code', 'CWE-917', 'high', 'Do not evaluate request data as an expression; pass it as a parameter to a fixed expression, or use a parser that cannot reach application objects.')
+
+EL_CALLS = {'parseexpression'}
+"""
+SpEL and OGNL read request text into an expression that reaches
+application objects and, through them, arbitrary code.
+"""
+
+EL_OWNED = {'getvalue', 'setvalue', 'eval', 'executeexpression', 'evaltoboolean', 'compileexpression'}
+"""
+OGNL and MVEL entry points that run an expression; flagged only on a
+receiver that names the library, as the words are common elsewhere.
+"""
+
+EL_OWNERS = re.compile(r'ognl|mvel', re.I)
+"""
+A receiver that names an expression-language engine.
+"""
 
 REQUEST_ANNOTATIONS = {'requestparam', 'pathvariable', 'requestbody', 'requestheader', 'cookievalue', 'modelattribute', 'requestpart', 'matrixvariable'}
 """
@@ -582,6 +602,10 @@ class Source:
             kind, index, context = XSS, -1, 'html'
         elif name == 'eval' and ('engine' in owner or 'scriptengine' in path):
             kind, index, context = CODE, 0, 'code'
+        elif name in EL_CALLS:
+            kind, index, context = EL, 0, 'code'
+        elif name in EL_OWNED and EL_OWNERS.search(owner):
+            kind, index, context = EL, 0, 'code'
         elif new and klass in UNPACK_CLASSES:
             kind, index, context = UNPACK, 0, 'code'
         elif name == 'fromxml' or (name == 'load' and 'yaml' in path):
