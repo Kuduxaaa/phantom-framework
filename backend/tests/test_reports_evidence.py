@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.core.reports import DocSection, EvidenceData, ReportDocument, render_html, render_markdown
 from app.core.reports.document import FindingData, without_exchanges
 from app.core.reports.markdown_finding import exchanges
+from app.core.reports.redaction import redact_document
 from app.models import FlowSource, ProxyFlow, ReportSection
 from app.services.reports.exchanges import BODY_LIMIT, cut, exchange_text
 from tests.reports_support import call, create_report, engagement, get_report, report_url, sections_of
@@ -135,6 +136,32 @@ def test_scanner_matches_carry_the_payload_and_what_matched() -> None:
     assert '#### Scanner matches' in text
     assert "sent `1'`" in text
     assert 'matched' in text and 'syntax error' in text
+
+
+def test_scanner_proof_is_masked_in_a_redacted_export() -> None:
+    """
+    A proof is captured data: a secret in the payload or in the text that
+    matched is masked in every format, like the rest of the report.
+    """
+
+    token = 'ghp_' + 'a1B2c3D4e5F6' * 3
+    finding = FindingData(
+        id      = 7,
+        title   = 'Exposed token',
+        matches = [{
+            'method':      'GET',
+            'url':         'https://app.test/.npmrc',
+            'status_code': 200,
+            'payload':     f'Authorization: Bearer {token}',
+            'excerpt':     f'Authorization: Bearer {token}',
+        }],
+    )
+    document = ReportDocument('R', 'custom', 'draft', sections=[DocSection(1, 'finding', 'Exposed token', finding=finding)])
+    masked = redact_document(document)
+
+    assert token in render_html(document)
+    assert token not in render_html(masked)
+    assert token not in render_markdown(masked)
 
 
 def test_evidence_can_be_listed_without_being_shown() -> None:

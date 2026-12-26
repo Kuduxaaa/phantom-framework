@@ -2,7 +2,7 @@
 /**
  * What the Intercept pane shows while nothing is held: the load error with
  * a retry, or a beacon explaining whether interception is waiting for
- * traffic or off, with a button to turn it on.
+ * traffic or off, with a control to turn it on or off.
  */
 
 import { computed } from 'vue'
@@ -11,11 +11,12 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import { useInterceptStore } from '@/stores/intercept'
 import { holdingLabel } from '@/utils/interceptQueue'
 
-const emit = defineEmits<{ enable: [] }>()
+const emit = defineEmits<{ toggle: [] }>()
 
 const intercept = useInterceptStore()
 
 const holding = computed<string>(() => holdingLabel(intercept.options))
+const action = computed<string>(() => (intercept.enabled ? 'Turn intercept off' : 'Turn intercept on'))
 </script>
 
 <template>
@@ -25,9 +26,16 @@ const holding = computed<string>(() => holdingLabel(intercept.options))
   </div>
 
   <div v-else class="p-intercept__empty">
-    <div class="p-intercept__beacon" :class="{ 'is-on': intercept.enabled }">
+    <button
+      type="button"
+      class="p-intercept__beacon"
+      :class="{ 'is-on': intercept.enabled }"
+      :disabled="!intercept.options"
+      :aria-label="action"
+      @click="emit('toggle')"
+    >
       <PIcon :name="intercept.enabled ? 'pause' : 'play'" :size="20" />
-    </div>
+    </button>
 
     <h2>{{ intercept.enabled ? 'Waiting for traffic' : 'Intercept is off' }}</h2>
 
@@ -40,8 +48,8 @@ const holding = computed<string>(() => holdingLabel(intercept.options))
       and edit them before they continue. Capture keeps running either way.
     </p>
 
-    <PButton v-if="!intercept.enabled" variant="accent" :disabled="!intercept.options" @click="emit('enable')">
-      Turn intercept on
+    <PButton :variant="intercept.enabled ? 'ghost' : 'accent'" :disabled="!intercept.options" @click="emit('toggle')">
+      {{ action }}
     </PButton>
   </div>
 </template>
@@ -85,6 +93,11 @@ const holding = computed<string>(() => holdingLabel(intercept.options))
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-subtle);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.p-intercept__beacon:hover:not(:disabled) {
+  color: var(--fg);
 }
 
 .p-intercept__beacon.is-on {
@@ -99,6 +112,7 @@ const holding = computed<string>(() => holdingLabel(intercept.options))
   inset: -6px;
   border-radius: 50%;
   border: 1px solid var(--accent);
+  pointer-events: none;
   animation: p-intercept-ping 2.4s var(--ease-out) infinite;
 }
 

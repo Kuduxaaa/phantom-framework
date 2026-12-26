@@ -18,6 +18,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
+- **Intercept turns off where you turned it on.** While it waits for traffic, the pause symbol and the button beneath it switch it off; before, only the toolbar did.
 - **Access check lets you keep more than one account.** The add-account form used to appear only while no account was saved, so a cross-user authorization matrix — the point of the check — could never be built. An "Add account" control now stays with the account list, so you can add a second and third identity and compare what each one reaches.
 - **Repeater flags an out-of-scope address before you send.** When the scope is
   on and you point a tab at an address outside it, the "Send to" popover says so
@@ -29,6 +30,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **Secrets in a scanner's proof are masked in every export.** The payload and matched text added to reports were masked in Markdown but not in HTML, PDF or Word, nor for an agent reading the report. If you exported a report in one of those formats since that proof was added, check it for credentials before sharing it.
+- **The report editor shows the scanner matches a report will contain**, with secrets masked, so you can review the proof before exporting.
+- **A finding's CVSS editor opens only when you press Edit**, filled with the stored vector. It used to appear empty beneath the score whenever the severity matched it.
 - **A report shows a scanner finding's proof, not just where it fired.** Each scanner match in a report now carries the payload that was sent and the text that matched it — the SQL error, the reflected value, the exposed line — beneath the request and its status, so the detailed findings carry the evidence a reader needs to repeat them instead of only an address and a code.
 - **Scans test an application's JSON API, not only its query parameters and forms.** When you have browsed a site through the proxy, the signature stage now fuzzes the fields of the JSON request bodies it saw: injection in a `POST` or `PUT` body — how a modern API takes its input — is found the same way, with the same matchers and the same low rate of false alarms. The request bodies come from traffic you captured, so the scan exercises endpoints you have already reached rather than guessing at new ones.
 - **A scan says why it ran fewer checks than it has.** A blind out-of-band check — for SSRF or XXE, where the target has to call back to prove itself — is left out until you set a callback address. The Signatures stage now says so on hover and points to Proxy › Callbacks to turn it on, instead of only reading "40 of 41 checks run"; the scan log names the check the same way.

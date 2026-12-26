@@ -111,7 +111,7 @@ function clear(): void {
 
     <p v-if="!editing && adjusted" class="p-cvss__adjusted">Severity is set to {{ titled(finding.severity) }}; the CVSS base rates it {{ titled(baseRating!) }}.</p>
 
-    <form v-else class="p-cvss__editor" @submit.prevent="save" @keydown.esc.stop="editing = false">
+    <form v-if="editing" class="p-cvss__editor" @submit.prevent="save" @keydown.esc.stop="editing = false">
       <PSegmented v-model="version" :options="VERSIONS" label="CVSS version" @update:model-value="metrics = {}" />
 
       <template v-if="version === '3.1'">

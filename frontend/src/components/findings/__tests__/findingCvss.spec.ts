@@ -34,4 +34,16 @@ describe('CVSS reconciled with a hand-set severity', () => {
 
     expect(wrapper.text()).not.toContain('Severity is set to')
   })
+
+  it('keeps the metric editor hidden until Edit, even when the severity matches the band', async () => {
+    const wrapper = mount(PFindingCvss, { props: { finding: finding({ severity: 'HIGH' }), busy: false } })
+
+    expect(wrapper.find('form.p-cvss__editor').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Missing')
+
+    await wrapper.get('button').trigger('click')
+
+    expect(wrapper.find('form.p-cvss__editor').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Missing AV')
+  })
 })

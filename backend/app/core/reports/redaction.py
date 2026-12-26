@@ -18,6 +18,7 @@ TEXT_FIELDS: FrozenSet[str] = frozenset({
     'title', 'body', 'label', 'alias', 'message', 'content', 'markdown', 'description', 'poc', 'remediation',
     'affected_url', 'affected_parameter', 'url', 'target', 'note_title', 'note_body', 'client', 'program', 'tester',
     'footer', 'org_name', 'name', 'note', 'hint', 'request', 'response',
+    'payload', 'excerpt',
 })
 
 

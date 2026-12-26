@@ -32,7 +32,7 @@ const rulesOpen = ref<boolean>(false)
 
     <PInterceptRules v-model:open="rulesOpen" />
 
-    <PInterceptEmpty v-if="intercept.loadError || !intercept.held.length" @enable="toggle('enabled')" />
+    <PInterceptEmpty v-if="intercept.loadError || !intercept.held.length" @toggle="toggle('enabled')" />
 
     <div v-else class="p-intercept__body">
       <PInterceptQueue />
