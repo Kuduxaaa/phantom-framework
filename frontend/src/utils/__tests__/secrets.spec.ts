@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { findSecrets, isSensitiveHeader, maskPieces, maskText, maskUrl, maskValue } from '../secrets'
 
 describe('header masking', () => {
+  it('shows the cross-origin policy, which is no secret', () => {
+    const policy = 'Access-Control-Allow-Origin: https://evil.example\nAccess-Control-Allow-Credentials: true'
+
+    expect(maskText(policy)).toBe(policy)
+    expect(isSensitiveHeader('X-Credentials')).toBe(true)
+  })
+
   it('keeps the auth scheme and hides the credential', () => {
     const out = maskText('Authorization: Bearer abc.def.ghi-token-value')
 

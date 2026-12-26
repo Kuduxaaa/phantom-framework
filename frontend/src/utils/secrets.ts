@@ -45,10 +45,11 @@ const JSON_FIELD = /"([^"\\]{1,64})"(\s*:\s*)"((?:\\.|[^"\\])*)"/g
 const FORM_FIELD = /(^|[&\s])([A-Za-z0-9_.\-[\]]{1,64})=((?:[^&\s]*[^&;\s])?)/g
 
 /**
- * Whether a header name carries credentials.
+ * Whether a header name carries credentials. The cross-origin policy
+ * headers do not: `Access-Control-Allow-Credentials` says true or false.
  */
 export function isSensitiveHeader(name: string): boolean {
-  return SENSITIVE_HEADER.test(name.trim())
+  return !/^access-control-/i.test(name.trim()) && SENSITIVE_HEADER.test(name.trim())
 }
 
 /**

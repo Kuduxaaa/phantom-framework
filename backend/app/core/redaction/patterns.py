@@ -72,6 +72,9 @@ FORMATS: Tuple[TokenFormat, ...] = (
 )
 
 
+POLICY_HEADERS = 'access-control-'
+
+
 def js_trim(value: str) -> str:
     """
     Trim white space the way `String.prototype.trim` does.
@@ -88,7 +91,8 @@ def js_trim(value: str) -> str:
 
 def is_sensitive_header(name: str) -> bool:
     """
-    Whether a header name carries credentials.
+    Whether a header name carries credentials. The cross-origin policy
+    headers do not: `Access-Control-Allow-Credentials` says true or false.
 
     Args:
         name: Header name.
@@ -97,7 +101,9 @@ def is_sensitive_header(name: str) -> bool:
         True for credential headers and names that mention a secret.
     """
 
-    return SENSITIVE_HEADER.search(js_trim(name)) is not None
+    name = js_trim(name)
+
+    return not name.lower().startswith(POLICY_HEADERS) and SENSITIVE_HEADER.search(name) is not None
 
 
 def is_sensitive_name(name: str) -> bool:

@@ -293,3 +293,10 @@ def test_export_policy_decision_and_body_export() -> None:
     assert redacted.decoded is True
     assert b'abc' not in redacted.data
     assert prepare_body_export(plain, plain, 'application/json', 'redact').decoded is False
+
+
+def test_the_cross_origin_policy_is_no_secret() -> None:
+    policy = 'Access-Control-Allow-Origin: https://evil.example\nAccess-Control-Allow-Credentials: true'
+
+    assert redact_text(policy) == policy
+    assert is_sensitive_header('X-Credentials')
