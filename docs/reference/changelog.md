@@ -40,7 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
-- The scanner now finds SQL injection on its own, without a signature: it sends each parameter the crawl found a quote-closing value and an always-true against an always-false condition, and reports a database error or a true/false page split, guarded against pages that merely reflect the value or change on their own.
+- The scanner now finds SQL injection on its own, without a signature: it tests each parameter with the value the crawl saw in it — adding a quote-closing value and an always-true against an always-false condition — and reports a database error or a true/false page split, guarded against pages that merely reflect the value or change on their own.
 - The scanner now reads a target's own response for missing security headers (HSTS, Content-Security-Policy, nosniff, a frame guard) and cookies set without Secure, HttpOnly or SameSite, and reports each on its own, without a signature.
 - A scan keeps a token or cookie session verified from what the site answers behind it (an API that returns 401 to a stranger), not only from its landing page, so it stays signed in on single-page and API apps instead of warning that the session may have expired.
 - The scanner now finds reflected cross-site scripting on its own, without a signature: it marks each parameter the crawl found and reports where the answer reflects it unescaped.

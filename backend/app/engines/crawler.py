@@ -124,6 +124,7 @@ class CrawlerEngine(Engine):
 
         context.publish('endpoints', endpoints)
         context.publish('forms', result['form_inventory'])
+        context.publish('parameter_values', result.get('parameter_values', []))
 
         await context.progress(self.name, result['pages_crawled'], result['pages_crawled'])
         await context.log(

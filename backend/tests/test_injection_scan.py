@@ -153,6 +153,47 @@ def test_a_one_off_split_is_not_confirmed() -> None:
     assert found == []
 
 
+class StringLab:
+    """
+    `/search?q=` reaches a string lookup: the crawl saw `q=book`, so only
+    the value the crawl observed returns rows. A bare `1` would match
+    nothing and the true/false split would never show.
+    """
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import parse_qs, urlsplit
+
+        value = (parse_qs(urlsplit(url).query, keep_blank_values=True).get('q') or [''])[0]
+
+        if value in ('book', "book' AND '1'='1"):
+            return answer('<ul><li>The Book of Phantom</li><li>Booking</li></ul>')
+
+        return answer('<p>No results</p>')
+
+
+def test_a_string_parameter_is_tested_with_the_value_the_crawl_saw() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=StringLab(), on_finding=sink,
+        artifacts={
+            'endpoints': ['/search?q={{payload}}'],
+            'forms': [],
+            'parameter_values': [{'method': 'GET', 'path': '/search', 'parameter': 'q', 'value': 'book'}],
+        },
+    )
+
+    asyncio.run(InjectionEngine().run(context))
+
+    assert [(r.affected_url, r.affected_parameter) for r in found] == [('http://lab.test/search', 'q')]
+
+
 def test_the_engine_reports_sql_injection_end_to_end() -> None:
     found: list = []
 

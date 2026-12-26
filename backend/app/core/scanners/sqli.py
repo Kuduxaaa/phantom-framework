@@ -23,6 +23,9 @@ import re
 
 from difflib import SequenceMatcher
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote_plus, urlsplit
+
+from app.core.scanners.reflection import probe_points
 
 
 ERRORS: Tuple[Tuple[re.Pattern, str], ...] = (
@@ -40,6 +43,16 @@ ERRORS: Tuple[Tuple[re.Pattern, str], ...] = (
 _NOISE = re.compile(r'[0-9a-f]{6,}|\d{3,}')
 SAME = 0.95
 GAP = 0.05
+
+SENTINEL = 'PHANTOMSQLI'
+
+SUFFIXES: Tuple[Tuple[str, str], ...] = (
+    ('break', "'"),
+    ('true', "' AND '1'='1"),
+    ('false', "' AND '1'='2"),
+    ('ntrue', ' AND 1=1'),
+    ('nfalse', ' AND 1=2'),
+)
 
 
 def error_engine(body: str) -> Optional[str]:
@@ -76,6 +89,58 @@ def probes(value: str) -> List[Dict[str, str]]:
         {'label': 'ntrue', 'add': ' AND 1=1', 'value': f'{base} AND 1=1'},
         {'label': 'nfalse', 'add': ' AND 1=2', 'value': f'{base} AND 1=2'},
     ]
+
+
+def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
+    encoded = quote_plus(value)
+
+    return {
+        'url':  point['url'].replace(SENTINEL, encoded),
+        'body': point['body'].replace(SENTINEL, encoded) if point.get('body') is not None else None,
+    }
+
+
+def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int) -> List[Dict[str, Any]]:
+    """
+    One test per parameter the crawl found, each built around the value the
+    crawl saw in that parameter.
+
+    The parameter's own value is kept so a lookup or string parameter is
+    tested as `value' AND '1'='1` against `value' AND '1'='2`, which a bare
+    `1` would not reach. A parameter the crawl saw no value for falls back
+    to `1`.
+
+    Args:
+        endpoints: Injection paths like `/search?q={{payload}}`.
+        forms: Form inventory entries `{method, action, fields}`.
+        base_url: Address the scan starts from, for host and scheme.
+        values: `(method, path, parameter)` to the value the crawl saw.
+        limit: Most parameters to test.
+
+    Returns:
+        `{method, parameter, affected_url, value, requests}`, where requests
+        is `{label: {url, body}}` for the baseline and each probe.
+    """
+
+    points = probe_points(endpoints, forms, base_url, SENTINEL)[:limit]
+    out: List[Dict[str, Any]] = []
+
+    for point in points:
+        value = values.get((point['method'], urlsplit(point['url']).path, point['parameter'])) or '1'
+        requests = {'base': _fill(point, value)}
+
+        for label, add in SUFFIXES:
+            requests[label] = _fill(point, f'{value}{add}')
+
+        out.append({
+            'method':       point['method'],
+            'parameter':    point['parameter'],
+            'affected_url': point['url'].replace(SENTINEL, quote_plus(value)).split('?', 1)[0],
+            'value':        value,
+            'requests':     requests,
+        })
+
+    return out
 
 
 def _clean(body: str, *drop: str) -> str:
@@ -127,9 +192,9 @@ def verdict(baseline: Dict[str, Any], answers: Dict[str, Dict[str, Any]], value:
         if hit.get('status_code') != base_status or miss.get('status_code') != base_status:
             continue
 
-        clean_base = _clean(base_body)
-        clean_yes = _clean(str(hit.get('body') or ''), f'{value}{add_yes}', add_yes)
-        clean_no = _clean(str(miss.get('body') or ''), f'{value}{add_no}', add_no)
+        clean_base = _clean(base_body, value)
+        clean_yes = _clean(str(hit.get('body') or ''), f'{value}{add_yes}', add_yes, value)
+        clean_no = _clean(str(miss.get('body') or ''), f'{value}{add_no}', add_no, value)
 
         to_true = _similar(clean_base, clean_yes)
         to_false = _similar(clean_base, clean_no)

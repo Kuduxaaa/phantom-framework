@@ -131,6 +131,7 @@ class Crawler:
         self._answered = 0
         self._seen_params: Set[tuple] = set()
         self._injection_paths: List[str] = []
+        self._param_values: Dict[tuple, str] = {}
         self._forms = FormInventory()
         self._get_forms: List[tuple[str, List[str]]] = []
         self._base_netloc = ""
@@ -282,6 +283,7 @@ class Crawler:
             'api_documents': self._api_documents,
             'injection_paths': sorted(self._injection_paths),
             'visited_sample': sorted(self._visited)[:40],
+            'parameter_values': [{'method': method, 'path': path, 'parameter': name, 'value': value} for (method, path, name), value in self._param_values.items()],
         }
 
     def _normalize(self, url: str) -> str:
@@ -351,6 +353,7 @@ class Crawler:
             if key in self._seen_params:
                 continue
             self._seen_params.add(key)
+            self._param_values[('GET', parsed.path, target_param)] = params[target_param][0] if params[target_param] else ''
 
             # Build injection path preserving other params
             parts = []
