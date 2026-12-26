@@ -71,7 +71,7 @@ class XxeEngine(Engine):
                 points.append(point)
 
         oob = context.inputs.get('oob')
-        oob_ready = oob is not None and oob.available()
+        oob_ready = oob is not None and oob.available
 
         state = {'checked': 0, 'inband': 0, 'oob': 0}
         reported: set = set()

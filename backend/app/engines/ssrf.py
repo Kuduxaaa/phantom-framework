@@ -56,7 +56,7 @@ class SsrfEngine(Engine):
         items = candidates(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, values, form_defaults)
 
         oob = context.inputs.get('oob')
-        oob_ready = oob is not None and oob.available()
+        oob_ready = oob is not None and oob.available
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)

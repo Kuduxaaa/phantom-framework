@@ -23,6 +23,7 @@ class FakeOob:
         self._n = 0
         self.hits: dict = {}
 
+    @property
     def available(self) -> bool:
         return self._ready
 

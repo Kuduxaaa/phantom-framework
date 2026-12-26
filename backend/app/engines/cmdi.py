@@ -18,13 +18,14 @@ host.
 """
 
 import asyncio
+import time
 
-from time import perf_counter
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from app.core.scanners import timing
 from app.core.scanners.cmdi import build, oob_payloads, payloads, points, sleep_payloads, token, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
+from app.engines.http import ScanStopped
 from app.engines.registry import engine_registry
 
 
@@ -70,7 +71,7 @@ class CommandInjectionEngine(Engine):
         items = points(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, form_defaults)
 
         oob = context.inputs.get('oob')
-        oob_ready = oob is not None and oob.available()
+        oob_ready = oob is not None and oob.available
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
@@ -86,13 +87,24 @@ class CommandInjectionEngine(Engine):
 
                 return await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
 
-        async def timed(method: str, request: Dict[str, Any]) -> float:
+        async def timed(method: str, request: Dict[str, Any]) -> Optional[float]:
             async with semaphore:
                 headers = FORM if request.get('body') is not None else None
-                start = perf_counter()
-                await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
+                start = time.monotonic()
 
-                return perf_counter() - start
+                try:
+                    answer = await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
+
+                except ScanStopped:
+                    raise
+
+                except Exception:
+                    return None
+
+                if answer.get('error') and not answer.get('status_code'):
+                    return None
+
+                return time.monotonic() - start
 
         async def report(item: Dict[str, Any], reading: str, detail: str) -> None:
             key = (item['method'], item['affected_url'], item['parameter'])
@@ -129,13 +141,20 @@ class CommandInjectionEngine(Engine):
             if key in reported:
                 return
 
-            for payload in sleep_payloads():
+            async def delays(payload: str) -> bool:
                 slow = await timed(item['method'], build(item['point'], payload))
 
-                if slow < timing.CONFIRM_MIN:
-                    continue
+                if slow is None or slow < timing.CONFIRM_MIN:
+                    return False
 
-                if timing.reproduced(slow, await timed(item['method'], build(item['point'], 'phantom'))) and key not in reported:
+                control = await timed(item['method'], build(item['point'], 'phantom'))
+
+                return control is not None and timing.reproduced(slow, control)
+
+            for payload in sleep_payloads():
+                # Confirm twice: a single slow answer could be a coincidental
+                # stall, but a delay that follows the payload both times does not.
+                if await delays(payload) and await delays(payload) and key not in reported:
                     await report(item, 'time', 'it answered slowly only when the value asked the shell to wait, and quickly for a harmless value')
                     return
 

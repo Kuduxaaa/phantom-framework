@@ -11,13 +11,14 @@ reported as SQL injection. Nothing is read or written from the database.
 """
 
 import asyncio
+import time
 
-from time import perf_counter
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from app.core.scanners import timing
 from app.core.scanners.sqli import SUFFIXES, plan, time_plan, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
+from app.engines.http import ScanStopped
 from app.engines.registry import engine_registry
 
 
@@ -85,13 +86,24 @@ class InjectionEngine(Engine):
 
                 return await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
 
-        async def timed(method: str, request: Dict[str, Any]) -> float:
+        async def timed(method: str, request: Dict[str, Any]) -> Optional[float]:
             async with semaphore:
                 headers = request.get('headers') or (FORM if request.get('body') is not None else None)
-                start = perf_counter()
-                await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
+                start = time.monotonic()
 
-                return perf_counter() - start
+                try:
+                    answer = await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
+
+                except ScanStopped:
+                    raise
+
+                except Exception:
+                    return None
+
+                if answer.get('error') and not answer.get('status_code'):
+                    return None
+
+                return time.monotonic() - start
 
         async def sample(item: Dict[str, Any]) -> Any:
             requests = item['requests']
@@ -141,13 +153,20 @@ class InjectionEngine(Engine):
             if key in reported:
                 return
 
+            async def delays(sleep_request: Dict[str, Any]) -> bool:
+                slow = await timed(item['method'], sleep_request)
+
+                if slow is None or slow < timing.CONFIRM_MIN:
+                    return False
+
+                control = await timed(item['method'], item['control'])
+
+                return control is not None and timing.reproduced(slow, control)
+
             for sleep in item['sleeps']:
-                slow = await timed(item['method'], sleep)
-
-                if slow < timing.CONFIRM_MIN:
-                    continue
-
-                if timing.reproduced(slow, await timed(item['method'], item['control'])) and key not in reported:
+                # Confirm twice: a single slow answer could be a coincidental
+                # stall, but a delay that follows the payload both times does not.
+                if await delays(sleep) and await delays(sleep) and key not in reported:
                     reported.add(key)
                     state['time'] += 1
                     await report(item['method'], item['affected_url'], item['parameter'], 'time', 'it answered slowly only when the value asked the database to wait, and quickly for a harmless value')
