@@ -18,8 +18,9 @@ from urllib.parse import urldefrag, urlsplit
 
 import httpx
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
+from app.core.access.credentials import credentials_of
 from app.core.agents.context import current_principal, in_agent_call, require
 from app.core.agents.permissions import Action, Resource
 from app.core.browser.driver import DriverError
@@ -28,7 +29,7 @@ from app.core.browser.tab import Activity, Tab
 from app.core.exceptions import ApprovalRequiredError, InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, PhantomError, ScopeViolationError
 from app.core.scope import extract_host
 from app.core.scope_resolve import resolved_refusal
-from app.models import BrowserStep, Finding, ProxyFlow, SessionProfile, Workspace, current_workspace
+from app.models import BrowserStep, Finding, FlowSource, ProxyFlow, SessionProfile, Workspace, current_workspace
 from app.runtime.browser_drive import MAIN, BrowserDriveRuntime, Seat
 from app.runtime.engagement import scope_checked
 from app.runtime.safety import refuse_if_halted
@@ -49,7 +50,7 @@ from app.schemas.browser_drive import (
     BrowserStepRead,
 )
 from app.schemas.files.attachment import AttachmentCreate
-from app.schemas.session_profiles import CookieInput, SessionProfileCreate, SessionProfileRead, SessionProfileUpdate
+from app.schemas.session_profiles import CookieInput, HeaderInput, SessionProfileCreate, SessionProfileRead, SessionProfileUpdate
 from app.services.agent_approvals import gate, stored_mode
 from app.services.base import BaseService
 from app.services.files.facade import FileServices
@@ -69,6 +70,9 @@ MAX_LINKED = 10
 ACT_TEXT = 3000
 
 PROOF_SESSION = 'proof'
+
+
+TOKEN_FLOWS = 400
 
 
 def own_url(value: str) -> str:
@@ -582,9 +586,10 @@ class BrowserDriveService(BaseService):
 
     async def save_account(self, name: str, payload: BrowserAccountSave) -> SessionProfileRead:
         """
-        Keep the session's cookies as a session account, so scans,
-        Repeater and access checks can use the sign-in (user only): those
-        of the open site, and of the scope or the workspace's targets.
+        Keep the session's sign-in as a session account, so scans,
+        Repeater and access checks can use it (user only): the cookies of
+        the open site and of the scope or the workspace's targets, and
+        the token its page sends, if it signs in with one.
         """
 
         user_only()
@@ -604,22 +609,59 @@ class BrowserDriveService(BaseService):
             if covers(item['domain'].lstrip('.')) and item.get('value') is not None and ';' not in item['value']
         ][:200]
 
-        if not cookies:
-            raise InvalidStateError('This session holds no cookies of a host in scope; sign in first')
+        headers = [HeaderInput(name=name, value=value) for name, value in (await self._token(seat, page, covers)).items()] if here else []
+
+        if not cookies and not headers:
+            raise InvalidStateError('This session holds no sign-in of a host in scope; sign in first')
 
         profiles = SessionProfileService(self.session, self.bus, self.container.settings)
         profile_id = payload.profile_id or (seat.profile_id if payload.name is None else None)
 
         if profile_id is not None:
-            saved = await profiles.update(profile_id, SessionProfileUpdate(cookies=cookies))
+            if headers:
+                fresh = {item.name.lower() for item in headers}
+                headers += [HeaderInput(name=item.name) for item in (await profiles.get(profile_id)).headers if item.name.lower() not in fresh]
+
+            saved = await profiles.update(profile_id, SessionProfileUpdate(cookies=cookies, **({'headers': headers} if headers else {})))
 
         else:
-            saved = await profiles.create(SessionProfileCreate(name=payload.name or name, cookies=cookies, description='Signed in with the research browser'))
+            saved = await profiles.create(SessionProfileCreate(name=payload.name or name, cookies=cookies, headers=headers, description='Signed in with the research browser'))
 
         seat.profile_id = saved.id
         await self.drive.announce()
 
         return saved
+
+    async def _token(self, seat: Seat, page: str, covers: Callable[[str], bool]) -> Dict[str, str]:
+        """
+        The credential headers the open page sent last and got an answer
+        to. Only requests of this session and this page count, so the
+        token of another application is never taken for its sign-in.
+        """
+
+        parts = urlsplit(page)
+        origin = f'{parts.scheme}://{parts.netloc}'
+        query = select(ProxyFlow).where(ProxyFlow.source == FlowSource.PROXY, ProxyFlow.status_code.between(200, 299)).order_by(ProxyFlow.id.desc()).limit(TOKEN_FLOWS)
+
+        if seat.context_id is not None:
+            query = query.where(ProxyFlow.session_label == seat.name)
+
+        else:
+            others = [item.name for item in self.drive.seats() if item.context_id is not None]
+            query = query.where(or_(ProxyFlow.session_label.is_(None), ProxyFlow.session_label.not_in(others)))
+
+        for flow in (await self.session.execute(query)).scalars():
+            sent = [tuple(pair) for pair in flow.request_headers or []]
+            asked = {name.lower(): value for name, value in sent}
+            target = urlsplit(flow.url)
+            own = f'{target.scheme}://{target.netloc}' == origin or asked.get('origin') == origin
+
+            if own and covers(flow.host) and (found := credentials_of(sent).headers):
+                names = {name.lower(): name for name, _value in sent}
+
+                return {names[name]: value for name, value in found.items()}
+
+        return {}
 
     async def steps(self, session: Optional[str] = None, limit: int = 60, before: Optional[int] = None) -> List[BrowserStepRead]:
         """

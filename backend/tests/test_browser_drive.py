@@ -47,7 +47,10 @@ class Shop(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parts = urlsplit(self.path)
 
-        if parts.path == '/api/items':
+        if parts.path == '/spa':
+            self.answer("<title>App</title><script>fetch('/api/items?q=me', {headers: {Authorization: 'Bearer spa-token-1'}})</script>")
+
+        elif parts.path == '/api/items':
             self.answer(f'items for {parse_qs(parts.query).get("q", [""])[0]}', 'text/plain')
 
         elif parts.path == '/echo':
@@ -250,6 +253,44 @@ def test_the_live_view_hears_where_the_user_went(headless) -> None:  # noqa: F81
             subscription.close()
 
             assert len(heard) == 1
+
+        finally:
+            client.delete(f'{API}/browser')
+
+
+def test_a_token_sign_in_is_saved_too(headless) -> None:  # noqa: F811
+    """
+    An application that keeps its sign-in as a token has no cookie: the
+    token comes from the requests of the page that is open, and never
+    from those of another application in the same session.
+    """
+
+    client, _settings = headless
+    client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
+    base_url = f'{API}/browser/sessions'
+
+    with shop() as base, shop() as other:
+        start_proxy(client)
+
+        try:
+            client.post(f'{API}/browser')
+            client.post(base_url, json={'name': 'Guest 1'})
+            client.post(f'{base_url}/Guest 1/open', json={'url': f'{base}/spa'})
+
+            saved = client.post(f'{base_url}/Guest 1/account', json={'name': 'Ana'})
+
+            assert saved.status_code == 200, saved.text
+            assert [item['name'] for item in saved.json()['headers']] == ['Authorization'] and not saved.json()['cookies']
+
+            profile = f'{API}/session-profiles/{saved.json()["id"]}'
+            client.patch(profile, json={'headers': [{'name': 'Authorization', 'value': 'Bearer old'}, {'name': 'X-Team', 'value': 'red'}]})
+            renewed = client.post(f'{base_url}/Guest 1/account', json={}).json()
+
+            assert sorted(item['name'] for item in renewed['headers']) == ['Authorization', 'X-Team']
+
+            client.post(f'{base_url}/Guest 1/open', json={'url': other})
+
+            assert client.post(f'{base_url}/Guest 1/account', json={'name': 'Bob'}).status_code == 409
 
         finally:
             client.delete(f'{API}/browser')

@@ -19,7 +19,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
-- **Any browser session can become a test account.** **Save sign-in** is now beside every session on the Browser page, and Access check offers your open sessions when you add an account, so nothing has to be pasted.
+- `Access-Control-Allow-Credentials` and the other cross-origin policy headers are shown as they are instead of being masked like a secret.
+- **Any browser session can become a test account.** **Save sign-in** is now beside every session on the Browser page, and Access check offers your open sessions when you add an account, so nothing has to be pasted. A sign-in kept as a token rather than a cookie is saved as well.
 - **The research browser's address bar follows you.** Clicking a link or sending a form inside the page now updates the address; before, it kept showing the last one you had typed.
 - **Emoji, dictation and input methods type into the page of the research browser.** Such text used to end up in Phantom's address bar.
 - **A notice keeps its shape while it closes** instead of collapsing to one letter per line.
