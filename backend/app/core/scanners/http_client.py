@@ -214,6 +214,7 @@ class HTTPClient:
                     'url':         str(response.url),
                     'status_code': response.status_code,
                     'headers':     dict(response.headers),
+                    'set_cookies': response.headers.get_list('set-cookie'),
                     'body':        decode_body(content, response.headers.get('content-type')),
                     'raw':         content.decode('utf-8', errors='ignore'),
                     'elapsed':     response.elapsed.total_seconds() if hasattr(response, '_elapsed') else 0.0,

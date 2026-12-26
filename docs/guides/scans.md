@@ -2,7 +2,9 @@
 
 A scan runs a pipeline of engines against one target: the crawler maps
 the application, then the reflected-input engine probes the parameters it
-found for cross-site scripting, the signature engine sends the checks
+found for cross-site scripting, the security-header engine reads the
+target's own response for missing protections, the signature engine sends
+the checks
 described by signatures and records a finding for every match, and
 [research](./scan-research.md) tests what looks promising beyond them. Scans run inside the
 backend, stay inside the workspace's scope and report their progress live.
@@ -22,7 +24,7 @@ page; the API is
   "target_id": 4,
   "url": "https://app.example.com/",
   "config": {
-    "engines": ["crawler", "reflection", "signature", "research"],
+    "engines": ["crawler", "reflection", "headers", "signature", "research"],
     "crawl": { "depth": 3, "max_pages": 100 },
     "signatures": { "tags": ["sqli"], "severities": ["high", "critical"] },
     "http": { "concurrency": 10, "timeout": 15, "follow_redirects": false }
@@ -38,7 +40,7 @@ under the same policy as the proxy.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `engines` | `crawler`, `reflection`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed). Add `research` for [research with a model](./scan-research.md) |
+| `engines` | `crawler`, `reflection`, `headers`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed). Add `research` for [research with a model](./scan-research.md) |
 | `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
@@ -64,6 +66,17 @@ unescaped where a browser would run it is reported `high`, one that only
 adds markup `medium`, and a value the application encodes is not reported.
 The marker carries angle brackets and quotes but nothing that executes, so a
 hit proves the application failed to encode its output.
+
+### Security headers
+
+The security-header engine is the scanner's own reading of what a response
+declares about its own safety; it needs no signature and sends nothing to
+provoke an answer. It fetches the target once and reports a missing
+`Strict-Transport-Security` (over HTTPS), a missing `Content-Security-Policy`,
+a response that is not pinned with `X-Content-Type-Options: nosniff`, a page
+with no frame guard (clickjacking), and any cookie set without the `Secure`,
+`HttpOnly` or `SameSite` flag. These are reported `low`, except a session
+cookie missing `Secure` or `HttpOnly`, which is `medium`.
 
 ### Profiles
 

@@ -25,7 +25,7 @@ export interface ScanProfile extends ScanSettings {
   id: ScanProfileId
 }
 
-const ENGINES = ['crawler', 'reflection', 'signature']
+const ENGINES = ['crawler', 'reflection', 'headers', 'signature']
 
 export const SCAN_PROFILES: ScanProfile[] = [
   { id: 'full',     engines: [...ENGINES, 'research'], severities: [], tags: '', depth: '5', maxPages: '500', access: true, requests: '600', minutes: '120', tokens: '3000000' },
