@@ -38,6 +38,13 @@ def test_a_database_error_is_a_finding() -> None:
     assert verdict(baseline, answers, '1') == ('error', 'MySQL')
 
 
+def test_a_canned_sql_looking_message_on_every_answer_is_not_a_finding() -> None:
+    page = answer('<p>Tip: you have an error in your SQL syntax? Contact support.</p>')
+    answers = {label: page for label in ('break', 'true', 'false', 'ntrue', 'nfalse')}
+
+    assert verdict(answer('<h1>Home</h1>'), answers, '1') is None
+
+
 def test_a_true_false_split_is_a_finding() -> None:
     baseline = answer('<h1>Widget</h1><p>In stock, ships today</p>')
     answers = {

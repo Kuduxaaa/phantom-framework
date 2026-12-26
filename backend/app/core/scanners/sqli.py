@@ -178,9 +178,13 @@ def verdict(baseline: Dict[str, Any], answers: Dict[str, Dict[str, Any]], value:
         return None
 
     broke = answers.get('break')
+    balanced = answers.get('true')
 
-    if broke is not None and not broke.get('blocked') and error_engine(str(broke.get('body') or '')):
-        return 'error', error_engine(str(broke.get('body') or ''))
+    if broke is not None and not broke.get('blocked'):
+        engine = error_engine(str(broke.get('body') or ''))
+
+        if engine and not error_engine(str((balanced or {}).get('body') or '')):
+            return 'error', engine
 
     for yes, no, add_yes, add_no in (('true', 'false', "' AND '1'='1", "' AND '1'='2"), ('ntrue', 'nfalse', ' AND 1=1', ' AND 1=2')):
         hit = answers.get(yes)
