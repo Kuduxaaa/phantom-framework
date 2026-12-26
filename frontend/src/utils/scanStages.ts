@@ -26,6 +26,7 @@ const STAGES = [
   { name: 'injection',     kept: 'injection',  title: 'Database injection', text: 'Tests found parameters for SQL injection by how answers differ' },
   { name: 'redirect',      kept: 'redirect',  title: 'Open redirect',   text: 'Tests found parameters for a redirect to an unrelated host' },
   { name: 'traversal',     kept: 'traversal', title: 'Path traversal',  text: 'Tests found parameters for reading a file outside the web root' },
+  { name: 'ssti',          kept: 'ssti',      title: 'Template injection', text: 'Tests found parameters for a server-evaluated template expression' },
   { name: 'signature',     kept: 'signature', title: 'Signatures',     text: 'Runs selected signature checks' },
   { name: 'research',      kept: 'research',  get title() { return t('scans.stage.title') }, get text() { return t('scans.stage.text') } },
   { name: 'authorization', kept: 'access',    title: 'Access control', text: 'Repeats requests as your other accounts' },

@@ -6,7 +6,9 @@ found for cross-site scripting, the security-header engine reads the
 target's own response for missing protections, the database-injection engine
 tests the parameters the crawl found for SQL injection, the open-redirect
 engine tests them for a redirect to an unrelated host, the path-traversal
-engine tests them for reading a file outside the web root, the signature engine
+engine tests them for reading a file outside the web root, the
+template-injection engine tests them for an expression the server evaluates,
+the signature engine
 sends the checks
 described by signatures and records a finding for every match, and
 [research](./scan-research.md) tests what looks promising beyond them. Scans run inside the
@@ -125,6 +127,20 @@ discloses the file, which the parameter's benign value did not, is reported
 as local file disclosure. The match rests on the file's own signature, so an
 error page or a page that already holds it is not mistaken for a hole. The
 files are only read, never written.
+
+### Template injection
+
+The template-injection engine is the scanner's own check for a parameter
+rendered through a server-side template; it needs no signature. For each
+parameter the crawl found it sends an arithmetic expression in the syntaxes
+common engines use (`{{ }}`, `${ }`, `#{ }`, `<%= %>`), with the same
+expression as plain text for a baseline, and reads whether the answer shows
+the product the expression computes. A response that carries the evaluated
+number, which the literal text did not, is reported: the server evaluated
+the input, which often leads to remote code execution. The factors are
+chosen so the product is not a number a page shows by chance, and the raw
+response is read, so a client-side framework that would evaluate only in a
+browser is not mistaken for the server doing it.
 
 ### Profiles
 
