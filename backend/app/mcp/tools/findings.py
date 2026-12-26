@@ -120,7 +120,7 @@ def register(toolkit: Toolkit) -> None:
     async def finding_create(
         target_id:          TargetId,
         title:              Annotated[str, Field(description='Short title, e.g. "Reflected XSS in q".')],
-        severity:           Annotated[Optional[Severity], Field(description='Severity; left out, it follows the CVSS vector, else info.')] = None,
+        severity:           Annotated[Optional[Severity], Field(description='Severity; left out, it follows the CVSS vector (else info). A severity that differs from the vector is kept only with a reason in severity_rationale, else it follows the vector.')] = None,
         description:        Text = None,
         affected_url:       Annotated[Optional[str], Field(description='Affected URL.')] = None,
         affected_parameter: Annotated[Optional[str], Field(description='Affected parameter name.')] = None,
@@ -131,7 +131,7 @@ def register(toolkit: Toolkit) -> None:
         cwe_id:             Annotated[Optional[str], Field(description='CWE id, e.g. "CWE-79".')] = None,
         cve_id:             Annotated[Optional[str], Field(description='CVE id, e.g. "CVE-2024-12345".')] = None,
         confidence:         Annotated[Optional[Literal['tentative', 'firm', 'certain']], Field(description='How sure the evidence is; default firm.')] = None,
-        severity_rationale: Annotated[Optional[str], Field(description='Why this severity: the evidence and impact it rests on.', max_length=100_000)] = None,
+        severity_rationale: Annotated[Optional[str], Field(description='Why this severity: the evidence and impact it rests on. Required to keep a severity that differs from the CVSS vector.', max_length=100_000)] = None,
         flow_ids:           Annotated[Optional[List[int]], Field(description='Requests of the workspace history that show the issue, linked as its evidence; reports take them first.', max_length=20)] = None,
     ) -> Dict[str, Any]:
         """
@@ -188,7 +188,7 @@ def register(toolkit: Toolkit) -> None:
     async def finding_update(
         finding_id:    FindingId,
         status:        Annotated[Optional[FindingStatus], Field(description='New triage state.')] = None,
-        severity:      Annotated[Optional[Severity], Field(description='New severity; left out with a new cvss_vector, it follows the score.')] = None,
+        severity:      Annotated[Optional[Severity], Field(description='New severity; left out with a new cvss_vector, it follows the score. A severity that differs from a new vector is kept only with a reason in severity_rationale.')] = None,
         title:         Annotated[Optional[str], Field(description='New title.')] = None,
         description:   Text = None,
         remediation:   Text = None,

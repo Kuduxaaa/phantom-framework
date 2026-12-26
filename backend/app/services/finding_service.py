@@ -56,6 +56,20 @@ def rated(score: Optional[str], otherwise: Severity) -> Severity:
     return Severity(severity_of(float(score))) if score not in (None, '') else otherwise
 
 
+def chosen_severity(explicit: bool, severity: Optional[Severity], rationale: Optional[str], score: Optional[str], fallback: Severity) -> Severity:
+    """
+    The severity to store beside a CVSS vector: the one set on purpose,
+    where a rationale explains it or it already matches the vector's band,
+    otherwise the band the vector computes. So a finding's label never
+    silently contradicts the score shown next to it, while a deliberate,
+    explained override still stands.
+    """
+
+    band = rated(score, fallback)
+
+    return severity if explicit and severity is not None and (bool(rationale) or severity == band) else band
+
+
 def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
     """
     The CVSS columns for a vector and an optional score: v3.1 computed,
@@ -233,9 +247,9 @@ class FindingService(BaseService):
 
         if payload.cvss_vector is not None:
             values.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
-
-            if 'severity' not in payload.model_fields_set:
-                values['severity'] = rated(values['cvss_score'], payload.severity)
+            values['severity'] = chosen_severity(
+                'severity' in payload.model_fields_set, payload.severity, payload.severity_rationale, values['cvss_score'], payload.severity,
+            )
 
         finding = await self.findings.create(values)
         await self.commit()
@@ -259,9 +273,10 @@ class FindingService(BaseService):
 
         if 'cvss_vector' in payload.model_fields_set:
             changes.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
-
-            if 'severity' not in payload.model_fields_set:
-                changes['severity'] = rated(changes['cvss_score'], finding.severity)
+            rationale = payload.severity_rationale if 'severity_rationale' in payload.model_fields_set else finding.severity_rationale
+            changes['severity'] = chosen_severity(
+                'severity' in payload.model_fields_set, payload.severity, rationale, changes['cvss_score'], finding.severity,
+            )
 
         elif 'cvss_score' in payload.model_fields_set:
             changes.update({'cvss_score': payload.cvss_score, 'cvss_vector': None, 'cvss_version': None, 'cvss_source': None})

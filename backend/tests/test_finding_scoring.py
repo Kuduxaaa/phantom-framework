@@ -43,3 +43,24 @@ def test_vectors_are_scored_or_recorded_as_provided(client: TestClient, workspac
     note = patch(client, item['id'], cvss_score='7.5').json()
 
     assert (note['cvss_score'], note['cvss_vector'], note['cvss_source']) == ('7.5', None, None)
+
+
+def test_a_severity_that_contradicts_the_vector_follows_it_unless_a_reason_stands(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+
+    loud = client.post(f'{workspace_url()}/findings', json={'target_id': host['id'], 'title': 'SQLi', 'severity': 'critical', 'cvss_vector': XSS}).json()
+
+    assert (loud['cvss_score'], loud['severity']) == ('6.1', 'medium')
+
+    explained = client.post(f'{workspace_url()}/findings', json={'target_id': host['id'], 'title': 'SQLi', 'severity': 'critical', 'cvss_vector': XSS, 'severity_rationale': 'Confirmed full account takeover in practice.'}).json()
+
+    assert (explained['cvss_score'], explained['severity']) == ('6.1', 'critical')
+
+    derived = client.post(f'{workspace_url()}/findings', json={'target_id': host['id'], 'title': 'SQLi', 'cvss_vector': XSS}).json()
+
+    assert derived['severity'] == 'medium'
+
+    item = finding(client, host['id'])
+
+    assert patch(client, item['id'], cvss_vector=V40, cvss_score='9.3', severity='low').json()['severity'] == 'critical'
+    assert patch(client, item['id'], cvss_vector=V40, cvss_score='9.3', severity='low', severity_rationale='Compensating controls cap the impact.').json()['severity'] == 'low'

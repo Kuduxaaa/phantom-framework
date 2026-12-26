@@ -49,11 +49,17 @@ migrations by itself; see the [release process](./releases.md).
   target's own description, and falls back to the scanned origins only when
   there is none — so adding a port to the scope no longer leaves a stale
   single address sitting under a name that already lists both.
+- **A finding's severity never silently contradicts its CVSS score.** A
+  severity set against a CVSS vector that the vector does not rate — the
+  agent calling a 7.5 "critical", say — now follows the vector unless a
+  reason is written for the difference, so a report never ships a label that
+  argues with its own score. A deliberate, explained override still stands,
+  and reads as an adjustment.
 - **A hand-set severity reads as an adjustment, not a contradiction.** When
   a finding's severity differs from what its CVSS score would rate it (a
-  tester or the agent rated it lower or higher on purpose), the CVSS panel
-  now shows the base rating and a line saying the severity was set by hand,
-  so the two numbers no longer look like a mistake.
+  tester or the agent rated it lower or higher on purpose, with a reason),
+  the CVSS panel now shows the base rating and a line saying the severity
+  was set by hand, so the two numbers no longer look like a mistake.
 - **A failed agent step always opens to its reason.** A tool call that
   failed or was denied now expands to show its state and message, even when
   the tool returned no detail, so a failure is never just a silent red dot.
