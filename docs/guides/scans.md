@@ -69,7 +69,8 @@ cross-site scripting; it needs no signature. It places a harmless marker in
 each parameter the crawl found and reads the answer: a value that comes back
 unescaped where a browser would run it is reported `high`, one that only
 adds markup `medium`, and a value the application encodes is not reported.
-It also marks numeric path segments (the `7` in `/user/7`). The marker
+It also marks identifier-like path segments (a number, UUID, hash or
+letter-and-digit token, as in `/user/7`, not a plain route word). The marker
 carries angle brackets and quotes but nothing that executes, so a hit proves
 the application failed to encode its output.
 
@@ -95,8 +96,10 @@ parameter's normal value, then a value that closes a quote and a pair that
 adds an always-true against an always-false condition. A database error the
 normal value did not draw is reported as injection, and so is a page that
 comes back as the original for the true condition and changes for the false
-one. A numeric path segment (the `42` in `/product/42`), a value a REST route
-often puts straight into a query, is tested the same way. Each top-level
+one. An identifier-like path segment (a number, UUID, hash or
+letter-and-digit token, as in `/product/42`), a value a REST route often
+puts straight into a query, is tested the same way, while a plain route word
+is left alone. Each top-level
 field of a JSON request body seen in the proxy traffic (captured or imported)
 is tested in its own request too, the other fields left as observed, so the
 engine reaches a JSON API and not only query parameters and forms. The comparison
