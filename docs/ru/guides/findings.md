@@ -304,10 +304,11 @@ Semgrep и другие статические анализаторы), мест
   `getReader`), прослеживается до запроса (`Statement.executeQuery`,
   `createQuery`, вызов `JdbcTemplate`), команды оболочки (`Runtime.exec`,
   `new ProcessBuilder`), пути к файлу (`new File`, `Paths.get`),
-  перенаправления (`sendRedirect`), writer ответа, движка скриптов (`eval`)
-  или исходящего запроса (`new URL`, вызов `RestTemplate`). Экранирование
-  (`HtmlUtils.htmlEscape`, `Encode.forHtml`), число (`Integer.parseInt`) или
-  параметризованный запрос снимают пометку.
+  перенаправления (`sendRedirect`), writer ответа, движка скриптов (`eval`),
+  исходящего запроса (`new URL`, вызов `RestTemplate`) или небезопасного
+  десериализатора (`new ObjectInputStream`, `new XMLDecoder`, `XStream.fromXML`,
+  `load` из SnakeYAML). Экранирование (`HtmlUtils.htmlEscape`, `Encode.forHtml`),
+  число (`Integer.parseInt`) или параметризованный запрос снимают пометку.
 - `node_modules`, `vendor`, `.git`, результаты сборки и файлы больше 2 МБ
   пропускаются. В предпросмотре видно, сколько проверено и что нет.
 

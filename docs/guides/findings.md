@@ -308,9 +308,11 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   is followed to a query (`Statement.executeQuery`, `createQuery`, a
   `JdbcTemplate` call), a shell command (`Runtime.exec`, `new ProcessBuilder`),
   a file path (`new File`, `Paths.get`), a redirect (`sendRedirect`), the
-  response writer, a script engine (`eval`) or an outgoing request (`new URL`,
-  a `RestTemplate` call). An escape (`HtmlUtils.htmlEscape`, `Encode.forHtml`),
-  a number (`Integer.parseInt`) or a parameterised query clears it.
+  response writer, a script engine (`eval`), an outgoing request (`new URL`,
+  a `RestTemplate` call) or an unsafe deserialiser (`new ObjectInputStream`,
+  `new XMLDecoder`, `XStream.fromXML`, a SnakeYAML `load`). An escape
+  (`HtmlUtils.htmlEscape`, `Encode.forHtml`), a number (`Integer.parseInt`) or
+  a parameterised query clears it.
 - `node_modules`, `vendor`, `.git`, build output and files over 2 MB are left
   out. The preview says how much was checked and what was not.
 
