@@ -32,6 +32,8 @@ WEAK = {
     'alternative':     ("if (isset($_GET['a'])):\n echo $_GET['a'];\nendif;", 'CWE-79'),
     'unanchored match':("$a = $_GET['a'];\nif (!preg_match('/^[a-z]+/', $a)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $a);", 'CWE-89'),
     'sanitise filter': ("$a = $_GET['a'];\nif (!filter_var($a, FILTER_SANITIZE_SPECIAL_CHARS)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $a);", 'CWE-89'),
+    'url validate ssrf':("$u = $_GET['u'];\nif (!filter_var($u, FILTER_VALIDATE_URL)) { die('no'); }\ncurl_init($u);", 'CWE-918'),
+    'url validate open':("$u = $_GET['r'];\nif (!filter_var($u, FILTER_VALIDATE_URL)) { die('no'); }\nheader('Location: ' . $u);", 'CWE-601'),
     'twig template':   ("$t = $twig->createTemplate($_GET['x']);", 'CWE-1336'),
 }
 
@@ -45,6 +47,7 @@ SAFE = {
     'digits':          "$id = $_GET['id'];\nif (!ctype_digit($id)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $id);",
     'anchored match':  "$a = $_GET['a'];\nif (!preg_match('/^[a-z]+$/', $a)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $a);",
     'validate filter': "$id = $_GET['id'];\nif (!filter_var($id, FILTER_VALIDATE_INT)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $id);",
+    'email filter':    "$e = $_GET['e'];\nif (!filter_var($e, FILTER_VALIDATE_EMAIL)) { die('no'); }\necho $e;",
     'fixed twig tmpl': "$t = $twig->createTemplate('<h1>{{ name }}</h1>');\necho $t->render(['name' => $_GET['n']]);",
     'switch':          "switch ($_GET['p']) { case 'a': $f = 'a.txt'; break; default: $f = 'b.txt'; }\nreadfile($f);",
     'base name':       "readfile('files/' . basename($_GET['f']));",

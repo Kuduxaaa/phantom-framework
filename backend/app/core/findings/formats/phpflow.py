@@ -54,6 +54,14 @@ ESCAPES: Dict[str, FrozenSet[Kind]] = {
 
 GUARDS = {'in_array', 'array_key_exists', 'ctype_digit', 'ctype_alnum', 'ctype_alpha', 'ctype_xdigit', 'is_numeric', 'is_int', 'preg_match', 'filter_var', 'checkdate', 'wp_verify_nonce', 'hash_equals'}
 
+SHAPE_FILTERS = {'filter_validate_url', 'filter_validate_ip', 'filter_validate_domain', 'filter_validate_mac'}
+"""
+`filter_var` filters that confirm the shape of a URL, host or address but
+leave a string an attacker still steers: a valid URL may still name an
+internal host (request forgery), another site (open redirect) or carry a
+quote into a query, so they clear nothing.
+"""
+
 CALLS: Dict[str, Tuple[Kind, int]] = {
     'mysql_query': (SQL, 0), 'mysqli_query': (SQL, 1), 'mysqli_multi_query': (SQL, 1), 'mysqli_real_query': (SQL, 1), 'mysqli_prepare': (SQL, 1), 'pg_query': (SQL, -1), 'sqlite_query': (SQL, -1), 'mssql_query': (SQL, 0), 'sqlsrv_query': (SQL, 1),
     'system': (COMMAND, 0), 'exec': (COMMAND, 0), 'shell_exec': (COMMAND, 0), 'passthru': (COMMAND, 0), 'popen': (COMMAND, 0), 'proc_open': (COMMAND, 0),
@@ -620,7 +628,9 @@ class Page:
         """
         A guard call that does not actually clear the value: a `preg_match`
         whose pattern is not anchored at the end, or a `filter_var` that
-        sanitises rather than validates (no `FILTER_VALIDATE_*`).
+        sanitises rather than validates (no `FILTER_VALIDATE_*`) or only
+        confirms the shape of a URL or address (`FILTER_VALIDATE_URL` and
+        the like), which leaves a string the attacker still steers.
         """
 
         name = self.word(start)
@@ -631,7 +641,9 @@ class Page:
             return pattern is None or not php_anchored(pattern)
 
         if name == 'filter_var':
-            return not any(token.kind == 'name' and token.value.lower().startswith('filter_validate') for token in self.code[start:end])
+            validators = [token.value.lower() for token in self.code[start:end] if token.kind == 'name' and token.value.lower().startswith('filter_validate')]
+
+            return not validators or all(validator in SHAPE_FILTERS for validator in validators)
 
         return False
 
