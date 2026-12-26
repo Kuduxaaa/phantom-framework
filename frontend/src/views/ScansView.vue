@@ -20,7 +20,7 @@ import { useRouteObject } from '@/composables/useRouteObject'
 import { useScanView } from '@/composables/useScanView'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
-import { counted } from '@/utils/scanView'
+import { t, tn } from '@/i18n'
 
 const scans = useScansStore()
 const ui = useUiStore()
@@ -38,7 +38,7 @@ watch(id, (next) => {
   }
 }, { immediate: true })
 
-const hint = computed<string>(() => (scans.running.length ? `${scans.running.length} running` : counted(scans.items.length, 'run')))
+const hint = computed<string>(() => (scans.running.length ? t('scans.runsNow', { count: scans.running.length }) : tn('scans.runs', scans.items.length)))
 
 /**
  * Nothing to show yet. The empty page stands outside the transition, which
@@ -60,13 +60,13 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
     <PEmptyTorii
       v-else-if="id === null && !scans.items.length"
       as="h1"
-      title="No scans yet"
-      hint="Paste a URL, pick what to run, and go. Output streams here live."
+      :title="t('scans.page.emptyTitle')"
+      :hint="t('scans.page.emptyHint')"
     >
       <template #action>
         <PButton variant="accent" @click="ui.open('scan')">
           <template #icon><PIcon name="scan" :size="12" /></template>
-          Start a scan
+          {{ t('scans.page.start') }}
         </PButton>
       </template>
     </PEmptyTorii>
@@ -76,10 +76,10 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
 
       <div v-else-if="id === null && scans.items.length" key="list" class="p-page">
         <div class="p-page__body">
-          <PPageHead title="Scans" :hint="hint">
+          <PPageHead :title="t('scans.page.title')" :hint="hint">
             <PButton variant="primary" @click="ui.open('scan')">
               <template #icon><PIcon name="plus" :size="12" /></template>
-              New scan
+              {{ t('scans.page.newScan') }}
             </PButton>
           </PPageHead>
 
@@ -88,7 +88,7 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
 
           <section class="p-scans__earlier">
             <header>
-              <h2 v-if="earlier.length">Earlier runs</h2>
+              <h2 v-if="earlier.length">{{ t('scans.page.earlier') }}</h2>
               <PScanRetention />
             </header>
             <PScanTable v-if="earlier.length" :scans="earlier" @open="open" />

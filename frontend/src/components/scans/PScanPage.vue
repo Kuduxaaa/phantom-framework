@@ -64,11 +64,11 @@ const watchable = computed<boolean>(() => traffic.data.value.sent > 0 || (workin
 
 const tabs = computed<{ id: Tab; label: string; count?: number }[]>(() => [
   ...(watchable.value ? [{ id: 'live' as const, label: t(working.value ? 'scans.live.tab' : 'scans.live.tabDone') }] : []),
-  { id: 'findings', label: 'Findings', count: found.value.length },
+  { id: 'findings', label: t('scans.page.findings'), count: found.value.length },
   ...(research.shown.value ? [{ id: 'research' as const, label: t('scans.research.tab'), count: research.data.value?.hypotheses.length }] : []),
-  ...(props.scan.status === 'COMPLETED' ? [{ id: 'changes' as const, label: 'Changes' }] : []),
-  { id: 'activity', label: 'Activity', count: props.state.lines.value.length },
-  { id: 'setup', label: 'Setup' },
+  ...(props.scan.status === 'COMPLETED' ? [{ id: 'changes' as const, label: t('scans.page.changes') }] : []),
+  { id: 'activity', label: t('scans.page.activity'), count: props.state.lines.value.length },
+  { id: 'setup', label: t('scans.page.setup') },
 ])
 
 watch(() => props.scan.status, (status, before) => {
@@ -105,7 +105,7 @@ function read(id: number): void {
   <div class="p-scan">
     <div class="p-scan__inner">
       <div class="p-scan__top">
-        <PBackLink to="/scans" label="Scans" />
+        <PBackLink to="/scans" :label="t('scans.page.back')" />
         <PScanHero :scan="scan" :state="state" :facts="facts" />
       </div>
       <PScanProgress :stages="stages" :findings="found" :paused="state.isPaused.value" risk />

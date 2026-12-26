@@ -5,6 +5,7 @@
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { ScanLogLine } from '@/api/types'
+import { t } from '@/i18n'
 import { useScanRerun } from '@/composables/useScanRerun'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
@@ -14,10 +15,6 @@ import { formatDuration } from '@/utils/scanView'
 import { fmtRel } from '@/utils/time'
 
 export const LIVE: ScanStatus[] = ['QUEUED', 'RUNNING']
-
-function outcome(status: ScanStatus): string {
-  return status.charAt(0) + status.slice(1).toLowerCase()
-}
 
 export function useScanView() {
   const scans = useScansStore()
@@ -53,18 +50,18 @@ export function useScanView() {
     }
 
     if (!current.started_at) {
-      return `Queued ${fmtRel(current.created_at)}`
+      return t('scans.page.queued', { ago: fmtRel(current.created_at) })
     }
 
     if (isStopping.value) {
-      return 'Stopping…'
+      return t('scans.page.stopping')
     }
 
     if (isLive.value) {
-      return `${formatDuration(Math.max(0, now.value - current.started_at.getTime()) / 1000)} so far`
+      return t('scans.page.soFar', { time: formatDuration(Math.max(0, now.value - current.started_at.getTime()) / 1000) })
     }
 
-    return `${outcome(current.status)} ${fmtRel(current.completed_at ?? current.started_at)}`
+    return `${t(`scans.status.${current.status}`)} ${fmtRel(current.completed_at ?? current.started_at)}`
   })
 
   async function run(action: () => Promise<unknown>, message?: string): Promise<void> {

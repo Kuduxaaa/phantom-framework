@@ -3,6 +3,7 @@
  */
 
 import type { IconName } from '@/components/icons/icon-paths'
+import { t, tn, type MessageKey } from '@/i18n'
 import type { ScanRecord, ScanStatus } from '@/types'
 import { checkTitle, isBuiltIn } from './scanStages'
 
@@ -107,14 +108,7 @@ export function scannedSites(scans: Pick<ScanRecord, 'url'>[]): string[] {
   return [...new Set(sites)]
 }
 
-const COVERAGE_LABELS: Record<string, string> = {
-  completed_no_findings: 'No findings',
-  insufficient_coverage: 'Insufficient coverage',
-  authentication_required: 'Authentication required',
-  partially_completed: 'Partially completed',
-  discovery_only: 'Discovery only',
-  failed: 'Failed',
-}
+const OUTCOMES = ['completed_no_findings', 'insufficient_coverage', 'authentication_required', 'partially_completed', 'discovery_only', 'failed']
 
 const COVERAGE_REASONS: Record<string, string> = {
   session_rejected: 'The configured session was unavailable or rejected.',
@@ -147,17 +141,18 @@ export function coverageReasons(scan: ScanRecord): string[] {
 
 /** The scan outcome, including limits on what it covered. */
 export function outcomeText(scan: ScanRecord): string {
-  const label = COVERAGE_LABELS[scan.summary.coverage?.outcome]
+  const known = String(scan.summary.coverage?.outcome ?? '')
+  const label = OUTCOMES.includes(known) ? t(`scans.outcome.${known}` as MessageKey) : ''
 
   if (label) {
-    return scan.findings_count ? `${label} · ${counted(scan.findings_count, 'finding')}` : label
+    return scan.findings_count ? `${label} · ${tn('scans.page.found', scan.findings_count)}` : label
   }
 
   if (scan.status !== 'COMPLETED') {
-    return scan.status.charAt(0) + scan.status.slice(1).toLowerCase()
+    return t(`scans.status.${scan.status}`)
   }
 
-  return scan.findings_count ? counted(scan.findings_count, 'finding') : 'Coverage unavailable'
+  return scan.findings_count ? tn('scans.page.found', scan.findings_count) : t('scans.outcome.unavailable')
 }
 
 /**
@@ -199,15 +194,15 @@ export function scanFacts(scan: ScanRecord): ScanFact[] {
       inputs.push(`${counted(tried, 'address', 'addresses')} tried`)
     }
 
-    facts.push({ text: `${counted(crawler.pages_crawled ?? 0, 'address', 'addresses')} read`, hint: inputs.join(', ') || undefined })
+    facts.push({ text: tn('scans.stage.read', crawler.pages_crawled ?? 0), hint: inputs.join(', ') || undefined })
   }
 
   if (signature?.errors) {
-    facts.push({ text: `${counted(signature.errors, 'signature')} failed`, warn: true })
+    facts.push({ text: tn('scans.page.failedSignatures', signature.errors), warn: true })
   }
 
   if (scan.duration_seconds !== null) {
-    facts.push({ text: formatDuration(scan.duration_seconds), hint: 'How long the scan took' })
+    facts.push({ text: formatDuration(scan.duration_seconds), hint: t('scans.page.tookHint') })
   }
 
   return facts

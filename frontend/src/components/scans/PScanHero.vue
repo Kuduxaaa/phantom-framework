@@ -8,6 +8,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { API_BASE } from '@/api/http'
+import { t, tn } from '@/i18n'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useUiStore } from '@/stores/ui'
 import { scansApi } from '@/api/resources'
@@ -31,7 +32,7 @@ const router = useRouter()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
-const timing = computed<string>(() => (props.state.isLive.value && props.scan.started_at ? `Running, ${props.state.timing.value}` : props.state.timing.value))
+const timing = computed<string>(() => (props.state.isLive.value && props.scan.started_at ? t('scans.page.runningFor', { timing: props.state.timing.value }) : props.state.timing.value))
 
 const INTERVALS = [6, 12, 24, 72, 168]
 
@@ -45,7 +46,7 @@ async function repeat(hours: number): Promise<void> {
     const { url: _url, ...config } = props.scan.config
 
     await scansApi.createSchedule({ target_id: props.scan.target_id, url: props.scan.url, config, every_hours: hours })
-    ui.notify(`Repeating every ${hours} h; each run is checked like a new scan`)
+    ui.notify(t('scans.page.repeating', { hours }))
   } catch (failure) {
     ui.fail(failure)
   }
@@ -67,41 +68,41 @@ function diagnosticsUrl(scanId: number): string {
 
     <Transition name="p-scan-hero-swap" mode="out-in">
       <div v-if="state.confirmingDelete.value" key="confirm" class="p-scan-hero__actions">
-        <span class="p-scan-hero__confirm">Delete this scan? Its findings are kept.</span>
-        <PButton variant="ghost" :disabled="state.busy.value" @click="state.confirmingDelete.value = false">Keep</PButton>
-        <button type="button" class="p-scan-hero__danger" :disabled="state.busy.value" @click="state.remove">Delete scan</button>
+        <span class="p-scan-hero__confirm">{{ t('scans.page.removeAsk') }}</span>
+        <PButton variant="ghost" :disabled="state.busy.value" @click="state.confirmingDelete.value = false">{{ t('scans.page.keep') }}</PButton>
+        <button type="button" class="p-scan-hero__danger" :disabled="state.busy.value" @click="state.remove">{{ t('scans.page.removeNow') }}</button>
       </div>
 
       <div v-else key="actions" class="p-scan-hero__actions">
         <PButton v-if="state.scan.value?.status === 'RUNNING' && !state.isStopping.value" variant="ghost" :disabled="state.busy.value" @click="state.pause">
           <template #icon><PIcon name="pause" :size="12" /></template>
-          Pause
+          {{ t('scans.page.pause') }}
         </PButton>
         <PButton v-if="state.isPaused.value" variant="primary" :disabled="state.busy.value" @click="state.resume">
           <template #icon><PIcon name="play" :size="12" /></template>
-          Resume
+          {{ t('scans.page.resume') }}
         </PButton>
         <PButton v-if="(state.isLive.value || state.isPaused.value) && !state.isStopping.value" variant="ghost" :disabled="state.busy.value" @click="state.cancel">
           <template #icon><PIcon name="stop" :size="12" /></template>
-          Cancel
+          {{ t('scans.page.cancel') }}
         </PButton>
         <PMoreMenu>
-          <DropdownMenuItem @select="router.push('/findings')">Open findings</DropdownMenuItem>
+          <DropdownMenuItem @select="router.push('/findings')">{{ t('scans.page.openFindings') }}</DropdownMenuItem>
           <template v-if="state.isFinished.value">
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger>Repeat every</DropdownMenuSubTrigger>
+              <DropdownMenuSubTrigger>{{ t('scans.page.repeat') }}</DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <DropdownMenuItem v-for="hours in INTERVALS" :key="hours" @select="repeat(hours)">{{ hours < 24 ? `${hours} hours` : hours === 24 ? 'day' : hours === 168 ? 'week' : `${hours / 24} days` }}</DropdownMenuItem>
+                <DropdownMenuItem v-for="hours in INTERVALS" :key="hours" @select="repeat(hours)">{{ hours < 24 ? tn('scans.page.hours', hours) : tn('scans.page.days', hours / 24) }}</DropdownMenuItem>
               </DropdownMenuSubContent>
             </DropdownMenuSub>
-            <DropdownMenuItem as="a" :href="diagnosticsUrl(scan.id)" download>Download diagnostics</DropdownMenuItem>
+            <DropdownMenuItem as="a" :href="diagnosticsUrl(scan.id)" download>{{ t('scans.page.diagnostics') }}</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem @select="state.confirmingDelete.value = true">Delete scan…</DropdownMenuItem>
+            <DropdownMenuItem @select="state.confirmingDelete.value = true">{{ t('scans.page.remove') }}</DropdownMenuItem>
           </template>
         </PMoreMenu>
         <PButton v-if="state.isFinished.value" variant="secondary" :disabled="state.busy.value" @click="state.rerun">
           <template #icon><PIcon name="refresh" :size="13" /></template>
-          Run again
+          {{ t('scans.page.again') }}
         </PButton>
       </div>
     </Transition>

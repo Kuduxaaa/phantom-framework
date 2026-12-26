@@ -8,10 +8,10 @@
 import { computed } from 'vue'
 import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
-import type { Finding } from '@/types'
+import type { Finding, Severity } from '@/types'
 import { severityMix } from '@/utils/findingGroups'
 import type { ScanStage } from '@/utils/scanStages'
-import { counted } from '@/utils/scanView'
+import { t, tn } from '@/i18n'
 import PScanStages from './PScanStages.vue'
 
 interface Props {
@@ -33,14 +33,14 @@ const mix = computed(() => severityMix(props.findings))
 
     <div class="p-progress__found">
       <p :class="{ 'is-none': !findings.length }">
-        {{ findings.length ? counted(findings.length, 'finding') : underway ? 'No findings yet' : 'No findings' }}
+        {{ findings.length ? tn('scans.page.found', findings.length) : underway ? t('scans.page.foundSoon') : t('scans.page.foundNone') }}
         <PRiskMeter v-if="risk && findings.length" :findings="findings" />
       </p>
       <ul v-if="mix.length">
         <li v-for="part in mix" :key="part.severity">
           <PSeverityMark :level="part.severity" />
           <b>{{ part.count }}</b>
-          <span>{{ part.severity.toLowerCase() }}</span>
+          <span>{{ t(`menus.enums.${part.severity.toLowerCase() as Lowercase<Severity>}`).toLowerCase() }}</span>
         </li>
       </ul>
     </div>

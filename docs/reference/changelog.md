@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- The Scans list and the top of a scan (status, actions, tabs, outcome and severity counts) are translated in the Russian interface.
 - The stages of a scan are translated in the Russian interface, and the SQL injection check has one name everywhere.
 - On a narrow screen the Findings list says which cookie or detail a row is about.
 - A route with an identifier in its path (`/orders/1`, `/orders/2`) is now tested once, not once for every value the site links to.

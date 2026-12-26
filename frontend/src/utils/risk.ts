@@ -4,6 +4,7 @@
  * the level. A reading aid, not a score to report.
  */
 
+import { t } from '@/i18n'
 import type { Finding, Severity } from '@/types'
 import { isOpenFinding, SEVERITY_ORDER } from './findingView'
 
@@ -24,16 +25,16 @@ export function riskOf(findings: Pick<Finding, 'severity' | 'status'>[]): Risk {
   const level = (Object.keys(SEVERITY_ORDER) as Severity[]).find((severity) => open.some((finding) => finding.severity === severity)) ?? null
 
   if (level === null) {
-    return { level: null, label: 'None', filled: 0, title: 'No open findings' }
+    return { level: null, label: t('scans.risk.none'), filled: 0, title: t('scans.risk.noneTitle') }
   }
 
   const worst = open.filter((finding) => finding.severity === level).length
-  const name = level.charAt(0) + level.slice(1).toLowerCase()
+  const name = t(`menus.enums.${level.toLowerCase() as Lowercase<Severity>}`)
 
   return {
     level,
     label:  name,
     filled: Math.min(RISK_STEPS, FLOOR[level] + Math.min(ROOM[level], Math.floor(Math.log2(worst)))),
-    title:  `From the open findings: the worst is ${level.toLowerCase()}, ${worst} of them`,
+    title:  t('scans.risk.title', { level: name.toLowerCase(), count: worst }),
   }
 }

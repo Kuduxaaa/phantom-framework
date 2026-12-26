@@ -8,7 +8,8 @@
 import { computed } from 'vue'
 import type { ScanViewState } from '@/composables/useScanView'
 import type { ScanRecord } from '@/types'
-import { counted, testedLittle } from '@/utils/scanView'
+import { t, tn } from '@/i18n'
+import { testedLittle } from '@/utils/scanView'
 
 interface Props {
   scan:  ScanRecord
@@ -24,10 +25,10 @@ const little = computed<boolean>(() => testedLittle(props.scan))
 <template>
   <section v-if="scan.error_message || closed || little || state.blockedHosts.value.length" class="p-scan-notes">
     <p v-if="scan.error_message" class="is-error">{{ scan.error_message }}</p>
-    <p v-if="closed" class="is-warn">{{ counted(closed, 'address', 'addresses') }} asked for a sign-in, and this scan had none. Choose a saved account in New scan to test behind it.</p>
-    <p v-if="little" class="is-warn">This scan found no parameters to test, so no findings does not mean the site is safe. Check that the session still works, or browse the site through the proxy first.</p>
+    <p v-if="closed" class="is-warn">{{ tn('scans.page.signInAsked', closed) }}</p>
+    <p v-if="little" class="is-warn">{{ t('scans.page.little') }}</p>
     <p v-if="state.blockedHosts.value.length" class="is-warn">
-      Refused {{ state.blockedHosts.value.length }} out-of-scope {{ state.blockedHosts.value.length === 1 ? 'host' : 'hosts' }}:
+      {{ tn('scans.page.refused', state.blockedHosts.value.length) }}
       <code>{{ state.blockedHosts.value.join(', ') }}</code>
     </p>
   </section>
