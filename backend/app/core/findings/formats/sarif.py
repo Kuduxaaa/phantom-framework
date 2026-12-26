@@ -22,15 +22,72 @@ code alone does not show that the weakness can be reached. A result
 suppressed in the tool is left out.
 """
 
+import hashlib
 import re
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Set
 from urllib.parse import unquote
 
+from app.core.findings.dedupe import normal_title, normal_url
 from app.core.findings.formats.columns import normal_cwe
 
 
 SCHEMA = 'https://json.schemastore.org/sarif-2.1.0.json'
+
+FINGERPRINT = 'phantomStableId/v1'
+"""
+The key under `partialFingerprints` that carries a finding's stable
+identity, so a tool can tell a run's new findings from the ones a
+baseline already held.
+"""
+
+
+def fingerprint(record: Dict[str, Any]) -> str:
+    """
+    A stable identifier for a finding across scans: its source (signature
+    or normalised title), its URL without query values, its parameter and
+    its weakness class. The same weakness keeps the same fingerprint from
+    run to run, so a baseline comparison can suppress what was already
+    accepted.
+    """
+
+    parts = [
+        str(record.get('signature') or normal_title(str(record.get('title') or ''))),
+        normal_url(record.get('affected_url') or ''),
+        str(record.get('affected_parameter') or ''),
+        normal_cwe(record.get('cwe_id')) or '',
+    ]
+
+    return hashlib.sha1('\x1f'.join(parts).encode('utf-8')).hexdigest()[:16]
+
+
+def baseline_fingerprints(document: Dict[str, Any]) -> Set[str]:
+    """
+    The stable fingerprints a prior SARIF export recorded, to compare a new
+    run against.
+    """
+
+    found: Set[str] = set()
+
+    for run in (document or {}).get('runs') or []:
+        for result in run.get('results') or []:
+            mark = (result.get('partialFingerprints') or {}).get(FINGERPRINT)
+
+            if mark:
+                found.add(str(mark))
+
+    return found
+
+
+def new_since(records: List[Dict[str, Any]], baseline: Iterable[str]) -> List[Dict[str, Any]]:
+    """
+    The findings whose fingerprint a baseline did not already hold: what a
+    continuous-integration gate should fail on.
+    """
+
+    held = set(baseline)
+
+    return [record for record in records if fingerprint(record) not in held]
 
 LEVEL = {'critical': 'error', 'high': 'error', 'medium': 'warning', 'low': 'note', 'info': 'note'}
 
@@ -48,9 +105,10 @@ def rule_id(record: Dict[str, Any]) -> str:
     return re.sub(r'[^A-Za-z0-9._-]+', '-', str(source)).strip('-')[:120] or 'finding'
 
 
-def to_sarif(records: List[Dict[str, Any]], version: str) -> Dict[str, Any]:
+def to_sarif(records: List[Dict[str, Any]], version: str, baseline: Optional[Iterable[str]] = None) -> Dict[str, Any]:
     rules: Dict[str, Dict[str, Any]] = {}
     results = []
+    held = set(baseline) if baseline is not None else None
 
     for record in records:
         rule = rule_id(record)
@@ -59,12 +117,17 @@ def to_sarif(records: List[Dict[str, Any]], version: str) -> Dict[str, Any]:
             tags = [f'external/cwe/{record["cwe_id"].lower()}'] if record.get('cwe_id') else []
             rules[rule] = {'id': rule, 'shortDescription': {'text': record.get('title') or rule}, 'properties': {'tags': tags}}
 
+        mark = fingerprint(record)
         result: Dict[str, Any] = {
-            'ruleId':     rule,
-            'level':      LEVEL.get(str(record.get('severity')), 'note'),
-            'message':    {'text': record.get('title') or rule},
-            'properties': {name: record.get(name) for name in ('id', 'target', 'severity', 'status', 'cvss_score', 'cvss_vector', 'cwe_id', 'cve_id', 'affected_parameter', 'assignee') if record.get(name) not in (None, '')},
+            'ruleId':             rule,
+            'level':              LEVEL.get(str(record.get('severity')), 'note'),
+            'message':            {'text': record.get('title') or rule},
+            'partialFingerprints': {FINGERPRINT: mark},
+            'properties':         {name: record.get(name) for name in ('id', 'target', 'severity', 'status', 'cvss_score', 'cvss_vector', 'cwe_id', 'cve_id', 'affected_parameter', 'assignee') if record.get(name) not in (None, '')},
         }
+
+        if held is not None:
+            result['baselineState'] = 'unchanged' if mark in held else 'new'
 
         if record.get('affected_url'):
             result['locations'] = [{'physicalLocation': {'artifactLocation': {'uri': record['affected_url']}}}]

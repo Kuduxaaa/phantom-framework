@@ -244,7 +244,18 @@ recording by hand.
 | affected_url | `locations[0].physicalLocation.artifactLocation.uri` | the same |
 | cwe_id | rule tag `external/cwe/cwe-79`; `properties.cwe_id` | `properties.cwe_id`, else a rule tag with a CWE number |
 | id, target, status, CVSS, CVE, parameter, assignee | `properties` | `properties` (Phantom exports) |
+| stable identity | `partialFingerprints["phantomStableId/v1"]` | — |
 | description | `message.markdown` | `Imported from TOOL, rule RULE.` |
+
+**Baseline comparison.** Every exported result carries a stable fingerprint
+in `partialFingerprints` built from the finding's source, its URL without
+query values, its parameter and its weakness class, so the same weakness
+keeps the same fingerprint from one scan to the next. A continuous-integration
+pipeline keeps one export as the baseline and compares later runs against it —
+through the fingerprint — so a finding already seen and accepted does not fail
+the build again, and only a genuinely new one does. Tools that read SARIF
+(such as GitHub code scanning) use these fingerprints to track a finding across
+runs and close it when it is fixed.
 
 **Source code results.** A result that points at a file (CodeQL, Semgrep and
 other static analysers) differs: the place is `file:line`, the title is the
