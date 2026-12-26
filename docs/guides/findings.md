@@ -22,7 +22,10 @@ findings are created, triaged and connected to the rest of the research.
   finding keeps a link to its scan and its signature; deleting the scan
   keeps the finding.
 - **From an agent**, through the `finding_create` MCP tool, under the
-  `findings` grant.
+  `findings` grant. An access control finding (an IDOR, for example) is
+  saved as **tentative** unless one of its linked requests was answered to
+  two different accounts: one account reading an address may be reading its
+  own data.
 
 ## Fields
 

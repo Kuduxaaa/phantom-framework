@@ -9,6 +9,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
+from app.core.access.claims import UNPROVEN, claims_access, shows_access
 from app.core.agents.permissions import Action, Resource
 from app.models import FindingStatus, Severity
 from app.mcp.disclosure import RevealSecrets
@@ -23,6 +24,18 @@ from app.schemas.finding import FindingBatch, FindingCreate, FindingUpdate
 Text = Annotated[Optional[str], Field(description='Markdown text.')]
 
 SUMMARY_CHARS = 200
+
+
+async def unproven(requests: FindingRequestService, flow_ids: List[int], cwe_id: Optional[str], title: Optional[str], confidence: Optional[str]) -> bool:
+    """
+    Whether an agent is surer of an access control claim than the linked
+    requests allow.
+    """
+
+    if confidence == 'tentative' or not claims_access(cwe_id, title):
+        return False
+
+    return not shows_access([await requests.flow(flow_id) for flow_id in flow_ids], cwe_id)
 
 
 def finding_row(record: Dict[str, Any]) -> Dict[str, Any]:
@@ -142,7 +155,9 @@ def register(toolkit: Toolkit) -> None:
         Returns:
             The created finding, `linked_flow_ids`: the requests now linked
             as its evidence, and `possible_duplicates`: ids of findings
-            already recorded for the same weakness and place, if any.
+            already recorded for the same weakness and place, if any. An
+            access control finding whose requests do not show two accounts
+            is saved as tentative, with `confidence_note` saying why.
         """
 
         payload = FindingCreate.model_validate({
@@ -175,6 +190,11 @@ def register(toolkit: Toolkit) -> None:
             for flow_id in shown:
                 await requests.flow(flow_id)
 
+            doubtful = await unproven(requests, shown, cwe_id, title, confidence)
+
+            if doubtful:
+                payload = payload.model_copy(update={'confidence': 'tentative'})
+
             created = await services.findings.create(payload)
 
             for flow_id in shown:
@@ -182,7 +202,7 @@ def register(toolkit: Toolkit) -> None:
 
             alike = await services.findings.alike(created.id)
 
-        return {**disclosure.finding(created), 'linked_flow_ids': shown, **({'possible_duplicates': alike} if alike else {})}
+        return {**disclosure.finding(created), 'linked_flow_ids': shown, **({'possible_duplicates': alike} if alike else {}), **({'confidence_note': UNPROVEN} if doubtful else {})}
 
     @toolkit.tool('finding_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_update(
@@ -206,7 +226,9 @@ def register(toolkit: Toolkit) -> None:
         Setting status "reported" records the report time once.
 
         Returns:
-            The updated finding.
+            The updated finding. An access control finding whose linked
+            requests do not show two accounts stays tentative, with
+            `confidence_note` saying why.
         """
 
         changes = {
@@ -231,7 +253,19 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.finding(await services.findings.update(finding_id, FindingUpdate.model_validate(changes)))
+            doubtful = False
+
+            if confidence is not None:
+                requests = FindingRequestService(services.findings.session, services.findings.bus)
+                finding = await services.findings.get(finding_id)
+                doubtful = await unproven(requests, await requests.ids(finding_id), finding.cwe_id, title or finding.title, confidence)
+
+            if doubtful:
+                changes['confidence'] = 'tentative'
+
+            updated = disclosure.finding(await services.findings.update(finding_id, FindingUpdate.model_validate(changes)))
+
+        return {**updated, **({'confidence_note': UNPROVEN} if doubtful else {})}
 
     @toolkit.tool('finding_history', requires=(Resource.FINDINGS, Action.READ), read_only=True)
     async def finding_history(finding_id: FindingId) -> Dict[str, Any]:
