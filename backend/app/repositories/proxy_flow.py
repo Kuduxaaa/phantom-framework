@@ -6,10 +6,12 @@ import json
 import re
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from urllib.parse import parse_qsl, urlsplit
 
 from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
+from sqlalchemy.orm import load_only, raiseload
 
 from app.core.access.credentials import carries_credentials
 from app.core.scope import ScopePolicy
@@ -232,6 +234,52 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         result = await self.session.execute(query)
 
         return [tuple(row) for row in result.all()]
+
+    async def scan_requests(self, place: str, since: datetime, until: Optional[datetime], limit: int, *, flow_ids: Optional[Sequence[int]] = None) -> List[ProxyFlow]:
+        """
+        Recorded scan requests to a page and to what is below it, the
+        newest `limit`, oldest first.
+
+        Args:
+            place: Host, with its port unless it is the usual one, and path:
+                `shop.test/cart`. http and https are one place.
+            since: Written at or after.
+            until: Written at or before; None for no end.
+            limit: Most requests to return.
+            flow_ids: Exact membership when available, including an empty history.
+        """
+
+        if flow_ids is not None and not flow_ids:
+            return []
+
+        parts = urlsplit(f'//{place}')
+        path = parts.path.rstrip('/')
+        conditions = [
+            ProxyFlow.source == FlowSource.SCAN,
+            ProxyFlow.host == (parts.hostname or ''),
+            ProxyFlow.port == parts.port if parts.port else ProxyFlow.port.in_((80, 443)),
+        ]
+
+        if flow_ids is not None:
+            conditions.append(ProxyFlow.id.in_(flow_ids))
+        else:
+            conditions.append(ProxyFlow.created_at >= since)
+            if until is not None:
+                conditions.append(ProxyFlow.created_at <= until)
+
+        if path:
+            conditions.append(or_(ProxyFlow.path == path, ProxyFlow.path.startswith(f'{path}/', autoescape=True)))
+
+        # A page listing needs neither headers nor the two select-in body blobs.
+        query = select(ProxyFlow).options(
+            raiseload('*'),
+            load_only(ProxyFlow.id, ProxyFlow.created_at, ProxyFlow.method, ProxyFlow.scheme,
+                      ProxyFlow.host, ProxyFlow.port, ProxyFlow.path, ProxyFlow.query,
+                      ProxyFlow.status_code, ProxyFlow.duration_ms, ProxyFlow.response_size),
+        )
+        found = await self.session.execute(query.where(*conditions).order_by(ProxyFlow.id.desc()).limit(limit))
+
+        return list(found.scalars())[::-1]
 
     async def pages_of(self, url: str, limit: int) -> List[str]:
         """

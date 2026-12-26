@@ -7,22 +7,26 @@ every engine must exist. Execution and lifecycle transitions belong to the
 ScanRunner.
 """
 
+from datetime import timedelta, timezone
 from typing import List, Optional, TYPE_CHECKING
+from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.agents.context import current_principal
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
+from app.core.redaction.text import redact_text
 from app.engines.registry import EngineRegistry
 from app.models import ExecutionEnvironment, Scan, ScanStatus, ScanType, Workspace
 from app.models.session_profile import SessionProfile
 from app.services.scan_research_model import ensure_model
 from app.services.scan_defaults import defaults as scan_defaults
-from app.repositories import ScanRepository
+from app.repositories import ProxyFlowRepository, ScanRepository
 from app.runtime.engagement import scope_checked
 from app.runtime.safety import refuse_if_halted
-from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead, ScanTrafficRead
+from app.runtime.scan_traffic import URL_SHOWN
+from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead, ScanTrafficRead, SentRequest
 from app.services.base import BaseService
 from app.services.target_service import TargetService
 from app.services.workspace_service import WorkspaceService
@@ -30,6 +34,9 @@ from app.services.workspace_service import WorkspaceService
 
 if TYPE_CHECKING:
     from app.runtime.scan_runner import ScanRunner
+
+
+PAGE_REQUESTS = 150
 
 
 class ScanService(BaseService):
@@ -150,6 +157,75 @@ class ScanService(BaseService):
         live = self.runner.snapshot(scan_id)
 
         return ScanTrafficRead.model_validate((live or {}).get('traffic') or (scan.result_summary or {}).get('traffic') or {})
+
+    async def page_requests(self, scan_id: int, place: str) -> List[SentRequest]:
+        """
+        The last requests of a scan to one page, from the history: the
+        scan's own list only holds its last requests, and most pages were
+        read long before those. When history is off, a page can still
+        have its first redacted request in the scan snapshot.
+
+        Args:
+            place: The page as the site tree names it: `shop.test/cart`.
+
+        Raises:
+            InvalidValueError: The place names no host.
+        """
+
+        scan = await self.get(scan_id)
+
+        try:
+            parts = urlsplit(f'//{place}')
+            named = bool(parts.hostname) and parts.port != 0 and parts.username is None and not (parts.query or parts.fragment)
+
+        except ValueError:
+            named = False
+
+        if not named:
+            raise InvalidValueError('Name a page of the site, such as shop.test/cart')
+
+        if scan.started_at is None:
+            return []
+
+        live = self.runner.snapshot(scan_id)
+        traffic = (live or {}).get('traffic') or (scan.result_summary or {}).get('traffic') or {}
+        # Only older scans need the timestamp fallback. SQLite may store
+        # whole seconds without a fractional suffix.
+        start = scan.started_at.replace(microsecond=0)
+        if 'flow_ids' not in traffic:
+            if not scan.completed_at or not (scan.result_summary or {}).get('recorded_requests'):
+                return []
+            end = scan.completed_at.replace(microsecond=0) + timedelta(seconds=1)
+            if await self.scans.overlaps(scan_id, start, end):
+                return []
+
+        flows = await ProxyFlowRepository(self.session).scan_requests(
+            place, start - timedelta(microseconds=1), scan.completed_at, PAGE_REQUESTS, flow_ids=traffic.get('flow_ids'),
+        )
+
+        if not flows:
+            rows = []
+            for address, row in traffic.get('first', {}).items():
+                page = urlsplit(address)
+                key = page.netloc.lower() + page.path.rstrip('/')
+                if key == place or key.startswith(f'{place}/'):
+                    rows.append(SentRequest.model_validate(row))
+            return rows[-PAGE_REQUESTS:]
+
+        return [
+            SentRequest(
+                n           = flow.id,
+                ts          = (flow.created_at if flow.created_at.tzinfo else flow.created_at.replace(tzinfo=timezone.utc)).timestamp(),
+                stage       = '',
+                method      = flow.method,
+                url         = redact_text(flow.url)[:URL_SHOWN],
+                status      = flow.status_code,
+                duration_ms = flow.duration_ms or 0,
+                size        = flow.response_size or 0,
+                flow_id     = flow.id,
+            )
+            for flow in flows
+        ]
 
     @staticmethod
     def admit(url: str, workspace: Workspace) -> str:

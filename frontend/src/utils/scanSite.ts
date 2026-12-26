@@ -154,6 +154,19 @@ export function mergeTraffic(before: ScanTraffic, news: ScanTraffic & Partial<Pi
 }
 
 /**
+ * The requests to one place: what the history kept, then the ones the
+ * scan still lists. The older ones are numbered below the rest, so the
+ * order holds and no two share a number.
+ */
+export function withHistory(recorded: SentRequest[], kept: SentRequest[]): SentRequest[] {
+  const listed = new Set(kept.map((row) => row.flow_id))
+  const numbers = new Set(kept.map((row) => row.n))
+  const older = recorded.filter((row) => row.flow_id === null ? !numbers.has(row.n) : !listed.has(row.flow_id))
+
+  return [...older.map((row, index) => ({ ...row, n: index - older.length })), ...kept]
+}
+
+/**
  * Requests per second for each of the last `seconds` seconds, oldest first.
  */
 export function pace(requests: SentRequest[], now: number, seconds = 40): number[] {

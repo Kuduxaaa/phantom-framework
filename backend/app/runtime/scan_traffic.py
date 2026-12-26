@@ -69,6 +69,10 @@ class ScanTraffic:
         self._scan_id = scan_id
         self._requests: Deque[Dict[str, Any]] = deque(maxlen=KEPT_REQUESTS)
         self._pages: Dict[str, Dict[str, Any]] = {}
+        # The request that established each page can outlive the rolling
+        # list, even when the full HTTP history is off or at its limit.
+        self._first: Dict[str, Dict[str, Any]] = {}
+        self._flow_ids: List[int] = []
         self._fresh: Deque[Dict[str, Any]] = deque(maxlen=KEPT_REQUESTS)
         self._changed: Dict[str, Dict[str, Any]] = {}
         self._links: List[Tuple[int, int]] = []
@@ -128,8 +132,11 @@ class ScanTraffic:
         self._requests.append(row)
         self._fresh.append(row)
 
+        if flow_id is not None:
+            self._flow_ids.append(flow_id)
+
         if is_page(status, self.stage):
-            self._page(url, status, mime)
+            self._page(url, status, mime, row)
 
         self._soon()
 
@@ -142,11 +149,12 @@ class ScanTraffic:
 
         for row, flow_id in pairs:
             row['flow_id'] = flow_id
+            self._flow_ids.append(flow_id)
             self._links.append((row['n'], flow_id))
 
         self._soon()
 
-    def _page(self, url: str, status: Optional[int], mime: str) -> None:
+    def _page(self, url: str, status: Optional[int], mime: str, row: Dict[str, Any]) -> None:
         parts = urlsplit(url)
         address = redact_text(f'{parts.scheme}://{parts.netloc.rpartition("@")[2]}{parts.path or "/"}')[:URL_SHOWN]
         page = self._pages.get(address)
@@ -157,6 +165,7 @@ class ScanTraffic:
 
             page = {'url': address, 'status': status, 'mime': '', 'hits': 0, 'params': [], 'stage': self.stage}
             self._pages[address] = page
+            self._first[address] = row
 
         page['hits'] += 1
 
@@ -232,6 +241,9 @@ class ScanTraffic:
 
     def snapshot(self, requests: int = KEPT_REQUESTS) -> Dict[str, Any]:
         return {
+            # Internal lookup data for the page endpoint, excluded by ScanTrafficRead.
+            'flow_ids': list(self._flow_ids),
+            'first':    {url: dict(row) for url, row in self._first.items() if row['flow_id'] is None},
             'sent':     self.sent,
             'requests': [dict(row) for row in list(self._requests)[-requests:]],
             'pages':    [{**page, 'params': list(page['params'])} for page in self._pages.values()],

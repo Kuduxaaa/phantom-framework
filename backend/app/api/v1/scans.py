@@ -2,7 +2,7 @@
 Scan and engine endpoints.
 """
 
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
 import json
 
@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import Scans
 from app.api.v1.connections.guard import UserOnly
 from app.models import ScanStatus
-from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRerun, ScanRetention, ScanTrafficRead, ScheduleCreate, ScheduleRead, ScheduleUpdate
+from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRerun, ScanRetention, ScanTrafficRead, ScheduleCreate, ScheduleRead, ScheduleUpdate, SentRequest
 from app.services.scan_compare import ScanCompareService
 from app.services.scan_schedules import ScanScheduleService
 from app.services.scan_defaults import defaults as scan_defaults, set_defaults as set_scan_defaults
@@ -155,6 +155,16 @@ async def scan_traffic(scan_id: int, scans: Scans) -> ScanTrafficRead:
     """
 
     return await scans.traffic(scan_id)
+
+
+@router.get('/scans/{scan_id}/traffic/page', response_model=List[SentRequest], dependencies=UserOnly)
+async def scan_page_requests(scan_id: int, place: Annotated[str, Query(min_length=1, max_length=2000)], scans: Scans) -> List[SentRequest]:
+    """
+    The last requests of a scan to one page and to what is below it, as
+    the history recorded them. `place` is host and path: `shop.test/cart`.
+    """
+
+    return await scans.page_requests(scan_id, place)
 
 
 @router.get('/scans/{scan_id}/compare', response_model=ScanComparison)

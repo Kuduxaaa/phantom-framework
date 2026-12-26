@@ -21,7 +21,7 @@ import type { LoginRead, LoginRunRead, LoginUpdate, SessionProfile, SessionProfi
 import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
 import type { BrowserAction, BrowserDrive, BrowserEvidence, BrowserInputEvent, BrowserProof, BrowserResult, BrowserSeat, BrowserStep } from './driveTypes'
 import type { ResearchModel, ResearchModelInput, ScanResearch } from './researchTypes'
-import type { ScanTraffic } from './trafficTypes'
+import type { ScanTraffic, SentRequest } from './trafficTypes'
 import type { TeamAgent, TeamAgentInput } from './teamTypes'
 import type { Observations, TokenChecks } from './observationTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
@@ -332,6 +332,7 @@ export const scansApi = {
   cancel: (id: number) => http.post<Scan>(`/scans/${id}/cancel`),
   remove: (id: number) => http.delete(`/scans/${id}`),
   traffic: (id: number) => http.get<ScanTraffic>(`/scans/${id}/traffic`),
+  pageRequests: (id: number, place: string) => http.get<SentRequest[]>(`/scans/${id}/traffic/page`, { place }),
   compare: (id: number, otherId?: number) => http.get<ScanComparison>(`/scans/${id}/compare`, { other_id: otherId }),
   rerun: (id: number, changes?: ScanChanges) => http.post<Scan>(`/scans/${id}/rerun`, changes),
   schedules: () => http.get<ScanSchedule[]>(`/scan-schedules`),
