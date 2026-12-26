@@ -235,3 +235,9 @@ docs/.vitepress/dist/
 
 # Working plans and prototypes (local only)
 plans/
+
+# Dependencies (any level)
+node_modules/
+
+# bWAPP lab session cookie jar (local only)
+.bwapp.cj
