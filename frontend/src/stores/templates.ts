@@ -93,14 +93,17 @@ export const useTemplatesStore = defineStore('templates', () => {
     return summary
   }
 
-  async function save(pk: number, template: string): Promise<void> {
+  async function save(pk: number, template: string): Promise<SignatureTemplate> {
     const updated = await signaturesApi.update(pk, { template })
+    const mapped = toTemplate(updated)
 
-    upsert(toTemplate(updated))
+    upsert(mapped)
 
     if (detail.value?.id === pk) {
       detail.value = updated
     }
+
+    return mapped
   }
 
   async function setEnabled(pk: number, enabled: boolean): Promise<void> {

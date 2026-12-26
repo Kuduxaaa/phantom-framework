@@ -346,13 +346,18 @@ class SignatureService(BaseService):
         """
 
         definition = compiled.definition or {}
+        requests = definition.get('requests') or []
+
+        matchers = len(definition.get('matchers') or []) + sum(
+            len(request.get('matchers') or []) for request in requests if isinstance(request, dict)
+        )
 
         metadata = {
             'id':       definition.get('id'),
             'name':     definition.get('name'),
             'severity': definition.get('severity'),
-            'requests': len(definition.get('requests') or []),
-            'matchers': len(definition.get('matchers') or []),
+            'requests': len(requests),
+            'matchers': matchers,
         }
 
         return ValidationReport(valid=compiled.is_valid, errors=compiled.errors, metadata=metadata)

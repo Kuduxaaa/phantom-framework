@@ -106,6 +106,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A signature's check count includes the ones inside each request.** The Signatures editor footer counted only matchers written at the top level, so a signature that keeps its matchers inside a request — as most do — read "0 matchers" while plainly having them. It now counts the matchers wherever they sit.
+- **Saving a renamed signature names the new name.** The success toast showed the name the signature had before the edit; it now names the one you saved.
+- **Exports say they mask known credentials, not every secret.** A report or note export masks the credentials Phantom recognises — captured authorization, cookies, tokens and named secret fields — but it cannot catch a secret you typed into a finding's own text. The export notice and menu now say "known credentials masked" and warn that a secret you typed may not be caught, instead of implying everything is scrubbed.
 - **A findings filter you set stays put when nothing matches it.** Filter the findings by a status, then change the last finding that had it, and the filter keeps its proper name and stays in the menu so you can clear it, instead of dropping to the raw value and vanishing from the list.
 - **Programs is there when you need it.** HackerOne and Bugcrowd connect in Settings › Programs, and the page joins the menu with the first account ([Programs](../guides/programs.md)). "In use" now marks only the program you follow; it used to mark them all, which hid **Use this scope**.
 - New scan asks for less: stages, severities, tags, crawl depth, page limit and parallel requests come from the profile, or from Settings › Scans, where tags can now be set too.

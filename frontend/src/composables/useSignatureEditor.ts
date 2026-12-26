@@ -89,8 +89,8 @@ export function useSignatureEditor() {
     saving.value = true
 
     try {
-      await templates.save(template.pk, draft.value)
-      ui.notify(`Saved ${template.name}`)
+      const saved = await templates.save(template.pk, draft.value)
+      ui.notify(`Saved ${saved.name}`)
     } catch (error) {
       const errors = errorsOf(error)
 

@@ -61,7 +61,7 @@ export function useNoteExport() {
     const headers = await probe(url(note))
 
     download(url(note))
-    ui.notify(`${note ? 'Exporting Markdown' : 'Exporting every note'}${headers.get('x-phantom-redacted') === 'true' ? ', credentials masked' : ''}`)
+    ui.notify(`${note ? 'Exporting Markdown' : 'Exporting every note'}${headers.get('x-phantom-redacted') === 'true' ? ', known credentials masked' : ''}`)
   }
 
   async function html(note: NoteSummary): Promise<void> {
@@ -116,7 +116,7 @@ export function useNoteExport() {
     const unmasked = reveal.value && canReveal.value
 
     reviews.request({
-      description: `${note ? note.title : 'Every note'} as ${format === 'zip' || !note ? 'a ZIP of Markdown' : format.toUpperCase()}, ${unmasked ? 'as recorded' : 'with credentials masked'}`,
+      description: `${note ? note.title : 'Every note'} as ${format === 'zip' || !note ? 'a ZIP of Markdown' : format.toUpperCase()}, ${unmasked ? 'as recorded' : 'with known credentials masked'}`,
       reveal:      unmasked,
       noun:        ['note', 'notes'],
       load:        () => loadReview(format === 'zip' ? null : note),

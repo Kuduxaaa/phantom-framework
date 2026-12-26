@@ -86,7 +86,7 @@ async function anyway(): Promise<void> {
 
       <DropdownMenuSeparator class="bg-hair" />
       <DropdownMenuCheckboxItem v-if="exporter.canReveal.value" v-model="exporter.reveal.value" @select.prevent>Include credentials</DropdownMenuCheckboxItem>
-      <p v-else class="p-report-export__hint">Credentials are masked in exports (Settings › Privacy). Exports are validated first.</p>
+      <p v-else class="p-report-export__hint">Known credentials are masked in exports (Settings › Privacy); a secret you typed into a finding may not be caught. Exports are validated first.</p>
     </DropdownMenuContent>
   </DropdownMenu>
 

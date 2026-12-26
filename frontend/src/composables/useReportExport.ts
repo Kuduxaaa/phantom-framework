@@ -133,7 +133,7 @@ export function useReportExport() {
       const masked = headers.get('x-phantom-redacted') === 'true'
       const checksum = (headers.get('x-phantom-checksum') ?? '').slice(0, 8)
 
-      ui.notify(`${kind === 'pdf' ? 'Printing' : 'Exported'} ${LABELS[kind]}${request.snapshot ? ` of snapshot ${request.snapshot.number}` : ''}${masked ? ', credentials masked' : ''}${checksum ? ` · ${checksum}` : ''}`)
+      ui.notify(`${kind === 'pdf' ? 'Printing' : 'Exported'} ${LABELS[kind]}${request.snapshot ? ` of snapshot ${request.snapshot.number}` : ''}${masked ? ', known credentials masked' : ''}${checksum ? ` · ${checksum}` : ''}`)
     } catch (failure) {
       const errors = failure instanceof ApiError && failure.status === 409 ? refusalErrors(failure.details) : null
 
@@ -171,7 +171,7 @@ export function useReportExport() {
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(href), 10_000)
 
-      ui.notify(`Exported ${format.label} with ${format.plugin_name}${headers.get('x-phantom-redacted') === 'true' ? ', credentials masked' : ''}`)
+      ui.notify(`Exported ${format.label} with ${format.plugin_name}${headers.get('x-phantom-redacted') === 'true' ? ', known credentials masked' : ''}`)
     } catch (failure) {
       const errors = failure instanceof ApiError && failure.status === 409 ? refusalErrors(failure.details) : null
 
