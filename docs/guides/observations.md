@@ -1,9 +1,8 @@
 # Observations
 
-What your recorded requests already show, without sending anything. Open
-**Findings**; observations stand below the findings, grouped by host and
-kind. Record the ones that matter: each becomes a finding with the
-requests behind it.
+What your recorded requests already show, without sending anything. They are
+read through REST and MCP, grouped by host and kind. Record the ones
+that matter: each becomes a finding with the requests behind it.
 
 | Observation | Severity | CWE |
 |---|---|---|

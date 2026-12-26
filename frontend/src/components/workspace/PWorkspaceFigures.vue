@@ -43,7 +43,7 @@ const severe = computed<string>(() => {
 const untested = computed<number>(() => targets.items.filter((item) => item.status !== 'ARCHIVED' && !item.last_scanned_at).length)
 
 const figures = computed<Figure[]>(() => [
-  { label: 'Findings', value: props.workspace.stats.findings, note: severe.value, to: '/findings' },
+  { label: 'Findings', value: props.workspace.stats.findings, note: severe.value, to: '/targets' },
   { label: 'Targets',  value: props.workspace.stats.targets,  note: untested.value ? `${untested.value} not scanned` : '', to: '/targets' },
   { label: 'Requests', value: props.requests,             note: props.hosts ? `${props.hosts} ${props.hosts === 1 ? 'host' : 'hosts'}` : '', to: '/proxy' },
   { label: 'Scans',    value: scans.items.length,         note: props.workspace.stats.scans_running ? `${props.workspace.stats.scans_running} running` : scans.items[0] ? fmtRel(scans.items[0].created_at) : '', to: '/scans' },

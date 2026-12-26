@@ -41,7 +41,7 @@ describe('agent action routes', () => {
     expect(actionRoute(action({ ref: { kind: 'report_section', id: 9, label: 'S', report_id: 2 } }))).toEqual({ path: '/reports', query: { report: '2', section: '9' } })
     expect(actionRoute(action({ ref: { kind: 'comparison', id: 5, label: 'C' } }))?.query.tool).toBe('comparer')
     expect(actionRoute(action({ ref: { kind: 'repeater_tab', id: 3, label: 'T' } }))?.query.tool).toBe('repeater')
-    expect(actionRoute(action({ ref: { kind: 'finding', id: 3, label: 'F' } }))?.path).toBe('/findings')
+    expect(actionRoute(action({ ref: { kind: 'finding', id: 3, label: 'F' } }))).toEqual({ path: '/targets', query: { finding: '3' } })
     expect(actionRoute(action({ action: 'select', module: 'history', refs: [] }))).toEqual({ path: '/proxy', query: { tool: 'history' } })
   })
 

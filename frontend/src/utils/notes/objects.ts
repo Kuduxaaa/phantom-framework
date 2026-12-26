@@ -31,7 +31,7 @@ export function objectRoute(kind: NoteLinkKind, id: number): ObjectRoute {
     case 'repeater': return { path: '/proxy', query: { tool: 'repeater' } }
     case 'comparison': return { path: '/proxy', query: { tool: 'comparer' } }
     case 'target':   return { path: `/targets/${id}`, query: {} }
-    case 'finding':  return { path: '/findings', query: {} }
+    case 'finding':  return { path: '/targets', query: { finding: String(id) } }
     case 'scan':     return { path: `/scans/${id}`, query: {} }
     case 'payloads': return { path: '/payloads', query: {} }
     case 'note':     return { path: '/notes', query: { note: String(id) } }

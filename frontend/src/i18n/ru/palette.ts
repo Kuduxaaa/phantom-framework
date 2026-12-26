@@ -27,7 +27,6 @@ const palette: PaletteMessages = {
     rules:      'Открыть правила',
     rulesSub:   'Лимиты, тестовые аккаунты и работа с данными',
     targets:    'Открыть цели',
-    findings:   'Открыть находки',
     recon:      'Открыть разведку',
     programs:   'Открыть программы',
     browser:    'Открыть браузер',

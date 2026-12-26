@@ -255,12 +255,6 @@ export const researchApi = {
 /**
  * What recorded traffic shows; nothing is sent.
  */
-export const observationsApi = {
-  list: () => http.get<Observations>(`/observations`),
-  record: (kind: string, host: string) => http.post<{ finding_id: number; title: string }>(`/observations/finding`, { kind, host }),
-  tokens: (flowId: number) => http.post<TokenChecks>(`/observations/tokens`, { flow_id: flowId }),
-}
-
 export const scopeApi = {
   list: () => http.get<ScopeEntry[]>(`/scope/entries`),
   check: (url: string) => http.get<ScopeCheck>(`/scope/check`, { url }),
@@ -305,11 +299,6 @@ export const findingsApi = {
     http.patch<Finding>(`/findings/${id}`, input),
   remove: (id: number) => http.delete(`/findings/${id}`),
   history: (id: number) => http.get<FindingChange[]>(`/findings/${id}/history`),
-  reviewExport: (query: Record<string, string>) => http.get<ExportReview>(`/findings/export/review`, { ...query }),
-  checkSource: (file: File, targetId: number, dryRun: boolean) =>
-    http.post<FindingImportResult>(`/findings/source`, fileForm(file), { target_id: targetId, dry_run: dryRun }),
-  checkVersions: (targetId: number) => http.post<FindingImportResult>(`/findings/versions`, {}, { target_id: targetId, dry_run: false }),
-  importFindings: (input: FindingImportInput) => http.post<FindingImportResult>(`/findings/import`, input),
   requests: (id: number) => http.get<FindingRequestItem[]>(`/findings/${id}/requests`),
   linkRequest: (id: number, flowId: number, note: string | null) =>
     http.post<FindingRequestItem[]>(`/findings/${id}/requests`, { flow_id: flowId, note }),
@@ -318,6 +307,7 @@ export const findingsApi = {
   duplicates: () => http.get<DuplicateGroup[]>(`/findings/duplicates`),
   merge: (id: number, intoId: number) => http.post<Finding>(`/findings/${id}/merge`, { into_id: intoId }),
   split: (id: number) => http.post<Finding>(`/findings/${id}/split`),
+  checkVersions: (targetId: number) => http.post<FindingImportResult>(`/findings/versions`, {}, { target_id: targetId, dry_run: false }),
   batch: (input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity']; assignee?: string }) =>
     http.post<{ updated: number }>(`/findings/batch`, input),
 }

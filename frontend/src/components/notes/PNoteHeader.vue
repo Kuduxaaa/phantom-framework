@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Top of the open note: the title written in place and, under it, when
- * it was edited, its tasks and its tags. Pin sits in the corner with ⋯:
+ * it was edited, its tasks, its folder and its tags. Pin sits in the corner with ⋯:
  * reading view, Markdown source, links and history, its file in Files,
  * export, archive and delete (confirmed in place). Saving is only
  * mentioned while it runs or when it fails.
@@ -20,6 +20,7 @@ import { plainExcerpt } from '@/utils/notes/inline'
 import { fmtRel } from '@/utils/time'
 import { useUiStore } from '@/stores/ui'
 import PNoteExport from './PNoteExport.vue'
+import PNoteFolderPick from './PNoteFolderPick.vue'
 import PNoteTags from './PNoteTags.vue'
 
 interface Props {
@@ -116,6 +117,7 @@ function stateLabel(): string {
 
     <div class="p-note-head__meta">
       <span v-for="fact in facts" :key="fact">{{ fact }}</span>
+      <PNoteFolderPick :note="note" />
       <PNoteTags :note="note" />
     </div>
   </header>

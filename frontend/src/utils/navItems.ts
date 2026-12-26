@@ -40,7 +40,6 @@ export const WORKSPACE: NavItem[] = [
   item('proxy',      'proxy',     'shell.nav.proxy',      '/proxy',      'G P'),
   item('targets',    'target',    'shell.nav.targets',    '/targets',    'G T'),
   item('scans',      'scan',      'shell.nav.scans',      '/scans',      'G S'),
-  item('findings',   'bug',       'shell.nav.findings',   '/findings',   'G F'),
   item('assets',     'globe',     'shell.nav.assets',     '/assets',     'G D'),
   item('recon',      'crosshair', 'shell.nav.recon',      '/recon',      'G C'),
   item('browser',    'browser',   'shell.nav.browser',    '/browser',    'G B'),
@@ -111,9 +110,10 @@ export const GROUPS: NavGroup[] = [TARGETS, SHELF]
 
 /**
  * The places always in the sidebar, beside the agent's conversations:
- * the overview, captured traffic with its tools, the targets and the findings.
+ * the overview, captured traffic with its tools and the targets, which
+ * hold their findings.
  */
-export const MAIN: (NavItem | NavGroup)[] = [...pick('workspace', 'proxy'), TARGETS, ...pick('findings')]
+export const MAIN: (NavItem | NavGroup)[] = [...pick('workspace', 'proxy'), TARGETS]
 
 /**
  * What "More" lists, in order.

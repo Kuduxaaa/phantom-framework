@@ -6,9 +6,17 @@ Findings are recorded per target, triaged through a fixed set of states,
 and are the building blocks of every report. This guide covers how
 findings are created, triaged and connected to the rest of the research.
 
+## Where findings are read
+
+There is no separate page of findings. A finding is read where it
+belongs: on its target's page, in the scan that found it, and among the
+open findings of the Overview; a link to a finding opens it on its
+target. Export, import, duplicate candidates, changes to many findings
+at once and observations are reached through REST and MCP.
+
 ## Where findings come from
 
-- **Manually**, on the **Findings** page or a target's page, or with
+- **Manually**, on a target's page or from the command palette, or with
   `POST /api/v1/findings`. You choose the target and
   write the title, severity, description, affected URL and parameter,
   proof of concept, remediation, CVSS score, CWE and CVE.
@@ -175,7 +183,7 @@ set it to `reopened`. Remediation steps are kept under **How to fix it**.
 
 ## Import and export
 
-**Export**, in the ⋯ menu of the Findings page, downloads the findings the severity,
+**Export** downloads the findings the severity,
 status, assignee and search filters select (the backend search matches
 title and URL) as JSON, CSV or SARIF 2.1.0, under the export redaction
 policy: `redact` masks credentials in every text (title, description,
@@ -185,7 +193,7 @@ formula start with `'`. `GET /findings/export?format=&severity=&status=
 &assignee=&search=&target_id=&reveal=`; headers `X-Phantom-Redacted`
 and `X-Phantom-Entries`.
 
-Before anything is written, **Export** opens a review. It shows how many
+Before anything is written, an export can be reviewed. The review shows how many
 of the selected findings carry credentials, of which kinds (bearer token,
 cookie, password, ...), in which fields, and which findings they are.
 A masked export says that these will be masked. An export as recorded,
@@ -194,8 +202,8 @@ machine and needs an explicit tick before it runs
 (`GET /findings/export/review` with the export filters; nothing is
 exported).
 
-**Import**, in the same menu, reads the same formats. Paste or open a file, choose a
-default target, preview (nothing is saved), then import. Every row needs
+**Import** reads the same formats: send the content with a default
+target, preview (nothing is saved), then import. Every row needs
 a title and a target: its `target` column (an identifier of this workspace),
 else the host of its URL, else the default target; targets are never
 created. Rows whose duplicate key matches a finding already in the workspace
@@ -375,9 +383,8 @@ description and severity a person or an agent wrote. When an agent
 records something a scan already found, it is told which finding looks the
 same. A new report says when two chosen findings look the same.
 
-When candidates exist, the Findings header shows how many groups there
-are. The panel lists each group with the reason; the oldest finding is
-kept unless you choose another (right click a row: open, keep, merge).
+Candidates come in groups, each with its reason; the oldest finding is
+kept unless another is chosen.
 **Merge** marks a finding as a duplicate of the kept one: it keeps its
 own data, its status becomes `duplicate`, and findings that pointed at
 it point at the kept one, so a group is never more than one level deep.
@@ -414,7 +421,7 @@ case, `-` the unassigned ones. Every change is in the history.
 | `false_positive` | Not a real issue |
 | `wont_fix` | Real, but will not be fixed |
 
-A finding reads as one column, the same on the Findings page, a target
+A finding reads as one column, the same on a target
 and a scan: its severity, what it is and where, then the **Proof** (what
 was sent and what came back, with the payload marked, and the request
 behind it), **What it means** and **How to fix it**, references, notes and
@@ -432,16 +439,12 @@ The findings list is grouped by weakness, most severe first: one heading
 per weakness and CWE, which folds, and a row for each place it was found.
 A weakness in many places shows the first five; **Show more places** opens
 the rest.
-The row above it searches by title and affected URL and filters by
-severity and status; a filter with nothing to choose is hidden.
-Right click a finding row (Findings page or a target's findings, or
+Right click a finding row (in a target's findings, or
 Shift+F10 on it) to open it, set its status or severity, re-test it, scan
 its target again, copy its link (`[[finding:id]]`) or URL, attach it to the agent
 conversation, or delete it (Del), confirmed in the row.
 
-**Bulk triage**: Ctrl/Cmd+click toggles findings into a selection and
-Shift+click selects a range, in the order shown. The bar above the list
-sets one status or severity on all of them in one request
+**Bulk triage**: one request sets one status or severity on many findings
 (`POST /api/v1/findings/batch` with `ids`, `status`,
 `severity`, up to 500; agents: `finding_batch_update`). Marking them
 reported records the report time of each once, as a single change does.

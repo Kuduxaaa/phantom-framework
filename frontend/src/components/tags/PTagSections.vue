@@ -13,7 +13,6 @@ import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
 import PTagObjectRow from './PTagObjectRow.vue'
 import PTagSection from './PTagSection.vue'
 import type { TagPageState } from '@/composables/useTagPage'
-import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
 import { historyLink } from '@/utils/tagPage'
 
@@ -26,7 +25,6 @@ const props = defineProps<Props>()
 
 const router = useRouter()
 const targets = useTargetsStore()
-const findings = useFindingsStore()
 
 function openFlow(id: number): void {
   void router.push(historyLink(props.tagId, id))
@@ -37,8 +35,7 @@ function openTarget(id: number): void {
 }
 
 function openFinding(id: number): void {
-  findings.inspect(id)
-  void router.push('/findings')
+  void router.push({ path: '/targets', query: { finding: String(id) } })
 }
 </script>
 

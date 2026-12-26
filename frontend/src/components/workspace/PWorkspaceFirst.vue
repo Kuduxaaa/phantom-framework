@@ -29,8 +29,7 @@ const ui = useUiStore()
 const open = computed(() => findings.items.filter(isOpenFinding))
 
 function openFinding(id: number): void {
-  findings.inspect(id)
-  void router.push('/findings')
+  void router.push({ path: '/targets', query: { finding: String(id) } })
 }
 
 function openScan(id: number): void {
@@ -61,7 +60,7 @@ function openScan(id: number): void {
     <section v-if="open.length" class="p-block">
       <header class="p-block__head">
         <h2>Open findings</h2>
-        <button type="button" @click="router.push('/findings')">{{ `See all ${open.length}` }}</button>
+        <button type="button" @click="router.push('/targets')">By target</button>
       </header>
       <PSeverityBar class="p-first__mix" :findings="open" />
       <PFindingGroups :findings="open" :limit="WEAKNESSES" @open="openFinding" />

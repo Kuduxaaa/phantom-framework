@@ -109,7 +109,6 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-scope', group: 'Navigate', label: t('palette.go.scope'), sub: t('palette.go.scopeSub'), icon: 'target', run: nav(SCOPE_PATH) },
       { id: 'go-rules', group: 'Navigate', label: t('palette.go.rules'), sub: t('palette.go.rulesSub'), icon: 'settings', run: nav('/overview?tab=rules') },
       { id: 'go-targets', group: 'Navigate', label: t('palette.go.targets'), kbd: 'G T', icon: 'target', run: nav('/targets') },
-      { id: 'go-findings', group: 'Navigate', label: t('palette.go.findings'), kbd: 'G F', icon: 'bug', run: nav('/findings') },
       { id: 'go-recon', group: 'Navigate', label: t('palette.go.recon'), kbd: 'G C', icon: 'crosshair', run: nav('/recon') },
       ...(programsConnected.value ? [{ id: 'go-programs', group: 'Navigate', label: t('palette.go.programs'), kbd: 'G O', icon: 'briefcase', run: nav('/programs') } as Command] : []),
       { id: 'go-browser', group: 'Navigate', label: t('palette.go.browser'), kbd: 'G B', icon: 'browser', run: nav('/browser') },
@@ -183,8 +182,7 @@ export function usePaletteCommands(query: Ref<string>) {
           sub: t('palette.jump.finding', { severity: enumLabel(finding.severity).toLowerCase() }),
           icon: 'bug',
           run: () => {
-            findings.inspect(finding.id)
-            void router.push('/findings')
+            void router.push({ path: '/targets', query: { finding: String(finding.id) } })
           },
         })
       }

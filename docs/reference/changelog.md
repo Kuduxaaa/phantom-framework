@@ -185,6 +185,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **The Findings page is gone.** Findings are read on their target's page, in the scan that found them and in the Overview, and a link to a finding (old `/findings` links included) opens it on its target. The page's export, import, duplicate review, bulk changes and observations are no longer in the interface; REST and MCP still have them.
+- **Note folders are in plain sight.** The notes sidebar has a Folders heading with a + button and a folder button beside the pencil, and empty folders are shown. The open note shows its folder under the title; that menu moves it to another folder or a new one, and offers the workspace's targets as folder names.
 - **A long group of findings no longer pushes the rest off the screen.** Findings and a target show the first five places of a weakness and the rest on request. A heading carries the colour of its severity, and names the site once when every place is on it.
 - **Targets lists the riskiest first**, and shows open findings as one bar with their total. The counts could run over the next column before.
 - **Overview is in the sidebar itself**, not behind More. It shows open findings by severity and the worst weaknesses instead of single findings, and joins repeated failed scans of one address into one line.
