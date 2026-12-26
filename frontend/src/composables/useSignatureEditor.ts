@@ -53,10 +53,6 @@ export function useSignatureEditor() {
     return ((t.success_count / t.execution_count) * 100).toFixed(1)
   })
 
-  const footer = computed<string>(
-    () => `${templates.items.length} templates · ${templates.items.filter((t) => t.is_active).length} active`,
-  )
-
   onMounted(() => {
     if (!templates.loaded) {
       templates.load().catch(ui.fail)
@@ -202,7 +198,6 @@ export function useSignatureEditor() {
     dirty,
     summary,
     successRate,
-    footer,
     save,
     duplicate,
     setEnabled,

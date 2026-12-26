@@ -1,101 +1,93 @@
 /**
- * The signature catalogue as the sidebar shows it: a search over name, id
- * and tags, a filter (all, active, custom) and the matching signatures
- * grouped by category, custom first. A long group shows its first rows
- * until it is opened.
+ * The signature library as its list shows it: the loaded rows with a
+ * heading where a group starts, the search and filter (both answered by
+ * the backend), and which rows are selected. "All" selects everything
+ * the search and filter find, loaded or not, and is sent as that search
+ * rather than as thousands of ids. A new search or filter clears it.
  */
 
-import { computed, ref } from 'vue'
+import { watchDebounced } from '@vueuse/core'
+import { computed, ref, watch } from 'vue'
+import type { SignatureGroup, SignatureTarget } from '@/api/types'
 import { useTemplatesStore } from '@/stores/templates'
-import { IMPORTED } from '@/api/adapters'
+import { useUiStore } from '@/stores/ui'
 import type { SignatureTemplate } from '@/types'
+import { selectRows, type SelectMode } from '@/utils/rowSelection'
 
-export type SignatureFilter = 'all' | 'active' | 'custom' | 'imported'
-
-export interface SignatureGroup {
-  category: string
-  items:    SignatureTemplate[]
-  shown:    SignatureTemplate[]
-}
+export type SignatureEntry =
+  | { key: string; group: SignatureGroup; template?: undefined }
+  | { key: string; template: SignatureTemplate; group?: undefined }
 
 /**
- * Rows a group shows before it is opened.
+ * The rows with a heading before the first of each group.
  */
-export const GROUP_ROWS = 100
+export function withHeadings(items: SignatureTemplate[], groups: SignatureGroup[]): SignatureEntry[] {
+  const known = new Map(groups.map((group) => [group.name, group]))
+  const entries: SignatureEntry[] = []
+  let current: string | null = null
 
-/**
- * Whether a signature matches a lower-cased search query.
- */
-export function matchesSignature(template: SignatureTemplate, query: string): boolean {
-  if (!query) {
-    return true
+  for (const template of items) {
+    if (template.category !== current) {
+      current = template.category
+      entries.push({ key: `group-${current}`, group: known.get(current) ?? { name: current, total: 0, active: 0, builtin: 0 } })
+    }
+
+    entries.push({ key: `row-${template.pk}`, template })
   }
 
-  return (
-    template.name.toLowerCase().includes(query) ||
-    template.signature_id.toLowerCase().includes(query) ||
-    template.tags.some((tag) => tag.toLowerCase().includes(query))
-  )
-}
-
-function isCustom(template: SignatureTemplate): boolean {
-  return template.source === 'user' && template.category !== IMPORTED
+  return entries
 }
 
 export function useSignatureList() {
   const templates = useTemplatesStore()
+  const ui = useUiStore()
 
-  const query = ref<string>('')
-  const filter = ref<SignatureFilter>('all')
-  const opened = ref<Set<string>>(new Set())
+  const selected = ref<Set<number>>(new Set())
+  const all = ref<boolean>(false)
+  const anchor = ref<number | null>(null)
 
-  const counts = computed<Record<SignatureFilter, number>>(() => ({
-    all:      templates.items.length,
-    active:   templates.items.filter((item) => item.is_active).length,
-    custom:   templates.items.filter(isCustom).length,
-    imported: templates.items.filter((item) => item.category === IMPORTED).length,
-  }))
+  const entries = computed<SignatureEntry[]>(() => withHeadings(templates.items, templates.groups))
+  const count = computed<number>(() => (all.value ? templates.total : selected.value.size))
+  const target = computed<SignatureTarget>(() => (all.value ? { match: templates.match } : { ids: [...selected.value] }))
 
-  const groups = computed<SignatureGroup[]>(() => {
-    const needle = query.value.trim().toLowerCase()
-    const byCategory = new Map<string, SignatureTemplate[]>()
-
-    for (const item of templates.items) {
-      if (filter.value === 'active' && !item.is_active) {
-        continue
-      }
-
-      if (filter.value === 'custom' && !isCustom(item)) {
-        continue
-      }
-
-      if (filter.value === 'imported' && item.category !== IMPORTED) {
-        continue
-      }
-
-      if (!matchesSignature(item, needle)) {
-        continue
-      }
-
-      const category = item.category || 'other'
-
-      byCategory.set(category, [...(byCategory.get(category) ?? []), item])
+  /**
+   * Built-in signatures cannot be deleted, so all selected must be the
+   * user's.
+   */
+  const deletable = computed<boolean>(() => {
+    if (all.value) {
+      return templates.groups.every((group) => !group.builtin)
     }
 
-    return [...byCategory.entries()]
-      .sort(([a], [b]) => (a === 'custom' ? -1 : b === 'custom' ? 1 : a.localeCompare(b)))
-      .map(([category, found]) => {
-        const items = found.sort((a, b) => a.name.localeCompare(b.name))
-
-        return { category, items, shown: opened.value.has(category) ? items : items.slice(0, GROUP_ROWS) }
-      })
+    return templates.items.every((item) => item.source === 'user' || !selected.value.has(item.pk))
   })
 
-  const shown = computed<number>(() => groups.value.reduce((sum, group) => sum + group.items.length, 0))
-
-  function openGroup(category: string): void {
-    opened.value = new Set([...opened.value, category])
+  function clear(): void {
+    selected.value = new Set()
+    all.value = false
+    anchor.value = null
   }
 
-  return { openGroup, query, filter, counts, groups, shown }
+  function selectAll(): void {
+    clear()
+    all.value = templates.total > 0
+  }
+
+  function pick(pk: number, mode: SelectMode): void {
+    selected.value = selectRows(all.value ? new Set() : selected.value, templates.items.map((item) => item.pk), pk, anchor.value, mode)
+    all.value = false
+
+    if (mode !== 'range') {
+      anchor.value = pk
+    }
+  }
+
+  function isSelected(pk: number): boolean {
+    return all.value || selected.value.has(pk)
+  }
+
+  watch(() => [templates.query, templates.kind], clear)
+  watchDebounced(() => [templates.query, templates.kind], () => void templates.load().catch(ui.fail), { debounce: 180 })
+
+  return { entries, count, target, deletable, clear, selectAll, pick, isSelected }
 }

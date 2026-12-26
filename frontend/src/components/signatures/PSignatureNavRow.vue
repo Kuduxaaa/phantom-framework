@@ -4,10 +4,12 @@
  * mark when disabled. Click opens it; right click (or Shift+F10) opens
  * its menu (`utils/menus/signature.ts`): open, duplicate as custom,
  * enable or disable, copy its id, and delete a custom one (Delete asks
- * in the row too).
+ * in the row too). The severity dot turns into a box that selects the
+ * row under the pointer, and on every row while some are selected.
  */
 
 import { computed, nextTick, ref } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
@@ -18,15 +20,32 @@ import { useTemplatesStore } from '@/stores/templates'
 import type { SignatureTemplate } from '@/types'
 import { signatureCopy, signatureMenu, type SignatureAction } from '@/utils/menus/signature'
 import { errorsOf } from '@/utils/signatureValidation'
+import { selectMode, type SelectMode } from '@/utils/rowSelection'
 
 interface Props {
-  template: SignatureTemplate
-  active:   boolean
+  template:  SignatureTemplate
+  active:    boolean
+  selected:  boolean
+  selecting: boolean
 }
 
 const props = defineProps<Props>()
 
-const emit = defineEmits<{ select: [id: string] }>()
+const emit = defineEmits<{ select: [id: string]; pick: [pk: number, mode: SelectMode] }>()
+
+/**
+ * Catch a Ctrl/Cmd or Shift click before it opens the signature and turn
+ * it into a selection instead; a plain click falls through to open.
+ */
+function onClickCapture(event: MouseEvent): void {
+  const mode = selectMode(event)
+
+  if (mode !== 'single') {
+    event.preventDefault()
+    event.stopPropagation()
+    emit('pick', props.template.pk, mode)
+  }
+}
 
 const templates = useTemplatesStore()
 const menu = useObjectMenu()
@@ -114,7 +133,11 @@ function keep(): void {
 </script>
 
 <template>
-  <div ref="root">
+  <div ref="root" class="p-sig-row" :class="{ 'is-selecting': selecting, 'is-selected': selected }" @click.capture="onClickCapture">
+    <button v-if="!confirming" type="button" class="p-sig-row__box" role="checkbox" :aria-checked="selected" :aria-label="`Select ${template.name}`" @click.stop="(event: MouseEvent) => !event.shiftKey && emit('pick', template.pk, 'toggle')">
+      <span><PIcon v-if="selected" name="check" :size="10" /></span>
+    </button>
+
     <PRowConfirm v-if="confirming" :message="`Delete ${template.name}?`" :busy="busy" @keep="keep" @confirm="remove" />
 
     <ContextMenu v-else :modal="false">
@@ -157,5 +180,51 @@ function keep(): void {
 
 .is-off {
   opacity: 0.55;
+}
+
+.p-sig-row {
+  position: relative;
+}
+
+.p-sig-row.is-selected :deep(.p-nav-row) {
+  background: var(--hover);
+  color: var(--fg);
+  opacity: 1;
+}
+
+.p-sig-row__box {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  opacity: 0;
+}
+
+.p-sig-row__box span {
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--fg-faint);
+}
+
+.is-selected .p-sig-row__box span {
+  background: var(--fg);
+  box-shadow: none;
+  color: var(--bg);
+}
+
+.p-sig-row:hover .p-sig-row__box,
+.is-selecting .p-sig-row__box,
+.p-sig-row__box:focus-visible {
+  opacity: 1;
+}
+
+.p-sig-row:hover .p-sig-row__sev,
+.is-selecting .p-sig-row__sev {
+  visibility: hidden;
 }
 </style>

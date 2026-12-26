@@ -77,7 +77,7 @@ def crawl(menus: bool, cookie: str = '', max_pages: int = 60) -> Tuple[Dict[str,
 def test_every_page_of_the_menu_is_read_and_its_inputs_found() -> None:
     result, posted = crawl(menus=True)
 
-    assert {path for path in result['injection_paths'] if path.startswith('/bug_') and 'title={{payload}}' in path} == {f'/bug_{number}.php?title={{{{payload}}}}&action=' for number in range(20)}
+    assert {path for path in result['injection_paths'] if path.startswith('/bug_') and 'title={{payload}}' in path} == {f'/bug_{number}.php?title={{{{payload}}}}&action=search' for number in range(20)}
     assert len(posted) == len(PAGES), 'each choice is sent once, though every page repeats the menu'
     assert all(fields['form'] == ['submit'] and 'security_level' not in fields for _path, fields in posted)
     assert result['menus'] == [{'path': '/portal.php', 'choices': len(PAGES), 'opened': True, 'pages': 20}]

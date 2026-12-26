@@ -76,4 +76,4 @@ User only: agents and requests with agent headers are refused.
 | Route | Purpose |
 |---|---|
 | `POST /signatures/import?dry_run=&active=` | Multipart field `file`; answers counts, `refused` by reason and the first templates |
-| `POST /signatures/bulk` | `{ids, action}` with `on`, `off` or `delete` |
+| `POST /signatures/bulk` | `{ids, action}` or `{match, action}` with `on`, `off` or `delete`; `match` is `{search, kind, group}` as the library shows it |

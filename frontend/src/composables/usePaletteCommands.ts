@@ -10,7 +10,8 @@ import { watchDebounced } from '@vueuse/core'
 import { computed, ref, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { NoteSummary } from '@/api/notesTypes'
-import { notesApi } from '@/api/resources'
+import { notesApi, signaturesApi } from '@/api/resources'
+import type { Signature } from '@/api/types'
 import type { IconName } from '@/components/icons/icon-paths'
 import { type MessageKey, t } from '@/i18n'
 import { useAgentCommands } from '@/composables/useAgentCommands'
@@ -69,24 +70,30 @@ export function usePaletteCommands(query: Ref<string>) {
   const agentCommands = useAgentCommands()
   const historyLayout = useDetailLayout('history')
   const notes = ref<NoteSummary[]>([])
+  const signatures = ref<Signature[]>([])
 
   /**
-   * Notes are searched by the backend, titles and text, shortly after
-   * typing stops.
+   * Notes (titles and text) and signatures are searched by the backend
+   * shortly after typing stops.
    */
   watchDebounced(query, async (value) => {
     const search = value.trim()
 
     if (search.length < 2 || !workspace.ready) {
       notes.value = []
+      signatures.value = []
 
       return
     }
 
-    const page = await notesApi.list({ search, limit: 8 }).catch(() => null)
+    const [page, library] = await Promise.all([
+      notesApi.list({ search, limit: 8 }).catch(() => null),
+      signaturesApi.page({ search, limit: 8 }).catch(() => null),
+    ])
 
     if (query.value.trim() === search) {
       notes.value = page?.items ?? []
+      signatures.value = library?.items ?? []
     }
   }, { debounce: 180 })
 
@@ -226,15 +233,16 @@ export function usePaletteCommands(query: Ref<string>) {
         })
       }
 
-      for (const template of templates.items) {
+      for (const template of signatures.value) {
         list.push({
-          id: `sig-${template.pk}`,
+          id: `sig-${template.id}`,
           group: 'Jump to',
           label: template.signature_id,
           sub: t('palette.jump.signature', { version: template.version }),
           icon: 'signature',
+          found: true,
           run: () => {
-            void templates.setActive(template.id)
+            void templates.setActive(String(template.id)).catch(ui.fail)
             void router.push('/signatures')
           },
         })

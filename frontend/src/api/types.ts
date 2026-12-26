@@ -567,6 +567,36 @@ export interface ExportReview {
 
 export type SignatureBulkAction = 'on' | 'off' | 'delete'
 
+export type SignatureKind = 'all' | 'active' | 'custom' | 'imported'
+
+/**
+ * What the library shows: a search, a filter and one of its groups.
+ */
+export interface SignatureMatch {
+  search?: string
+  kind?:   SignatureKind
+  group?:  string
+}
+
+/**
+ * The signatures an action is for: listed, or all that a match finds.
+ */
+export type SignatureTarget = { ids: number[] } | { match: SignatureMatch }
+
+export interface SignatureGroup {
+  name:    string
+  total:   number
+  active:  number
+  builtin: number
+}
+
+export interface SignaturePage {
+  items:  Signature[]
+  total:  number
+  groups: SignatureGroup[]
+  counts: Record<SignatureKind, number>
+}
+
 /**
  * What an import of Nuclei templates did, or in a dry run would do.
  */

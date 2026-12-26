@@ -146,6 +146,11 @@ const scans = {
     redirect:   'Open redirect',
     traversal:  'Path traversal',
     ssti:       'Template injection',
+    cmdi:       'Command injection',
+    phpi:       'PHP code injection',
+    xpathi:     'XPath injection',
+    xxe:        'XXE',
+    ssrf:       'Server-side request forgery',
   },
   stage: {
     crawl:             'Crawling',

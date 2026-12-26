@@ -41,24 +41,32 @@ def marker() -> str:
     return f'{token}"\'<x{token}>'
 
 
-def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base_url: str, probe: str) -> List[Dict[str, Any]]:
+def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base_url: str, probe: str, defaults: Optional[Dict[tuple, Dict[str, str]]] = None) -> List[Dict[str, Any]]:
     """
     One probe per parameter the crawl found: the request to send with the
     marker in that parameter, and the parameter's name. Query parameters
     come from the crawler's injection paths, body parameters from its GET
     and POST forms. Each parameter appears once.
 
+    A form's other fields are sent with the value the page would send for
+    them: a submit button's own value and a select's choice come from
+    `defaults`, so a server that only acts on its submit button or a valid
+    choice processes the request; the rest fall back to a filler.
+
     Args:
         endpoints: Injection paths like `/search?q={{payload}}`.
         forms: Form inventory entries `{method, path, inputs}`.
         base_url: Address the scan starts from, for the host and scheme.
         probe: The marker to place in the parameter under test.
+        defaults: `(method, path)` to the fixed values of that form's
+            controls, as the crawler saw them.
 
     Returns:
         `{method, url, body, parameter}`; body is None for a query probe.
     """
 
     root = urlsplit(base_url)
+    defaults = defaults or {}
     queries: List[Dict[str, Any]] = []
     form_points: List[Dict[str, Any]] = []
 
@@ -80,9 +88,10 @@ def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base
         fields = [str(name) for name in (form.get('inputs') or form.get('fields') or []) if name]
         method = str(form.get('method') or 'GET').upper()
         action = str(form.get('path') or form.get('action') or '/')
+        fixed = defaults.get((method, action.split('?', 1)[0])) or {}
 
         for name in fields:
-            body = urlencode([(field, probe if field == name else 'test') for field in fields])
+            body = urlencode([(field, probe if field == name else (fixed.get(field) or 'test')) for field in fields])
 
             if method == 'POST':
                 make(form_points, 'POST', action, body, name)

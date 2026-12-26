@@ -148,6 +148,11 @@ const scans: ScansMessages = {
     redirect:   'Открытые перенаправления',
     traversal:  'Обход каталогов',
     ssti:       'Инъекции в шаблоны',
+    cmdi:       'Инъекция команд ОС',
+    phpi:       'Инъекция PHP-кода',
+    xpathi:     'Инъекция XPath',
+    xxe:        'XXE',
+    ssrf:       'Подделка серверных запросов',
   },
   stage: {
     crawl:             'Обход',

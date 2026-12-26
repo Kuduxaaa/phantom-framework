@@ -4,7 +4,7 @@ Signature schemas.
 
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from app.models import SignatureSource
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
@@ -30,13 +30,35 @@ class SignatureUpdate(Schema):
     is_active: Optional[bool] = None
 
 
-class SignatureBulk(Schema):
+SignatureKind = Literal['all', 'active', 'custom', 'imported']
+
+
+class SignatureMatch(Schema):
     """
-    Turn signatures on or off, or delete custom ones, in one step.
+    What the library shows: a search, a filter and one of its groups.
     """
 
-    ids:    List[int] = Field(min_length=1, max_length=20_000)
+    search: Optional[str] = Field(default=None, max_length=255)
+    kind:   SignatureKind = 'all'
+    group:  Optional[str] = Field(default=None, max_length=100)
+
+
+class SignatureBulk(Schema):
+    """
+    Turn signatures on or off, or delete custom ones, in one step: the
+    ones listed in `ids`, or all that `match` finds.
+    """
+
+    ids:    Optional[List[int]] = Field(default=None, min_length=1, max_length=20_000)
+    match:  Optional[SignatureMatch] = None
     action: Literal['on', 'off', 'delete']
+
+    @model_validator(mode='after')
+    def one_target(self) -> 'SignatureBulk':
+        if (self.ids is None) == (self.match is None):
+            raise ValueError('Give either ids or match')
+
+        return self
 
 
 class SignatureBulkResult(Schema):
@@ -84,6 +106,29 @@ class SignatureRead(ReadSchema):
     execution_count: int = 0
     success_count:   int = 0
     updated_at:      Optional[UTCDateTime] = None
+
+
+class SignatureGroup(Schema):
+    """
+    One group of the library and its counts under the search and filter.
+    """
+
+    name:    str
+    total:   int
+    active:  int
+    builtin: int
+
+
+class SignaturePage(Schema):
+    """
+    A part of the library: `total` and `groups` are of all that matches,
+    `counts` of the whole library by filter.
+    """
+
+    items:  List[SignatureRead]
+    total:  int
+    groups: List[SignatureGroup]
+    counts: Dict[str, int]
 
 
 class SignatureDetail(SignatureRead):

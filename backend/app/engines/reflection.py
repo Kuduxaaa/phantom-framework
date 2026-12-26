@@ -15,6 +15,7 @@ The outcome is classified by the same rules signatures use
 import asyncio
 
 from typing import Any, Dict
+from urllib.parse import urlsplit
 
 from app.core.scanners.reflection import marker, path_probe_points, path_verdict, probe_points, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
@@ -24,6 +25,44 @@ from app.engines.registry import engine_registry
 FORM = {'Content-Type': 'application/x-www-form-urlencoded'}
 
 REQUEST_HEADERS = ('Referer', 'User-Agent', 'X-Forwarded-For', 'X-Forwarded-Host', 'Origin')
+
+MAX_HEADER_PAGES = 20
+"""
+Request headers are echoed by the page that handles them, not only by the
+page the scan starts from, so a sample of the pages the crawl reached is
+probed, capped so a large site does not multiply header requests without
+bound.
+"""
+
+
+def header_pages(base_url: str, pages: Any) -> list:
+    """
+    A sample of distinct page addresses to probe request headers against,
+    the scan's start first, each path once.
+    """
+
+    out: list = []
+    seen: set = set()
+
+    for url in [base_url, *(pages or [])]:
+        path = urlsplit(url).path or '/'
+
+        if path not in seen:
+            seen.add(path)
+            out.append(url)
+
+        if len(out) >= MAX_HEADER_PAGES:
+            break
+
+    return out
+
+
+def defaults_map(rows: Any) -> Dict[tuple, Dict[str, str]]:
+    """
+    Form control defaults keyed by `(method, path)` for `probe_points`.
+    """
+
+    return {(str(row.get('method') or 'GET').upper(), str(row.get('path') or '')): row.get('defaults') or {} for row in rows or []}
 
 KINDS = {
     'runs': {
@@ -66,7 +105,7 @@ class ReflectionEngine(Engine):
     name = 'reflection'
     title = 'Reflected input'
     description = 'Places a harmless marker in each parameter the crawl found, and in request headers such as Referer and User-Agent, and reports where the answer reflects it into the page unescaped.'
-    consumes = ('endpoints', 'forms', 'path_points')
+    consumes = ('endpoints', 'forms', 'form_defaults', 'path_points', 'pages')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -80,14 +119,14 @@ class ReflectionEngine(Engine):
         """
 
         probe = marker()
-        points = probe_points(context.consume('endpoints'), context.consume('forms'), context.base_url, probe)
+        points = probe_points(context.consume('endpoints'), context.consume('forms'), context.base_url, probe, defaults_map(context.consume('form_defaults')))
         paths = path_probe_points(context.consume('path_points'), context.base_url, probe)
 
         for point in paths:
             point['kind'] = 'path'
 
         points += paths
-        points += [{'method': 'GET', 'url': context.base_url, 'body': None, 'kind': 'header', 'header': name, 'parameter': f'header:{name}'} for name in REQUEST_HEADERS]
+        points += [{'method': 'GET', 'url': page, 'body': None, 'kind': 'header', 'header': name, 'parameter': f'header:{name}'} for page in header_pages(context.base_url, context.consume('pages')) for name in REQUEST_HEADERS]
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
         state = {'checked': 0, 'runs': 0, 'markup': 0}

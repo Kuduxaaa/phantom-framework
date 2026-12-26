@@ -1,52 +1,52 @@
+import { reactive } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { signatureGroupMenu } from '@/utils/menus/signature'
 
-const store: { items: unknown[] } = { items: [] }
+const row = (pk: number, category: string, source = 'builtin') => ({ id: String(pk), pk, name: `Signature ${pk}`, category, source, is_active: true })
+const group = (name: string, total: number, builtin = total) => ({ name, total, builtin, active: total })
 
-vi.mock('@/stores/templates', () => ({ useTemplatesStore: () => store }))
-
-const { GROUP_ROWS, matchesSignature, useSignatureList } = await import('@/composables/useSignatureList')
-
-const template = {
-  id: '1', pk: 1, signature_id: 'fuzz-param-sqli', name: 'SQL Injection - Parameter Fuzzing', severity: 'medium',
-  category: 'fuzzing', tags: ['sqli', 'injection'], is_active: true, execution_count: 0, success_count: 0,
-  version: '1.0', author: 'Phantom', description: '', source: 'builtin',
-} as const
-
-describe('matchesSignature', () => {
-  it('matches name, id and tags, ignoring case', () => {
-    expect(matchesSignature(template as never, '')).toBe(true)
-    expect(matchesSignature(template as never, 'sql inj')).toBe(true)
-    expect(matchesSignature(template as never, 'param-sqli')).toBe(true)
-    expect(matchesSignature(template as never, 'injection')).toBe(true)
-    expect(matchesSignature(template as never, 'xss')).toBe(false)
-  })
+const store = reactive({
+  items:  [row(10, 'custom', 'user'), row(1, 'fuzzing'), row(2, 'fuzzing')],
+  groups: [group('custom', 1, 0), group('fuzzing', 9000)],
+  total:  9001,
+  query:  '',
+  kind:   'all',
+  match:  { search: 'sql', kind: 'all' },
+  load:   vi.fn(async () => undefined),
 })
 
-describe('imported signatures', () => {
-  it('have a group of their own, are not counted as written by you, and a long group opens', () => {
-    store.items = [
-      { ...template, id: 'mine', category: 'custom', source: 'user' },
-      ...Array.from({ length: GROUP_ROWS + 5 }, (_, index) => ({ ...template, id: `n${index}`, category: 'nuclei', source: 'user' })),
-    ]
+vi.mock('@/stores/templates', () => ({ useTemplatesStore: () => store }))
+vi.mock('@/stores/ui', () => ({ useUiStore: () => ({ fail: vi.fn() }) }))
 
-    const { counts, filter, groups, openGroup } = useSignatureList()
+const { useSignatureList } = await import('@/composables/useSignatureList')
 
-    expect(counts.value).toMatchObject({ custom: 1, imported: GROUP_ROWS + 5 })
+describe('the signature list', () => {
+  it('puts a heading with the count of all that match before each group', () => {
+    const { entries } = useSignatureList()
 
-    filter.value = 'imported'
-
-    expect(groups.value.map((group) => [group.category, group.items.length, group.shown.length])).toEqual([['nuclei', GROUP_ROWS + 5, GROUP_ROWS]])
-
-    openGroup('nuclei')
-
-    expect(groups.value[0]?.shown.length).toBe(GROUP_ROWS + 5)
+    expect(entries.value.map((entry) => (entry.group ? `${entry.group.name} ${entry.group.total}` : entry.template.pk)))
+      .toEqual(['custom 1', 10, 'fuzzing 9000', 1, 2])
   })
 
-  it('offer to delete a group only when none is built in', () => {
-    const mine = { ...template, source: 'user' }
+  it('selects rows by id, and all of them as the search, loaded or not', () => {
+    const list = useSignatureList()
 
-    expect(signatureGroupMenu([mine] as never).map((item) => item.id)).toEqual(['off', 'delete'])
-    expect(signatureGroupMenu([mine, { ...template, is_active: false }] as never).map((item) => item.id)).toEqual(['on', 'off'])
+    list.pick(10, 'toggle')
+    expect([list.count.value, list.deletable.value]).toEqual([1, true])
+
+    list.pick(2, 'range')
+    expect(list.target.value).toEqual({ ids: [10, 1, 2] })
+    expect(list.deletable.value).toBe(false)
+
+    list.selectAll()
+    expect([list.count.value, list.target.value, list.isSelected(777)]).toEqual([9001, { match: store.match }, true])
+
+    list.clear()
+    expect(list.count.value).toBe(0)
+  })
+
+  it('offers to delete a group only when none is built in', () => {
+    expect(signatureGroupMenu(group('custom', 2, 0)).map((item) => item.id)).toEqual(['off', 'delete'])
+    expect(signatureGroupMenu({ ...group('fuzzing', 2), active: 1 }).map((item) => item.id)).toEqual(['on', 'off'])
   })
 })

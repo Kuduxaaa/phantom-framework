@@ -422,6 +422,59 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         return points
 
+    async def xml_requests_of(self, url: str, limit: int) -> List[Dict[str, Any]]:
+        """
+        Requests of a site the user sent with an XML body: captured or
+        imported POST, PUT or PATCH requests whose content type is XML and
+        whose body opens with an element, newest first, one for every path.
+        The XXE stage resends each with a declared entity, so a scan reaches
+        an application's XML endpoints, not only its query parameters and
+        forms.
+
+        Args:
+            url: Any address of the site.
+            limit: Most requests to return.
+        """
+
+        parts = urlsplit(url)
+        port = parts.port or (443 if parts.scheme == 'https' else 80)
+
+        result = await self.session.execute(
+            select(ProxyFlow)
+            .where(
+                ProxyFlow.source.in_((FlowSource.PROXY, FlowSource.IMPORT)),
+                ProxyFlow.method.in_(('POST', 'PUT', 'PATCH')),
+                ProxyFlow.scheme == parts.scheme,
+                ProxyFlow.host == (parts.hostname or ''),
+                ProxyFlow.port == port,
+            )
+            .order_by(ProxyFlow.id.desc())
+            .limit(PAGES_READ)
+        )
+
+        seen: Set[str] = set()
+        points: List[Dict[str, Any]] = []
+
+        for flow in result.scalars():
+            content_type = next((value for name, value in flow.request_headers or [] if name.lower() == 'content-type'), '')
+            raw = flow.request_body
+
+            if 'xml' not in content_type.lower() or not raw:
+                continue
+
+            try:
+                text = raw.decode() if isinstance(raw, (bytes, bytearray)) else str(raw)
+            except (ValueError, UnicodeDecodeError):
+                continue
+
+            if '<' not in text or flow.path in seen or len(points) >= limit:
+                continue
+
+            seen.add(flow.path)
+            points.append({'method': flow.method, 'path': flow.path, 'body': text})
+
+        return points
+
     async def distinct_origins(self) -> List[Tuple[str, int]]:
         """
         Every host and port seen in a workspace's history.
