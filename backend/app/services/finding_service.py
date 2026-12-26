@@ -533,7 +533,9 @@ class FindingService(BaseService):
         A weakness the scan already tracks is not recorded twice; instead
         the existing finding is re-confirmed and re-linked to this scan, so
         every run of the same scan reports the same confirmed findings
-        rather than appearing to find nothing on the second run.
+        rather than appearing to find nothing on the second run. A tracked
+        finding whose evidence shows no proof takes the proof of this run;
+        its words and severity stay as they are.
 
         Args:
             target_id: Scanned target.
@@ -554,6 +556,10 @@ class FindingService(BaseService):
         )
 
         if duplicate is not None:
+            if duplicate.status not in CLOSED and self._has_reflection(values.get('evidence')) and not self._has_reflection(duplicate.evidence):
+                duplicate.evidence = values['evidence']
+                await self.commit()
+
             return await self._confirm_existing(duplicate, scan_id)
 
         try:

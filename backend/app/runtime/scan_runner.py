@@ -644,8 +644,8 @@ class ScanRunner:
                 await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} host(s) outside this scan')
 
             if not http.with_session and closed - answered:
-                summary['needs_sign_in'] = len(closed - answered)
-                await self._log(state, 'warn', f'{len(closed - answered)} address(es) asked for a sign-in and this scan had none: choose a saved account in New scan to test behind it')
+                count = summary['needs_sign_in'] = len(closed - answered)
+                await self._log(state, 'warn', f'{count} {"address" if count == 1 else "addresses"} asked for a sign-in and this scan had none: choose a saved account in New scan to test behind it')
 
             completed = True
             await self._log(state, 'info', f'Testing done: {len(state.confirmed_ids)} finding(s) so far')

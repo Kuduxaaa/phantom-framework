@@ -192,3 +192,26 @@ def test_a_scan_confirms_what_an_agent_recorded_with_a_value_in_the_url(client: 
     other = record(client, host['id'], 10, 'XSS: GET /other', 'CWE-79', 'http://127.0.0.1:8097/other', scan_id=scan_id)
 
     assert other.created
+
+
+def test_a_repeat_adds_the_proof_and_keeps_what_the_user_wrote(client: TestClient, workspace: dict) -> None:
+    """
+    A finding recorded without proof takes it from the next scan; the
+    user's title and severity stay, and later proof does not replace it.
+    """
+
+    host = target(client, '127.0.0.1')
+    url = 'http://127.0.0.1:8097/api/user'
+    proof = lambda text: {'matches': [{'url': url, 'reflection': text}], 'total_matches': 1}
+
+    first = record(client, host['id'], 10, 'Open policy', 'CWE-942', url, evidence={'matches': [{'url': url, 'reflection': None}]})
+    path = f'{workspace_url()}/findings/{first.finding.id}'
+    client.patch(path, json={'severity': 'low'})
+
+    record(client, host['id'], 10, 'Open policy', 'CWE-942', url, evidence=proof('x-policy: open'))
+    record(client, host['id'], 10, 'Open policy', 'CWE-942', url, evidence=proof('x-policy: later'))
+
+    kept = client.get(path).json()
+
+    assert kept['evidence']['matches'][0]['reflection'] == 'x-policy: open'
+    assert kept['severity'] == 'low'
