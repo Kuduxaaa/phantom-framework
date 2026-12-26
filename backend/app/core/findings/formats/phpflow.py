@@ -25,6 +25,14 @@ INCLUDE = Kind('File inclusion in source code', 'CWE-98', 'high', 'Choose the fi
 
 XSS = Kind('Cross-site scripting in source code', 'CWE-79', 'medium', 'Pass the value through `htmlspecialchars` with `ENT_QUOTES` where it is written into the page.')
 
+XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Parse untrusted XML without `LIBXML_NOENT` or `LIBXML_DTDLOAD`; leave entity substitution and DTD loading off.')
+
+ENTITY_FLAGS = {'libxml_noent', 'libxml_dtdload'}
+"""
+The `libxml` options that turn on entity substitution or DTD loading, so
+untrusted XML can pull in a file or a URL.
+"""
+
 NOWHERE: FrozenSet[Kind] = frozenset()
 
 BROWSER_ONLY = frozenset({XSS, REDIRECT})
@@ -726,6 +734,14 @@ class Page:
         if reached:
             self.found.setdefault((line, kind), {'kind': kind, 'line': line, 'source': min(reached), 'call': call, 'function': self.function})
 
+    def entities(self, arguments: List[Tuple[int, int]]) -> bool:
+        """
+        Whether a `libxml` option that turns on entity or DTD processing is
+        named in the arguments, so the parser will read entities.
+        """
+
+        return any(self.code[at].kind == 'name' and self.code[at].value.lower() in ENTITY_FLAGS for begin, stop in arguments for at in range(begin, stop))
+
     def called(self, index: int, env: Env) -> None:
         """
         Check one call for request data it must not receive.
@@ -745,6 +761,8 @@ class Page:
                 self.report(TEMPLATE, self.value(*arguments[0], env), line, name)
             elif name in ('display', 'fetch') and arguments and re.match(r'\s*(?:string|eval):', self.lead(*arguments[0]), re.I):
                 self.report(TEMPLATE, self.value(*arguments[0], env), line, name)
+            elif name in ('loadxml', 'loadhtml') and arguments and self.entities(arguments):
+                self.report(XXE, self.value(*arguments[0], env), line, name)
 
             return
 
@@ -757,6 +775,8 @@ class Page:
             self.report(FETCH, self.value(*arguments[2], env), line, name)
         elif name in ('printf', 'print_r', 'die', 'exit') and not (name == 'print_r' and len(arguments) > 1):
             self.report(XSS, self.items(index + 2, self.ends[index + 1], env), line, name)
+        elif name == 'simplexml_load_string' and arguments and self.entities(arguments):
+            self.report(XXE, self.value(*arguments[0], env), line, name)
         elif name in CALLS:
             kind, place = CALLS[name]
 

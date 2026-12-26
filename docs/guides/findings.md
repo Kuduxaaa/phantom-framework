@@ -297,7 +297,10 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   `include`, for output into the page (cross-site scripting) and for a
   template built from request data at run time (`Twig\Environment::createTemplate`,
   or a Smarty `display`/`fetch` on a `string:` or `eval:` resource; template
-  injection). Phantom remembers what an escape is for:
+  injection), and for XML parsed with entity or DTD loading turned on
+  (`simplexml_load_string`, `DOMDocument::loadXML`/`loadHTML` with
+  `LIBXML_NOENT` or `LIBXML_DTDLOAD`; external-entity injection). Phantom
+  remembers what an escape is for:
   `htmlspecialchars` makes a value safe for the page, not for SQL. A cookie or
   a header written into the page is not reported, since another site cannot
   set it. Blade, Twig and other template files are not read.
