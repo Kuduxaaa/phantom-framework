@@ -81,7 +81,7 @@ SQL_MAYBE = {'execute', 'query', 'queryforobject', 'queryforlist', 'queryformap'
 Methods that run SQL only on a database-like receiver.
 """
 
-DB_HINT = re.compile(r'jdbc|template|statement|connection|conn|session|entitymanager|\bem\b|datasource|db|sql|dsl|dao|repository', re.I)
+DB_HINT = re.compile(r'jdbc|template|statement|connection|conn|session|entitymanager|\bem\b|\bst\b|\bstmt\b|datasource|db|sql|dsl|dao|repository', re.I)
 
 INCIDENTAL_DB = re.compile(r'feedback|disconnect|carpool|poolside', re.I)
 
@@ -573,9 +573,9 @@ class Source:
         elif name == 'command' and 'processbuilder' in owner:
             kind, context, any_arg = COMMAND, 'shell', True
         elif new and klass in FILE_CLASSES:
-            kind, index, context = READ, 0, 'path'
+            kind, context, any_arg = READ, 'path', True
         elif name == 'get' and owner in ('paths',):
-            kind, index, context = READ, 0, 'path'
+            kind, context, any_arg = READ, 'path', True
         elif name == 'sendredirect':
             kind, index, context = REDIRECT, 0, 'url'
         elif name in ('write', 'print', 'println', 'append', 'format', 'printf') and self.to_response(start, opened):
@@ -610,9 +610,9 @@ class Source:
             return
 
         chosen = arguments[index] if -len(arguments) <= index < len(arguments) else arguments[0]
-        line = self.taint(chosen[0], chosen[1], env)
+        line = next((found for a, b in self.split(chosen[0], chosen[1], {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
 
-        if line is not None and not self.sanitised(chosen[0], chosen[1], context):
+        if line is not None:
             self.record(kind, self.code[start].line, line)
 
     def to_response(self, start: int, opened: int) -> bool:

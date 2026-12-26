@@ -527,20 +527,29 @@ class Script:
 
         return line
 
-    def from_request(self, start: int, end: int) -> bool:
+    def request_rooted(self, start: int, end: int) -> bool:
         """
-        Whether the value begins with server request data read straight from
-        the request object (`req.query.url`, `request.body.target`), not a
-        browser source and not through a variable. Used for server-side
-        request forgery, where only a value whose host the request controls
-        is a finding: `fetch(req.query.url)` is, `fetch('https://api/' + id)`
-        and a value taken through a local variable are not.
+        Whether server request data (`req.query.url`, `request.body.target`)
+        appears anywhere in the value, read straight from the request object
+        and not through a browser source. Used for server-side request
+        forgery, where only a value whose host the request can choose is a
+        finding: `fetch(req.query.url)` and `fetch('http://' + req.query.host)`
+        are, a browser source is not, and a fixed host with only the path
+        tainted (`fetch('https://api/' + id)`) is left to `fixed_target`. A
+        request part reached through a local variable is not followed here.
         """
 
-        if start >= end or self.code[start].kind != 'name' or self.code[start].value.lower() not in REQUEST_ROOTS:
-            return False
+        at = start
 
-        return self.is_(start + 1, '.') and start + 2 < end and self.code[start + 2].kind == 'name' and self.code[start + 2].value.lower() in REQUEST_PARTS
+        while at < end:
+            if (self.code[at].kind == 'name' and self.code[at].value.lower() in REQUEST_ROOTS
+                    and self.is_(at + 1, '.') and at + 2 < end
+                    and self.code[at + 2].kind == 'name' and self.code[at + 2].value.lower() in REQUEST_PARTS):
+                return True
+
+            at += 1
+
+        return False
 
     def sanitised(self, start: int, stop: int, context: str) -> bool:
         path = self.dotted(start, stop)
@@ -689,9 +698,9 @@ class Script:
         if kind is REDIRECT and self.fixed_target(value[0], value[1]):
             return
 
-        line = self.taint(value[0], value[1], env)
+        line = next((found for a, b in self.split(value[0], value[1], {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
 
-        if line is not None and not self.sanitised(value[0], value[1], context):
+        if line is not None:
             self.record(kind, self.code[start].line, line)
 
     def check_call(self, start: int, opened: int, env: Env) -> None:
@@ -756,15 +765,15 @@ class Script:
 
         chosen = arguments[index] if -len(arguments) <= index < len(arguments) else arguments[0]
 
-        if kind is FETCH and not self.from_request(chosen[0], chosen[1]):
+        if kind is FETCH and (self.fixed_target(chosen[0], chosen[1]) or not self.request_rooted(chosen[0], chosen[1])):
             return
 
         if kind is REDIRECT and self.fixed_target(chosen[0], chosen[1]):
             return
 
-        line = self.taint(chosen[0], chosen[1], env)
+        line = next((found for a, b in self.split(chosen[0], chosen[1], {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
 
-        if line is not None and not self.sanitised(chosen[0], chosen[1], context):
+        if line is not None:
             self.record(kind, self.code[start].line, line)
 
     def call_open(self, start: int, end: int) -> int:

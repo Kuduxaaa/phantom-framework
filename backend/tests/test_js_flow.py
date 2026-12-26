@@ -45,6 +45,9 @@ WEAK = {
     'ssrf axios get':        ('axios.get(req.body.target);', 'CWE-918'),
     'ssrf tainted host':     ('http.get(req.params.next + "/status");', 'CWE-918'),
     'ssrf bare client':      ('got(req.query.dest);', 'CWE-918'),
+    'ssrf concat host':      ('axios.get("http://" + req.query.host + "/x");', 'CWE-918'),
+    'ssrf template host':    ('fetch(`http://${req.query.host}/x`);', 'CWE-918'),
+    'xss mixed escape':      ('el.innerHTML = encodeURIComponent(a) + location.hash;', 'CWE-79'),
 }
 
 SAFE = {
