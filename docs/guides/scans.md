@@ -49,6 +49,7 @@ under the same policy as the proxy.
 | `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
+| `crawl.menus` | `false` | Also post the choices of a form that is only a menu, to read the pages it opens, see [Engines](#engines). **Open the pages of menus** in the new-scan form |
 | `crawl.api_metadata` | `true` | Also ask for an API description at the usual locations (three GET requests) |
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
 | `research.max_requests`, `max_minutes`, `max_tokens` | `200`, `45`, `1000000` | How far [research](./scan-research.md#limits) may go |
@@ -251,7 +252,7 @@ reaches 1,000 records or 256,000 characters of paths and names.
 `crawler.input_points` counts GET inputs plus distinct POST fields by
 action path and name. `parameters` and `endpoints` retain their GET meaning.
 Asset sync adds observed POST actions and their field names under POST.
-Discovery never submits a form or adds an unrequested action to traffic.
+Unless `crawl.menus` is on, discovery never submits a form, and it never adds an unrequested action to traffic.
 
 Each HTTP scan starts its own cookie jar from the selected account or
 configured Cookie header. Server updates and expiry apply on subsequent
@@ -347,7 +348,7 @@ is for you only (`GET|PUT /scan-retention`).
   in a script, or at `/openapi.json`, `/swagger.json` or `/v3/api-docs`
   while `crawl.api_metadata` is on) adds each GET operation's query
   parameters. Templated paths, other hosts and static assets are not
-  followed, and only GET requests are sent: other methods in an API
+  followed, and apart from menus only GET requests are sent: other methods in an API
   description are never called. To crawl behind a sign-in, give the scan
   the session in `http.headers` (for example a `Cookie`), or sign in with
   a [session account](session-profiles.md). A scan given a session keeps
@@ -357,8 +358,15 @@ is for you only (`GET|PUT /scan-retention`).
   the scan can run, it signs back in and goes on; given only a `Cookie` it
   reads one page at a time to name the address, records it and skips it on
   the next scan of that target. An application that hides its pages behind a
-  form or a script menu (a `<select>` of bug numbers, say) gives a
-  link-following crawler nothing to find: browse it once through the proxy
+  form or a script menu (a `<select>` of page names, say) gives a
+  link-following crawler nothing to find. With `crawl.menus` on, the crawler
+  posts the choices of such a menu and reads the pages they redirect to. A form
+  counts as a menu when it has one list of four or more choices, a single
+  button and no other visible field, and none of its names say it changes
+  something (`delete`, `level`, `language`); three choices are tried first, and
+  the rest only follow when one of them opens another page of the site. The
+  words are English, so leave it off where a wrong POST could do harm. A menu
+  that was left alone is named in the scan's log. For other cases, browse it once through the proxy
   and the scan starts from those pages too, or add the `research` engine,
   which navigates like a person. Discovered parameters become injection
   points: payload-driven signatures are also sent against the target's own

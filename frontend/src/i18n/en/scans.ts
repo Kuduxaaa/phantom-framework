@@ -51,6 +51,7 @@ const scans = {
     minutes:        'Research minutes',
     tokens:         'Research tokens',
     scripts:        'Open pages in a browser, for apps built with JavaScript',
+    menus:          'Open the pages of menus (sends POST forms that only pick a page)',
     access:         'Check access control across the saved accounts',
     noAccounts:     'No accounts saved yet, so this stage will not run. Phantom repeats your captured requests as each account to find authorization holes.',
     addAccount:     'Add an account',

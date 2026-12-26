@@ -62,6 +62,7 @@ const {
   headerCount,
   headerIssueCount,
   runScripts,
+  openMenus,
   profile,
   useProfile,
   headers,
@@ -162,6 +163,7 @@ watch([researches, loading], () => {
 
           <div class="p-new-scan__toggles">
             <label><PToggle v-model="runScripts" :aria-label="t('scans.more.scripts')" /><span>{{ t('scans.more.scripts') }}</span></label>
+            <label><PToggle v-model="openMenus" :aria-label="t('scans.more.menus')" /><span>{{ t('scans.more.menus') }}</span></label>
             <label><PToggle v-model="access" :aria-label="t('scans.more.access')" /><span>{{ t('scans.more.access') }}</span></label>
             <p v-if="access"><template v-if="noAccounts">{{ `${t('scans.more.noAccounts')} ` }}</template><button type="button" class="p-new-scan__link" :aria-expanded="adding" @click="adding = !adding">{{ t('scans.more.addAccount') }}</button></p>
             <PAccessAddAccount v-if="access && adding" :host="host" @added="adding = false; onAccountAdded()" />

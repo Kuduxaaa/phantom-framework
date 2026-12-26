@@ -91,6 +91,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const environment = ref<string>('')
   const environments = ref<ExecutionEnvironment[]>([])
   const runScripts = ref<boolean>(true)
+  const openMenus = ref<boolean>(false)
   const account = ref<string>('')
   const accounts = ref<SessionProfile[]>([])
 
@@ -379,7 +380,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     void research.load()
   }
 
-  const typed: Ref<unknown>[] = [url, headers, account, environment, selectedEngines, severities, tags, depth, maxPages, rate, followRedirects, recordHistory, access, requests, minutes, tokens, unattendedChoice, runScripts]
+  const typed: Ref<unknown>[] = [url, headers, account, environment, selectedEngines, severities, tags, depth, maxPages, rate, followRedirects, recordHistory, access, requests, minutes, tokens, unattendedChoice, runScripts, openMenus]
 
   const about = (): string => JSON.stringify([props.targetId, props.url, props.engines])
 
@@ -455,7 +456,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
         url: startUrl(url.value),
         config: {
           engines: selectedEngines.value,
-          crawl: { depth: toInt(depth.value, 3), max_pages: toInt(maxPages.value, 100), browser: runScripts.value },
+          crawl: { depth: toInt(depth.value, 3), max_pages: toInt(maxPages.value, 100), browser: runScripts.value, menus: openMenus.value },
           signatures: {
             ids: [],
             tags: tags.value.split(',').map((tag) => tag.trim()).filter(Boolean),
@@ -509,6 +510,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     headerCount,
     headerIssueCount,
     runScripts,
+    openMenus,
     profile,
     useProfile,
     headers,

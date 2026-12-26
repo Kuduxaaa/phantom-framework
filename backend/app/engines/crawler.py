@@ -105,6 +105,7 @@ class CrawlerEngine(Engine):
             max_pages   = max_pages,
             concurrency  = 1 if watch is not None and watch.renew is None else int(context.config.get('http', {}).get('concurrency', 10)),
             api_metadata = bool(options.get('api_metadata', True)),
+            menus        = bool(options.get('menus', False)),
             after_batch  = partial(self._still_signed_in, context, watch) if watch is not None else None,
         )
 
@@ -138,6 +139,14 @@ class CrawlerEngine(Engine):
             + (f'; noted {len(result["files"])} file(s) to look at' if result.get('files') else '')
         )
 
+        menus = result.get('menus', [])
+
+        for menu in menus:
+            if menu['opened']:
+                await context.log(f'The menu on {menu["path"]} opened {menu["pages"]} pages')
+            elif not crawler.menus:
+                await context.log(f'{menu["path"]} has a menu of {menu["choices"]} choices that may open more pages. Turn on "Open the pages of menus" in a new scan to read them', 'warn')
+
         if context.http.spared:
             await context.log(f'Left {", ".join(sorted(context.http.spared)[:5])} alone, to stay signed in')
 
@@ -161,6 +170,7 @@ class CrawlerEngine(Engine):
             'endpoints':     len(endpoints),
             'api_documents': result.get('api_documents', 0),
             'scripts_read':  result.get('scripts_read', 0),
+            **({'menus': menus} if menus else {}),
             **({'files': len(result['files'])} if result.get('files') else {}),
             **({'address_limit_reached': True} if result['address_limit_reached'] else {}),
             **({'session_unsure': True} if unsure else {}),

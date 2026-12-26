@@ -201,7 +201,7 @@ export interface FindingPatch {
 
 export interface ScanConfig {
   engines: string[]
-  crawl: { depth: number; max_pages: number; browser?: boolean }
+  crawl: { depth: number; max_pages: number; browser?: boolean; menus?: boolean }
   signatures: { ids: string[]; tags: string[]; severities: Severity[] }
   http: { concurrency: number; requests_per_second?: number | null; timeout: number; follow_redirects: boolean; record_history?: boolean; headers: Record<string, string>; session_profile_id?: number | null }
   access?: { enabled: boolean }

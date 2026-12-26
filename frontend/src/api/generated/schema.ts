@@ -1165,6 +1165,7 @@ export interface CrawlOptions {
   api_metadata?: boolean
   browser?: boolean
   browser_pages?: number
+  menus?: boolean
 }
 
 export interface CveEntry {

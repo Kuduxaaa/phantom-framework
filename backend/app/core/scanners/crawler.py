@@ -6,7 +6,8 @@ for directed vulnerability scanning. Same-origin scripts are read for
 the paths they name (single-page application routes and API calls), and
 OpenAPI or Swagger documents (linked, named in a script, or at the
 usual locations when `api_metadata` is on) for their GET parameters.
-Only GET requests are sent.
+Only GET requests are sent, unless `menus` is on: then a form that is only a
+menu (`menus.py`) is posted to learn the pages it opens.
 """
 
 import asyncio
@@ -18,6 +19,7 @@ from typing import Dict, Any, List, Set, Optional, Callable
 
 from app.core.scanners.discovery import API_DOCUMENTS, api_document, get_operations, script_bases
 from app.core.scanners.forms import FormInventory, form_path
+from app.core.scanners.menus import MAX_CHOICES, Menu, body_of, menu_of, probes
 from app.core.scanners.script_reader import filled, read_script
 
 
@@ -46,6 +48,9 @@ class LinkExtractor(HTMLParser):
         self._form: Optional[Dict[str, Any]] = None
         self._owners: Dict[str, List[str]] = {}
         self._form_ids: Set[str] = set()
+        self._list: Optional[Dict[str, Any]] = None
+        self._text: Optional[List[str]] = None
+        self._value: Optional[str] = None
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
         a = dict(attrs)
@@ -68,6 +73,8 @@ class LinkExtractor(HTMLParser):
                 'action': (a.get('action') or '').strip(),
                 'method': (a.get('method') or 'GET').strip().upper(),
                 'inputs': inputs,
+                'enctype': (a.get('enctype') or '').strip().lower(),
+                'controls': [],
             }
             self.forms.append(self._form)
 
@@ -79,14 +86,57 @@ class LinkExtractor(HTMLParser):
                 elif self._form is not None:
                     self._form['inputs'].append(name)
 
+            if self._form is not None:
+                self._control(tag, a)
+
+        elif tag == 'option' and self._list is not None:
+            self._end_option()
+            self._value = a.get('value')
+            self._text = None if 'disabled' in a else []
+
         elif tag in ('script', 'img', 'link', 'iframe'):
             src = a.get('src') or a.get('href')
             if src:
                 self.links.append(src)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag in ('option', 'select', 'form'):
+            self._end_option()
+
+        if tag in ('select', 'form'):
+            self._list = None
+
+        if tag == 'button' and self._form is not None and self._form['controls'] and self._text is not None:
+            self._form['controls'][-1]['label'] = ' '.join(''.join(self._text).split())
+            self._text = None
+
         if tag == 'form' and self._form is not None:
             self._form = None
+
+    def handle_data(self, data: str) -> None:
+        if self._text is not None:
+            self._text.append(data)
+
+    def _control(self, tag: str, a: Dict[str, Optional[str]]) -> None:
+        """
+        Keep a field of the open form with what a browser would send for it.
+        """
+
+        self._end_option()
+        kind = (a.get('type') or ('submit' if tag == 'button' else 'text')).lower() if tag in ('input', 'button') else tag
+        kind = 'submit' if kind == 'image' else 'select' if tag == 'select' and 'multiple' not in a else kind
+        kind = 'other' if tag == 'select' and 'multiple' in a or a.get('form') else kind
+        control = {'type': kind, 'name': a.get('name') or '', 'value': a.get('value') or '', 'label': '', 'options': []}
+        self._form['controls'].append(control)
+        self._list = control if tag == 'select' else None
+        self._text = [] if tag == 'button' else None
+
+    def _end_option(self) -> None:
+        if self._list is not None and self._text is not None:
+            label = ' '.join(''.join(self._text).split())
+            self._list['options'].append((label if self._value is None else self._value, label))
+
+        self._text = None if self._list is not None else self._text
 
 
 class Crawler:
@@ -106,6 +156,7 @@ class Crawler:
         concurrency: int = 10,
         api_metadata: bool = True,
         after_batch: Optional[Callable] = None,
+        menus: bool = False,
     ):
         """
         Initialize the crawler.
@@ -120,6 +171,8 @@ class Crawler:
                 `/v3/api-docs`).
             after_batch: Awaited with the requests just sent, `[(url,
                 response)]`; returns the responses to go on with.
+            menus: Post the choices of a form that is only a menu, to
+                learn the pages it opens.
         """
         self.http_client = http_client
         self.max_depth = max_depth
@@ -127,7 +180,10 @@ class Crawler:
         self.concurrency = concurrency
         self.api_metadata = api_metadata
         self.after_batch = after_batch
+        self.menus = menus
         self._api_documents = 0
+        self._menus_seen: Dict[tuple, Dict[str, Any]] = {}
+        self._menu_cut = False
 
         self._visited: Set[str] = set()
         self._answered = 0
@@ -267,6 +323,7 @@ class Crawler:
                     path = form_path(start_url, response.get('url') or url, form['action'], extractor.base)
                     if path is not None:
                         self._record_form(form['method'], path, form['inputs'])
+                        await self._read_menu(form, urljoin(url, path), depth, queue, sem)
 
                 if on_page:
                     p = urlparse(url)
@@ -281,7 +338,7 @@ class Crawler:
             'addresses_tried': len(self._visited),
             'parameters': len(self._seen_params),
             **self._forms.summary(len(self._seen_params)),
-            'address_limit_reached': any(depth <= self.max_depth and self._normalize(url) not in self._visited for url, depth in queue),
+            'address_limit_reached': self._menu_cut or any(depth <= self.max_depth and self._normalize(url) not in self._visited for url, depth in queue),
             'api_documents': self._api_documents,
             'injection_paths': sorted(self._injection_paths),
             'visited_sample': sorted(self._visited)[:40],
@@ -290,7 +347,76 @@ class Crawler:
             'cookies': list(self._cookies.values()),
             'files': sorted(self._files),
             'scripts_read': self._scripts_read,
+            'menus': [{'path': menu['path'], 'choices': menu['choices'], 'opened': menu['opened'], 'pages': menu['pages']} for menu in self._menus_seen.values()],
         }
+
+    async def _read_menu(self, form: Dict[str, Any], action: str, depth: int, queue: List[tuple], sem: asyncio.Semaphore) -> None:
+        """
+        Queue the pages a menu opens. A few of its choices go first: only
+        when one redirects to another page of this site, and none sets a
+        cookie the site had not set before, are the others sent. The same
+        list on another page is not sent again.
+        """
+
+        menu = menu_of(form)
+
+        if menu is None:
+            return
+
+        seen = self._menus_seen.setdefault((menu.name, menu.choices), {'path': urlparse(action).path, 'choices': len(menu.choices), 'opened': False, 'pages': 0, 'tried': False})
+
+        if not self.menus or seen['tried'] or depth + 1 > self.max_depth:
+            return
+
+        seen['tried'] = True
+        first = probes(menu)
+        pages: Set[str] = set()
+
+        for value in first:
+            page, changes = await self._choose(menu, value, action, sem)
+
+            if changes:
+                return
+
+            if page:
+                pages.add(page)
+
+        if not pages:
+            return
+
+        seen['opened'] = True
+        room = min(MAX_CHOICES, max(0, self.max_pages - len(self._visited)))
+        rest = [value for value, _label in menu.choices if value not in first]
+        self._menu_cut = self._menu_cut or len(rest) > room
+
+        for start in range(0, len(rest[:room]), self.concurrency):
+            answers = await asyncio.gather(*[self._choose(menu, value, action, sem) for value in rest[:room][start:start + self.concurrency]])
+            pages.update(page for page, _changes in answers if page)
+
+            if any(changes for _page, changes in answers):
+                break
+
+        seen['pages'] = len(pages)
+        queue.extend((page, depth + 1) for page in sorted(pages) if self._normalize(page) not in self._visited)
+
+    async def _choose(self, menu: Menu, value: str, action: str, sem: asyncio.Semaphore) -> tuple[Optional[str], bool]:
+        """
+        Send one choice: the other page of this site it redirects to, and
+        whether it set a cookie the site had not set before.
+        """
+
+        async with sem:
+            response = await self.http_client.request('POST', action, headers={'Content-Type': 'application/x-www-form-urlencoded'}, body=body_of(menu, value), follow=False)
+
+        names = {str(raw).split('=', 1)[0].strip() for raw in response.get('set_cookies') or []}
+        changes = bool(names - set(self._cookies))
+        location = self._get_header(response, 'location') if response.get('status_code') in (301, 302, 303) else ''
+        page = urljoin(action, location) if location else ''
+
+        if not page or not self._should_follow(page) or self._normalize(page) == self._normalize(action):
+            return None, changes
+
+        return page, changes
 
     def _read_script(self, url: str, start_url: str, body: str, depth: int, queue: List[tuple]) -> None:
         """
