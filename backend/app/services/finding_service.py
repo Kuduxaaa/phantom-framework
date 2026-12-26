@@ -242,12 +242,13 @@ class FindingService(BaseService):
 
         await TargetService(self.session, self.bus).get(payload.target_id)
 
-        values = {**payload.model_dump(), 'source': 'agent' if in_agent_call() else 'manual', 'app_version': settings.VERSION}
+        agent = in_agent_call()
+        values = {**payload.model_dump(), 'source': 'agent' if agent else 'manual', 'app_version': settings.VERSION}
         values.update(scope_values(await current_workspace(self.session), payload.affected_url))
 
         if payload.cvss_vector is not None:
             values.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
-            values['severity'] = chosen_severity(
+            values['severity'] = rated(values['cvss_score'], values['severity']) if agent else chosen_severity(
                 'severity' in payload.model_fields_set, payload.severity, payload.severity_rationale, values['cvss_score'], payload.severity,
             )
 
@@ -268,18 +269,26 @@ class FindingService(BaseService):
             The updated finding.
         """
 
+        agent = in_agent_call()
         finding = await self.get(finding_id)
         changes = payload.model_dump(exclude_unset=True, exclude={'cvss_vector', 'cvss_score'})
 
         if 'cvss_vector' in payload.model_fields_set:
             changes.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
-            rationale = payload.severity_rationale if 'severity_rationale' in payload.model_fields_set else finding.severity_rationale
-            changes['severity'] = chosen_severity(
-                'severity' in payload.model_fields_set, payload.severity, rationale, changes['cvss_score'], finding.severity,
-            )
+
+            if agent:
+                changes['severity'] = rated(changes['cvss_score'], changes.get('severity', finding.severity))
+            else:
+                rationale = payload.severity_rationale if 'severity_rationale' in payload.model_fields_set else finding.severity_rationale
+                changes['severity'] = chosen_severity(
+                    'severity' in payload.model_fields_set, payload.severity, rationale, changes['cvss_score'], finding.severity,
+                )
 
         elif 'cvss_score' in payload.model_fields_set:
             changes.update({'cvss_score': payload.cvss_score, 'cvss_vector': None, 'cvss_version': None, 'cvss_source': None})
+
+        elif agent and 'severity' in changes and finding.cvss_vector and finding.cvss_score:
+            changes['severity'] = rated(finding.cvss_score, changes['severity'])
 
         if changes.get('status') == FindingStatus.REPORTED and finding.reported_at is None:
             changes['reported_at'] = datetime.now(timezone.utc)
