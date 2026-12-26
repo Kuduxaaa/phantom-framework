@@ -2,12 +2,12 @@
 Database-injection engine: the scanner's own inference that a parameter
 reaches a SQL query, needing no signature.
 
-For each parameter the crawl found it sends the parameter's normal value,
-then values that close a quote or add an always-true against an always-false
-condition, and reads how the answers differ (`app.core.scanners.sqli`). A
-database error the normal value did not draw, or a page that follows the
-true and false conditions, is reported as SQL injection. Nothing is read or
-written from the database.
+For each parameter the crawl found, and each field of a JSON request body
+seen in traffic, it sends the normal value, then values that close a quote
+or add an always-true against an always-false condition, and reads how the
+answers differ (`app.core.scanners.sqli`). A database error the normal value
+did not draw, or a page that follows the true and false conditions, is
+reported as SQL injection. Nothing is read or written from the database.
 """
 
 import asyncio
@@ -47,7 +47,7 @@ class InjectionEngine(Engine):
 
     name = 'injection'
     title = 'Database injection'
-    description = 'Sends each parameter the crawl found a quote-closing value and always-true against always-false conditions, and reports where the answers show the value reaching a SQL query.'
+    description = 'Sends each parameter the crawl found, and each JSON body field seen in traffic, a quote-closing value and always-true against always-false conditions, and reports where the answers show the value reaching a SQL query.'
     consumes = ('endpoints', 'forms')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
@@ -62,7 +62,7 @@ class InjectionEngine(Engine):
         """
 
         values = {(row['method'], row['path'], row['parameter']): row['value'] for row in context.consume('parameter_values')}
-        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, values, MAX_PARAMETERS, context.consume('path_points'))
+        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, values, MAX_PARAMETERS, context.consume('path_points'), context.inputs.get('json_points') or [])
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
@@ -73,7 +73,9 @@ class InjectionEngine(Engine):
 
         async def send(method: str, request: Dict[str, Any]) -> Dict[str, Any]:
             async with semaphore:
-                return await context.http.request(method, request['url'], headers=FORM if request.get('body') is not None else None, body=request.get('body'))
+                headers = request.get('headers') or (FORM if request.get('body') is not None else None)
+
+                return await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
 
         async def sample(item: Dict[str, Any]) -> Any:
             requests = item['requests']

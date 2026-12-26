@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- The database-injection engine now tests each top-level field of a JSON request body seen in the proxy traffic, so a scan reaches a JSON API on its own, without a signature.
 - Reflected-XSS testing now also marks numeric path segments (the `7` in `/user/7`), not only query and form parameters.
 - Database-injection testing now reaches numeric path segments too — the `42` in `/product/42`, a value a REST route often puts straight into a query — not only query and form parameters.
 - The scanner now finds SQL injection on its own, without a signature: it tests each parameter with the value the crawl saw in it — adding a quote-closing value and an always-true against an always-false condition — and reports a database error or a true/false page split, guarded against pages that merely reflect the value or change on their own.

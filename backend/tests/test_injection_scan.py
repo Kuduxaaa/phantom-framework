@@ -278,3 +278,63 @@ def test_the_engine_reports_sql_injection_end_to_end() -> None:
     assert ('http://lab.test/item', 'id') in places
     assert ('http://lab.test/search', 'q') not in places
     assert all(report.cwe_id == 'CWE-89' and report.severity == 'high' for report in found)
+
+
+def test_a_json_body_field_becomes_its_own_test() -> None:
+    from app.core.scanners.sqli import plan
+
+    items = plan([], [], 'http://x.test/', {}, 60, (), [{'method': 'POST', 'path': '/api/search', 'body': {'q': 'book', 'page': 1, 'safe': True}}])
+    fields = {item['parameter'] for item in items}
+
+    assert fields == {'q', 'page'}
+    q = next(item for item in items if item['parameter'] == 'q')
+
+    assert q['method'] == 'POST' and q['affected_url'] == 'http://x.test/api/search' and q['value'] == 'book'
+    assert q['requests']['base']['headers'] == {'Content-Type': 'application/json'}
+
+    import json as _json
+
+    assert _json.loads(q['requests']['true']['body']) == {'q': "book' AND '1'='1", 'page': 1, 'safe': True}
+
+
+class JsonApiLab:
+    """
+    `/api/search` reaches a query through its JSON `q` field: a quote draws a
+    MySQL error, a balanced value does not.
+    """
+
+    def __init__(self) -> None:
+        self.content_types: list = []
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        import json as _json
+
+        self.content_types.append((headers or {}).get('Content-Type'))
+        value = str((_json.loads(body) if body else {}).get('q', ''))
+
+        if value.endswith("'") and value.count("'") % 2 == 1:
+            return answer('Warning: you have an error in your SQL syntax near "\'"')
+
+        return answer('<ul><li>The Book of Phantom</li></ul>')
+
+
+def test_the_engine_finds_sql_injection_in_a_json_body_field() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    lab = JsonApiLab()
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=lab, on_finding=sink,
+        artifacts={'endpoints': [], 'forms': []},
+        inputs={'json_points': [{'method': 'POST', 'path': '/api/search', 'body': {'q': 'book'}}]},
+    )
+
+    asyncio.run(InjectionEngine().run(context))
+
+    assert [(r.affected_url, r.affected_parameter, r.cwe_id) for r in found] == [('http://lab.test/api/search', 'q', 'CWE-89')]
+    assert 'application/json' in lab.content_types

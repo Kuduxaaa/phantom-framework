@@ -19,6 +19,7 @@ difference. Nothing is read or written from the database; the payloads
 only ask it to agree or disagree with itself.
 """
 
+import json
 import re
 
 from difflib import SequenceMatcher
@@ -26,6 +27,11 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote, quote_plus, urlsplit, urlunsplit
 
 from app.core.scanners.reflection import probe_points
+
+
+JSON_HEADERS = {'Content-Type': 'application/json'}
+
+MAX_JSON_FIELDS = 15
 
 
 ERRORS: Tuple[Tuple[re.Pattern, str], ...] = (
@@ -107,7 +113,22 @@ def _path_url(base_url: str, template: str, value: str) -> str:
     return urlunsplit((root.scheme or 'http', root.netloc, path, '', ''))
 
 
-def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int, path_points: Any = ()) -> List[Dict[str, Any]]:
+def _json_url(base_url: str, path: str) -> str:
+    root = urlsplit(base_url)
+    split = urlsplit(path)
+
+    return urlunsplit((root.scheme or 'http', root.netloc, split.path or path, split.query, ''))
+
+
+def _json_fields(body: Dict[str, Any]) -> List[str]:
+    return [name for name, value in body.items() if isinstance(value, (str, int, float)) and not isinstance(value, bool)]
+
+
+def _json_body(body: Dict[str, Any], name: str, value: str) -> str:
+    return json.dumps({**body, name: value})
+
+
+def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int, path_points: Any = (), json_points: Any = ()) -> List[Dict[str, Any]]:
     """
     One test per parameter the crawl found, each built around the value the
     crawl saw in that parameter.
@@ -116,7 +137,10 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
     tested as `value' AND '1'='1` against `value' AND '1'='2`, which a bare
     `1` would not reach. A parameter the crawl saw no value for falls back
     to `1`. Numeric path segments (the `42` in `/product/42`) are tested the
-    same way, injected into the path.
+    same way, injected into the path. Each top-level field of a JSON request
+    body seen in traffic is tested in its own body, the other fields left as
+    observed, so the scanner reaches an application's JSON API, not only its
+    query parameters and forms.
 
     Args:
         endpoints: Injection paths like `/search?q={{payload}}`.
@@ -126,10 +150,12 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
         limit: Most parameters to test.
         path_points: Path segments `{method, template, parameter, value}`,
             the template a path with `{{payload}}` for the segment.
+        json_points: JSON requests `{method, path, body}`, the body a flat
+            object, from captured traffic.
 
     Returns:
         `{method, parameter, affected_url, value, requests}`, where requests
-        is `{label: {url, body}}` for the baseline and each probe.
+        is `{label: {url, body, headers}}` for the baseline and each probe.
     """
 
     points = probe_points(endpoints, forms, base_url, SENTINEL)[:limit]
@@ -165,6 +191,33 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
             'value':        value,
             'requests':     requests,
         })
+
+    for point in list(json_points):
+        body = point.get('body')
+
+        if not isinstance(body, dict) or len(out) >= limit:
+            continue
+
+        method = str(point.get('method') or 'POST').upper()
+        url = _json_url(base_url, str(point.get('path') or '/'))
+
+        for name in _json_fields(body)[:MAX_JSON_FIELDS]:
+            if len(out) >= limit:
+                break
+
+            value = str(body[name])
+            requests = {'base': {'url': url, 'body': _json_body(body, name, value), 'headers': JSON_HEADERS}}
+
+            for label, add in SUFFIXES:
+                requests[label] = {'url': url, 'body': _json_body(body, name, f'{value}{add}'), 'headers': JSON_HEADERS}
+
+            out.append({
+                'method':       method,
+                'parameter':    name,
+                'affected_url': url,
+                'value':        value,
+                'requests':     requests,
+            })
 
     return out
 
