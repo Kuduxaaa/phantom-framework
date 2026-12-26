@@ -16,8 +16,9 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, parse_qs, urlunparse
 from typing import Dict, Any, List, Set, Optional, Callable
 
-from app.core.scanners.discovery import API_DOCUMENTS, api_document, get_operations, script_paths
+from app.core.scanners.discovery import API_DOCUMENTS, api_document, get_operations, script_bases
 from app.core.scanners.forms import FormInventory, form_path
+from app.core.scanners.script_reader import filled, read_script
 
 
 IGNORED_EXTENSIONS = {
@@ -135,6 +136,8 @@ class Crawler:
         self._param_values: Dict[tuple, str] = {}
         self._path_points: List[Dict[str, str]] = []
         self._cookies: Dict[str, str] = {}
+        self._files: Set[str] = set()
+        self._scripts_read = 0
         self._forms = FormInventory()
         self._get_forms: List[tuple[str, List[str]]] = []
         self._base_netloc = ""
@@ -229,13 +232,7 @@ class Crawler:
                 body = response.get('body', '')
 
                 if 'javascript' in content_type or urlparse(url).path.lower().endswith('.js'):
-                    origin = f'{urlparse(url).scheme}://{urlparse(url).netloc}'
-
-                    for path in script_paths(body, origin):
-                        full = urljoin(url, path)
-
-                        if self._should_follow(full) and self._normalize(full) not in self._visited:
-                            queue.append((full, depth + 1))
+                    self._read_script(url, start_url, body, depth, queue)
 
                     continue
 
@@ -291,7 +288,48 @@ class Crawler:
             'parameter_values': [{'method': method, 'path': path, 'parameter': name, 'value': value} for (method, path, name), value in self._param_values.items()],
             'path_points': self._path_points,
             'cookies': list(self._cookies.values()),
+            'files': sorted(self._files),
+            'scripts_read': self._scripts_read,
         }
+
+    def _read_script(self, url: str, start_url: str, body: str, depth: int, queue: List[tuple]) -> None:
+        """
+        Read a script for what it names: the other scripts it loads (a
+        bundle's chunks, followed and read too), the addresses it calls
+        with their method and fields, and the files it links.
+
+        A GET or an unmarked call becomes a page to crawl, so its query and
+        identifier parameters are tested like any other. A call that changes
+        data (POST, PUT, PATCH, DELETE) is written to the form inventory
+        with its fields but never sent. Variables in an address stand in as
+        1. Addresses on other hosts are left for the asset tools.
+        """
+
+        self._scripts_read += 1
+        origin = f'{urlparse(url).scheme}://{urlparse(url).netloc}'
+        named = read_script(body, url, start_url, tuple(script_bases(body, origin)))
+
+        for script in named.scripts:
+            if self._should_follow(script) and self._normalize(script) not in self._visited:
+                queue.append((script, depth + 1))
+
+        for call in named.calls:
+            full = urljoin(url, filled(call.address))
+
+            if call.method in (None, 'GET'):
+                if self._should_follow(full) and self._normalize(full) not in self._visited:
+                    queue.append((full, depth + 1))
+
+                continue
+
+            path = form_path(start_url, url, filled(call.address))
+
+            if path is not None:
+                self._record_form(call.method, path, [*call.fields, *call.query])
+
+        for address in [*named.files, *([named.map] if named.map and self._is_same_origin(named.map) else [])]:
+            if len(self._files) < 500:
+                self._files.add(address)
 
     def _record_cookies(self, response: Dict[str, Any]) -> None:
         """

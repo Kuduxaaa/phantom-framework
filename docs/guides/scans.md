@@ -335,9 +335,15 @@ is for you only (`GET|PUT /scan-retention`).
 ## Engines
 
 - **Crawler.** Same-origin discovery of links, parameters and forms.
-  It also reads same-origin scripts for the paths they name, so a
-  single-page application's routes and API calls are found even when the
-  page has no links. An OpenAPI or Swagger JSON document (linked, named
+  It also reads same-origin scripts, built bundles included, for what
+  they name: the paths they call, a bundle's own chunks (followed and read
+  too, so a lazily loaded part's own calls are found), and files they link.
+  An address a script builds from pieces (`"/api/users/" + id`,
+  `` `/api/users/${id}` ``) is one address with a variable in it. A call
+  that changes data (POST, PUT, PATCH, DELETE) is written to the form
+  inventory with its fields but never sent; a GET becomes an injection
+  point like any other. So a single-page application's routes and API calls
+  are found even when the page has no links. An OpenAPI or Swagger JSON document (linked, named
   in a script, or at `/openapi.json`, `/swagger.json` or `/v3/api-docs`
   while `crawl.api_metadata` is on) adds each GET operation's query
   parameters. Templated paths, other hosts and static assets are not

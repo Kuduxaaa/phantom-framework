@@ -279,6 +279,8 @@ export function scanCoverageDetails(scan: ScanRecord): SetupLine[] {
   add('Recognized crawler inputs', crawler?.input_points ?? crawler?.parameters)
   if (crawler?.input_points !== undefined) add('GET inputs', crawler.parameters)
   add('Crawler endpoint entries', crawler?.endpoints)
+  add('Scripts read', crawler?.scripts_read)
+  add('Files to look at', crawler?.files)
   add('Observed HTTP exchanges', requests?.observed_requests ?? scan.summary.recorded_requests)
   add('HTTP response distribution', distribution(requests?.http_statuses))
   if (requests) {

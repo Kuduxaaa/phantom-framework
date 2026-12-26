@@ -91,6 +91,59 @@ def test_the_page_budget_is_never_exceeded() -> None:
     assert result['pages_crawled'] == 5
 
 
+def test_a_bundle_chunk_is_followed_and_a_post_call_is_recorded() -> None:
+    """
+    An entry bundle that imports a chunk by a hashed name has that chunk
+    fetched and read, the GET it calls becomes an injection point, and the
+    POST it makes is written to the form inventory but never sent.
+    """
+
+    entry = 'r.p="/assets/";r.u=e=>"chunk-"+({7:"orders"}[e]||e)+".js";import("x")'
+    chunk = 'fetch("/api/orders?status=open");axios.post("/api/orders",{sku:s,qty:n})'
+
+    class Bundle(BaseHTTPRequestHandler):
+        def log_message(self, *_args) -> None:
+            pass
+
+        def do_GET(self) -> None:
+            if self.path == '/':
+                body, kind = b'<title>App</title><script src="/assets/index.js"></script>', 'text/html'
+            elif self.path == '/assets/index.js':
+                body, kind = entry.encode(), 'application/javascript'
+            elif self.path == '/assets/chunk-orders.js':
+                body, kind = chunk.encode(), 'application/javascript'
+            else:
+                body, kind = b'{}', 'application/json'
+
+            self.send_response(200)
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        do_POST = do_GET
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Bundle)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    async def go() -> Dict[str, Any]:
+        client = ScopedHTTPClient(ScopePolicy.from_rules({'in': ['127.0.0.1']}), timeout=5)
+
+        try:
+            return await Crawler(client, max_depth=3, max_pages=20, api_metadata=False).crawl(f'http://127.0.0.1:{server.server_address[1]}/')
+        finally:
+            await client.close()
+
+    try:
+        result = asyncio.run(go())
+    finally:
+        server.shutdown()
+
+    assert '/api/orders?status={{payload}}' in result['injection_paths']
+    assert ('POST', '/api/orders', ('qty', 'sku')) in {(form['method'], form['path'], tuple(form['inputs'])) for form in result['form_inventory']}
+
+
 def test_account_area_needs_the_given_session() -> None:
     with serving(Lab(mode='crawl'), answer) as lab:
         async def go(headers: Dict[str, str]) -> Dict[str, Any]:

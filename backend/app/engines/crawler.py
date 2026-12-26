@@ -127,12 +127,15 @@ class CrawlerEngine(Engine):
         context.publish('parameter_values', result.get('parameter_values', []))
         context.publish('path_points', result.get('path_points', []))
         context.publish('cookies', result.get('cookies', []))
+        context.publish('files', result.get('files', []))
 
         await context.progress(self.name, result['pages_crawled'], result['pages_crawled'])
         await context.log(
             f'{result["pages_crawled"]} of {result["addresses_tried"]} addresses tried could be read, found {result["input_points"]} inputs '
             f'and {result["forms_found"]} forms'
             + (f'; read {result["api_documents"]} API description(s)' if result.get('api_documents') else '')
+            + (f'; read {result["scripts_read"]} script(s)' if result.get('scripts_read') else '')
+            + (f'; noted {len(result["files"])} file(s) to look at' if result.get('files') else '')
         )
 
         if context.http.spared:
@@ -157,6 +160,8 @@ class CrawlerEngine(Engine):
             'form_fields_by_method': result['form_fields_by_method'],
             'endpoints':     len(endpoints),
             'api_documents': result.get('api_documents', 0),
+            'scripts_read':  result.get('scripts_read', 0),
+            **({'files': len(result['files'])} if result.get('files') else {}),
             **({'address_limit_reached': True} if result['address_limit_reached'] else {}),
             **({'session_unsure': True} if unsure else {}),
             **({'browser_unavailable': True} if options.get('browser') and seen is None else {}),
