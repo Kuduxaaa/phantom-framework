@@ -48,7 +48,7 @@ async def notice_scan(session: Any, bus: Any, scan: Scan, label: str, observed: 
             return
 
         if created:
-            await notify(session, bus, 'new_findings', f'{created} new finding{"s" if created != 1 else ""} on {label}', f'Scan #{scan.id}', link, f'new-findings:{scan.target_id}')
+            await notify(session, bus, 'new_findings', f'{created} new finding{"s" if created != 1 else ""} on {label}', f'Scan #{scan.id}', link, f'new-findings:{scan.id}')
 
         for finding in await regressions(session, scan.target_id, observed):
             await notify(session, bus, 'regression', f'Regression: {finding.title}', f'Resolved finding observed again by scan #{scan.id} at {finding.affected_url or "-"}. Retest, then reopen it.', f'/findings?finding={finding.id}', f'regression:{finding.id}')

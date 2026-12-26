@@ -57,11 +57,17 @@ def test_scan_notices_new_findings_and_regressions(client: TestClient, workspace
             await session.commit()
             await notice_scan(session, container.bus, scan, '127.0.0.1', [{'signature_pk': None, 'title': 'Reflected XSS', 'severity': 'high', 'url': 'http://127.0.0.1/q'}], 2)
 
+            other = Scan(target_id=host['id'], scan_type=ScanType.VULNERABILITY_SCAN, status=ScanStatus.COMPLETED, config={})
+            session.add(other)
+            await session.commit()
+            await notice_scan(session, container.bus, other, '127.0.0.1', [], 1)
+
     client.portal.call(run)
 
-    kinds = {row['kind']: row for row in client.get('/api/v1/notifications').json()}
+    rows = client.get('/api/v1/notifications').json()
+    kinds = {row['kind']: row for row in rows}
 
-    assert kinds['new_findings']['title'] == '2 new findings on 127.0.0.1'
+    assert [(row['title'], row['count']) for row in rows if row['kind'] == 'new_findings'] == [('1 new finding on 127.0.0.1', 1), ('2 new findings on 127.0.0.1', 1)]
     assert kinds['regression']['link'] == f'/findings?finding={finding["id"]}'
     assert client.get(f'{workspace_url()}/findings/{finding["id"]}').json()['status'] == 'resolved'
 
@@ -74,18 +80,18 @@ def test_agents_cannot_read_notifications(client: TestClient) -> None:
 
 def test_quiet_hours_hold_notifications(client: TestClient, workspace: dict) -> None:
     later = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+    before = raise_notice(client, 'held')
 
     assert client.put('/api/v1/notifications/quiet', json={'until': later}).status_code == 200
 
-    raise_notice(client, 'held')
-
-    assert client.get('/api/v1/notifications').json() == []
-    assert client.get('/api/v1/notifications/unread-count').json()['unread'] == 0
+    assert raise_notice(client, 'held') == raise_notice(client, 'held') != before
+    assert [(row['id'], row['count']) for row in client.get('/api/v1/notifications').json()] == [(before, 1)]
+    assert client.get('/api/v1/notifications/unread-count').json()['unread'] == 1
 
     client.put('/api/v1/notifications/quiet', json={})
     raise_notice(client, 'shown')
 
-    assert len(client.get('/api/v1/notifications').json()) == 1
+    assert len(client.get('/api/v1/notifications').json()) == 3
 
 
 def test_daily_window_runs_past_midnight() -> None:

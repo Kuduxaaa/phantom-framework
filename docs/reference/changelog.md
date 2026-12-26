@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- Every scan with new findings has its own notification; two scans of one host no longer hide each other's result. Quiet hours no longer let a repeat change a notification you already see, and ending them early shows the held ones at once.
 - A scan that found no parameters to test says so, instead of only reporting no findings.
 - The cross-origin policy is also checked at the API addresses you opened while signed in, not only at guessed ones.
 - **Run again asks about extra headers.** The old values are filled in, to keep or change before the scan starts.

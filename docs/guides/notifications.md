@@ -8,7 +8,8 @@ at the top marks all of them read.
 
 ## What raises one
 
-- **New findings**: a scan finished and created findings.
+- **New findings**: a scan finished and created findings. Each scan has its
+  own notification.
 - **Regression**: a scan observed an issue again on a finding you marked
   resolved. The finding is not reopened for you. Retest it, then reopen
   it.
@@ -35,7 +36,7 @@ The moon at the top of the list pauses notifications for 1, 8 or 24
 hours, or turns on **Quiet every day** with a start and an end time in your
 time zone (an end before the start runs past midnight). A notification
 raised meanwhile is held: it is recorded, but not shown or counted until
-the quiet period ends. Changing quiet hours is for you only
+the quiet period ends. Ending it early shows them at once. Changing quiet hours is for you only
 (`GET|PUT /notifications/quiet`).
 
 Notifications are for you only. Agents and requests with agent headers
