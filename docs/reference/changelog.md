@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **A scan opens the pages behind a menu by default.** The crawler setting that posts a menu form to read the pages it opens is now on in the built-in defaults, so a scan started through the API, by an agent or from CI reaches a site's deeper pages on its own, as a scan from the new-scan form already did.
 - **The injection engines now test the forms the crawl found.** They read a form's fields under the name the crawler records them by, so reflected-input, SQL injection, open-redirect, template-injection and path-traversal checks reach every form parameter, not only query-string parameters. Pages whose inputs are a POST or GET form (a search box, a login, a comment field) were being skipped.
 - The Scans list and the top of a scan (status, actions, tabs, outcome and severity counts) are translated in the Russian interface.
 - The stages of a scan are translated in the Russian interface, and the SQL injection check has one name everywhere.

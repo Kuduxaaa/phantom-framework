@@ -25,7 +25,8 @@ class CrawlOptions(Schema):
     also opens up to `browser_pages` pages in a headless browser, for the
     addresses that exist only once their JavaScript has run. `menus`
     posts the choices of a form that is only a menu, to read the pages
-    it opens; off, no form is ever sent by the crawler.
+    it opens; on by default, so the crawler reaches a site's deeper pages
+    on its own. Turn it off and no form is ever sent by the crawler.
     """
 
     depth:         int = Field(default=3, ge=0, le=10)
@@ -33,7 +34,7 @@ class CrawlOptions(Schema):
     api_metadata:  bool = True
     browser:       bool = False
     browser_pages: int = Field(default=15, ge=1, le=100)
-    menus:         bool = False
+    menus:         bool = True
 
 
 class SignatureOptions(Schema):
