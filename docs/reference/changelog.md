@@ -751,6 +751,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Findings and reports
 
+- A SARIF export takes a `baseline_scan_id`, marking each result new or unchanged against that earlier scan, so a CI pipeline fails only on genuinely new findings.
 - A SARIF export now carries a stable fingerprint per finding (`partialFingerprints`), so a CI pipeline can compare a run against a baseline and fail only on genuinely new findings; tools like GitHub code scanning use it to track a finding across runs.
 - A target's page checks the software versions seen there against NVD and records the known vulnerabilities as suspected findings.
 - **Check a project's source code.** Import › Code takes a zip and finds secrets left in the files, libraries with known vulnerabilities and, in Python, request data that reaches SQL, a shell, a file path, an outgoing request or a redirect. The code stays on your computer.

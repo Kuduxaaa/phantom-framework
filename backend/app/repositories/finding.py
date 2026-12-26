@@ -45,6 +45,7 @@ class FindingFilter:
     severities: Sequence[Severity] = field(default_factory=list)
     statuses:   Sequence[FindingStatus] = field(default_factory=list)
     target_id:  Optional[int] = None
+    scan_id:    Optional[int] = None
     search:     Optional[str] = None
     assignee:   Optional[str] = None
     overdue:    bool = False
@@ -83,6 +84,9 @@ class FindingRepository(BaseRepository[Finding]):
 
         if criteria.target_id is not None:
             query = query.where(Finding.target_id == criteria.target_id)
+
+        if criteria.scan_id is not None:
+            query = query.where(Finding.scan_id == criteria.scan_id)
 
         if criteria.assignee == UNASSIGNED:
             query = query.where(Finding.assignee.is_(None))

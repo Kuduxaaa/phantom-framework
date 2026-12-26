@@ -127,3 +127,18 @@ def test_static_analysis_results_keep_their_line_severity_and_code(client: TestC
     assert (first['title'], first['severity'], first['cwe_id'], first['confidence']) == ('SQL query built from user-controlled sources', 'high', 'CWE-89', 'tentative')
     assert 'depends on a user-provided value.' in first['description'] and 'CodeQL' in first['description']
     assert 'db.execute(query10)' in first['poc'] and '1. src/app.py:3' in first['poc']
+
+
+def test_sarif_export_marks_results_against_a_baseline_scan(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
+
+    client.post(base, json={'target_id': host['id'], 'title': 'Reflected XSS', 'severity': 'medium', 'cwe_id': 'CWE-79', 'affected_url': 'http://127.0.0.1/s?q=1', 'affected_parameter': 'q'})
+
+    plain = client.get(f'{base}/export', params={'format': 'sarif'}).json()['runs'][0]['results'][0]
+
+    assert 'baselineState' not in plain and 'partialFingerprints' in plain
+
+    against = client.get(f'{base}/export', params={'format': 'sarif', 'baseline_scan_id': 999999}).json()['runs'][0]['results'][0]
+
+    assert against['baselineState'] == 'new'

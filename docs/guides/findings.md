@@ -250,10 +250,11 @@ recording by hand.
 **Baseline comparison.** Every exported result carries a stable fingerprint
 in `partialFingerprints` built from the finding's source, its URL without
 query values, its parameter and its weakness class, so the same weakness
-keeps the same fingerprint from one scan to the next. A continuous-integration
-pipeline keeps one export as the baseline and compares later runs against it —
-through the fingerprint — so a finding already seen and accepted does not fail
-the build again, and only a genuinely new one does. Tools that read SARIF
+keeps the same fingerprint from one scan to the next. Pass `baseline_scan_id` to the SARIF export (`GET
+/findings/export?format=sarif&baseline_scan_id=<id>`) and every result is
+marked `new` or `unchanged` against that earlier scan's findings, so a
+continuous-integration pipeline fails only on what the baseline did not
+already hold. Tools that read SARIF
 (such as GitHub code scanning) use these fingerprints to track a finding across
 runs and close it when it is fixed.
 

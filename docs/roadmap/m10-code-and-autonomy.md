@@ -60,7 +60,7 @@ actions in Assets › Discover stay for work across the whole inventory.
 - [ ] Start code review, static and dynamic checks from that command.
 - [x] Fail a build by severity, overdue fixes or known exploited vulnerabilities.
 - [ ] Fail a build on new findings only.
-- [ ] Export SARIF, and compare with a baseline so accepted findings do not return. — *Progress:* SARIF export carries a stable `partialFingerprints` per finding (source, URL without query values, parameter, weakness class), and `to_sarif` sets each result `new`/`unchanged` against a baseline; `new_since` returns only the findings a baseline did not hold, for a CI gate (`app/core/findings/formats/sarif.py`, `test_sarif_baseline.py`). Still to wire: an export option that takes a prior run as the baseline end to end.
+- [x] Export SARIF, and compare with a baseline so accepted findings do not return. — SARIF export carries a stable `partialFingerprints` per finding (source, URL without query values, parameter, weakness class); `GET /findings/export?format=sarif&baseline_scan_id=<id>` marks each result `new` or `unchanged` against that earlier scan, so a CI gate fails only on new findings. Tools like GitHub code scanning track a finding across runs by the fingerprint (`app/core/findings/formats/sarif.py`, `app/services/finding_transfer.py`, `test_sarif_baseline.py`, `test_finding_transfer.py`).
 - [ ] Use narrow, expiring tokens for CI, limited to one vault and its scope.
 
 ### AUTOPILOT — Autonomous pentest [P2]

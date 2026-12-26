@@ -30,6 +30,7 @@ from app.core.agents.context import in_agent_call
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, PermissionDeniedError
 from app.core.findings.dedupe import duplicate_key
 from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, to_json, to_sarif
+from app.core.findings.formats.sarif import fingerprint as sarif_fingerprint
 from app.core.findings.formats.scanners import ADAPTERS
 from app.core.findings.formats.source import read_source
 from app.core.findings.normalize import CONFIDENCE
@@ -148,9 +149,13 @@ class FindingTransferService(FindingService):
 
         return decision == 'redact'
 
-    async def export(self, criteria: FindingFilter, format: str, reveal: Optional[bool], version: str) -> FindingExport:
+    async def export(self, criteria: FindingFilter, format: str, reveal: Optional[bool], version: str, baseline_scan_id: Optional[int] = None) -> FindingExport:
         """
         The filtered findings as a JSON, CSV or SARIF file.
+
+        When `baseline_scan_id` names an earlier scan, a SARIF export marks
+        each result `new` or `unchanged` against that scan's findings, so a
+        pipeline fails only on what the baseline did not already hold.
         """
 
         user_only('Exporting findings')
@@ -164,7 +169,13 @@ class FindingTransferService(FindingService):
             data = to_csv(rows)
             extension = 'csv'
         elif format == 'sarif':
-            data = json.dumps(to_sarif(rows, version), ensure_ascii=False, indent=2)
+            baseline = None
+
+            if baseline_scan_id is not None:
+                held = await self.findings.list_all(FindingFilter(scan_id=baseline_scan_id))
+                baseline = {sarif_fingerprint(record(finding)) for finding in held}
+
+            data = json.dumps(to_sarif(rows, version, baseline=baseline), ensure_ascii=False, indent=2)
             extension = 'sarif'
         else:
             data = to_json(rows, {'exported_at': datetime.now(timezone.utc).isoformat(), 'redacted': redact})

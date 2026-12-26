@@ -90,14 +90,17 @@ async def export_findings(
     search:    Optional[str] = Query(default=None, max_length=255),
     assignee:  Optional[str] = Query(default=None, max_length=80),
     reveal:    Optional[bool] = None,
+    baseline_scan_id: Optional[int] = Query(default=None, ge=1),
 ) -> Response:
     """
     The filtered findings as JSON, CSV or SARIF 2.1.0 under the export
-    redaction policy (`reveal` answers an `ask` policy).
+    redaction policy (`reveal` answers an `ask` policy). For SARIF,
+    `baseline_scan_id` marks each result new or unchanged against that
+    earlier scan's findings, for a continuous-integration gate.
     """
 
     criteria = FindingFilter(severities=severity, statuses=state, target_id=target_id, search=search, assignee=assignee)
-    export = await FindingTransferService(findings.session, findings.bus).export(criteria, format, reveal, settings.VERSION)
+    export = await FindingTransferService(findings.session, findings.bus).export(criteria, format, reveal, settings.VERSION, baseline_scan_id)
 
     return Response(
         content    = export.data,
