@@ -256,3 +256,77 @@ def test_known_pages_come_from_the_history_of_that_site() -> None:
         return found
 
     assert asyncio.run(go()) == ['http://lab.test/menu.php', 'http://lab.test/item.php?id=2']
+
+
+def test_session_probes_put_the_telling_pages_first() -> None:
+    from app.engines.crawler import session_probes
+
+    chosen = session_probes(
+        ['http://a/', 'http://a/about', 'http://a/deep/page/here', 'http://other/x'],
+        ['/search?q={{payload}}', '/api/orders?id={{payload}}'],
+        'http://a/',
+        limit=5,
+    )
+
+    assert chosen[0] == 'http://a/api/orders?id=1'
+    assert 'http://other/x' not in chosen
+    assert chosen.index('http://a/deep/page/here') < chosen.index('http://a/')
+
+
+def test_a_session_is_verified_from_an_api_even_when_pages_look_the_same() -> None:
+    """
+    A site whose pages are the same for everyone but whose API answers by
+    who is asking: the session is confirmed from the API, not called
+    expired.
+    """
+
+    policy = ScopePolicy.from_rules({'in': ['127.0.0.1']})
+    hits: List[str] = []
+
+    async def handler(request: web.Request) -> web.Response:
+        signed = request.cookies.get('s') == '1'
+        hits.append(f'{"in" if signed else "out"} {request.path}')
+
+        if request.path == '/api/me':
+            if not signed:
+                return web.Response(status=401, text='{"error":"unauthorized"}', content_type='application/json')
+
+            return web.Response(text='{"user":"bee"}', content_type='application/json')
+
+        return web.Response(text='<p>Welcome</p><a href="/api/me">me</a><a href="/about">about</a>', content_type='text/html')
+
+    async def go() -> Dict[str, Any]:
+        app = web.Application()
+        app.router.add_route('*', '/{tail:.*}', handler)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, '127.0.0.1', 0)
+        await site.start()
+        port = runner.addresses[0][1]
+
+        client = ScopedHTTPClient(policy, timeout=5, follow_redirects=True, profile=ProfileValues(headers=(('Cookie', 's=1'),)))
+        stranger = ScopedHTTPClient(policy, timeout=5, follow_redirects=True)
+        lines: List[str] = []
+
+        async def log(_level: str, text: str) -> None:
+            lines.append(text)
+
+        watch = SessionWatch(client, stranger, log)
+        config = {'crawl': {'api_metadata': False}, 'http': {'concurrency': 10}}
+
+        try:
+            summary = await CrawlerEngine().run(ScanContext(1, f'http://127.0.0.1:{port}/', config, client, inputs={'watch': watch}, on_log=log))
+
+            return {'summary': summary, 'marker': watch.marker is not None, 'lines': lines}
+
+        finally:
+            await client.close()
+            await stranger.close()
+            await runner.cleanup()
+
+    result = asyncio.run(go())
+
+    assert result['marker'] is True
+    assert 'session_unsure' not in result['summary']
+    assert not any('may have expired' in line for line in result['lines'])
+    assert 'in /api/me' in hits and 'out /api/me' in hits

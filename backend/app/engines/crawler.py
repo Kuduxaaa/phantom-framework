@@ -5,6 +5,7 @@ Publishes the passive form inventory separately from GET endpoint paths.
 """
 
 from functools import partial
+from urllib.parse import urljoin, urlsplit
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.exceptions import PhantomError
@@ -13,6 +14,59 @@ from app.engines.base import Engine, ScanContext
 from app.engines.registry import engine_registry
 from app.engines.session_watch import SessionWatch
 
+
+
+def session_probes(visited: list, injection_paths: list, base_url: str, limit: int = 12) -> list:
+    """
+    Pages to tell a signed-in visitor from a stranger, best first.
+
+    The landing page is often the same for everyone (a shell, a login
+    form), while an API or a deeper page answers by who is asking. So the
+    pages the crawl reached are ordered with the telling ones first: those
+    whose path names an API, then the deepest, then the rest. Injection
+    paths stand in for their endpoints, their payload placeholder removed.
+
+    Args:
+        visited: Absolute URLs the crawl read.
+        injection_paths: Paths like `/x?q={{payload}}` the crawl found.
+        base_url: Address the scan starts from, for host and scheme.
+        limit: Most URLs to return.
+
+    Returns:
+        Absolute URLs, each path once, telling ones first.
+    """
+
+    root = urlsplit(base_url)
+    urls: list = []
+    seen: set = set()
+
+    for path in injection_paths:
+        urls.append(urljoin(base_url, path.replace('{{payload}}', '1')))
+
+    urls = [*visited, *urls]
+    chosen: list = []
+
+    def apiish(url: str) -> int:
+        path = urlsplit(url).path.lower()
+
+        return (0 if any(mark in path for mark in ('/api', '/v1', '/v2', '/graphql', '.json', '/rest')) else 1, -path.count('/'))
+
+    for url in sorted(urls, key=apiish):
+        parts = urlsplit(url)
+
+        if parts.netloc != root.netloc:
+            continue
+
+        key = (parts.path, parts.query)
+
+        if key not in seen:
+            seen.add(key)
+            chosen.append(url)
+
+        if len(chosen) >= limit:
+            break
+
+    return chosen
 
 
 @engine_registry.register
@@ -80,6 +134,9 @@ class CrawlerEngine(Engine):
 
         if context.http.spared:
             await context.log(f'Left {", ".join(sorted(context.http.spared)[:5])} alone, to stay signed in')
+
+        if watch is not None and watch.marker is None:
+            await watch.learn(session_probes(result.get('visited_sample', []), endpoints, context.base_url))
 
         unsure = watch is not None and watch.marker is None
 

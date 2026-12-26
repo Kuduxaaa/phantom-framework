@@ -281,6 +281,7 @@ class Crawler:
             'address_limit_reached': any(depth <= self.max_depth and self._normalize(url) not in self._visited for url, depth in queue),
             'api_documents': self._api_documents,
             'injection_paths': sorted(self._injection_paths),
+            'visited_sample': sorted(self._visited)[:40],
         }
 
     def _normalize(self, url: str) -> str:

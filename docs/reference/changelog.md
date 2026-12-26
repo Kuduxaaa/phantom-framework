@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- A scan keeps a token or cookie session verified from what the site answers behind it (an API that returns 401 to a stranger), not only from its landing page, so it stays signed in on single-page and API apps instead of warning that the session may have expired.
 - The scanner now finds reflected cross-site scripting on its own, without a signature: it marks each parameter the crawl found and reports where the answer reflects it unescaped.
 - Active scans fuzz the parameters the crawl found instead of also guessing generic ones, so a scan of a known site sends far fewer off-target requests.
 - New scan adds a test account in place: paste its Cookie or Authorization header under More options, and the scan signs in as it. A half-filled form is kept when you leave it; Cancel clears it.
