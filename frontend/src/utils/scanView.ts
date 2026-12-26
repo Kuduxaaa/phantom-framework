@@ -310,3 +310,14 @@ export function scanSetup(scan: ScanRecord): SetupLine[] {
     { label: 'History',    value: historyText(scan) },
   ].filter((line) => line.value)
 }
+
+/**
+ * Whether a finished scan without findings had no input of the site to
+ * test: its crawl found none, so the checks only asked usual addresses
+ * and an empty result says little.
+ */
+export function testedLittle(scan: ScanRecord): boolean {
+  const { crawler, signature } = scan.summary ?? {}
+
+  return scan.status === 'COMPLETED' && !scan.findings_count && Boolean(signature) && crawler?.endpoints === 0
+}

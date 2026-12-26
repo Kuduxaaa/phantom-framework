@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanRecord } from '@/types'
-import { formatDuration, nothingFound, outcomeText, scanCoverageDetails, scanFacts, scanIcon, scanSetup, scannedSites, stagePercent } from '../scanView'
+import { formatDuration, nothingFound, outcomeText, scanCoverageDetails, scanFacts, scanIcon, scanSetup, scannedSites, stagePercent, testedLittle } from '../scanView'
 
 describe('formatDuration', () => {
   it('scales units', () => {
@@ -100,5 +100,17 @@ describe('scanSetup headers', () => {
 
     expect(scanSetup(scan)).toContainEqual({ label: 'Headers', value: 'X-QA' })
     expect(JSON.stringify(scanSetup(scan))).not.toContain('secret-value')
+  })
+})
+
+describe('testedLittle', () => {
+  const empty = { ...SCAN, status: 'COMPLETED', findings_count: 0, summary: { crawler: { endpoints: 0 }, signature: { signatures: 27 } } } as unknown as ScanRecord
+
+  it('is said only of a finished scan that found no input and no issue', () => {
+    expect(testedLittle(empty)).toBe(true)
+    expect(testedLittle({ ...empty, status: 'RUNNING' })).toBe(false)
+    expect(testedLittle({ ...empty, findings_count: 1 })).toBe(false)
+    expect(testedLittle({ ...empty, summary: { ...empty.summary, crawler: { endpoints: 4 } } })).toBe(false)
+    expect(testedLittle({ ...empty, summary: { crawler: { endpoints: 0 } } })).toBe(false)
   })
 })
