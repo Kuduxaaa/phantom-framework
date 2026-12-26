@@ -31,6 +31,7 @@ WEAK = {
     'node send':             ('app.get("/x", (req, res) => { res.send("<h1>" + req.query.name + "</h1>"); });', 'CWE-79'),
     'node exec':             ('const { exec } = require("child_process"); exec("ping " + req.query.ip);', 'CWE-78'),
     'node redirect':         ('function h(req, res) { res.redirect(req.query.next); }', 'CWE-601'),
+    'node unserialize':      ('const s = require("node-serialize"); s.unserialize(req.query.x);', 'CWE-502'),
     'node sql':              ('db.query("select * from u where n = " + req.body.name);', 'CWE-89'),
     'db handle with word':   ('dbFeedback.query("select * from u where n = " + req.body.name);', 'CWE-89'),
     'node file':             ('fs.readFile("data/" + req.params.file, cb);', 'CWE-22'),

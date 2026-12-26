@@ -9,7 +9,8 @@ referrer, a cookie or storage holds reaches `innerHTML`, `document.write`,
 `eval` or `location` (DOM-based cross-site scripting and open redirect).
 On a server, `req.query`, `req.body`, `req.params`, `req.headers` and
 `req.cookies` reach a shell command, `eval`, a file path, a database
-query or the response.
+query, an outgoing request, an unsafe deserialiser (`unserialize`) or the
+response.
 
 As with Python (`pyflow.py`), PHP (`phpflow.py`) and Java (`javaflow.py`), only what can be
 followed is reported. A value turned into a number, checked against a
@@ -23,7 +24,7 @@ import re
 from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
 
 from app.core.findings.formats.phpflow import XSS
-from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, Kind
+from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, UNPACK, Kind
 
 
 REQUEST_ROOTS = {'req', 'request', 'ctx', 'context'}
@@ -737,6 +738,8 @@ class Script:
             kind, index, context = SQL, 0, 'sql'
         elif name == 'fetch' or path in FETCH_OWNERS or (name in FETCH_VERBS and (owner in FETCH_OWNERS or root in FETCH_OWNERS)):
             kind, index, context = FETCH, 0, 'url'
+        elif name == 'unserialize':
+            kind, index, context = UNPACK, 0, 'code'
 
         if kind is None:
             return

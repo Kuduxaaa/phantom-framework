@@ -297,8 +297,8 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   `location` (DOM-based cross-site scripting and open redirect). On a server,
   `req.query`, `req.body`, `req.params`, `req.headers` and `req.cookies` are
   followed to a shell command, `eval`, a file path, a database query, an
-  outbound request (`fetch`, `axios`, `http`; server-side request forgery)
-  or the
+  outbound request (`fetch`, `axios`, `http`; server-side request forgery),
+  an unsafe deserialiser (`unserialize`) or the
   response. An escape for the use it reaches (`encodeURIComponent`,
   `DOMPurify.sanitize`, `textContent`) or a conversion clears it. Built and
   minified bundles are not read; import their source maps or original code.
