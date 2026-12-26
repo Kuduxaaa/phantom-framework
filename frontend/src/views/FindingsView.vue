@@ -132,16 +132,18 @@ function countBy(field: 'severity' | 'status', keys: readonly string[]): Record<
 }
 
 /**
- * The options that would show something, `all` first where it is asked for.
+ * The options that would show something, `all` first where it is asked
+ * for. The active choice stays listed even when nothing matches it now,
+ * so its chip keeps its proper-case label and it can still be cleared.
  */
-function options(keys: readonly string[], counts: Record<string, number>, all?: string): FilterOption[] {
+function options(keys: readonly string[], counts: Record<string, number>, active: string, all?: string): FilterOption[] {
   return keys
-    .filter((key) => (key === 'all' ? all !== undefined : counts[key]))
+    .filter((key) => (key === 'all' ? all !== undefined : counts[key] || key === active))
     .map((key) => ({ value: key, label: key === 'all' ? all! : (key.charAt(0).toUpperCase() + key.slice(1)).replace(/_/g, ' '), count: counts[key] ?? 0 }))
 }
 
-const severityOptions = computed(() => options(SEV_OPTIONS, countBy('severity', SEV_OPTIONS)))
-const statusOptions = computed(() => options(STATUS_OPTIONS, countBy('status', STATUS_OPTIONS), 'Any status'))
+const severityOptions = computed(() => options(SEV_OPTIONS, countBy('severity', SEV_OPTIONS), sev.value))
+const statusOptions = computed(() => options(STATUS_OPTIONS, countBy('status', STATUS_OPTIONS), status.value, 'Any status'))
 
 useContextPart('findings', () => {
   const inspected = findings.inspected

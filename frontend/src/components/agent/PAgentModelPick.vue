@@ -164,7 +164,10 @@ function fromSearch(event: KeyboardEvent): void {
 <template>
   <Popover :open="open" @update:open="toggled">
     <PopoverTrigger as-child :disabled="fixed">
-      <button type="button" class="p-model" :class="{ 'is-open': open }" :aria-label="t('agent.model.aria', { name: label })" :title="hover">{{ label }}</button>
+      <button type="button" class="p-model" :class="{ 'is-open': open }" :aria-label="t('agent.model.aria', { name: label })" :title="hover">
+        <PIcon v-if="locality" :name="agent?.provider?.mode === 'local' ? 'cpu' : 'globe'" :size="12" class="p-model__at" />
+        <span class="p-model__name">{{ label }}</span>
+      </button>
     </PopoverTrigger>
 
     <PopoverContent align="end" side="top" :side-offset="10" class="p-model__pop">
@@ -217,18 +220,30 @@ function fromSearch(event: KeyboardEvent): void {
 
 <style scoped>
 .p-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   height: 36px;
-  max-width: 136px;
-  padding: 0 8px;
+  max-width: 150px;
+  padding: 0 10px;
   overflow: hidden;
   border-radius: 999px;
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--fg-muted);
   transition:
     background-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease);
+}
+
+.p-model__at {
+  flex: 0 0 auto;
+  color: var(--fg-faint);
+}
+
+.p-model__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .p-model:hover:not(:disabled),

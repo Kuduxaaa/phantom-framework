@@ -9,6 +9,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Agent
 
+- **The model chip shows where the model runs.** A small chip (a processor) or globe next to the model's name says whether it answers on this machine or over the network, so a model whose own name ends in "(web)" is not mistaken for one your prompts leave the machine to reach. The same local-or-remote line was already in the picker and the hover.
 - **The Team page is gone.** Goals belong in a conversation, where you call an agent with `@` ([Your agents](../agents/team.md)). Researcher and Verifier stay; Coordinator and Reporter, which only worked on that page, go unless you changed them, and an agent of yours with one of those roles becomes a researcher that only reads. Updating deletes past team runs with their claims and reports; their conversations move to the archive, and recorded findings stay. `/api/v1/team/runs` no longer exists.
 - The message field has more room: whether the agent runs without asking is an amber shield instead of a wide chip (hover for the words, click to be asked again), and the model's name takes less width. A model Phantom runs is called Phantom in the conversation, not by the name of its connection.
 - When the agent confirms a vulnerability and is allowed to record findings, it now saves it with its proof and links the requests that show it, so what it proves joins the findings and reports instead of staying in the conversation.
@@ -97,6 +98,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A findings filter you set stays put when nothing matches it.** Filter the findings by a status, then change the last finding that had it, and the filter keeps its proper name and stays in the menu so you can clear it, instead of dropping to the raw value and vanishing from the list.
 - **Programs is there when you need it.** HackerOne and Bugcrowd connect in Settings › Programs, and the page joins the menu with the first account ([Programs](../guides/programs.md)). "In use" now marks only the program you follow; it used to mark them all, which hid **Use this scope**.
 - New scan asks for less: stages, severities, tags, crawl depth, page limit and parallel requests come from the profile, or from Settings › Scans, where tags can now be set too.
 - The approvals entry of the message field says **Required** or **Off**.
