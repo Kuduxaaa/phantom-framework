@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import Scans
 from app.api.v1.connections.guard import UserOnly
 from app.models import ScanStatus
-from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRetention, ScanTrafficRead, ScheduleCreate, ScheduleRead, ScheduleUpdate
+from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRerun, ScanRetention, ScanTrafficRead, ScheduleCreate, ScheduleRead, ScheduleUpdate
 from app.services.scan_compare import ScanCompareService
 from app.services.scan_schedules import ScanScheduleService
 from app.services.scan_defaults import defaults as scan_defaults, set_defaults as set_scan_defaults
@@ -168,13 +168,13 @@ async def compare_scan(scan_id: int, scans: Scans, other_id: Optional[int] = Non
 
 
 @router.post('/scans/{scan_id}/rerun', response_model=ScanRead, status_code=status.HTTP_202_ACCEPTED)
-async def rerun_scan(scan_id: int, scans: Scans) -> ScanRead:
+async def rerun_scan(scan_id: int, scans: Scans, payload: Optional[ScanRerun] = None) -> ScanRead:
     """
-    Queue the same scan again; scope, engagement rules and the emergency
-    stop are checked now.
+    Queue the same scan again, with other extra headers when given;
+    scope, engagement rules and the emergency stop are checked now.
     """
 
-    return await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).rerun(scan_id)
+    return await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).rerun(scan_id, payload.headers if payload else None)
 
 
 @router.get('/scans/{scan_id}/diagnostics')

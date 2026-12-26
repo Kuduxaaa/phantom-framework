@@ -131,14 +131,18 @@ class ScanCompareService(ScanService):
             partial    = scan.status != ScanStatus.COMPLETED,
         )
 
-    async def rerun(self, scan_id: int) -> ScanRead:
+    async def rerun(self, scan_id: int, headers: Optional[Dict[str, str]] = None) -> ScanRead:
         """
-        Queue the same scan again, checked like a new one.
+        Queue the same scan again, checked like a new one. `headers`
+        replaces the extra headers it had.
         """
 
         scan = await self.get(scan_id)
         config = dict(scan.config or {})
         url = config.pop('url', None)
+
+        if headers is not None:
+            config['http'] = {**(config.get('http') or {}), 'headers': headers}
 
         return await self.create(ScanCreate(target_id=scan.target_id, url=url, config=ScanConfig.model_validate(config)))
 

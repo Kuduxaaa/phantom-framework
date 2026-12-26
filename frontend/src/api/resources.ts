@@ -324,7 +324,7 @@ export const scansApi = {
   remove: (id: number) => http.delete(`/scans/${id}`),
   traffic: (id: number) => http.get<ScanTraffic>(`/scans/${id}/traffic`),
   compare: (id: number, otherId?: number) => http.get<ScanComparison>(`/scans/${id}/compare`, { other_id: otherId }),
-  rerun: (id: number) => http.post<Scan>(`/scans/${id}/rerun`),
+  rerun: (id: number, headers?: Record<string, string>) => http.post<Scan>(`/scans/${id}/rerun`, headers && { headers }),
   schedules: () => http.get<ScanSchedule[]>(`/scan-schedules`),
   createSchedule: (input: { target_id: number; url?: string | null; config: unknown; every_hours: number; name?: string }) =>
     http.post<ScanSchedule>(`/scan-schedules`, input),

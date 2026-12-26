@@ -90,10 +90,11 @@ export const useScansStore = defineStore('scans', () => {
   }
 
   /**
-   * Queue the same scan again (scope and rules checked again) and open it.
+   * Queue the same scan again (scope and rules checked again) and open
+   * it; `headers` replaces the extra headers it had.
    */
-  async function rerun(id: number): Promise<ScanRecord> {
-    const scan = toScan(await scansApi.rerun(id))
+  async function rerun(id: number, headers?: Record<string, string>): Promise<ScanRecord> {
+    const scan = toScan(await scansApi.rerun(id, headers))
 
     upsert(scan)
     activeId.value = scan.id

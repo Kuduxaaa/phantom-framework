@@ -9,7 +9,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { t } from '@/i18n'
 
-export type DialogName = 'target' | 'scan' | 'finding' | 'linkFinding' | 'signature' | 'tags' | 'shortcuts'
+export type DialogName = 'target' | 'scan' | 'rerun' | 'finding' | 'linkFinding' | 'signature' | 'tags' | 'shortcuts'
 
 export interface DialogState {
   name: DialogName

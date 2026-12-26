@@ -34,6 +34,8 @@ import PCommandPalette from '@/components/organisms/PCommandPalette.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
 import PNewTargetModal from '@/components/organisms/PNewTargetModal.vue'
 import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
+import PRerunScanModal from '@/components/scans/PRerunScanModal.vue'
+import type { ScanRecord } from '@/types'
 import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
 import PLinkToFindingModal from '@/components/findings/PLinkToFindingModal.vue'
 import PExportReview from '@/components/molecules/PExportReview.vue'
@@ -253,6 +255,7 @@ function skipToContent(): void {
 
         <PNewTargetModal v-if="ui.dialog?.name === 'target'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PNewScanModal v-if="ui.dialog?.name === 'scan'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+        <PRerunScanModal v-if="ui.dialog?.name === 'rerun'" :open="true" :scan="(ui.dialog.props.scan as ScanRecord)" @update:open="closeDialog" />
         <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PLinkToFindingModal v-if="ui.dialog?.name === 'linkFinding'" :open="true" :flow-ids="(ui.dialog.props.flowIds as number[]) ?? []" :label="ui.dialog.props.label as string" @update:open="closeDialog" />
         <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />

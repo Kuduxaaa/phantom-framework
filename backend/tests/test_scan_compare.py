@@ -55,6 +55,20 @@ def test_compare_rerun_and_diagnostics(client: TestClient, workspace: dict) -> N
     assert client.post(f'{base}/{second}/rerun').status_code in (403, 409, 422)
 
 
+def test_a_rerun_takes_new_headers_and_keeps_the_other_settings(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    config = {'engines': ['crawler'], 'http': {'concurrency': 3, 'headers': {'Authorization': 'Bearer old', 'X-Team': 'red'}}}
+    first = client.post('/api/v1/scans', json={'target_id': host['id'], 'url': 'http://127.0.0.1:9/', 'config': config}).json()['id']
+    http = lambda response: response.json()['config']['http']
+
+    assert http(client.post(f'/api/v1/scans/{first}/rerun'))['headers'] == config['http']['headers']
+
+    changed = http(client.post(f'/api/v1/scans/{first}/rerun', json={'headers': {'Authorization': 'Bearer new'}}))
+
+    assert changed['headers'] == {'Authorization': 'Bearer new'} and changed['concurrency'] == 3
+    assert client.post(f'/api/v1/scans/{first}/rerun', json={'headers': {'bad name': 'x'}}).status_code == 422
+
+
 def test_compare_counts_a_weakness_once_and_survives_a_deleted_finding(client: TestClient, workspace: dict) -> None:
     host = target(client, '127.0.0.1')
     base = f'{workspace_url()}/scans'

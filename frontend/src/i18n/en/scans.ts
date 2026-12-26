@@ -66,6 +66,12 @@ const scans = {
     count:    '{count} header | {count} headers',
     ignored:  '{count} line has no "Name: value" and will be ignored. | {count} lines have no "Name: value" and will be ignored.',
   },
+  rerun: {
+    title:  'Run again',
+    text:   'This scan sent extra headers. Keep the values or change them; an empty one is left out.',
+    start:  'Run again',
+    queued: 'Scan queued again',
+  },
   share: {
     text:    'To dig deeper, the scan shows {provider} what it reads, requests included. Credentials stay masked unless you allowed them.',
   },

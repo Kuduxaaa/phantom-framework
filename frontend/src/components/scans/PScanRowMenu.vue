@@ -14,6 +14,7 @@ import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useObjectMenu } from '@/composables/useObjectMenu'
+import { useScanRerun } from '@/composables/useScanRerun'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
 import type { ScanRecord } from '@/types'
@@ -38,6 +39,7 @@ const scans = useScansStore()
 const targets = useTargetsStore()
 const router = useRouter()
 const menu = useObjectMenu()
+const again = useScanRerun()
 
 const confirming = ref<boolean>(false)
 const busy = ref<boolean>(false)
@@ -50,10 +52,13 @@ function refocus(): void {
   void nextTick(() => root.value?.querySelector<HTMLElement>('button')?.focus())
 }
 
-async function act(action: () => Promise<void>, message: string): Promise<boolean> {
+async function act(action: () => Promise<void>, message?: string): Promise<boolean> {
   try {
     await action()
-    menu.ui.notify(message)
+
+    if (message) {
+      menu.ui.notify(message)
+    }
 
     return true
   } catch (error) {
@@ -86,7 +91,7 @@ function run(action: ScanAction): void {
     case 'pause':  void act(() => scans.setPaused(scan.id, true), 'Scan paused'); break
     case 'resume': void act(() => scans.setPaused(scan.id, false), 'Scan resumed'); break
     case 'cancel': void act(() => scans.cancel(scan.id), 'Cancelling scan'); break
-    case 'rerun':  void act(async () => { await router.push(`/scans/${(await scans.rerun(scan.id)).id}`) }, 'Scan queued again with the same settings'); break
+    case 'rerun':  void act(() => again.rerun(scan)); break
     case 'again':  menu.ui.open('scan', { targetId: scan.target_id, url: scan.url, engines: [...scan.engines] }); break
     case 'target': showTarget(); break
     case 'link':   void menu.copyLink('scan', scan.id); break

@@ -147,7 +147,9 @@ finished:
   one. Scans from before this was kept compare by the findings they
   created (`GET /scans/{id}/compare?other_id=`).
 - **Run again** queues the same scan again with the same start URL and
-  settings. Scope, the engagement rules and the emergency stop are
+  settings. A scan that had extra headers asks first, with the old values
+  filled in, because a token among them may have expired; an emptied one is
+  left out. Scope, the engagement rules and the emergency stop are
   checked again at that moment, so a re-run of a target that left scope
   is refused (`POST /scans/{id}/rerun`). In the row menu this is
   **Re-run with the same settings**, while **Run again…** there opens the new-scan dialog with the same target and

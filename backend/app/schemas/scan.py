@@ -112,6 +112,15 @@ class ScanCreate(Schema):
     environment_id: Optional[int] = Field(default=None, ge=1)
 
 
+class ScanRerun(Schema):
+    """
+    Changes for a repeated scan. `headers`, when given, replaces the extra
+    headers the scan had.
+    """
+
+    headers: Optional[Dict[HeaderName, HeaderValue]] = Field(default=None, max_length=50)
+
+
 class ScanRead(ReadSchema):
     """
     Scan as returned by the API.
