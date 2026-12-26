@@ -320,7 +320,8 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   `JdbcTemplate` call), a shell command (`Runtime.exec`, `new ProcessBuilder`),
   a file path (`new File`, `Paths.get`), a redirect (`sendRedirect`), the
   response writer, a script engine (`eval`), an expression language (SpEL or
-  OGNL `parseExpression`, an OGNL or MVEL call), an outgoing request
+  OGNL `parseExpression`, an OGNL or MVEL call), a template engine (a
+  Velocity `evaluate`), an outgoing request
   (`new URL`, a `RestTemplate` call) or an unsafe deserialiser
   (`new ObjectInputStream`, `new XMLDecoder`, `XStream.fromXML`, a SnakeYAML
   `load`). An escape

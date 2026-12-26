@@ -47,6 +47,8 @@ WEAK = {
     'spel parseExpression': ('void f(@RequestParam String x) { parser.parseExpression(x).getValue(); }', 'CWE-917'),
     'ognl getValue':        ('void f(@RequestParam String x) throws Exception { Ognl.getValue(x, root); }', 'CWE-917'),
     'mvel eval':            ('void f(@RequestParam String x) { MVEL.eval(x); }', 'CWE-917'),
+    'velocity template':    ('void f(@RequestParam String x) { Velocity.evaluate(ctx, w, "tag", x); }', 'CWE-1336'),
+    'velocity engine tmpl': ('void f(@RequestParam String x) { velocityEngine.evaluate(ctx, w, "tag", x); }', 'CWE-1336'),
 }
 
 SAFE = {
@@ -78,6 +80,8 @@ SAFE = {
     'unbound parameter':    'void f(String n) throws Exception { st.executeQuery("select " + n); }',
     'fixed expression':     'void f() { parser.parseExpression("#{1 + 1}").getValue(); }',
     'map value not el':     'void f(@RequestParam String n) { Object v = map.getValue(); log(v); }',
+    'velocity fixed tmpl':  'void f() { Velocity.evaluate(ctx, w, "tag", "$name"); }',
+    'other evaluate':       'void f(@RequestParam String x) { calculator.evaluate(x); }',
 }
 
 

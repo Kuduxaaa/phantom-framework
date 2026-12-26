@@ -12,9 +12,10 @@ a request object yields (`request.getParameter`, `getHeader`,
 command (`Runtime.exec`, `new ProcessBuilder`), a file path (`new File`,
 `Paths.get`), a redirect (`sendRedirect`), the response writer, a script
 engine (`eval`), an expression language (SpEL or OGNL `parseExpression`,
-an OGNL or MVEL call), an outgoing request (`new URL`, a `RestTemplate`
-call) or an unsafe deserialiser (`new ObjectInputStream`, `new XMLDecoder`,
-`XStream.fromXML`, a SnakeYAML `load`).
+an OGNL or MVEL call), a template engine (a Velocity `evaluate`), an
+outgoing request (`new URL`, a `RestTemplate` call) or an unsafe
+deserialiser (`new ObjectInputStream`, `new XMLDecoder`, `XStream.fromXML`,
+a SnakeYAML `load`).
 
 As with Python (`pyflow.py`), PHP (`phpflow.py`) and JavaScript
 (`jsflow.py`), only what can be followed is reported. A value turned into a
@@ -29,7 +30,7 @@ import re
 from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
 
 from app.core.findings.formats.phpflow import XSS
-from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, UNPACK, Kind
+from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, TEMPLATE, UNPACK, Kind
 
 
 EL = Kind('Expression language injection in source code', 'CWE-917', 'high', 'Do not evaluate request data as an expression; pass it as a parameter to a fixed expression, or use a parser that cannot reach application objects.')
@@ -606,6 +607,8 @@ class Source:
             kind, index, context = EL, 0, 'code'
         elif name in EL_OWNED and EL_OWNERS.search(owner):
             kind, index, context = EL, 0, 'code'
+        elif name == 'evaluate' and 'velocity' in owner:
+            kind, index, context = TEMPLATE, -1, 'code'
         elif new and klass in UNPACK_CLASSES:
             kind, index, context = UNPACK, 0, 'code'
         elif name == 'fromxml' or (name == 'load' and 'yaml' in path):
