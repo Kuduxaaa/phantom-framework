@@ -450,7 +450,7 @@ the interface):
   `•••••••• (<kind>, <n> chars)`. That covers authorization headers (the
   scheme stays, e.g. `Bearer ••••…`), cookie values (names stay),
   sensitive query, form and JSON fields, and token formats (JWT, AWS, GitHub,
-  Slack, Stripe, Google, OpenAI keys, PEM private keys). The detection is
+  GitLab, Slack, Stripe, Google, OpenAI keys, PEM private keys). The detection is
   the interface's masking (`frontend/src/utils/secrets.ts`), shared through
   common test vectors. JSON bodies are redacted field by field and
   re-serialised. Non-UTF-8 bodies are scanned byte by byte.

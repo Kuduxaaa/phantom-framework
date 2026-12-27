@@ -12,6 +12,7 @@ import asyncio
 
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, FrozenSet, Optional
+from urllib.parse import urlsplit
 
 from app.agents.providers import Adapter, ProviderConfig, adapter_for
 from app.agents.providers.transport import Resolver
@@ -76,6 +77,16 @@ class ProviderState:
         ports = {self.settings.API_PORT, self.settings.PROXY_PORT, self.settings.PROXY_ADVERTISE_PORT, self.proxy_port()}
 
         return frozenset(port for port in ports if port)
+
+    def own_service_ports(self) -> FrozenSet[int]:
+        """
+        Those, with the ports of the interface and a local database.
+        """
+
+        addresses = [urlsplit(value) for value in (*self.settings.CORS_ORIGINS, self.settings.DATABASE_URL)]
+        ports = {part.port or (5432 if 'postgres' in part.scheme else None) for part in addresses}
+
+        return self.refused_ports() | frozenset(port for port in ports if port)
 
     def wake_all(self) -> None:
         """

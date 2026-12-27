@@ -34,6 +34,7 @@ from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
 from app.runtime.engagement import EngagementRuntime
 from app.runtime.safety import SafetyRuntime
+from app.runtime.sandbox import SandboxRuntime
 from app.runtime.scan_runner import ScanRunner
 from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
@@ -68,6 +69,7 @@ class Container:
         drive: Their sessions, and who drives them.
         recon: The recon runs being carried out.
         oob: Out-of-band callback tokens and the interactions they got.
+        sandbox: The containers the agent's external tools run in.
     """
 
     settings:        Settings
@@ -89,6 +91,7 @@ class Container:
     browser:         BrowserRuntime
     drive:           BrowserDriveRuntime
     oob:             OobStore
+    sandbox:         SandboxRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -191,6 +194,7 @@ class Container:
             browser         = browser,
             drive           = BrowserDriveRuntime(browser, proxy, bus, safety),
             oob             = oob,
+            sandbox         = SandboxRuntime(settings),
         )
 
     async def start(self) -> None:
@@ -242,4 +246,5 @@ class Container:
         await self.intruder.close()
         await self.proxy.close()
         await self.runner.stop()
+        await self.sandbox.stop()
         await self.engagement.stop()

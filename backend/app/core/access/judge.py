@@ -232,6 +232,9 @@ def compare(owner: Content, other: Content, unstable: FrozenSet[Fact] = frozense
         unstable: Facts that change between the owner's own answers.
     """
 
+    if owner is None or other is None:
+        return Judgement('failed', 'network')
+
     if owner.kind == 'empty' and other.kind == 'empty':
         return Judgement('same', 'exact', 100)
 
@@ -266,7 +269,15 @@ def compare(owner: Content, other: Content, unstable: FrozenSet[Fact] = frozense
         return Judgement('same', 'exact', 100)
 
     if owner.kind == 'json':
-        return Judgement('same', 'similar', percent) if ratio >= SAME_RATIO else Judgement('different', 'other_data', percent)
+        telling = steady(owner.telling)
+
+        if telling:
+            kept = len(telling & theirs) / len(telling)
+            same = kept >= SAME_RATIO and ratio >= SAME_RATIO
+        else:
+            same = ratio >= SAME_RATIO
+
+        return Judgement('same', 'similar', percent) if same else Judgement('different', 'other_data', percent)
 
     telling = steady(owner.telling)
 

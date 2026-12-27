@@ -30,6 +30,10 @@ def test_a_disclosed_windows_ini_is_a_finding() -> None:
     assert verdict(answer('<h1>Not found</h1>'), answer(WIN_INI)) == 'windows'
 
 
+def test_a_windows_ini_known_only_by_the_16_bit_marker_is_labelled_windows() -> None:
+    assert verdict(answer('<h1>Not found</h1>'), answer('; for 16-bit app support\nMAPI=1\n')) == 'windows'
+
+
 def test_a_signature_already_in_the_baseline_is_not_blamed_on_the_probe() -> None:
     assert verdict(answer(PASSWD), answer(PASSWD)) is None
 

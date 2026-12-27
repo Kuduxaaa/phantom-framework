@@ -9,7 +9,7 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from app.core.findings.technologies import PRODUCTS, exact, known_in, order
+from app.core.findings.technologies import PRODUCTS, exact, known_in, names, order, rating
 from app.services import version_check
 from tests.annotations_support import target
 
@@ -46,9 +46,42 @@ def test_only_records_that_name_the_version_count() -> None:
     assert known_in(RECORDS, PRODUCTS['php'], '8.2.5') == []
 
 
+def test_a_negated_node_does_not_name_the_version() -> None:
+    node = {'negate': True, 'cpeMatch': [match(versionEndExcluding='9.0.0')]}
+    negated = {'cve': {'id': 'CVE-NEG', 'vulnStatus': 'Analyzed', 'descriptions': [], 'metrics': {}, 'configurations': [{'nodes': [node]}]}}
+
+    assert known_in([negated], PRODUCTS['php'], '8.2.1') == []
+    assert len(known_in([record('CVE-POS', match(versionEndExcluding='9.0.0'))], PRODUCTS['php'], '8.2.1')) == 1
+
+
+def test_the_newest_cvss_version_sets_the_rating() -> None:
+    both = {
+        'cvssMetricV40': [{'type': 'Primary', 'cvssData': {'baseScore': 9.3, 'baseSeverity': 'CRITICAL'}}],
+        'cvssMetricV31': [{'type': 'Primary', 'cvssData': {'baseScore': 7.5, 'baseSeverity': 'HIGH'}}],
+    }
+
+    assert rating(both) == ('critical', 9.3)
+    assert rating({'cvssMetricV2': [{'cvssData': {'baseScore': 5.0}, 'baseSeverity': 'MEDIUM'}]}) == ('medium', 5.0)
+
+
+def test_an_open_ended_range_still_names_the_version() -> None:
+    criteria = 'cpe:2.3:a:php:php:*:*:*:*:*:*:*:*'
+    start_only = {'vulnerable': True, 'criteria': criteria, 'versionStartIncluding': '8.0.0'}
+    nameless = {'vulnerable': True, 'criteria': criteria}
+
+    assert names(start_only, PRODUCTS['php'], '9.9.9') is True
+    assert names(start_only, PRODUCTS['php'], '7.0.0') is False
+    assert names(nameless, PRODUCTS['php'], '9.9.9') is False
+
+
 def test_versions_are_compared_as_numbers() -> None:
     assert [exact(text) for text in ('5.5.9-1ubuntu4', 'v1.18.0', '3.13', '10', None)] == ['5.5.9', '1.18.0', None, None, None]
     assert order('3.0.0-rc1') < order('3.0.0') == order('3.0') < order('3.0.9') < order('3.0.10')
+    assert order('2.0-dev') < order('2.0-alpha') < order('2.0-beta') < order('2.0-rc1') < order('2.0-rc2') < order('2.0')
+    assert order('2.0-alpha2') < order('2.0-beta1')
+    assert order('1.2.3-SNAPSHOT') < order('1.2.3')
+    assert order('1.2.3.RELEASE') == order('1.2.3.Final') == order('1.2.3+build') == order('1.2.3')
+    assert order('9.4.44.v20210927') == order('9.4.44')
 
 
 @pytest.fixture

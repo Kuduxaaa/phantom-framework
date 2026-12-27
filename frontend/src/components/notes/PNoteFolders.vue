@@ -1,16 +1,18 @@
 <script setup lang="ts">
 /**
  * The folders that hold notes, over the list: All notes, Unfiled and the
- * tree. With none in use there is nothing here. New folders start from
- * the list's ⋯ menu and are named in place; notes and folders are moved
+ * tree, under a heading with a button for a new folder. A new folder is
+ * named in place, and the workspace's targets are offered as names; notes and folders are moved
  * by dragging them onto a folder (or onto Unfiled for the top level). A
  * folder is never moved into its own subtree. Folders without a note,
- * which Files may still use, show when the menu asks for them.
+ *  which Files may still use, are shown unless the menu hides them.
  */
 
 import { computed, nextTick, ref } from 'vue'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useNotesStore, type FolderFilter } from '@/stores/notes'
+import { useTargetsStore } from '@/stores/targets'
+import PIcon from '@/components/atoms/PIcon.vue'
 import { useUiStore } from '@/stores/ui'
 import { subtreeIds, visibleFolders, withNotes } from '@/utils/notes/folders'
 import PNoteFolderRow from './PNoteFolderRow.vue'
@@ -18,6 +20,7 @@ import PNoteFolderRow from './PNoteFolderRow.vue'
 const notes = useNotesStore()
 const folders = useNoteFoldersStore()
 const ui = useUiStore()
+const targets = useTargetsStore()
 
 const creating = ref<number | null | undefined>(undefined)
 const draft = ref<string>('')
@@ -83,7 +86,12 @@ defineExpose({ create: () => startCreate(null) })
 </script>
 
 <template>
-  <section v-if="rows.length || creating !== undefined || notes.filter.folder !== 'all'" class="p-note-folders" aria-label="Folders">
+  <section class="p-note-folders" aria-label="Folders">
+    <header class="p-note-folders__head">
+      <span>Folders</span>
+      <button type="button" aria-label="New folder" title="New folder" @click="startCreate(null)"><PIcon name="plus" :size="12" /></button>
+    </header>
+    <button v-if="!rows.length && creating === undefined && notes.filter.folder === 'all'" type="button" class="p-note-folders__hint" @click="startCreate(null)">Group notes by target or topic</button>
     <button v-if="rows.length || notes.filter.folder !== 'all'" type="button" class="p-note-folders__fixed p-nav-row" :class="{ 'is-active': notes.filter.folder === 'all' }" @click="select('all')">All notes</button>
     <button
       v-if="rows.length"
@@ -132,10 +140,14 @@ defineExpose({ create: () => startCreate(null) })
       placeholder="Folder name"
       maxlength="100"
       aria-label="New folder name"
+      list="p-note-folder-names"
       @keydown.enter.prevent="create"
       @keydown.esc.stop.prevent="creating = undefined"
       @blur="create"
     />
+    <datalist id="p-note-folder-names">
+      <option v-for="target in targets.items" :key="target.id" :value="target.identifier" />
+    </datalist>
   </section>
 </template>
 
@@ -144,6 +156,45 @@ defineExpose({ create: () => startCreate(null) })
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+
+.p-note-folders__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-note-folders__head button {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-1);
+  color: var(--fg-subtle);
+}
+
+.p-note-folders__head button:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-note-folders__hint {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--fg-faint);
+}
+
+.p-note-folders__hint:hover {
+  color: var(--fg);
+  background: var(--hover);
 }
 
 .p-note-folders__fixed {

@@ -135,9 +135,17 @@ def marked(value: str) -> str:
     return re.sub(r'(?<=/):[A-Za-z_]\w*', VARIABLE, value)
 
 
-def closing(text: str, start: int) -> int:
+def closing(text: str, start: int, statement_ends: bool = False) -> int:
     """
     Where the bracket around `start` closes, at most WINDOW further on.
+
+    Args:
+        text: Script text.
+        start: Where to start, just inside the bracket.
+        statement_ends: Also stop at a semicolon reached outside every
+            bracket. A call's arguments never hold one, so this bounds a
+            bare address literal to its own statement instead of reading
+            into the code that follows it.
     """
 
     depth = 0
@@ -162,6 +170,9 @@ def closing(text: str, start: int) -> int:
 
             if depth < 0:
                 return at
+
+        elif statement_ends and depth == 0 and character == ';':
+            return at
 
         at += 1
 
@@ -269,7 +280,7 @@ def how(text: str, start: int, end: int) -> Tuple[Optional[str], Tuple[str, ...]
     called = CALLED.search(before) is not None
     match = METHOD_CALL.search(before) or OPEN_CALL.search(before)
     method = METHODS.get(match.group(1).lower()) if match else None
-    stop = closing(text, end)
+    stop = closing(text, end, statement_ends=True)
     named = NAMED_METHOD.search(text, end, stop)
 
     if named is None and re.search(r'\burl["\']?\s*:\s*$', before):

@@ -103,7 +103,6 @@ function diagnosticsUrl(scanId: number): string {
           {{ t('scans.page.cancel') }}
         </PButton>
         <PMoreMenu>
-          <DropdownMenuItem @select="router.push('/findings')">{{ t('scans.page.openFindings') }}</DropdownMenuItem>
           <template v-if="state.isFinished.value">
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>{{ t('scans.page.repeat') }}</DropdownMenuSubTrigger>

@@ -74,8 +74,11 @@ def assess(url: str, headers: Dict[str, str], set_cookies: Optional[List[str]] =
     if renders and lower.get('x-content-type-options', '').strip().lower() != 'nosniff':
         issues.append(_issue('nosniff', 'Content type is not pinned', 'low', 'CWE-693', 'The response does not send `X-Content-Type-Options: nosniff`, so a browser may guess a response\'s type and treat, say, an uploaded text file as script.', NOSNIFF))
 
-    if renders and 'x-frame-options' not in lower and 'frame-ancestors' not in csp.lower():
-        issues.append(_issue('clickjacking', 'The page can be framed by any site', 'low', 'CWE-1021', 'Nothing stops another site from loading this page in a hidden frame, so a visitor can be tricked into clicking it (clickjacking). No `X-Frame-Options` and no `frame-ancestors` rule is set.', FRAME))
+    frame_options = {token.strip() for token in lower.get('x-frame-options', '').lower().split(',') if token.strip()}
+    framed = bool(frame_options) and frame_options <= {'deny', 'sameorigin'}
+
+    if renders and not framed and 'frame-ancestors' not in csp.lower():
+        issues.append(_issue('clickjacking', 'The page can be framed by any site', 'low', 'CWE-1021', 'Nothing stops another site from loading this page in a hidden frame, so a visitor can be tricked into clicking it (clickjacking). No `X-Frame-Options: DENY` or `SAMEORIGIN` and no `frame-ancestors` rule is set — a value such as `ALLOWALL` or `ALLOW-FROM`, which current browsers ignore, does not protect the page.', FRAME))
 
     issues.extend(assess_cookies(url, set_cookies))
 

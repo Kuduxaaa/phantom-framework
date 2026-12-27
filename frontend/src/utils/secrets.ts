@@ -25,7 +25,16 @@ export type SecretFinder = (text: string) => SecretSpan[]
 
 const SENSITIVE_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie)$|(token|secret|session|password|passwd|api[-_]?key|auth|credential|signature)/i
 
-const SENSITIVE_NAME = /^(password|passwd|pwd|pass|secret|client_secret|token|access_token|refresh_token|id_token|auth|auth_token|authorization|api_key|apikey|api-key|x-api-key|key|private_key|session|session_id|sessionid|sid|jwt|bearer|code|otp|signature|sig|credential|credentials|csrf|csrf_token|xsrf_token)$/i
+// Matched against the canonical form of a name (see `canonicalName`): a
+// lower-case, `_`-delimited spelling, so `accessToken`, `access-token`
+// and `AccessToken` all read as `access_token`. The strongly sensitive
+// words are matched wherever they sit as a whole `_`-delimited word, so a
+// prefix or suffix (`userPassword`, `x_access_token`) does not hide them;
+// the broad, often-innocent words (`key`, `code`, `session`) match only
+// as the whole name, so `zip_code` or `primaryKey` is not masked for no
+// reason. Kept in step with `is_sensitive_name` in the backend.
+const SENSITIVE_NAME =
+  /(?:^|_)(?:password|passwd|secret|token|auth|authorization|jwt|bearer|otp|signature|credential|credentials|csrf|xsrf|apikey|access_token|refresh_token|id_token|auth_token|client_secret|api_key|private_key|session_id|session_token|csrf_token|xsrf_token)(?:_|$)|^(?:key|code|pass|pwd|sid|sig|session|sessionid)$/
 
 const SCHEME = /^(Bearer|Basic|Digest|Token|Negotiate|NTLM|AWS4-HMAC-SHA256)\s+/i
 
@@ -34,6 +43,8 @@ const FORMATS: { kind: string; pattern: RegExp }[] = [
   { kind: 'JWT',         pattern: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g },
   { kind: 'AWS key',     pattern: /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g },
   { kind: 'GitHub token', pattern: /\bgh[pousr]_[A-Za-z0-9]{30,}\b/g },
+  { kind: 'GitHub token', pattern: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g },
+  { kind: 'GitLab token', pattern: /\bglpat-[A-Za-z0-9_-]{20,}\b/g },
   { kind: 'Slack token', pattern: /\bxox[abposr]-[A-Za-z0-9-]{10,}\b/g },
   { kind: 'Stripe key',  pattern: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g },
   { kind: 'Google key',  pattern: /\bAIza[0-9A-Za-z_-]{35}\b/g },
@@ -42,6 +53,10 @@ const FORMATS: { kind: string; pattern: RegExp }[] = [
 
 const QUERY_PARAM = /([?&;])([^=&#\s]+)=([^&#\s]*)/g
 const JSON_FIELD = /"([^"\\]{1,64})"(\s*:\s*)"((?:\\.|[^"\\])*)"/g
+// A numeric value under a key, so a numeric secret is masked on the
+// text-scan path as the parsed walker already masks it. Booleans and null
+// are left. Kept in step with JSON_NUMBER in the backend.
+const JSON_NUMBER = /"([^"\\]{1,64})"(\s*:\s*)(-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/g
 const FORM_FIELD = /(^|[&\s])([A-Za-z0-9_.\-[\]]{1,64})=((?:[^&\s]*[^&;\s])?)/g
 
 /**
@@ -53,10 +68,32 @@ export function isSensitiveHeader(name: string): boolean {
 }
 
 /**
- * Whether a parameter or JSON field name carries credentials.
+ * The canonical spelling of a parameter or field name: lower case, with
+ * every word break written as a single `_`, so the case style a name
+ * happens to use does not change whether it reads as sensitive.
+ * `accessToken`, `access-token`, `AccessToken` and `access_token` all
+ * canonicalise to `access_token`. Kept in step with `canonical_name` in
+ * the backend.
+ */
+function canonicalName(name: string): string {
+  return name
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2')
+    .replace(/[\s\-.]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .toLowerCase()
+}
+
+/**
+ * Whether a parameter or JSON field name carries credentials. Matched in
+ * the canonical spelling, so a credential word is seen whatever case
+ * style or affix the name uses (`accessToken`, `userPassword`), not only
+ * the bare `access_token` form.
  */
 export function isSensitiveName(name: string): boolean {
-  return SENSITIVE_NAME.test(name.trim())
+  return SENSITIVE_NAME.test(canonicalName(name))
 }
 
 /**
@@ -91,6 +128,75 @@ export function splitHeader(line: string): { name: string; value: string } | nul
 function push(spans: SecretSpan[], start: number, end: number, kind: string): void {
   if (end > start) {
     spans.push({ start, end, kind })
+  }
+}
+
+/**
+ * Collect the body of each `multipart/form-data` part whose field name is
+ * sensitive. A part's value sits on its own lines after the part headers,
+ * where the name=value and JSON scanners never see it, so a password or a
+ * client secret posted as form-data would otherwise go out in the clear.
+ * The boundary is read from the body's own first delimiter line. Kept in
+ * step with `multipart_spans` in the backend.
+ */
+function multipartSpans(text: string, spans: SecretSpan[]): void {
+  const newline = text.indexOf('\n')
+
+  if (newline <= 0) {
+    return
+  }
+
+  const first = text.slice(0, newline).replace(/\s+$/, '')
+
+  if (first.length < 3 || !first.startsWith('--')) {
+    return
+  }
+
+  const boundary = first.slice(2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const opening = new RegExp('(?:^|\\r?\\n)--' + boundary + '[ \\t]*\\r?\\n', 'g')
+  const following = new RegExp('\\r?\\n--' + boundary)
+  const blank = /\r?\n\r?\n/
+  const disposition = /content-disposition\b[^\r\n]*/i
+  const field = /;[ \t]*name[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^";\r\n]+))/i
+
+  for (const mark of text.matchAll(opening)) {
+    const head = (mark.index ?? 0) + mark[0].length
+    const rest = text.slice(head)
+    const split = blank.exec(rest)
+
+    if (!split) {
+      continue
+    }
+
+    const stop = following.exec(rest)
+
+    if (stop && stop.index < split.index) {
+      continue
+    }
+
+    const cd = disposition.exec(text.slice(head, head + split.index))
+
+    if (!cd) {
+      continue
+    }
+
+    const parameter = field.exec(cd[0])
+
+    if (!parameter) {
+      continue
+    }
+
+    const raw = parameter[1] !== undefined ? parameter[1] : parameter[2]!
+
+    if (!isSensitiveName(decodeSafe(raw.trim()))) {
+      continue
+    }
+
+    const bodyStart = head + split.index + split[0].length
+    const term = following.exec(text.slice(bodyStart))
+    const bodyEnd = term ? bodyStart + term.index : text.length
+
+    push(spans, bodyStart, bodyEnd, 'field')
   }
 }
 
@@ -160,6 +266,16 @@ export function findSecrets(text: string): SecretSpan[] {
       push(spans, start, start + match[3]!.length, 'field')
     }
   }
+
+  for (const match of text.matchAll(JSON_NUMBER)) {
+    if (isSensitiveName(match[1]!)) {
+      const start = (match.index ?? 0) + match[1]!.length + 2 + match[2]!.length
+
+      push(spans, start, start + match[3]!.length, 'field')
+    }
+  }
+
+  multipartSpans(text, spans)
 
   for (const { kind, pattern } of FORMATS) {
     for (const match of text.matchAll(pattern)) {

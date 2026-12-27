@@ -15,7 +15,6 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PNotificationQuiet from './PNotificationQuiet.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { AppNotification } from '@/api/types'
-import { useFindingsStore } from '@/stores/findings'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
@@ -23,7 +22,6 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { fmtRel } from '@/utils/time'
 
 const store = useNotificationsStore()
-const findings = useFindingsStore()
 const scans = useScansStore()
 const ui = useUiStore()
 const workspace = useWorkspaceStore()
@@ -47,9 +45,7 @@ async function go(item: AppNotification): Promise<void> {
   const finding = Number(url.searchParams.get('finding'))
   const scan = Number(url.searchParams.get('scan'))
 
-  if (finding) findings.inspect(finding)
-
-  await router.push(scan ? `/scans/${scan}` : url.pathname)
+  await router.push(scan ? `/scans/${scan}` : finding ? { path: '/targets', query: { finding: String(finding) } } : url.pathname)
   await store.markRead([item.id]).catch(ui.fail)
 }
 </script>

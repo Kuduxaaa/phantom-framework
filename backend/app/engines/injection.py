@@ -13,12 +13,11 @@ reported as SQL injection. Nothing is read or written from the database.
 import asyncio
 import time
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 from app.core.scanners import timing
-from app.core.scanners.sqli import SUFFIXES, plan, time_plan, verdict
+from app.core.scanners.sqli import SUFFIXES, plan, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
-from app.engines.http import ScanStopped
 from app.engines.registry import engine_registry
 
 
@@ -75,7 +74,6 @@ class InjectionEngine(Engine):
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
         state = {'checked': 0, 'error': 0, 'boolean': 0, 'time': 0}
-        reported: set = set()
 
         await context.log(f'Testing {len(items)} parameters for database injection')
         await context.progress(self.name, 0, len(items))
@@ -83,27 +81,46 @@ class InjectionEngine(Engine):
         async def send(method: str, request: Dict[str, Any]) -> Dict[str, Any]:
             async with semaphore:
                 headers = request.get('headers') or (FORM if request.get('body') is not None else None)
-
-                return await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
-
-        async def timed(method: str, request: Dict[str, Any]) -> Optional[float]:
-            async with semaphore:
-                headers = request.get('headers') or (FORM if request.get('body') is not None else None)
                 start = time.monotonic()
+                response = await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
 
-                try:
-                    answer = await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
+                # The time-based check needs how long the answer took; keep
+                # what the client measured, else fall back to the wait here.
+                # The error/true-false readings ignore it.
+                if not response.get('elapsed'):
+                    response = {**response, 'elapsed': time.monotonic() - start}
 
-                except ScanStopped:
-                    raise
+                return response
 
-                except Exception:
-                    return None
+        def unread(response: Dict[str, Any]) -> bool:
+            # A request that got no answer, a timeout above all, says
+            # nothing about how long the database took.
+            return bool(response.get('blocked') or (response.get('error') and not response.get('status_code')))
 
-                if answer.get('error') and not answer.get('status_code'):
-                    return None
+        async def timed(item: Dict[str, Any]) -> Any:
+            # Only reached when no error or true/false reading fired, so this
+            # is the blind case. A payload that sleeps only if it runs in the
+            # query delays the answer; a control that sleeps for nothing does
+            # not. Confirm the delay twice against one control before trusting
+            # it, so a single slow answer is not a finding.
+            for probe in item.get('timing', []):
+                slow = await send(item['method'], probe['slow'])
 
-                return time.monotonic() - start
+                if unread(slow) or (slow.get('elapsed') or 0.0) < timing.CONFIRM_MIN:
+                    continue
+
+                control = await send(item['method'], probe['control'])
+                again = await send(item['method'], probe['slow'])
+
+                if unread(control) or unread(again):
+                    continue
+
+                baseline = control.get('elapsed') or 0.0
+
+                if timing.reproduced(slow.get('elapsed') or 0.0, baseline) and timing.reproduced(again.get('elapsed') or 0.0, baseline):
+                    return 'time', 'a time-delay payload (SLEEP, pg_sleep or WAITFOR) held the answer back while a harmless control came straight back, so the value runs inside a SQL query even though no error or page difference shows'
+
+            return None
 
         async def sample(item: Dict[str, Any]) -> Any:
             requests = item['requests']
@@ -115,11 +132,14 @@ class InjectionEngine(Engine):
         async def check(item: Dict[str, Any]) -> None:
             hit = await sample(item)
 
-            if hit is not None and hit[0] == 'boolean':
+            if hit is not None:
                 again = await sample(item)
 
-                if again is None or again[0] != 'boolean':
+                if again is None or again[0] != hit[0]:
                     hit = None
+
+            if hit is None:
+                hit = await timed(item)
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(items))
@@ -129,54 +149,22 @@ class InjectionEngine(Engine):
 
             result, meaning = hit
             state[result] += 1
-            reported.add((item['method'], item['affected_url'], item['parameter']))
+            kind = KINDS[result]
             detail = f'the database reported a {meaning} syntax error that its normal value did not' if result == 'error' else meaning
 
-            await report(item['method'], item['affected_url'], item['parameter'], result, detail)
-
-        async def report(method: str, url: str, parameter: str, result: str, detail: str) -> None:
             await context.report(FindingReport(
-                title              = KINDS[result]['title'],
+                title              = kind['title'],
                 severity           = 'high',
-                affected_url       = url,
-                affected_parameter = parameter,
+                affected_url       = item['affected_url'],
+                affected_parameter = item['parameter'],
                 cwe_id             = 'CWE-89',
-                confidence         = KINDS[result]['confidence'],
-                description        = f'The parameter `{parameter}` reaches a SQL query: {detail}. A crafted value could read or change data the query touches. Found by how the application answered, not by a signature.',
+                confidence         = kind['confidence'],
+                description        = f'The parameter `{item["parameter"]}` reaches a SQL query: {detail}. A crafted value could read or change data the query touches. Found by how the application answered, not by a signature.',
                 remediation        = REMEDIATION,
-                evidence           = {'injection': {'parameter': parameter, 'method': method, 'reading': result}},
+                evidence           = {'injection': {'parameter': item['parameter'], 'method': item['method'], 'reading': result}},
             ))
 
-        async def time_check(item: Dict[str, Any]) -> None:
-            key = (item['method'], item['affected_url'], item['parameter'])
-
-            if key in reported:
-                return
-
-            async def delays(sleep_request: Dict[str, Any]) -> bool:
-                slow = await timed(item['method'], sleep_request)
-
-                if slow is None or slow < timing.CONFIRM_MIN:
-                    return False
-
-                control = await timed(item['method'], item['control'])
-
-                return control is not None and timing.reproduced(slow, control)
-
-            for sleep in item['sleeps']:
-                # Confirm twice: a single slow answer could be a coincidental
-                # stall, but a delay that follows the payload both times does not.
-                if await delays(sleep) and await delays(sleep) and key not in reported:
-                    reported.add(key)
-                    state['time'] += 1
-                    await report(item['method'], item['affected_url'], item['parameter'], 'time', 'it answered slowly only when the value asked the database to wait, and quickly for a harmless value')
-                    return
-
         await asyncio.gather(*(check(item) for item in items))
-
-        time_items = time_plan(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, form_defaults)
-        await asyncio.gather(*(time_check(item) for item in time_items))
-
-        await context.log(f'SQL injection: {state["error"]} by error, {state["boolean"]} by true/false, {state["time"]} by delay, in {state["checked"]} parameters')
+        await context.log(f'SQL injection: {state["error"]} by error, {state["boolean"]} by true/false, {state["time"]} by time delay, in {state["checked"]} parameters')
 
         return state

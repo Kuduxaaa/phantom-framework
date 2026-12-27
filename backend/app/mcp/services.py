@@ -34,6 +34,7 @@ from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.repeater import RepeaterServices
 from app.services.reports import ReportServices
+from app.services.sandbox_service import SandboxService
 from app.services.scan_service import ScanService
 from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
@@ -144,6 +145,14 @@ class Services:
         """
 
         return ScanService(self.session, self.container.bus, self.container.runner, self.container.registry)
+
+    @property
+    def sandbox(self) -> SandboxService:
+        """
+        External command-line tools.
+        """
+
+        return SandboxService(self.session, self.container.bus, self.container.sandbox, self.container.engagement, self.container.providers.state.own_service_ports())
 
     @property
     def proxy(self) -> ProxyService:

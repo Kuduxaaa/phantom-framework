@@ -3,6 +3,22 @@
   "placeholder": "•••••••• (<kind>, <n> chars)",
   "text": [
     {
+      "name": "numeric value under a sensitive key is masked",
+      "input": "{\"otp\": 123456, \"count\": 42}",
+      "output": "{\"otp\": •••••••• (field, 6 chars), \"count\": 42}",
+      "kinds": [
+        "field"
+      ]
+    },
+    {
+      "name": "multipart form-data masks a sensitive field value",
+      "input": "----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"client_secret\"\r\n\r\nSbb0mY-super-secret\r\n----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"username\"\r\n\r\nalice\r\n----WebKitFormBoundaryAbC123--\r\n",
+      "output": "----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"client_secret\"\r\n\r\n•••••••• (field, 19 chars)\r\n----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"username\"\r\n\r\nalice\r\n----WebKitFormBoundaryAbC123--\r\n",
+      "kinds": [
+        "field"
+      ]
+    },
+    {
       "name": "bearer header keeps scheme",
       "input": "Authorization: Bearer abc.def.ghi-token-value",
       "output": "Authorization: Bearer •••••••• (Bearer, 23 chars)",
@@ -189,6 +205,14 @@
       "name": "github token",
       "input": "ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789",
       "output": "•••••••• (GitHub token, 40 chars)",
+      "kinds": [
+        "GitHub token"
+      ]
+    },
+    {
+      "name": "github fine-grained pat",
+      "input": "token github_pat_11ABCDEFG0AbCdEfGhIjKlMn_OpQrStUvWx0123456789AbCdEfGhIjKlMnOpQrStUvWx01234567 here",
+      "output": "token •••••••• (GitHub token, 88 chars) here",
       "kinds": [
         "GitHub token"
       ]
@@ -405,6 +429,54 @@
     },
     {
       "name": "state",
+      "sensitive": false
+    },
+    {
+      "name": "accessToken",
+      "sensitive": true
+    },
+    {
+      "name": "refreshToken",
+      "sensitive": true
+    },
+    {
+      "name": "clientSecret",
+      "sensitive": true
+    },
+    {
+      "name": "userPassword",
+      "sensitive": true
+    },
+    {
+      "name": "_authToken",
+      "sensitive": true
+    },
+    {
+      "name": "apiKey",
+      "sensitive": true
+    },
+    {
+      "name": "sessionId",
+      "sensitive": true
+    },
+    {
+      "name": "XSRF-TOKEN",
+      "sensitive": true
+    },
+    {
+      "name": "zip_code",
+      "sensitive": false
+    },
+    {
+      "name": "primaryKey",
+      "sensitive": false
+    },
+    {
+      "name": "publicKey",
+      "sensitive": false
+    },
+    {
+      "name": "tokenizer",
       "sensitive": false
     }
   ]

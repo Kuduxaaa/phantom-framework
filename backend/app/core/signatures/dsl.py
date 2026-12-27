@@ -22,6 +22,13 @@ Answers of one signature that conditions can ask about by number.
 
 WHOLE_ANSWER = ('all', 'raw', 'response')
 
+_UNRESOLVED = object()
+"""
+Marker the legacy comparison path uses for a variable name that resolved to
+nothing, so a strict comparison fails closed instead of treating the name as
+literal text.
+"""
+
 
 def generated(length: int) -> int:
     """
@@ -227,7 +234,7 @@ class DSLEngine:
                 func = getattr(self, f'_func_{func_name}')
                 try:
                     return str(func(*args))
-                except:
+                except Exception:
                     return match.group(0)
             
             return match.group(0)
@@ -446,101 +453,121 @@ class DSLEngine:
         self.set_context('content_length', len(response_data.get('body', '')))
         self.set_context('body', response_data.get('body', ''))
         self.set_context('headers', response_data.get('headers', {}))
-        
+
+        had_placeholder = '{{' in condition
         condition = self.evaluate(condition)
-        
+
         try:
-            return self._evaluate_boolean_expression(condition, response_data)
-        except:
+            return self._evaluate_boolean_expression(condition, response_data, strict=not had_placeholder)
+        except Exception:
             return False
     
-    def _evaluate_boolean_expression(self, expr: str, response_data: Dict[str, Any]) -> bool:
+    def _evaluate_boolean_expression(self, expr: str, response_data: Dict[str, Any], strict: bool = False) -> bool:
         """
 		Parses and executes simple boolean comparison logic.
 
-        Supports operators: contains, ==, !=, >=, <=, >, <.
+        Supports operators: contains, ==, !=, >=, <=, >, <. With `strict`
+        (the expression carried no placeholder, so a bare word is a variable
+        name, not filled-in text), a comparison against a name that resolves
+        to nothing fails closed rather than comparing the name as a string.
 
         Args:
             expr (str): The pre-processed expression string.
             response_data (Dict[str, Any]): The response data for lookup.
+            strict (bool): Fail closed on an unresolved variable.
 
         Returns:
             bool: True if the expression evaluates to true, False otherwise.
         """
-		
+
         expr = expr.strip()
-        
+
         if 'contains' in expr:
             match = re.match(r'(.+?)\s+contains\s+["\'](.+?)["\']', expr)
             if match:
                 var_name = match.group(1).strip()
                 search_term = match.group(2)
-                
+
                 if var_name == 'body':
                     return search_term in response_data.get('body', '')
                 elif var_name == 'status_code':
                     return search_term in str(response_data.get('status_code', ''))
-        
+
         if '==' in expr:
             parts = expr.split('==')
             if len(parts) == 2:
-                left = self._get_value(parts[0].strip(), response_data)
+                left = self._get_value(parts[0].strip(), response_data, strict)
+                if left is _UNRESOLVED:
+                    return False
                 right = parts[1].strip().strip('"\'')
                 return str(left) == right
-        
+
         if '!=' in expr:
             parts = expr.split('!=')
 
             if len(parts) == 2:
-                left = self._get_value(parts[0].strip(), response_data)
+                left = self._get_value(parts[0].strip(), response_data, strict)
+                if left is _UNRESOLVED:
+                    return False
                 right = parts[1].strip().strip('"\'')
                 return str(left) != right
-        
+
         if '>=' in expr:
             parts = expr.split('>=')
             if len(parts) == 2:
-                left = self._get_value(parts[0].strip(), response_data)
+                left = self._get_value(parts[0].strip(), response_data, strict)
+                if left is _UNRESOLVED:
+                    return False
                 right = parts[1].strip()
                 return float(left) >= float(right)
-        
+
         if '<=' in expr:
             parts = expr.split('<=')
             if len(parts) == 2:
-                left = self._get_value(parts[0].strip(), response_data)
+                left = self._get_value(parts[0].strip(), response_data, strict)
+                if left is _UNRESOLVED:
+                    return False
                 right = parts[1].strip()
                 return float(left) <= float(right)
-        
+
         if '>' in expr:
             parts = expr.split('>')
             if len(parts) == 2:
-                left = self._get_value(parts[0].strip(), response_data)
+                left = self._get_value(parts[0].strip(), response_data, strict)
+                if left is _UNRESOLVED:
+                    return False
                 right = parts[1].strip()
                 return float(left) > float(right)
-        
+
         if '<' in expr:
             parts = expr.split('<')
             if len(parts) == 2:
-                left = self._get_value(parts[0].strip(), response_data)
+                left = self._get_value(parts[0].strip(), response_data, strict)
+                if left is _UNRESOLVED:
+                    return False
                 right = parts[1].strip()
                 return float(left) < float(right)
-        
+
         return False
-    
-    def _get_value(self, var_name: str, response_data: Dict[str, Any]) -> Any:
+
+    def _get_value(self, var_name: str, response_data: Dict[str, Any], strict: bool = False) -> Any:
         """
 		Retrieves a value for a variable name used in a boolean expression.
 
         Checks special reserved names (status_code, body) first, then context variables,
-        and finally returns the raw string if no variable is found.
+        and finally returns the raw string if no variable is found. With `strict`,
+        an unresolved name returns the `_UNRESOLVED` sentinel so the caller can
+        fail the comparison closed instead of treating the name as a literal.
 
         Args:
             var_name (str): The name of the variable to resolve.
             response_data (Dict[str, Any]): The response data.
+            strict (bool): Return `_UNRESOLVED` for an unknown name.
 
         Returns:
-            Any: The resolved value or the original string.
+            Any: The resolved value, the original string, or `_UNRESOLVED`.
         """
-		
+
         if var_name == 'status_code':
             return response_data.get('status_code', 0)
 
@@ -549,8 +576,8 @@ class DSLEngine:
 
         elif var_name.startswith('body'):
             return response_data.get('body', '')
-            
+
         elif var_name in self.variables:
             return self.variables[var_name]
-        
-        return var_name
+
+        return _UNRESOLVED if strict else var_name

@@ -12,6 +12,7 @@ import pytest
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from app.core.scanners import timing
+from app.core.scanners.sqli import DELAY
 from app.engines.base import FindingReport, ScanContext
 from app.engines.injection import InjectionEngine
 
@@ -24,6 +25,9 @@ def _value(url: str) -> str:
     return unquote((parse_qs(urlsplit(url).query, keep_blank_values=True).get('id') or [''])[0])
 
 
+WAITS = (f'SLEEP({DELAY})', f'pg_sleep({DELAY})', f"WAITFOR DELAY '0:0:{DELAY}'")
+
+
 class SleepLab:
     """`/item?id=` waits when the value asks the database to sleep."""
 
@@ -33,7 +37,7 @@ class SleepLab:
     async def request(self, method: str, url: str, headers=None, body=None, follow=None, **_) -> dict:
         value = _value(url)
 
-        if any(token in value for token in ('SLEEP(', 'pg_sleep(', 'WAITFOR DELAY')):
+        if any(token in value for token in WAITS):
             await asyncio.sleep(self.delay)
 
         return answer()
@@ -80,5 +84,21 @@ def test_a_delay_that_follows_the_payload_is_a_finding() -> None:
 
 def test_a_steadily_quick_page_is_not_a_finding() -> None:
     state, found = _run(SteadyLab())
+
+    assert state['time'] == 0 and found == []
+
+
+class TimeoutLab:
+    """A filter drops every sleep payload, so its request ends in a timeout."""
+
+    async def request(self, method: str, url: str, headers=None, body=None, follow=None, **_) -> dict:
+        if any(token in _value(url) for token in WAITS):
+            return {'status_code': None, 'body': '', 'error': 'timed out', 'elapsed': 9.0}
+
+        return answer()
+
+
+def test_a_request_that_times_out_is_not_a_delay() -> None:
+    state, found = _run(TimeoutLab())
 
     assert state['time'] == 0 and found == []

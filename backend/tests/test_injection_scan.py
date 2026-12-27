@@ -214,6 +214,49 @@ def test_a_one_off_split_is_not_confirmed() -> None:
     assert found == []
 
 
+class FlakyErrorLab:
+    """
+    `/item?id=` returns a SQL error only the first time a quote is sent,
+    then answers the same for everything, as a page that errored once on
+    its own would. An error reading must not survive it either.
+    """
+
+    def __init__(self) -> None:
+        self.error_seen = 0
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import parse_qs, urlsplit
+
+        value = (parse_qs(urlsplit(url).query, keep_blank_values=True).get('id') or [''])[0]
+
+        if value.endswith("'") and value.count("'") % 2 == 1:
+            self.error_seen += 1
+
+            if self.error_seen == 1:
+                return answer('Warning: you have an error in your SQL syntax near "\'"')
+
+        return answer('<h1>Widget</h1><p>In stock, ships today</p>')
+
+
+def test_a_one_off_database_error_is_not_confirmed() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 1}},
+        http=FlakyErrorLab(), on_finding=sink,
+        artifacts={'endpoints': ['/item?id={{payload}}'], 'forms': []},
+    )
+
+    asyncio.run(InjectionEngine().run(context))
+
+    assert found == []
+
+
 class StringLab:
     """
     `/search?q=` reaches a string lookup: the crawl saw `q=book`, so only
@@ -354,3 +397,94 @@ def test_a_true_false_split_survives_per_request_tokens() -> None:
     result, _ = verdict(baseline, answers, '1')
 
     assert result == 'boolean'
+
+
+def _timed(url: str, body, slow: float, fast: float) -> dict:
+    """A response whose time depends on whether a real sleep payload is in it."""
+    from urllib.parse import unquote_plus
+
+    text = (unquote_plus(url) + ' ' + unquote_plus(body or '')).lower()
+    sleeps = 'sleep(6)' in text or 'pg_sleep(6)' in text or "waitfor delay '0:0:6'" in text
+
+    return {**answer('<h1>Catalogue</h1><p>In stock</p>'), 'elapsed': slow if sleeps else fast}
+
+
+class TimedLab:
+    """
+    `/p?id=` runs the value in a query that reveals nothing in the body and
+    gives no page difference, but a genuine sleep payload holds the answer
+    back while the zero-delay control and everything else returns at once.
+    Only a time delay can catch it.
+    """
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        return _timed(url, body, slow=6.4, fast=0.05)
+
+
+class SlowSiteLab:
+    """
+    Every answer is slow, sleep payload or not, as a loaded or distant site
+    would be. The control is just as slow as the payload, so there is no
+    margin and nothing should be reported.
+    """
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        return {**answer('<h1>Catalogue</h1>'), 'elapsed': 6.6}
+
+
+class OneSlowLab:
+    """
+    The very first sleep payload happens to be slow once, as a single jittery
+    answer would be; every other answer, the re-sent payload included, is
+    fast. The second look does not reproduce the delay, so it is not a finding.
+    """
+
+    def __init__(self) -> None:
+        self.slow_seen = 0
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import unquote_plus
+
+        text = (unquote_plus(url) + ' ' + unquote_plus(body or '')).lower()
+
+        if 'sleep(6)' in text or 'pg_sleep(6)' in text or "waitfor delay '0:0:6'" in text:
+            self.slow_seen += 1
+
+            if self.slow_seen == 1:
+                return {**answer('<h1>Catalogue</h1>'), 'elapsed': 6.5}
+
+        return {**answer('<h1>Catalogue</h1>'), 'elapsed': 0.05}
+
+
+def _run(lab) -> list:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=lab, on_finding=sink,
+        artifacts={'endpoints': ['/p?id={{payload}}'], 'forms': []},
+    )
+
+    asyncio.run(InjectionEngine().run(context))
+
+    return found
+
+
+def test_a_time_delay_blind_injection_is_a_finding() -> None:
+    found = _run(TimedLab())
+
+    assert [(r.affected_url, r.affected_parameter, r.cwe_id) for r in found] == [('http://lab.test/p', 'id', 'CWE-89')]
+    assert found[0].title == 'SQL injection (time-based blind)'
+
+
+def test_a_uniformly_slow_site_is_not_a_time_finding() -> None:
+    assert _run(SlowSiteLab()) == []
+
+
+def test_a_single_slow_answer_is_not_confirmed() -> None:
+    assert _run(OneSlowLab()) == []

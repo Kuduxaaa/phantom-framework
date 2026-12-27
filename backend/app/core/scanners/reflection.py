@@ -172,19 +172,58 @@ def path_probe_points(points: Iterable[Dict[str, Any]], base_url: str, probe: st
     return out
 
 
+def _partial_breakout(probe: str, headers: Dict[str, str], body: str) -> Optional[Tuple[str, str]]:
+    """
+    Whether a dangerous part of the marker survived raw when the whole did
+    not. The marker welds angle brackets and quotes into one token, so a
+    filter that encodes one class but leaves the other defeats a match on
+    the whole marker, yet the surviving class is still live: a raw `<x…>`
+    is a tag, a raw quote breaks out of an attribute. Each part is read by
+    the same context classifier, so a quote that lands in page text (where
+    it is harmless) still comes back inert, not a finding.
+
+    Args:
+        probe: The marker that was sent.
+        headers: Response headers.
+        body: Response body.
+
+    Returns:
+        The telling outcome of the first part that survived as code or
+        markup, else None.
+    """
+
+    cut = probe.find('<')
+
+    if cut <= 0:
+        return None
+
+    token = probe.split('"', 1)[0]
+    canaries = [probe[cut:], token + '"', token + "'"]
+
+    for canary in canaries:
+        result, meaning = classify(canary, headers, body)
+
+        if result in TELLING:
+            return result, meaning
+
+    return None
+
+
 def path_verdict(response: Dict[str, Any], probe: str) -> Optional[Tuple[str, str]]:
     """
     Whether a path segment reflected the marker as code or markup.
     """
 
     body = str(response.get('body') or '')
+    headers = response.get('headers') or {}
 
-    if probe not in body:
-        return None
+    if probe in body:
+        result, meaning = classify(probe, headers, body)
 
-    result, meaning = classify(probe, response.get('headers') or {}, body)
+        if result in TELLING:
+            return result, meaning
 
-    return (result, meaning) if result in TELLING else None
+    return _partial_breakout(probe, headers, body)
 
 
 def verdict(point: Dict[str, Any], response: Dict[str, Any], probe: str) -> Optional[Tuple[str, str]]:
@@ -199,19 +238,20 @@ def verdict(point: Dict[str, Any], response: Dict[str, Any], probe: str) -> Opti
     """
 
     body = str(response.get('body') or '')
+    headers = response.get('headers') or {}
 
-    if probe not in body:
+    if probe in body:
+        form = point['body'] if point.get('body') is not None else None
+        sources = [response.get('url') or point['url']]
+
+        if point['url'] not in sources:
+            sources.append(point['url'])
+
+        for source in sources:
+            for item in reflections(source, form, headers, body):
+                if item['parameter'] == point['parameter'] and item['result'] in TELLING:
+                    return item['result'], item['meaning']
+
         return None
 
-    form = point['body'] if point.get('body') is not None else None
-    sources = [response.get('url') or point['url']]
-
-    if point['url'] not in sources:
-        sources.append(point['url'])
-
-    for source in sources:
-        for item in reflections(source, form, response.get('headers') or {}, body):
-            if item['parameter'] == point['parameter'] and item['result'] in TELLING:
-                return item['result'], item['meaning']
-
-    return None
+    return _partial_breakout(probe, headers, body)

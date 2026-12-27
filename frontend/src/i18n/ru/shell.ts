@@ -14,7 +14,6 @@ const shell: ShellMessages = {
     proxy:      'Прокси',
     targets:    'Цели',
     scans:      'Сканирования',
-    findings:   'Находки',
     assets:     'Активы',
     recon:      'Разведка',
     browser:    'Браузер',

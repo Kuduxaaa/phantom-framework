@@ -49,7 +49,7 @@ async function record(check: ReconCheck): Promise<void> {
         <p>{{ check.text }}</p>
         <p v-if="check.fix" class="is-fix">{{ check.fix }}</p>
       </div>
-      <PButton v-if="check.finding_id" size="sm" @click="router.push({ path: '/findings', query: { finding: String(check.finding_id) } })">Open finding</PButton>
+      <PButton v-if="check.finding_id" size="sm" @click="router.push({ path: '/targets', query: { finding: String(check.finding_id) } })">Open finding</PButton>
       <PButton v-else size="sm" :disabled="running || busy === check.id" :title="running ? 'Available once the run ends' : undefined" @click="record(check)">Record finding</PButton>
     </li>
   </ul>

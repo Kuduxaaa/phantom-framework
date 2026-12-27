@@ -12,9 +12,9 @@ rather than guessed.
 
 import re
 
-from typing import Any, Dict, FrozenSet, List, NamedTuple, Tuple
+from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
 
-from app.core.findings.formats.pyflow import CODE, FETCH, READ, REDIRECT, SQL, Kind
+from app.core.findings.formats.pyflow import CODE, FETCH, READ, REDIRECT, SQL, TEMPLATE, Kind
 
 
 COMMAND = Kind('Command injection in source code', 'CWE-78', 'high', 'Do not build a shell command from input. If one is needed, pass every value through `escapeshellarg`.')
@@ -24,6 +24,18 @@ UNPACK = Kind('Unsafe deserialization in source code', 'CWE-502', 'high', 'Use `
 INCLUDE = Kind('File inclusion in source code', 'CWE-98', 'high', 'Choose the file from a fixed list of names, never from the text of the request.')
 
 XSS = Kind('Cross-site scripting in source code', 'CWE-79', 'medium', 'Pass the value through `htmlspecialchars` with `ENT_QUOTES` where it is written into the page.')
+
+XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Parse untrusted XML without `LIBXML_NOENT` or `LIBXML_DTDLOAD`; leave entity substitution and DTD loading off.')
+
+LDAP = Kind('LDAP injection in source code', 'CWE-90', 'high', 'Escape the value for the LDAP filter with `ldap_escape($value, "", LDAP_ESCAPE_FILTER)`, or look the entry up by a fixed attribute instead of building the filter from the request.')
+
+XPATH = Kind('XPath injection in source code', 'CWE-643', 'high', 'Do not build the XPath expression from the request; keep the query fixed and bind the value, or match it against a known set first.')
+
+ENTITY_FLAGS = {'libxml_noent', 'libxml_dtdload'}
+"""
+The `libxml` options that turn on entity substitution or DTD loading, so
+untrusted XML can pull in a file or a URL.
+"""
 
 NOWHERE: FrozenSet[Kind] = frozenset()
 
@@ -54,6 +66,14 @@ ESCAPES: Dict[str, FrozenSet[Kind]] = {
 
 GUARDS = {'in_array', 'array_key_exists', 'ctype_digit', 'ctype_alnum', 'ctype_alpha', 'ctype_xdigit', 'is_numeric', 'is_int', 'preg_match', 'filter_var', 'checkdate', 'wp_verify_nonce', 'hash_equals'}
 
+SHAPE_FILTERS = {'filter_validate_url', 'filter_validate_ip', 'filter_validate_domain', 'filter_validate_mac'}
+"""
+`filter_var` filters that confirm the shape of a URL, host or address but
+leave a string an attacker still steers: a valid URL may still name an
+internal host (request forgery), another site (open redirect) or carry a
+quote into a query, so they clear nothing.
+"""
+
 CALLS: Dict[str, Tuple[Kind, int]] = {
     'mysql_query': (SQL, 0), 'mysqli_query': (SQL, 1), 'mysqli_multi_query': (SQL, 1), 'mysqli_real_query': (SQL, 1), 'mysqli_prepare': (SQL, 1), 'pg_query': (SQL, -1), 'sqlite_query': (SQL, -1), 'mssql_query': (SQL, 0), 'sqlsrv_query': (SQL, 1),
     'system': (COMMAND, 0), 'exec': (COMMAND, 0), 'shell_exec': (COMMAND, 0), 'passthru': (COMMAND, 0), 'popen': (COMMAND, 0), 'proc_open': (COMMAND, 0),
@@ -62,6 +82,7 @@ CALLS: Dict[str, Tuple[Kind, int]] = {
     'file_get_contents': (READ, 0), 'fopen': (READ, 0), 'readfile': (READ, 0), 'file': (READ, 0), 'unlink': (READ, 0), 'show_source': (READ, 0), 'highlight_file': (READ, 0), 'file_put_contents': (READ, 0), 'move_uploaded_file': (READ, 1), 'copy': (READ, 0), 'parse_ini_file': (READ, 0), 'simplexml_load_file': (READ, 0),
     'curl_init': (FETCH, 0), 'wp_remote_get': (FETCH, 0), 'wp_remote_post': (FETCH, 0), 'wp_remote_request': (FETCH, 0), 'fsockopen': (FETCH, 0), 'get_headers': (FETCH, 0),
     'wp_redirect': (REDIRECT, 0),
+    'ldap_search': (LDAP, 2), 'ldap_list': (LDAP, 2), 'ldap_read': (LDAP, 2),
 }
 
 METHODS = {'query', 'exec', 'multi_query', 'real_query', 'prepare', 'get_results', 'get_row', 'get_var', 'get_col'}
@@ -77,6 +98,11 @@ LEAVES = {'return', 'exit', 'die', 'throw', 'wp_die', 'goto'}
 ASSIGNS = {'=', '.=', '??='}
 
 COMPARES = {'==', '===', '!=', '!==', '<>', '<', '>', '<=', '>=', '<=>', '&&', '||', '!', 'instanceof', 'and', 'or', 'xor'}
+
+EQUALITIES = {'==', '===', '!=', '!=='}
+"""
+The operators that compare a guard call or a value against a fixed result.
+"""
 
 SUMS = {'+', '-', '*', '/', '%', '**', '|', '^', '<<', '>>'}
 
@@ -300,6 +326,24 @@ def placed(lead: str, pieces: Pieces) -> Pieces:
         return pieces
 
     return frozenset(Piece(item.line, item.safe | fixed) for item in pieces)
+
+
+def php_anchored(pattern: str) -> bool:
+    """
+    A `preg_match` pattern that pins the end of the value, so what it clears
+    is the whole value and not only its start. An unanchored pattern
+    (`/^[a-z]+/`) leaves the rest under the attacker's control.
+    """
+
+    closer = {'(': ')', '{': '}', '[': ']', '<': '>'}.get(pattern[:1], pattern[:1])
+    close = pattern.rfind(closer)
+
+    if not closer or close < 1:
+        return False
+
+    body = pattern[1:close]
+
+    return body.endswith(('\\z', '\\Z')) or (body.endswith('$') and not body.endswith('\\$'))
 
 
 class Page:
@@ -598,6 +642,48 @@ class Page:
 
         return out
 
+    def weak_guard(self, start: int, end: int) -> bool:
+        """
+        A guard call that does not actually clear the value: a `preg_match`
+        whose pattern is not anchored at the end, or a `filter_var` that
+        sanitises rather than validates (no `FILTER_VALIDATE_*`) or only
+        confirms the shape of a URL or address (`FILTER_VALIDATE_URL` and
+        the like), which leaves a string the attacker still steers.
+        """
+
+        name = self.word(start)
+
+        if name == 'preg_match':
+            pattern = next((token.value for token in self.code[start:end] if token.kind == 'str'), None)
+
+            return pattern is None or not php_anchored(pattern)
+
+        if name == 'filter_var':
+            validators = [token.value.lower() for token in self.code[start:end] if token.kind == 'name' and token.value.lower().startswith('filter_validate')]
+
+            return not validators or all(validator in SHAPE_FILTERS for validator in validators)
+
+        return False
+
+    def truthy(self, start: int, end: int) -> Optional[bool]:
+        """
+        Whether one token stands for a truthy (`true`, `1`) or a falsy
+        (`false`, `null`, `0`) literal, or `None` when it is neither.
+        """
+
+        if end - start != 1:
+            return None
+
+        token = self.code[start]
+
+        if token.kind == 'name' and token.value.lower() in ('true', 'false', 'null'):
+            return token.value.lower() == 'true'
+
+        if token.kind == 'num':
+            return token.value not in ('0', '0.0', '')
+
+        return None
+
     def guard(self, start: int, end: int, env: Env, holds: bool) -> None:
         """
         Drop the values a test proves harmless when it is `holds`.
@@ -622,19 +708,22 @@ class Page:
 
             return
 
-        same = self.has(start, end, {'==', '==='} if holds else {'!=', '!=='})
+        spot = self.has(start, end, EQUALITIES)
         checked: List[str] = []
 
-        if same > 0:
-            sides = ((start, same), (same + 1, end))
-            fixed = [all(token.kind in ('str', 'num') for token in self.code[begin:stop]) and stop > begin for begin, stop in sides]
-            tested = self.word(start) in GUARDS or self.word(same + 1) in GUARDS
+        if spot > 0:
+            sides = ((start, spot), (spot + 1, end))
+            equal = self.code[spot].value in ('==', '===')
+            guarded = next((side for side in sides if self.word(side[0]) in GUARDS and self.is_(side[0] + 1, '(')), None)
 
-            if any(fixed) and not (tested or self.is_(start + 1, '(') and self.word(start)):
+            if guarded is not None:
+                truthy = self.truthy(*(sides[1] if guarded is sides[0] else sides[0]))
+
+                if truthy is not None and (equal ^ truthy ^ holds) and not self.weak_guard(*guarded):
+                    checked = self.variables(*guarded)
+            elif equal is holds and any(all(token.kind in ('str', 'num') for token in self.code[begin:stop]) and stop > begin for begin, stop in sides) and not (self.is_(start + 1, '(') and self.word(start)):
                 checked = [name for side in sides for name in self.variables(*side)]
-            elif tested and any(token.kind == 'num' and token.value != '0' or token.value.lower() == 'true' for token in self.code[start:end]):
-                checked = self.variables(start, end)
-        elif holds and self.word(start) in GUARDS and self.has(start, end, COMPARES) < 0:
+        elif holds and self.word(start) in GUARDS and self.has(start, end, COMPARES) < 0 and not self.weak_guard(start, end):
             checked = self.variables(start, end)
 
         for name in checked:
@@ -649,6 +738,14 @@ class Page:
 
         if reached:
             self.found.setdefault((line, kind), {'kind': kind, 'line': line, 'source': min(reached), 'call': call, 'function': self.function})
+
+    def entities(self, arguments: List[Tuple[int, int]]) -> bool:
+        """
+        Whether a `libxml` option that turns on entity or DTD processing is
+        named in the arguments, so the parser will read entities.
+        """
+
+        return any(self.code[at].kind == 'name' and self.code[at].value.lower() in ENTITY_FLAGS for begin, stop in arguments for at in range(begin, stop))
 
     def called(self, index: int, env: Env) -> None:
         """
@@ -665,6 +762,14 @@ class Page:
 
             if name in METHODS and not any(NOT_A_DATABASE.search(token.value) for token in before if token.kind != 'op'):
                 self.report(SQL, self.value(*arguments[0], env), line, name)
+            elif name == 'createtemplate' and arguments:
+                self.report(TEMPLATE, self.value(*arguments[0], env), line, name)
+            elif name in ('display', 'fetch') and arguments and re.match(r'\s*(?:string|eval):', self.lead(*arguments[0]), re.I):
+                self.report(TEMPLATE, self.value(*arguments[0], env), line, name)
+            elif name in ('loadxml', 'loadhtml') and arguments and self.entities(arguments):
+                self.report(XXE, self.value(*arguments[0], env), line, name)
+            elif name == 'xpath' and arguments:
+                self.report(XPATH, self.value(*arguments[0], env), line, name)
 
             return
 
@@ -677,6 +782,8 @@ class Page:
             self.report(FETCH, self.value(*arguments[2], env), line, name)
         elif name in ('printf', 'print_r', 'die', 'exit') and not (name == 'print_r' and len(arguments) > 1):
             self.report(XSS, self.items(index + 2, self.ends[index + 1], env), line, name)
+        elif name == 'simplexml_load_string' and arguments and self.entities(arguments):
+            self.report(XXE, self.value(*arguments[0], env), line, name)
         elif name in CALLS:
             kind, place = CALLS[name]
 

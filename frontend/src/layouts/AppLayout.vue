@@ -79,7 +79,7 @@ watch(() => route.fullPath, () => {
   listOpen.value = false
 })
 watch(() => route.path, (to, from) => {
-  if (/^\/(findings|targets)/.test(from) && to !== '/findings') {
+  if (/^\/targets/.test(from)) {
     findings.inspect(null)
   }
 })

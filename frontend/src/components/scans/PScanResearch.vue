@@ -99,7 +99,7 @@ async function say(): Promise<void> {
           </template>
 
           <footer>
-            <RouterLink v-if="item.finding_id !== null" :to="{ path: '/findings', query: { finding: String(item.finding_id) } }">{{ t('scans.research.finding') }}</RouterLink>
+            <RouterLink v-if="item.finding_id !== null" :to="{ path: '/targets', query: { finding: String(item.finding_id) } }">{{ t('scans.research.finding') }}</RouterLink>
             <template v-if="live">
               <PButton v-if="item.state === 'open'" size="md" variant="secondary" :disabled="research.busy.value" @click="research.change(item.id, 'next')">{{ t('scans.research.next') }}</PButton>
               <PButton v-if="['open', 'testing', 'needs_input', 'checking'].includes(item.state)" size="md" :disabled="research.busy.value" @click="research.change(item.id, 'drop')">{{ t('scans.research.drop') }}</PButton>

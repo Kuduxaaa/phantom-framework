@@ -13,7 +13,7 @@ import asyncio
 
 from typing import Any, Dict
 
-from app.core.scanners.redirect import PAYLOADS, plan, verdict
+from app.core.scanners.redirect import PAYLOADS, body_target, plan, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
 
@@ -66,15 +66,24 @@ class RedirectEngine(Engine):
 
         async def check(item: Dict[str, Any]) -> None:
             answers = await asyncio.gather(*(send(item['method'], item['requests'][label]) for label in LABELS))
-            hit = any(verdict(item['requests'][label]['url'], answer) for label, answer in zip(LABELS, answers))
+            zipped = list(zip(LABELS, answers))
+            header_hit = any(verdict(item['requests'][label]['url'], answer) for label, answer in zipped)
+            body_hit = header_hit or any(body_target(answer) for _, answer in zipped)
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(items))
 
-            if not hit:
+            if not body_hit:
                 return
 
             state['found'] += 1
+
+            if header_hit:
+                vector = 'a redirect the application returned'
+                confidence = 'firm'
+            else:
+                vector = 'a meta refresh or script in the page that sends the browser on'
+                confidence = 'tentative'
 
             await context.report(FindingReport(
                 title              = 'Open redirect',
@@ -82,10 +91,10 @@ class RedirectEngine(Engine):
                 affected_url       = item['affected_url'],
                 affected_parameter = item['parameter'],
                 cwe_id             = 'CWE-601',
-                confidence         = 'firm',
-                description        = f'The parameter `{item["parameter"]}` controls where the application redirects the browser: a crafted value sent it to an unrelated host. An attacker can use the link, which carries the application\'s own address, to send a victim to a phishing page or to leak a token in the referrer. Found by the redirect the application returned, not by a signature.',
+                confidence         = confidence,
+                description        = f'The parameter `{item["parameter"]}` controls where the application redirects the browser: a crafted value sent it to an unrelated host. An attacker can use the link, which carries the application\'s own address, to send a victim to a phishing page or to leak a token in the referrer. Found by {vector}, not by a signature.',
                 remediation        = REMEDIATION,
-                evidence           = {'redirect': {'parameter': item['parameter'], 'method': item['method']}},
+                evidence           = {'redirect': {'parameter': item['parameter'], 'method': item['method'], 'vector': 'header' if header_hit else 'body'}},
             ))
 
         await asyncio.gather(*(check(item) for item in items))

@@ -49,6 +49,17 @@ def test_a_frame_ancestors_policy_counts_as_a_frame_guard() -> None:
     assert 'clickjacking' not in keys(assess('https://site.test/', headers, []))
 
 
+def test_an_ineffective_frame_options_value_is_still_called_out() -> None:
+    for value in ('ALLOWALL', 'ALLOW-FROM https://trusted.test'):
+        issues = assess('https://site.test/', {'Content-Type': 'text/html', 'X-Frame-Options': value}, [])
+
+        assert 'clickjacking' in keys(issues)
+
+    guarded = assess('https://site.test/', {'Content-Type': 'text/html', 'X-Frame-Options': 'SAMEORIGIN, SAMEORIGIN'}, [])
+
+    assert 'clickjacking' not in keys(guarded)
+
+
 class HeaderLab:
     """
     Answers the target with no security headers and a bare session cookie.

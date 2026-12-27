@@ -309,8 +309,11 @@ opens a note.
   move up; right click a folder (or Shift+F10 on it) for Show its notes,
   Rename (F2), New subfolder and Delete (Delete).
   Drag a note or a folder onto a folder, or onto Unfiled for the top
-  level; a folder never moves into its own subtree. Folders show once you
-  have one; the first is made from the ⋯ menu. The pencil starts a blank
+  level; a folder never moves into its own subtree. Folders have their
+  own heading with a + button, and a folder button beside the pencil; a
+  new folder is named in place, with the workspace's targets offered as
+  names. The open note shows its folder under the title, and that menu
+  moves it to another folder or a new one. The pencil starts a blank
   note or one of the templates.
 - **Editor.** The title is written in place. The body is a CodeMirror 6
   editor in three views (a preference): **Live** (default) renders the

@@ -38,11 +38,11 @@ describe('evidence line', () => {
     expect(first.emitted('links')?.[0]?.[0]).toHaveLength(2)
   })
 
-  it('says a long reply cites no evidence, and stays quiet for a short one', () => {
+  it('stays quiet for a reply that cites nothing, long or short', () => {
     const long = mount(PAgentEvidence, { props: { messageId: 12, text: 'x'.repeat(300) } })
     const short = mount(PAgentEvidence, { props: { messageId: 13, text: 'Done.' } })
 
-    expect(long.text()).toContain('No evidence cited')
+    expect(long.text()).toBe('')
     expect(short.text()).toBe('')
   })
 

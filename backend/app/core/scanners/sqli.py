@@ -60,6 +60,30 @@ SUFFIXES: Tuple[Tuple[str, str], ...] = (
     ('nfalse', ' AND 1=2'),
 )
 
+# Seconds a time-based payload is told to sleep. It is well above the
+# confirmation floor in `timing.py` (CONFIRM_MIN/CONFIRM_MARGIN), so a real
+# injection clears the margin while network jitter does not.
+DELAY = 6
+
+# Time-based (blind) probes: a payload that sleeps only if the value runs in
+# the query, each paired with a control that asks the same engine to sleep
+# for nothing. A delay that follows the sleeping payload but not the control
+# is the parameter steering the query even when no error or page difference
+# shows. Covers MySQL (string and numeric context), PostgreSQL and SQL
+# Server. `add` is appended to the parameter's own value, as the suffixes are.
+TIMINGS: Tuple[Tuple[str, str, str], ...] = (
+    ('mysql',       f"' OR SLEEP({DELAY})-- -",                 "' OR SLEEP(0)-- -"),
+    ('mysql-num',   f" OR SLEEP({DELAY})-- -",                  " OR SLEEP(0)-- -"),
+    ('postgres',    f"' OR pg_sleep({DELAY})-- -",              "' OR pg_sleep(0)-- -"),
+    ('sqlserver',   f"'; WAITFOR DELAY '0:0:{DELAY}'-- -",      "'; WAITFOR DELAY '0:0:0'-- -"),
+    ('mysql-and',   f"' AND SLEEP({DELAY})-- -",                "' AND SLEEP(0)-- -"),
+    ('mysql-andn',  f" AND SLEEP({DELAY})",                     " AND SLEEP(0)"),
+    ('mysql-dq',    f'" AND SLEEP({DELAY})-- -',                '" AND SLEEP(0)-- -'),
+    ('mysql-paren', f") AND SLEEP({DELAY})-- -",                ") AND SLEEP(0)-- -"),
+    ('mysql-open',  f"' AND SLEEP({DELAY})='",                  "' AND SLEEP(0)='"),
+    ('postgres-cat', f"'||pg_sleep({DELAY})--",                 "'||pg_sleep(0)--"),
+)
+
 
 def error_engine(body: str) -> Optional[str]:
     """
@@ -97,28 +121,6 @@ def probes(value: str) -> List[Dict[str, str]]:
     ]
 
 
-SLEEP_SECONDS = 5
-
-
-def sleep_payloads(seconds: int = SLEEP_SECONDS) -> List[str]:
-    """
-    Values that ask the database to wait, one per common dialect and quote
-    context. A vulnerable parameter answers slowly only for these; a page
-    that simply ignores the value answers each quickly.
-    """
-
-    return [
-        f"1' AND SLEEP({seconds})-- -",
-        f"1' OR SLEEP({seconds})-- -",
-        f"1\" AND SLEEP({seconds})-- -",
-        f"1' AND SLEEP({seconds})='",
-        f"1'; WAITFOR DELAY '0:0:{seconds}'-- -",
-        f"1'||pg_sleep({seconds})--",
-        f"1) AND SLEEP({seconds})-- -",
-        f"1 AND SLEEP({seconds})",
-    ]
-
-
 def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
     encoded = quote_plus(value)
 
@@ -126,27 +128,6 @@ def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
         'url':  point['url'].replace(SENTINEL, encoded),
         'body': point['body'].replace(SENTINEL, encoded) if point.get('body') is not None else None,
     }
-
-
-def time_plan(endpoints: Any, forms: Any, base_url: str, limit: int, form_defaults: Any = None, seconds: int = SLEEP_SECONDS) -> List[Dict[str, Any]]:
-    """
-    One time-based test per parameter the crawl found: a harmless control
-    value and a set of wait payloads, so a blind injection that shows no
-    error and no true/false difference is still caught by the delay.
-
-    Returns `{method, parameter, affected_url, control, sleeps}`, where
-    `control` is `{url, body}` and `sleeps` a list of the same.
-    """
-
-    points = probe_points(endpoints, forms, base_url, SENTINEL, form_defaults)[:limit]
-
-    return [{
-        'method':       point['method'],
-        'parameter':    point['parameter'],
-        'affected_url': point['url'].replace(SENTINEL, '').split('?', 1)[0],
-        'control':      _fill(point, '1'),
-        'sleeps':       [_fill(point, payload) for payload in sleep_payloads(seconds)],
-    } for point in points]
 
 
 def _path_url(base_url: str, template: str, value: str) -> str:
@@ -211,12 +192,15 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
         for label, add in SUFFIXES:
             requests[label] = _fill(point, f'{value}{add}')
 
+        timing = [{'slow': _fill(point, f'{value}{slow}'), 'control': _fill(point, f'{value}{ctrl}')} for _label, slow, ctrl in TIMINGS]
+
         out.append({
             'method':       point['method'],
             'parameter':    point['parameter'],
             'affected_url': point['url'].replace(SENTINEL, quote_plus(value)).split('?', 1)[0],
             'value':        value,
             'requests':     requests,
+            'timing':       timing,
         })
 
     for spot in list(path_points)[:max(0, limit - len(out))]:
@@ -227,12 +211,15 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
         for label, add in SUFFIXES:
             requests[label] = {'url': _path_url(base_url, template, f'{value}{add}'), 'body': None}
 
+        timing = [{'slow': {'url': _path_url(base_url, template, f'{value}{slow}'), 'body': None}, 'control': {'url': _path_url(base_url, template, f'{value}{ctrl}'), 'body': None}} for _label, slow, ctrl in TIMINGS]
+
         out.append({
             'method':       spot.get('method', 'GET'),
             'parameter':    spot['parameter'],
             'affected_url': _path_url(base_url, template, value),
             'value':        value,
             'requests':     requests,
+            'timing':       timing,
         })
 
     for point in list(json_points):
@@ -254,12 +241,15 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
             for label, add in SUFFIXES:
                 requests[label] = {'url': url, 'body': _json_body(body, name, f'{value}{add}'), 'headers': JSON_HEADERS}
 
+            timing = [{'slow': {'url': url, 'body': _json_body(body, name, f'{value}{slow}'), 'headers': JSON_HEADERS}, 'control': {'url': url, 'body': _json_body(body, name, f'{value}{ctrl}'), 'headers': JSON_HEADERS}} for _label, slow, ctrl in TIMINGS]
+
             out.append({
                 'method':       method,
                 'parameter':    name,
                 'affected_url': url,
                 'value':        value,
                 'requests':     requests,
+                'timing':       timing,
             })
 
     return out

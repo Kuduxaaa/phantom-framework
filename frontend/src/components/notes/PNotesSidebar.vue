@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Notes sidebar: a new note from scratch or a research template, search
- * (on the backend, every word in title or body), the folders in use and
- * the notes. Filters, order, folders and the graph are in the ⋯ menu.
+ * (on the backend, every word in title or body), the folders and the
+ * notes. A new folder has its own button; filters, order and the graph
+ * are in the ⋯ menu.
  * The down arrow in the search moves into the list.
  */
 
@@ -25,7 +26,7 @@ const { ordered, activeFilters } = useNoteListView()
 const list = ref<InstanceType<typeof PNoteList> | null>(null)
 
 const folders = ref<InstanceType<typeof PNoteFolders> | null>(null)
-const empty = ref<boolean>(false)
+const empty = ref<boolean>(true)
 
 function create(template: NoteTemplate | null): void {
   void notes.create(template ? { template: template.name } : { title: 'Untitled' })
@@ -39,6 +40,8 @@ function create(template: NoteTemplate | null): void {
         <PNoteListMenu v-model:empty="empty" @folder="folders?.create()">
           <button type="button" class="p-notes-side__new" aria-label="List options" title="List options"><PIcon name="more" :size="15" /></button>
         </PNoteListMenu>
+
+        <button type="button" class="p-notes-side__new" aria-label="New folder" title="New folder" @click="folders?.create()"><PIcon name="folder" :size="15" /></button>
 
         <DropdownMenu @update:open="(open) => open && notes.loadTemplates()">
           <DropdownMenuTrigger as-child>

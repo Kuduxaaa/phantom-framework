@@ -5,6 +5,7 @@
  * (`PTargetPage`) with the finding inspector.
  */
 import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PGroupTabs from '@/components/shell/PGroupTabs.vue'
 import PPageHead from '@/components/molecules/PPageHead.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
@@ -31,6 +32,8 @@ const targets = useTargetsStore()
 const findings = useFindingsStore()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
+const route = useRoute()
+const router = useRouter()
 
 const { view, group } = useShellPlace()
 
@@ -41,6 +44,28 @@ const { id, open } = useRouteObject('/targets', {
 })
 
 watch(id, (next) => targets.setActive(next), { immediate: true })
+
+/**
+ * A link to one finding (`/targets?finding=12`, and the old
+ * `/findings?finding=12`) opens it on the page of its target.
+ */
+watch(() => [Number(route.query.finding), findings.items.length, route.path, targets.ready] as const, ([wanted]) => {
+  const finding = wanted ? findings.items.find((item) => item.id === wanted) : undefined
+
+  if (!finding || !targets.ready) {
+    return
+  }
+
+  const path = targets.byId(finding.target_id) ? `/targets/${finding.target_id}` : '/targets'
+
+  if (route.path !== path) {
+    void router.replace({ path, query: route.query })
+    return
+  }
+
+  findings.inspect(finding.id)
+  void router.replace({ path, query: { ...route.query, finding: undefined } })
+}, { immediate: true })
 
 const shown = computed(() => (id.value === null ? undefined : targets.byId(id.value)))
 

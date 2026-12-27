@@ -15,7 +15,6 @@ const shell = {
     proxy:      'Proxy',
     targets:    'Targets',
     scans:      'Scans',
-    findings:   'Findings',
     assets:     'Assets',
     recon:      'Recon',
     browser:    'Browser',

@@ -96,7 +96,6 @@ const scans = {
     resume:                  'Resume',
     cancel:                  'Cancel',
     again:                   'Run again',
-    openFindings:            'Open findings',
     repeat:                  'Repeat every',
     hours:                   '{count} hour | {count} hours',
     days:                    '{count} day | {count} days',

@@ -11,7 +11,11 @@ a request object yields (`request.getParameter`, `getHeader`,
 (`Statement.executeQuery`, `createQuery`, a `JdbcTemplate` call), a shell
 command (`Runtime.exec`, `new ProcessBuilder`), a file path (`new File`,
 `Paths.get`), a redirect (`sendRedirect`), the response writer, a script
-engine (`eval`) or an outgoing request (`new URL`, a `RestTemplate` call).
+engine (`eval`), an expression language (SpEL or OGNL `parseExpression`,
+an OGNL or MVEL call), a template engine (a Velocity `evaluate`), an
+outgoing request (`new URL`, a `RestTemplate` call) or an unsafe
+deserialiser (`new ObjectInputStream`, `new XMLDecoder`, `XStream.fromXML`,
+a SnakeYAML `load`).
 
 As with Python (`pyflow.py`), PHP (`phpflow.py`) and JavaScript
 (`jsflow.py`), only what can be followed is reported. A value turned into a
@@ -23,11 +27,46 @@ guessed.
 
 import re
 
-from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
+from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Set, Tuple
 
 from app.core.findings.formats.phpflow import XSS
-from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, Kind
+from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, TEMPLATE, UNPACK, Kind
 
+
+EL = Kind('Expression language injection in source code', 'CWE-917', 'high', 'Do not evaluate request data as an expression; pass it as a parameter to a fixed expression, or use a parser that cannot reach application objects.')
+
+XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Harden the parser before it reads untrusted XML: set `XMLConstants.FEATURE_SECURE_PROCESSING`, and disable DOCTYPE declarations and external entities on the factory.')
+
+XXE_CALLS = {'parse', 'read', 'build', 'unmarshal'}
+"""
+Methods that read XML into a tree. Java's parsers resolve entities and
+load DTDs unless hardened, so request data reaching one is an
+external-entity injection. The names are common, so a call is flagged
+only on a parser: a receiver that names one, or a variable declared or
+built as one.
+"""
+
+XXE_OWNERS = re.compile(r'documentbuilder|saxparser|saxreader|saxbuilder|xmlreader|xmlinputfactory|unmarshaller|digester|xmlstreamreader', re.I)
+"""
+A receiver or type that names an XML parser known to resolve entities.
+"""
+
+EL_CALLS = {'parseexpression'}
+"""
+SpEL and OGNL read request text into an expression that reaches
+application objects and, through them, arbitrary code.
+"""
+
+EL_OWNED = {'getvalue', 'setvalue', 'eval', 'executeexpression', 'evaltoboolean', 'compileexpression'}
+"""
+OGNL and MVEL entry points that run an expression; flagged only on a
+receiver that names the library, as the words are common elsewhere.
+"""
+
+EL_OWNERS = re.compile(r'ognl|mvel', re.I)
+"""
+A receiver that names an expression-language engine.
+"""
 
 REQUEST_ANNOTATIONS = {'requestparam', 'pathvariable', 'requestbody', 'requestheader', 'cookievalue', 'modelattribute', 'requestpart', 'matrixvariable'}
 """
@@ -79,11 +118,21 @@ SQL_MAYBE = {'execute', 'query', 'queryforobject', 'queryforlist', 'queryformap'
 Methods that run SQL only on a database-like receiver.
 """
 
-DB_HINT = re.compile(r'jdbc|template|statement|connection|conn|session|entitymanager|\bem\b|datasource|db|sql|dsl|dao|repository', re.I)
+DB_HINT = re.compile(r'jdbc|template|statement|connection|conn|session|entitymanager|\bem\b|\bst\b|\bstmt\b|datasource|db|sql|dsl|dao|repository', re.I)
+
+INCIDENTAL_DB = re.compile(r'feedback|disconnect|carpool|poolside', re.I)
 
 FILE_CLASSES = {'file', 'fileinputstream', 'fileoutputstream', 'filereader', 'filewriter', 'randomaccessfile'}
 
 FETCH_CLASSES = {'url', 'uri'}
+
+UNPACK_CLASSES = {'objectinputstream', 'xmldecoder'}
+
+CARRIER_CLASSES = {'stringreader', 'chararrayreader', 'stringbufferinputstream', 'bufferedreader', 'inputstreamreader', 'linenumberreader', 'pushbackreader', 'bytearrayinputstream'}
+"""
+Readers and streams that only wrap their argument, so request data put
+into one is still request data where the wrapper is used.
+"""
 
 FETCH_CALLS = {'getforobject', 'getforentity', 'postforobject', 'postforentity', 'exchange', 'execute', 'openconnection', 'openstream'}
 
@@ -167,6 +216,7 @@ class Source:
         self.ends = self.pairs()
         self.found: Dict[Tuple[int, int], Dict[str, Any]] = {}
         self.function = 'the file'
+        self.parsers: Set[str] = set()
 
     def pairs(self) -> Dict[int, int]:
         found: Dict[int, int] = {}
@@ -196,6 +246,7 @@ class Source:
     def run(self) -> List[Dict[str, Any]]:
         for start, end, name, head, tail in self.methods():
             self.function = name
+            self.parsers = set()
             self.walk(start, end, self.parameters(head, tail))
 
         return sorted(self.found.values(), key=lambda item: item['line'])
@@ -376,7 +427,7 @@ class Source:
         if new and self.is_(at, '(') and at in self.ends:
             close = self.ends[at]
 
-            if path in FETCH_CLASSES:
+            if path in FETCH_CLASSES or path in CARRIER_CLASSES:
                 line = line if line is not None else self.any(at + 1, close, env)
 
             at = close + 1
@@ -555,10 +606,11 @@ class Source:
         context = 'code'
 
         any_arg = False
+        every = False
 
         if name in SQL_CALLS:
             kind, index, context = SQL, 0, 'sql'
-        elif name in SQL_MAYBE and DB_HINT.search(owner):
+        elif name in SQL_MAYBE and DB_HINT.search(owner) and DB_HINT.search(INCIDENTAL_DB.sub('', owner)):
             kind, index, context = SQL, 0, 'sql'
         elif name == 'exec' and ('runtime' in path or 'getruntime' in path):
             kind, context, any_arg = COMMAND, 'shell', True
@@ -567,15 +619,29 @@ class Source:
         elif name == 'command' and 'processbuilder' in owner:
             kind, context, any_arg = COMMAND, 'shell', True
         elif new and klass in FILE_CLASSES:
-            kind, index, context = READ, 0, 'path'
+            kind, context, any_arg = READ, 'path', True
         elif name == 'get' and owner in ('paths',):
-            kind, index, context = READ, 0, 'path'
+            kind, context, any_arg = READ, 'path', True
         elif name == 'sendredirect':
             kind, index, context = REDIRECT, 0, 'url'
         elif name in ('write', 'print', 'println', 'append', 'format', 'printf') and self.to_response(start, opened):
-            kind, index, context = XSS, -1, 'html'
+            kind, context, every = XSS, 'html', True
         elif name == 'eval' and ('engine' in owner or 'scriptengine' in path):
             kind, index, context = CODE, 0, 'code'
+        elif name in EL_CALLS:
+            kind, index, context = EL, 0, 'code'
+        elif name in EL_OWNED and EL_OWNERS.search(owner):
+            kind, index, context = EL, 0, 'code'
+        elif name == 'evaluate' and 'velocity' in owner:
+            kind, index, context = TEMPLATE, -1, 'code'
+        elif new and klass == 'template':
+            kind, index, context = TEMPLATE, 1, 'code'
+        elif name in XXE_CALLS and (XXE_OWNERS.search(path) or owner in self.parsers):
+            kind, index, context = XXE, 0, 'code'
+        elif new and klass in UNPACK_CLASSES:
+            kind, index, context = UNPACK, 0, 'code'
+        elif name == 'fromxml' or (name == 'load' and 'yaml' in path):
+            kind, index, context = UNPACK, 0, 'code'
         elif new and klass in FETCH_CLASSES:
             kind, index, context = FETCH, 0, 'url'
         elif name == 'create' and owner in ('uri',):
@@ -599,10 +665,23 @@ class Source:
 
             return
 
-        chosen = arguments[index] if -len(arguments) <= index < len(arguments) else arguments[0]
-        line = self.taint(chosen[0], chosen[1], env)
+        if every:
+            for begin, stop in arguments:
+                line = next((found for a, b in self.split(begin, stop, {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
 
-        if line is not None and not self.sanitised(chosen[0], chosen[1], context):
+                if line is not None:
+                    self.record(kind, self.code[start].line, line)
+                    return
+
+            return
+
+        if not -len(arguments) <= index < len(arguments):
+            return
+
+        chosen = arguments[index]
+        line = next((found for a, b in self.split(chosen[0], chosen[1], {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
+
+        if line is not None:
             self.record(kind, self.code[start].line, line)
 
     def to_response(self, start: int, opened: int) -> bool:
@@ -655,6 +734,12 @@ class Source:
             env[name] = line
         elif self.code[sign].value == '=':
             env.pop(name, None)
+
+        if self.code[sign].value == '=':
+            if XXE_OWNERS.search(self.word(name_at - 1)) or XXE_OWNERS.search(self.dotted(*value)):
+                self.parsers.add(name)
+            else:
+                self.parsers.discard(name)
 
     def record(self, kind: Kind, line: int, source: int) -> None:
         if len(self.found) < MAX_FINDINGS:

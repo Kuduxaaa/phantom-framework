@@ -23,7 +23,6 @@ import PAssetFields from './PAssetFields.vue'
 import PAssetOwnership from './PAssetOwnership.vue'
 import type { AssetDetail, AssetObservation, AssetOwnership, AssetReview } from '@/api/assetTypes'
 import { useRouter } from 'vue-router'
-import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
@@ -46,7 +45,6 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const scans = useScansStore()
-const findings = useFindingsStore()
 const targets = useTargetsStore()
 const ui = useUiStore()
 const menu = useObjectMenu()
@@ -80,8 +78,7 @@ function openSource(item: AssetObservation): void {
   } else if (item.source_kind === 'scan') {
     void router.push(`/scans/${id}`)
   } else if (item.source_kind === 'finding') {
-    findings.inspect(id)
-    void router.push('/findings')
+    void router.push({ path: '/targets', query: { finding: String(id) } })
   } else {
     void router.push(`/targets/${id}`)
   }

@@ -98,7 +98,6 @@ const scans: ScansMessages = {
     resume:                  'Продолжить',
     cancel:                  'Отменить',
     again:                   'Запустить снова',
-    openFindings:            'Открыть находки',
     repeat:                  'Повторять каждые',
     hours:                   '{count} час | {count} часа | {count} часов',
     days:                    '{count} день | {count} дня | {count} дней',

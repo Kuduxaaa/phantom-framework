@@ -163,22 +163,27 @@ class SignatureExecutor:
 		
         patterns = extractor.get('regex', [])
         group = extractor.get('group', 1)
-        
+
+        if not isinstance(group, int):
+            group = 1
+
         results = []
-        
+
         for pattern in patterns:
             try:
-                matches = re.finditer(pattern, content, re.MULTILINE | re.DOTALL)
-                for match in matches:
-                    if group == 0:
-                        results.append(match.group(0))
-                    elif group <= len(match.groups()):
-                        captured = match.group(group)
-                        if captured:
-                            results.append(captured)
+                matches = list(re.finditer(pattern, content, re.MULTILINE))
             except re.error:
                 continue
-        
+
+            for match in matches:
+                if 1 <= group <= len(match.groups()):
+                    captured = match.group(group)
+                else:
+                    captured = match.group(0)
+
+                if captured is not None:
+                    results.append(captured)
+
         return results
     
     @staticmethod
@@ -200,9 +205,9 @@ class SignatureExecutor:
         results = []
         
         for key in keys:
-            key_lower = key.lower()
+            wanted = key.lower().replace('-', '_')
             for header_key, header_value in headers.items():
-                if header_key.lower() == key_lower:
+                if header_key.lower().replace('-', '_') == wanted:
                     results.append(header_value)
                     break
         

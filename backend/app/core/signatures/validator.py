@@ -32,6 +32,9 @@ class SignatureValidator:
             if field not in signature or not signature[field]:
                 errors.append(f'Missing required field: {field}')
         
+        if not (signature.get('requests') or signature.get('matchers') or signature.get('extractors')):
+            errors.append('Signature has nothing to run: define at least one request or matcher')
+
         if signature.get('severity'):
             if signature['severity'] not in SignatureValidator.VALID_SEVERITIES:
                 errors.append(f'Invalid severity: {signature["severity"]}')
@@ -147,7 +150,13 @@ class SignatureValidator:
             
             if matcher_type == 'status' and not matcher.get('status'):
                 errors.append(f'{prefix} Matcher {idx}: Status matcher requires "status" field'.strip())
-            
+
+            if matcher_type == 'size' and not matcher.get('size'):
+                errors.append(f'{prefix} Matcher {idx}: Size matcher requires "size" field'.strip())
+
+            if matcher_type == 'binary' and not matcher.get('binary'):
+                errors.append(f'{prefix} Matcher {idx}: Binary matcher requires "binary" field'.strip())
+
             if matcher_type == 'dsl' and not matcher.get('dsl'):
                 errors.append(f'{prefix} Matcher {idx}: DSL matcher requires "dsl" field'.strip())
             
@@ -191,7 +200,10 @@ class SignatureValidator:
             
             if extractor_type == 'regex' and not extractor.get('regex'):
                 errors.append(f'{prefix} Extractor {idx}: Regex extractor requires "regex" field'.strip())
-            
+
+            if extractor_type == 'kval' and not extractor.get('kval'):
+                errors.append(f'{prefix} Extractor {idx}: kval extractor requires "kval" field'.strip())
+
             if extractor_type == 'json' and not extractor.get('json'):
                 errors.append(f'{prefix} Extractor {idx}: JSON extractor requires "json" field'.strip())
             

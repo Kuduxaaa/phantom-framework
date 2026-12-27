@@ -24,7 +24,7 @@ accounts and the data policy) and **Summary** (the
 
 
 The sidebar has **New conversation**, **New scan**, **Overview**,
-**Proxy**, **Targets** and **Findings**.
+**Proxy** and **Targets**; a target's page holds its findings.
 **More** lists the other pages: Scans, Workflows,
 Notes, Files, Reports and the Library. Two of them are several pages
 under one name, with tabs at the top of their list: Targets holds what

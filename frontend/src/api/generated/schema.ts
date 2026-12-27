@@ -3891,6 +3891,10 @@ export interface ScanRetention {
   keep_latest?: number
 }
 
+export interface ScanSession {
+  headers: Record<string, unknown>
+}
+
 export type ScanStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed'
 
 export interface ScanTrafficRead {
@@ -4275,6 +4279,7 @@ export interface SignatureOptions {
   ids?: string[]
   tags?: string[]
   severities?: Severity[]
+  selection?: 'smart' | 'all'
 }
 
 export interface SignaturePage {

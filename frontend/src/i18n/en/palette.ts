@@ -26,7 +26,6 @@ const palette = {
     rules:      'Go to Engagement rules',
     rulesSub:   'Limits, test accounts and data policy',
     targets:    'Go to Targets',
-    findings:   'Go to Findings',
     recon:      'Go to Recon',
     programs:   'Go to Programs',
     browser:    'Go to Browser',

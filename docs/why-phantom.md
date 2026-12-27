@@ -105,9 +105,9 @@ A workspace an agent creates starts with active testing off. Findings move
 through triage states (`suspected`, `new`, `triaging`, `validated` and
 on). An agent's finding starts as `new`, and every change of status or
 severity records whether a person or an agent made it.
-Each reply on the Agent page carries an evidence line that marks cited
-objects as found or not found in the workspace, and flags longer replies
-that cite nothing ([Evidence and evaluation](./agents/ai-evaluation.md)).
+Each reply on the Agent page that cites objects carries an evidence line
+that marks them as found or not found in the workspace
+([Evidence and evaluation](./agents/ai-evaluation.md)).
 
 ## The engagement is the memory
 

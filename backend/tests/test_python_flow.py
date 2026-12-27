@@ -29,9 +29,18 @@ def kinds(body: str, head: str = FLASK + 'def view():\n') -> list:
     ('return requests.get("http://" + request.args["host"] + "/x").text', 'CWE-918'),
     ('return render_template_string("Hi " + request.args["n"])', 'CWE-1336'),
     ('return redirect(request.args.get("next") or "/")', 'CWE-601'),
+    ('from lxml import etree\nreturn etree.fromstring(request.data)', 'CWE-611'),
+    ('import lxml.etree as ET\nreturn ET.XML(request.get_data())', 'CWE-611'),
+    ('from lxml.etree import fromstring\nreturn fromstring(request.form["xml"])', 'CWE-611'),
+    ('from lxml import objectify\nreturn objectify.fromstring(request.data)', 'CWE-611'),
+    ('u = request.args["u"]\nconn.search_s("dc=x", 2, "(uid=" + u + ")")', 'CWE-90'),
+    ('u = request.args["u"]\nconn.search_ext_s("dc=x", 2, f"(cn={u})")', 'CWE-90'),
+    ('n = request.args["n"]\ntree.xpath("//user[@name=\'" + n + "\']")', 'CWE-643'),
+    ('n = request.args["n"]\nreturn response.xpath(f"//a[@id=\'{n}\']")', 'CWE-643'),
     ('nxt = request.args["next"]\nif nxt.startswith("/"):\n    return redirect(nxt)', 'CWE-601'),
     ('nxt = request.args["next"]\nif re.match("[a-z]+", nxt):\n    return redirect(nxt)', 'CWE-601'),
     ('q = "a"\nif x:\n    q = request.args["q"]\ndb.execute("select " + q)', 'CWE-89'),
+    ('p = Path("/srv") / request.args["f"]\nif p.is_relative_to(Path("/srv")):\n    return open(p)', 'CWE-22'),
 ])
 def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> None:
     assert kinds(body) == [cwe]
@@ -52,7 +61,15 @@ def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> No
     'nxt = request.args["next"]\nif re.match(r"^[a-z]+$", nxt):\n    return redirect(nxt)',
     'return sessions.get(request.cookies["sid"])',
     'return open(secure_filename(request.args["f"])).read()',
+    'import xml.etree.ElementTree as ET\nreturn ET.fromstring(request.data)',
+    'from xml.etree.ElementTree import fromstring\nreturn fromstring(request.data)',
+    'from lxml import etree\nreturn etree.fromstring("<a/>")',
+    'u = request.args["u"]\nconn.search_s("dc=x", 2, "(uid=admin)")',
+    'u = request.args["u"]\nconn.search("dc=x", "(uid=" + u + ")")',
+    'tree.xpath("//user[@active=\'1\']")',
+    'n = int(request.args["n"])\ntree.xpath(f"//u[{n}]")',
     'db.execute(f"select {SETTING}")',
+    'p = (Path("/srv") / request.args["f"]).resolve()\nif p.is_relative_to(Path("/srv")):\n    return open(p)',
 ])
 def test_what_is_safe_or_unknown_is_not(body: str) -> None:
     assert kinds(body) == []

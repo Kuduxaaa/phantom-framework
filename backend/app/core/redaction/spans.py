@@ -8,6 +8,8 @@ JSON string fields and well-known token formats. Overlapping spans are
 merged and keep the kind of the first one.
 """
 
+import re
+
 from dataclasses import dataclass
 from typing import List
 from urllib.parse import unquote
@@ -16,6 +18,7 @@ from app.core.redaction.patterns import (
     FORM_FIELD,
     FORMATS,
     JSON_FIELD,
+    JSON_NUMBER,
     QUERY_PARAM,
     auth_scheme,
     is_sensitive_header,
@@ -136,6 +139,80 @@ def parameter_spans(text: str, spans: List[SecretSpan]) -> None:
 
             push(spans, start, start + len(match.group(3)), 'field')
 
+    for match in JSON_NUMBER.finditer(text):
+        if is_sensitive_name(match.group(1)):
+            start = match.start() + len(match.group(1)) + 2 + len(match.group(2))
+
+            push(spans, start, start + len(match.group(3)), 'field')
+
+
+def multipart_spans(text: str, spans: List[SecretSpan]) -> None:
+    """
+    Collect the body of each `multipart/form-data` part whose field name
+    is sensitive.
+
+    A part's value sits on its own lines after the part headers, so the
+    name=value and JSON scanners never see it: without this, a password
+    or a client secret posted as form-data would go out in the clear. The
+    boundary is read from the body's own first delimiter line, so no
+    Content-Type header is needed. The span is the part body exactly,
+    without the CRLF that introduces the next boundary.
+
+    Args:
+        text: Body text.
+        spans: Collected spans.
+    """
+
+    newline = text.find('\n')
+
+    if newline <= 0:
+        return
+
+    first = text[:newline].rstrip()
+
+    if len(first) < 3 or not first.startswith('--'):
+        return
+
+    boundary = re.escape(first[2:])
+    opening = re.compile(r'(?:^|\r?\n)--' + boundary + r'[ \t]*\r?\n')
+    following = re.compile(r'\r?\n--' + boundary)
+    blank = re.compile(r'\r?\n\r?\n')
+    disposition = re.compile(r'content-disposition\b[^\r\n]*', re.IGNORECASE)
+    field = re.compile(r';[ \t]*name[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^";\r\n]+))', re.IGNORECASE)
+
+    for mark in opening.finditer(text):
+        head = mark.end()
+        split = blank.search(text, head)
+
+        if split is None:
+            continue
+
+        stop = following.search(text, head)
+
+        if stop is not None and stop.start() < split.start():
+            continue
+
+        name = disposition.search(text[head:split.start()])
+
+        if name is None:
+            continue
+
+        parameter = field.search(name.group(0))
+
+        if parameter is None:
+            continue
+
+        raw = parameter.group(1) if parameter.group(1) is not None else parameter.group(2)
+
+        if not is_sensitive_name(decode_name(raw.strip())):
+            continue
+
+        body_start = split.end()
+        terminator = following.search(text, body_start)
+        body_end = terminator.start() if terminator is not None else len(text)
+
+        push(spans, body_start, body_end, 'field')
+
 
 def format_spans(text: str, spans: List[SecretSpan]) -> None:
     """
@@ -191,6 +268,7 @@ def find_secrets(text: str) -> List[SecretSpan]:
 
     header_spans(text, spans)
     parameter_spans(text, spans)
+    multipart_spans(text, spans)
     format_spans(text, spans)
 
     return merge_spans(spans)

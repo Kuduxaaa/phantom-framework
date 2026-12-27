@@ -6,9 +6,17 @@ Findings are recorded per target, triaged through a fixed set of states,
 and are the building blocks of every report. This guide covers how
 findings are created, triaged and connected to the rest of the research.
 
+## Where findings are read
+
+There is no separate page of findings. A finding is read where it
+belongs: on its target's page, in the scan that found it, and among the
+open findings of the Overview; a link to a finding opens it on its
+target. Export, import, duplicate candidates, changes to many findings
+at once and observations are reached through REST and MCP.
+
 ## Where findings come from
 
-- **Manually**, on the **Findings** page or a target's page, or with
+- **Manually**, on a target's page or from the command palette, or with
   `POST /api/v1/findings`. You choose the target and
   write the title, severity, description, affected URL and parameter,
   proof of concept, remediation, CVSS score, CWE and CVE.
@@ -175,7 +183,7 @@ set it to `reopened`. Remediation steps are kept under **How to fix it**.
 
 ## Import and export
 
-**Export**, in the ⋯ menu of the Findings page, downloads the findings the severity,
+**Export** downloads the findings the severity,
 status, assignee and search filters select (the backend search matches
 title and URL) as JSON, CSV or SARIF 2.1.0, under the export redaction
 policy: `redact` masks credentials in every text (title, description,
@@ -185,7 +193,7 @@ formula start with `'`. `GET /findings/export?format=&severity=&status=
 &assignee=&search=&target_id=&reveal=`; headers `X-Phantom-Redacted`
 and `X-Phantom-Entries`.
 
-Before anything is written, **Export** opens a review. It shows how many
+Before anything is written, an export can be reviewed. The review shows how many
 of the selected findings carry credentials, of which kinds (bearer token,
 cookie, password, ...), in which fields, and which findings they are.
 A masked export says that these will be masked. An export as recorded,
@@ -194,8 +202,8 @@ machine and needs an explicit tick before it runs
 (`GET /findings/export/review` with the export filters; nothing is
 exported).
 
-**Import**, in the same menu, reads the same formats. Paste or open a file, choose a
-default target, preview (nothing is saved), then import. Every row needs
+**Import** reads the same formats: send the content with a default
+target, preview (nothing is saved), then import. Every row needs
 a title and a target: its `target` column (an identifier of this workspace),
 else the host of its URL, else the default target; targets are never
 created. Rows whose duplicate key matches a finding already in the workspace
@@ -273,32 +281,51 @@ things: **secrets** left in its files, **unsafe use of input** in its Python,
 PHP, JavaScript and Java code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
 kept, unpacked to disk or run, and the code never leaves your computer.
 
-- Known credential formats (private keys, AWS, GitHub, Slack, Stripe, Google
-  and OpenAI keys, JWTs) and random-looking values given to a name such as
+- Known credential formats (private keys, AWS, GitHub, GitLab, Slack, Stripe,
+  Google and OpenAI keys, JWTs) and random-looking values given to a name such as
   `password` or `api_key`.
 - One finding for each secret in a file, with its lines. Only its first and
   last characters are kept. A secret in a test is reported as info.
 - In Python, a value from a request is followed inside each function to a
   call that must not receive it as is: SQL built from text, a shell command,
   `eval`, unsafe deserialization, a file path, an outgoing request, a
-  template or a redirect. A value converted with `int`, checked against a
+  template, a redirect, an LDAP search filter (`search_s`, `search_ext_s`;
+  LDAP injection), an XPath query (an `.xpath()` call, as in `lxml` or
+  Scrapy; XPath injection), or XML parsed with `lxml` (`etree`/`objectify`
+  `fromstring`, `XML`, `parse`), whose parser resolves entities and loads
+  DTDs by default (external-entity injection); the safe stdlib `xml` parser
+  of the same name is told apart by the import and not reported. A value
+  converted with `int`, checked against a
   list or passed through a function Phantom does not know is dropped, so
   what is reported is usually real and a weakness that spans functions is
   missed.
 - In PHP the same is done for each function, method and page, also for
-  `include`, and for output into the page (cross-site scripting). Phantom
-  remembers what an escape is for: `htmlspecialchars` makes a value safe for
-  the page, not for SQL. A cookie or a header written into the page is not
-  reported, since another site cannot set it. Blade, Twig and other template
-  files are not read.
+  `include`, for output into the page (cross-site scripting) and for a
+  template built from request data at run time (`Twig\Environment::createTemplate`,
+  or a Smarty `display`/`fetch` on a `string:` or `eval:` resource; template
+  injection), and for XML parsed with entity or DTD loading turned on
+  (`simplexml_load_string`, `DOMDocument::loadXML`/`loadHTML` with
+  `LIBXML_NOENT` or `LIBXML_DTDLOAD`; external-entity injection), and for an
+  LDAP search filter (`ldap_search`, `ldap_list`, `ldap_read`; LDAP
+  injection), and for an XPath query (`SimpleXMLElement::xpath`; XPath
+  injection). Phantom
+  remembers what an escape is for:
+  `htmlspecialchars` makes a value safe for the page, not for SQL. A cookie or
+  a header written into the page is not reported, since another site cannot
+  set it. Blade, Twig and other template files are not read.
 - In JavaScript and TypeScript, two kinds of input are followed. In the
   browser, what the address, the referrer, a cookie or storage holds is
   followed to `innerHTML`, `document.write`, `eval`, a jQuery call or
   `location` (DOM-based cross-site scripting and open redirect). On a server,
   `req.query`, `req.body`, `req.params`, `req.headers` and `req.cookies` are
   followed to a shell command, `eval`, a file path, a database query, an
-  outbound request (`fetch`, `axios`, `http`; server-side request forgery)
-  or the
+  outbound request (`fetch`, `axios`, `http`; server-side request forgery),
+  an unsafe deserialiser (`unserialize`), a run-time template
+  (`nunjucks.renderString`, `ejs.render`; template injection), a `libxmljs`
+  parse (`parseXml`, `parseXmlString`) told to resolve entities with
+  `noent` or `replaceEntities` (external-entity injection; the plain parse,
+  off by default, is left alone), an XPath query (`document.evaluate` or the
+  `xpath` package's `select`; XPath injection) or the
   response. An escape for the use it reaches (`encodeURIComponent`,
   `DOMPurify.sanitize`, `textContent`) or a conversion clears it. Built and
   minified bundles are not read; import their source maps or original code.
@@ -308,9 +335,19 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   is followed to a query (`Statement.executeQuery`, `createQuery`, a
   `JdbcTemplate` call), a shell command (`Runtime.exec`, `new ProcessBuilder`),
   a file path (`new File`, `Paths.get`), a redirect (`sendRedirect`), the
-  response writer, a script engine (`eval`) or an outgoing request (`new URL`,
-  a `RestTemplate` call). An escape (`HtmlUtils.htmlEscape`, `Encode.forHtml`),
-  a number (`Integer.parseInt`) or a parameterised query clears it.
+  response writer, a script engine (`eval`), an expression language (SpEL or
+  OGNL `parseExpression`, an OGNL or MVEL call), a template engine (a
+  Velocity `evaluate`, or a FreeMarker `new Template` built from the request,
+  through a `StringReader` and other wrappers; template injection), an outgoing request
+  (`new URL`, a `RestTemplate` call), an unsafe deserialiser
+  (`new ObjectInputStream`, `new XMLDecoder`, `XStream.fromXML`, a SnakeYAML
+  `load`) or an XML parser that resolves entities (a `DocumentBuilder`,
+  `SAXParser`, `SAXReader`, `SAXBuilder` or JAXB `Unmarshaller` `parse`,
+  `read`, `build` or `unmarshal`; external-entity injection), recognised by
+  the parser's type, so a plain `parse` or `read` on anything else is left
+  alone. An escape
+  (`HtmlUtils.htmlEscape`, `Encode.forHtml`), a number (`Integer.parseInt`) or
+  a parameterised query clears it.
 - `node_modules`, `vendor`, `.git`, build output and files over 2 MB are left
   out. The preview says how much was checked and what was not.
 
@@ -371,9 +408,8 @@ description and severity a person or an agent wrote. When an agent
 records something a scan already found, it is told which finding looks the
 same. A new report says when two chosen findings look the same.
 
-When candidates exist, the Findings header shows how many groups there
-are. The panel lists each group with the reason; the oldest finding is
-kept unless you choose another (right click a row: open, keep, merge).
+Candidates come in groups, each with its reason; the oldest finding is
+kept unless another is chosen.
 **Merge** marks a finding as a duplicate of the kept one: it keeps its
 own data, its status becomes `duplicate`, and findings that pointed at
 it point at the kept one, so a group is never more than one level deep.
@@ -410,7 +446,7 @@ case, `-` the unassigned ones. Every change is in the history.
 | `false_positive` | Not a real issue |
 | `wont_fix` | Real, but will not be fixed |
 
-A finding reads as one column, the same on the Findings page, a target
+A finding reads as one column, the same on a target
 and a scan: its severity, what it is and where, then the **Proof** (what
 was sent and what came back, with the payload marked, and the request
 behind it), **What it means** and **How to fix it**, references, notes and
@@ -428,16 +464,12 @@ The findings list is grouped by weakness, most severe first: one heading
 per weakness and CWE, which folds, and a row for each place it was found.
 A weakness in many places shows the first five; **Show more places** opens
 the rest.
-The row above it searches by title and affected URL and filters by
-severity and status; a filter with nothing to choose is hidden.
-Right click a finding row (Findings page or a target's findings, or
+Right click a finding row (in a target's findings, or
 Shift+F10 on it) to open it, set its status or severity, re-test it, scan
 its target again, copy its link (`[[finding:id]]`) or URL, attach it to the agent
 conversation, or delete it (Del), confirmed in the row.
 
-**Bulk triage**: Ctrl/Cmd+click toggles findings into a selection and
-Shift+click selects a range, in the order shown. The bar above the list
-sets one status or severity on all of them in one request
+**Bulk triage**: one request sets one status or severity on many findings
 (`POST /api/v1/findings/batch` with `ids`, `status`,
 `severity`, up to 500; agents: `finding_batch_update`). Marking them
 reported records the report time of each once, as a single change does.
