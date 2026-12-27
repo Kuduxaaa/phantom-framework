@@ -12,6 +12,7 @@ the same way, so a change's effect on detection and on false positives is a
 number that holds still between runs and can be compared with other tools.
 """
 
+from app.bench.compare import Comparison, compare, render_comparison_markdown
 from app.bench.report import render_html, render_markdown
 from app.bench.runner import DEFAULT_ENGINES, PipelineRun, TargetRun, run_against, run_target
 from app.bench.scoring import EngineCost, Scorecard, TargetScore, build_scorecard, normalize_cwe, score_target
@@ -36,6 +37,9 @@ __all__ = [
     'score_run',
     'render_markdown',
     'render_html',
+    'Comparison',
+    'compare',
+    'render_comparison_markdown',
     'TARGETS',
     'BenchTarget',
     'PlantedVuln',
