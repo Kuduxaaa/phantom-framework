@@ -214,6 +214,49 @@ def test_a_one_off_split_is_not_confirmed() -> None:
     assert found == []
 
 
+class FlakyErrorLab:
+    """
+    `/item?id=` returns a SQL error only the first time a quote is sent,
+    then answers the same for everything, as a page that errored once on
+    its own would. An error reading must not survive it either.
+    """
+
+    def __init__(self) -> None:
+        self.error_seen = 0
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import parse_qs, urlsplit
+
+        value = (parse_qs(urlsplit(url).query, keep_blank_values=True).get('id') or [''])[0]
+
+        if value.endswith("'") and value.count("'") % 2 == 1:
+            self.error_seen += 1
+
+            if self.error_seen == 1:
+                return answer('Warning: you have an error in your SQL syntax near "\'"')
+
+        return answer('<h1>Widget</h1><p>In stock, ships today</p>')
+
+
+def test_a_one_off_database_error_is_not_confirmed() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 1}},
+        http=FlakyErrorLab(), on_finding=sink,
+        artifacts={'endpoints': ['/item?id={{payload}}'], 'forms': []},
+    )
+
+    asyncio.run(InjectionEngine().run(context))
+
+    assert found == []
+
+
 class StringLab:
     """
     `/search?q=` reaches a string lookup: the crawl saw `q=book`, so only

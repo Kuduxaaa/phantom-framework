@@ -87,10 +87,10 @@ class InjectionEngine(Engine):
         async def check(item: Dict[str, Any]) -> None:
             hit = await sample(item)
 
-            if hit is not None and hit[0] == 'boolean':
+            if hit is not None:
                 again = await sample(item)
 
-                if again is None or again[0] != 'boolean':
+                if again is None or again[0] != hit[0]:
                     hit = None
 
             state['checked'] += 1
