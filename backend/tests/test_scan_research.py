@@ -729,3 +729,58 @@ def test_the_model_sees_reflection_results_and_cookies(client: TestClient, lab: 
 
     # The crawler saw the sid cookie, and the material now carries it.
     assert 'Cookies seen on the target' in look_text, 'the cookie list reaches the model'
+
+
+def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
+    """
+    The research model can chain requests within a turn: an extractor on
+    the first answer captures a value into a named variable, and the next
+    request uses {{name}} in its URL or body. Without this the model
+    cannot test CSRF-protected endpoints, multi-step flows, or any
+    vulnerability where the vulnerable request depends on state the
+    first response establishes.
+    """
+
+    counter = {'token': 0}
+
+    def chaining_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/token':
+            counter['token'] += 1
+
+            return web.Response(text=f'TOKEN-{counter["token"]}', content_type='text/plain')
+
+        if request.path == '/use':
+            token = request.query.get('t', '')
+
+            return web.Response(text=f'used {token}', content_type='text/plain')
+
+        return web.Response(text='<a href="/token">get token</a><a href="/use">use it</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), chaining_lab) as chain_lab:
+        site = Bench(client, chain_lab, {
+            'look': [idea('The token echoes into the next request', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/token'), why='Fetch the token', extractors=[{'name': 'tok', 'type': 'regex', 'regex': ['TOKEN-(\\d+)']}]),
+            call('test_send', method='GET', url=site.url('/use?t={{tok}}'), why='Use the captured token'),
+            call('hypothesis_verdict', verdict='inconclusive', reason='The token was captured and used.', evidence=[]),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    steps = site.research(scan_id)['steps']
+    send_steps = [step for step in steps if step['kind'] == 'send']
+
+    assert len(send_steps) >= 2, 'both chained sends were made'
+
+    # The first request reached /token and the extractor captured the token.
+    assert '/token' in send_steps[0]['outcome'], 'the first request fetched the token'
+
+    # The second request reached /use with the substituted token, not {{tok}}.
+    assert '/use' in send_steps[1]['outcome'], 'the second request used the captured token'
+    assert '{{tok}}' not in send_steps[1]['outcome'], 'the variable was substituted, not sent literally'

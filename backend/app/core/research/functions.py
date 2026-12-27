@@ -3,6 +3,7 @@ The functions a scan's research works with, and the checks on what a model
 puts into them. `test_send` is the only one that reaches a target.
 """
 
+import re
 from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
@@ -72,14 +73,50 @@ class HypothesisIn(BaseModel):
     causes:     List[Cause] = Field(default_factory=list, max_length=5, description='Earlier hypotheses it came from.')
 
 
+class Extractor(BaseModel):
+    """
+    Captures a value from one answer into a named variable, so the next
+    request in the same turn can use it as `{{name}}`.
+    """
+
+    name:      str = Field(min_length=1, max_length=40, pattern=r'^[a-zA-Z_][a-zA-Z0-9_]*$', description='The variable name; use it in a later request as {{name}}.')
+    type:      Literal['regex', 'header', 'json'] = Field(default='regex', description='regex: a bounded pattern on the body. header: a response header by name. json: a dot path on a JSON body.')
+    regex:     List[str] = Field(default_factory=list, max_length=4, description='For regex: bounded patterns; the first capture group of the first match is taken.')
+    header:    Optional[str] = Field(default=None, max_length=80, description='For header: the response header name.')
+    json_path: List[str] = Field(default_factory=list, max_length=4, description='For json: dot paths (a.b.c) into a JSON body.')
+
+    @model_validator(mode='after')
+    def filled(self) -> 'Extractor':
+        if self.type == 'regex' and not self.regex:
+            raise ValueError('a regex extractor needs its patterns')
+
+        if self.type == 'header' and not self.header:
+            raise ValueError('a header extractor needs its header name')
+
+        if self.type == 'json' and not self.json_path:
+            raise ValueError('a json extractor needs its paths')
+
+        for pattern in self.regex:
+            if len(pattern) > 200:
+                raise ValueError(f'a regex pattern is longer than 200 characters')
+
+            try:
+                re.compile(pattern)
+            except re.error as error:
+                raise ValueError(f'a regex pattern does not compile: {error}') from error
+
+        return self
+
+
 class Request(BaseModel):
     method:           Literal['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
-    url:              str = Field(min_length=1, max_length=8000, description='Absolute URL on the scanned host.')
-    headers:          Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=40, description='Without credentials: the account adds them.')
-    body:             Optional[str] = Field(default=None, max_length=200_000, description='Raw body. Use body_json or body_form instead when the content is structured.')
+    url:              str = Field(min_length=1, max_length=8000, description='Absolute URL on the scanned host. {{name}} is replaced from what an extractor captured.')
+    headers:          Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=40, description='Without credentials: the account adds them. {{name}} is replaced from what an extractor captured.')
+    body:             Optional[str] = Field(default=None, max_length=200_000, description='Raw body. Use body_json or body_form instead when the content is structured. {{name}} is replaced from what an extractor captured.')
     body_json:        Optional[Dict[str, Any]] = Field(default=None, description='JSON body. Serialized and sent with Content-Type: application/json. Overridden by body.')
     body_form:        Optional[Dict[str, str]] = Field(default=None, description='URL-encoded form body. Serialized and sent with Content-Type: application/x-www-form-urlencoded. Overridden by body.')
     follow_redirects: bool = Field(default=False, description='Follow up to 5 redirects, each hop scope-checked.')
+    extractors:       List[Extractor] = Field(default_factory=list, max_length=6, description='Values to capture from this answer into named variables, so the next request can use them as {{name}}.')
     account:          str = Field(default='scan', pattern=r'^(scan|none|[1-9][0-9]{0,8})$', description='Who sends it: "scan" for the account the scan signs in with, "none" for nobody, or the id of a session account.')
 
 

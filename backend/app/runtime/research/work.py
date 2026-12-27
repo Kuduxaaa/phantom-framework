@@ -10,6 +10,7 @@ open or a limit is reached.
 
 import asyncio
 import json
+import re
 import time
 
 from collections import Counter
@@ -46,6 +47,9 @@ MAX_HYPOTHESES = 40
 MAX_LOOKS = 3
 
 LOOK_REQUESTS = 25
+
+# {{name}} substitution for request chaining within a turn.
+_VAR = re.compile(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}')
 
 PROOF_TRIES = 3
 
@@ -157,6 +161,9 @@ class Role:
         self.tries = 0
         self.verdict: Optional[Any] = None
         self.unanswered = False
+        # Variable store per turn: values captured by extractors from one
+        # response are substituted into the next request as {{name}}.
+        self.variables: Dict[str, str] = {}
 
     @property
     def row_id(self) -> Optional[int]:
@@ -303,6 +310,11 @@ class Role:
         if self.kind == LOOK and self.sends >= LOOK_REQUESTS:
             raise ValueError('That is enough looking around. Write down your hypotheses.')
 
+        # Substitute {{name}} with values captured by earlier extractors in
+        # this turn, so the model can chain requests: fetch a CSRF token,
+        # then POST with {{csrf}} in the body.
+        payload = self._substituted(payload)
+
         what = described(payload)
 
         try:
@@ -321,7 +333,95 @@ class Role:
         self.sends += 1
         await self.work.step('look' if self.kind == LOOK else 'check' if self.kind == CHECK else 'send', payload.why, f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
 
-        return {**shown(flow), 'requests_left': self.work.sender.left}
+        # Run any extractors on this answer and store the captured values
+        # for the next request in this turn.
+        captured = self._extracted(payload, flow)
+
+        return {**shown(flow), 'requests_left': self.work.sender.left, 'captured': captured}
+
+    def _substituted(self, payload: Any) -> Any:
+        """
+        Replace {{name}} in the request's url, headers and body with the
+        values captured by earlier extractors in this turn.
+        """
+
+        if not self.variables:
+            return payload
+
+        def replace_in(value: Any) -> Any:
+            if isinstance(value, str):
+                return _VAR.sub(lambda match: self.variables.get(match.group(1), match.group(0)), value)
+
+            if isinstance(value, dict):
+                return {replace_in(k): replace_in(v) for k, v in value.items()}
+
+            if isinstance(value, list):
+                return [replace_in(item) for item in value]
+
+            return value
+
+        return payload.model_copy(update={
+            'url':      replace_in(payload.url),
+            'headers':  {replace_in(k): replace_in(v) for k, v in payload.headers.items()},
+            'body':     replace_in(payload.body) if payload.body is not None else None,
+            'body_json': replace_in(payload.body_json) if payload.body_json is not None else None,
+            'body_form': replace_in(payload.body_form) if payload.body_form is not None else None,
+        })
+
+    def _extracted(self, payload: Any, flow: Any) -> Dict[str, str]:
+        """
+        Run the request's extractors on the answer and store the captured
+        values into this turn's variable store. Returns what was captured.
+        """
+
+        captured: Dict[str, str] = {}
+
+        if not payload.extractors or flow.status_code is None or flow.error:
+            return captured
+
+        answer = shown(flow)
+        body = answer.get('body') or ''
+        headers = {name.lower(): value for name, value in (answer.get('headers') or [])}
+
+        for extractor in payload.extractors:
+            value = None
+
+            if extractor.type == 'regex':
+                for pattern in extractor.regex:
+                    match = re.search(pattern, body[:100_000], re.MULTILINE)
+
+                    if match:
+                        value = match.group(1) if match.groups() else match.group(0)
+                        break
+
+            elif extractor.type == 'header':
+                value = headers.get(extractor.header.lower() if extractor.header else '')
+
+            elif extractor.type == 'json':
+                try:
+                    data = json.loads(body) if body else {}
+                except (ValueError, TypeError):
+                    data = {}
+
+                for path in extractor.json_path:
+                    current: Any = data
+
+                    for part in path.split('.'):
+                        if isinstance(current, dict) and part in current:
+                            current = current[part]
+                        else:
+                            current = None
+                            break
+
+                    if current is not None:
+                        value = str(current)
+                        break
+
+            if value is not None:
+                captured[extractor.name] = value
+                self.variables[extractor.name] = value
+
+        return captured
 
     async def on_input_request(self, payload: Any) -> Dict[str, Any]:
         await self.work.mark(self.row_id, ('testing',), state='needs_input', question=payload.question)
