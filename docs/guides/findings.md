@@ -283,6 +283,13 @@ with known vulnerabilities in its lock files. The archive is read in memory:
 it is not kept, unpacked to disk or run, and the code never leaves your
 computer. Choosing a file previews what it found before anything is saved.
 
+The same checks run on a Git repository: `POST /code-sources` saves one
+(an HTTPS URL and, for a private repository, a username and a token,
+encrypted with the configuration key), and `POST
+/code-sources/{id}/check` clones a branch, tag or commit of it, bare and
+without a working tree, and reads it exactly like an uploaded zip. REST
+only for now; no interface calls it yet.
+
 - Known credential formats (private keys, AWS, GitHub, GitLab, Slack, Stripe,
   Google and OpenAI keys, JWTs) and random-looking values given to a name such as
   `password` or `api_key`.
@@ -359,12 +366,14 @@ results of Semgrep or CodeQL.
 
 ### Dependencies
 
-**Import › Code** also takes one lock file and checks the libraries of a project for known
-vulnerabilities. It reads `package-lock.json`, `composer.lock`,
-`poetry.lock`, `uv.lock`, `Cargo.lock` and a `requirements.txt` with exact
-versions, and asks [OSV.dev](https://osv.dev) about them. Only package names
-and versions are sent, never your code. Packages from a folder or a Git
-repository are skipped.
+A **Check source code…** check also reads any lock file in the project and
+checks its libraries for known vulnerabilities, as does `POST
+/findings/import` with the `dependencies` format on a lock file by itself
+(REST only, like the rest of finding import). Either way it reads `package-lock.json`,
+`composer.lock`, `poetry.lock`, `uv.lock`, `Cargo.lock` and a
+`requirements.txt` with exact versions, and asks [OSV.dev](https://osv.dev)
+about them. Only package names and versions are sent, never your code.
+Packages from a folder or a Git repository are skipped.
 
 Each affected package becomes one finding with all its advisories and the
 versions that fix them. It is **tentative**, because a version match does not

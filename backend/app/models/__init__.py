@@ -51,6 +51,7 @@ from app.models.scan_schedule import ScanSchedule
 from app.models.notification import Notification
 from app.models.asset_graph_view import AssetGraphView
 from app.models.template_repository import TemplateRepository
+from app.models.code_source import CodeSource
 from app.models.cve_record import CveRecord
 from app.models.plugin import InstalledPlugin, PluginCatalog, PluginPublisher
 from app.models.execution_environment import ExecutionEnvironment
@@ -190,6 +191,7 @@ __all__ = [
     'Notification',
     'AssetGraphView',
     'TemplateRepository',
+    'CodeSource',
     'CveRecord',
 ]
 

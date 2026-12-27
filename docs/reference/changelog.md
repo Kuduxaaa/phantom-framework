@@ -249,6 +249,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Findings
 
+- **A Git repository can be checked for source code the same way as an uploaded zip.** `POST /code-sources` saves a repository (an HTTPS URL and, for a private one, a username and a token, encrypted with the configuration key); `POST /code-sources/{id}/check` clones a branch, tag or commit of it — bare, without a working tree, so no hook or build script of it ever runs — and reads it through the same secrets, unsafe-input and known-vulnerable-package checks as `Check source code…`. REST only for now; no interface calls it yet. See [Findings](../guides/findings.md#source-code).
 - **A target's page can check a project's source code for you.** **More ›
   Check source code…** takes a zip (at most 30 MB), previews the secrets,
   unsafe-input flows and known-vulnerable packages it finds, and saves them as

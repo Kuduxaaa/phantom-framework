@@ -964,6 +964,18 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: installing detection content is for the user'),),
     ),
     Capability(
+        name   = 'Code sources',
+        rest   = (
+            'GET /code-sources',
+            'POST /code-sources',
+            'POST /code-sources/{source_id}/check',
+            'DELETE /code-sources/{source_id}',
+        ),
+        tests  = ('test_code_source.py', 'test_git_source.py', 'test_source_check.py'),
+        policy = 'User only; HTTPS only; a credential is encrypted with the configuration key and sent as an HTTP header, never on the command line or in the URL; cloned bare, no working tree, nothing of the repository is ever run',
+        notes  = (('mcp', 'not exposed, like the rest of finding import: checking source code is a user action'), ('gui', 'not yet built; the zip upload at Check source code\u2026 reaches the same pipeline')),
+    ),
+    Capability(
         name   = 'Workspace data policy',
         rest   = ('GET /workspace/data-policy', 'PUT /workspace/data-policy'),
         gui    = ('workspaceApi.dataPolicy', 'workspaceApi.setDataPolicy'),
