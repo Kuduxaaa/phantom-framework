@@ -1,0 +1,81 @@
+# Detection benchmark
+
+Phantom ships a reproducible benchmark for its own vulnerability detection.
+It stands a set of small web applications up on loopback, each with
+weaknesses known in advance, runs Phantom's native scan pipeline against
+every one and its hardened twin, and scores what the detectors found against
+that ground truth. No model, no network and no database are involved, so the
+numbers are reproducible: the same suite exercises the same detectors the same
+way every time.
+
+The benchmark answers the question a security tool has to answer honestly —
+*how much does it find, and how much does it get wrong* — with a number you
+can watch across changes and compare with another tool.
+
+## Running it
+
+From the `backend` directory:
+
+```
+python -m scripts.bench               # run the whole suite, print the report
+python -m scripts.bench --list        # list the targets and their ground truth
+python -m scripts.bench --only sql-catalogue,reflected-echo
+python -m scripts.bench --json out.json --markdown report.md
+python -m scripts.bench --quiet       # just the one-line summary
+python -m scripts.bench --fail-under 90   # exit non-zero below a score
+```
+
+The same run is available in code through `app.bench.run_suite()`, which
+returns a `Scorecard`; `app.bench.render_markdown(card)` renders the report and
+`card.to_json()` the machine form.
+
+## How it is scored
+
+Each target is served in two modes by one handler:
+
+- **vulnerable** behaves like a careless application and exhibits every planted
+  weakness. It is the detection oracle: a planted weakness the detectors find
+  here is a true positive, one they miss is a false negative.
+- **hardened** serves the same routes the careful way and exhibits none. It is
+  the false-positive oracle: anything a detector reports here is a false
+  positive, because there is nothing to find.
+
+A finding is credited to a planted weakness when they share a CWE; when a
+target plants two weaknesses of one CWE, the address tells them apart, so one
+finding is never credited to two. A finding on the vulnerable target whose CWE
+was not planted — the verbose error a SQL-injection route also leaks, say — is
+reported as *unexpected* and never counted against precision; only findings on
+the hardened twin are.
+
+The headline **score** is the F1 of detection (recall) and precision, from 0 to
+100. The report also breaks detection down by weakness class and by target, and
+reports the traffic a run cost, so a regression shows in the right place:
+
+- a detector that stops finding a planted weakness drops **recall**;
+- a detector that fires on a hardened twin drops **precision**.
+
+## The targets
+
+`python -m scripts.bench --list` prints the current suite and the exact
+weakness planted in each target. The suite covers the active, high-value
+classes an autonomous web pentester has to find — reflected XSS, error-based
+SQL injection, path traversal, open redirect, server-side template injection,
+OS command injection and server-side request forgery — alongside readable
+secrets and missing browser-hardening headers. The targets are faithful
+emulations written against the detectors' own proof criteria, so a detectable
+weakness is genuinely detected and a true gap shows as a genuine miss, never as
+a target too weak to exercise the detector. The suite's quality bar is held in
+the test suite (`tests/test_bench_suite.py`), so a change that lowers detection
+or introduces a false positive fails CI.
+
+## Scope and limitations
+
+- The benchmark measures the **native, model-free pipeline** — the crawler, the
+  behavioural detectors and the signature stage. The model-driven research
+  stage (the autonomous pentester) is not scored here, because it is not
+  reproducible without a connected model; measuring it is tracked separately.
+- The targets are deliberately small and self-contained. They bound and
+  exercise the detectors; they are not a stand-in for a real application's
+  breadth. Growing the suite — more classes, deeper applications, authenticated
+  flows — is the way to raise the bar, not loosening the scoring.
+- Every target binds to `127.0.0.1` only and serves no real data.
