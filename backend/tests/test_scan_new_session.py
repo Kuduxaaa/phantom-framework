@@ -22,14 +22,17 @@ class Shop(Lab):
     """
     Lets in whoever sends the `valid` cookie; strangers are redirected,
     or refused with a 401 in the mode of that name. The session ends by
-    itself after `lasts` signed-in requests.
+    itself after `lasts` signed-in requests. Each answer takes `pace`
+    seconds, for a stage that must outlast a check on a busy machine.
     """
 
     valid = 'old'
     lasts = 10_000
+    pace = 0.0
 
 
 def answer(lab: Shop, request: web.Request) -> web.Response:
+    time.sleep(lab.pace)
     signed = request.cookies.get('s') == lab.valid and lab.lasts > 0
     lab.requests.append(f'{request.cookies.get("s")} {"in" if signed else "out"} {request.path}')
 
@@ -73,6 +76,23 @@ def until(client: TestClient, path: str, *statuses: str) -> Any:
     raise AssertionError(f'{scan["status"]}: {scan["log"][-5:]}')
 
 
+def notified(client: TestClient, kind: str) -> bool:
+    """
+    Whether a notification of a kind arrives; it is stored just after the
+    scan pauses.
+    """
+
+    deadline = time.time() + 10
+
+    while time.time() < deadline:
+        if any(item['kind'] == kind for item in client.get('/api/v1/notifications').json()):
+            return True
+
+        time.sleep(0.05)
+
+    return False
+
+
 @pytest.mark.parametrize('mode', ['redirect', '401'])
 def test_a_scan_that_lost_its_session_goes_on_with_a_new_cookie(client: TestClient, workspace: dict, mode: str) -> None:
     with serving(Shop(mode=mode), answer) as lab:
@@ -82,7 +102,7 @@ def test_a_scan_that_lost_its_session_goes_on_with_a_new_cookie(client: TestClie
 
         assert waiting['status'] == 'paused', waiting['error_message']
         assert waiting['result_summary']['session_lost']
-        assert any(item['kind'] == 'scan_session' for item in client.get('/api/v1/notifications').json())
+        assert notified(client, 'scan_session')
 
         assert client.put(f'{path}/session', json={'headers': {'Cookie': 's=wrong'}}).status_code == 200
         time.sleep(0.3)
@@ -107,7 +127,7 @@ def test_a_long_stage_notices_the_lost_session_and_nobody_answering_ends_it(clie
     client.app.state.container.runner.session_wait = 0.5
 
     with serving(Shop(mode='redirect'), answer) as lab:
-        lab.lasts = 110
+        lab.lasts, lab.pace = 110, 0.005
         done = until(client, start(client, lab, ['crawler', 'injection'], {'Cookie': 's=old'}), 'completed', 'failed')
         sent = len(lab.requests)
 
