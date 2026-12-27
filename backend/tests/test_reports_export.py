@@ -4,9 +4,12 @@ broken references and evidence, credentials found, blocking errors and
 force, the export redaction policy, HTML headers and snapshot exports.
 """
 
+import io
+
+from docx import Document
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import workspace_url
+from tests.annotations_support import seed_flows, workspace_url
 from tests.notes_support import JWT
 from tests.reports_support import call, complete_pentest, create_report, engagement, report_url, sections_of
 from tests.test_mcp_redaction import set_policy
@@ -186,3 +189,72 @@ def test_html_export_is_a_locked_down_page_and_snapshots_export(client: TestClie
     assert 'Methodology' not in executive.text and '**1 finding:** 1 high.' in executive.text and 'penetration-test-report-executive.md' in executive.headers['content-disposition']
     assert frozen.status_code == 200 and 'Stored XSS in comments' in frozen.text and 'Renamed later' not in frozen.text
     assert 'snapshot: 1' in frozen.text and frozen.headers['x-phantom-redacted'] == 'true'
+
+
+def test_json_evidence_is_masked_in_live_and_snapshot_print_input(client: TestClient, workspace: dict) -> None:
+    data = engagement(client, workspace)
+    headers = [['Content-Type', 'application/json']]
+    complete = rb'{"name":"Report sample","p\u0061ssword":{"parts":["json-evidence-value",17]}}'
+    long = b'{"password":["long-evidence-value"],"detail":"' + b'x' * 3500 + b'"}'
+    flow_id = seed_flows(client, [{
+        'method': 'POST',
+        'request_headers': headers,
+        'request_body': complete,
+        'request_size': len(complete),
+        'response_headers': headers,
+        'response_body': long,
+        'response_size': len(long),
+    }])[0]
+    report = create_report(client, finding_ids=[data['high']['id']])
+    url = report_url(report['id'])
+    finding = sections_of(report, 'finding')[0]
+    call(client, 'PATCH', f'{url}/sections/{finding["id"]}', evidence_flow_ids=[flow_id])
+    snapshot = call(client, 'POST', f'{url}/snapshots', expect=201)
+
+    paths = [f'{url}/export', f'{url}/snapshots/{snapshot["id"]}/export']
+    for path in paths:
+        result = client.get(path, params={'format': 'html', 'force': True})
+        assert result.status_code == 200, result.text
+        assert result.headers['x-phantom-redacted'] == 'true'
+        assert 'Report sample' in result.text
+        assert 'json-evidence-value' not in result.text
+        assert 'long-evidence-value' not in result.text
+        assert 'JSON body omitted' in result.text
+
+    preview = call(client, 'GET', f'{url}/render?format=html')['content']
+    assert 'Report sample' in preview and 'json-evidence-value' not in preview
+    assert 'long-evidence-value' not in preview
+    set_policy(client, export={'mode': 'ask'})
+    for path in paths:
+        result = client.get(path, params={'format': 'html', 'force': True, 'reveal': True})
+        assert result.status_code == 200, result.text
+        assert 'json-evidence-value' in result.text and 'long-evidence-value' in result.text
+
+
+def test_redacted_report_metadata_is_masked_in_filenames_and_documents(client: TestClient, workspace: dict) -> None:
+    report = create_report(client, title='Q4 password=file-title-secret', meta={'version': 'token=report-version-secret'})
+    url = report_url(report['id'])
+    snapshot = call(client, 'POST', f'{url}/snapshots', expect=201)
+
+    for path in (f'{url}/export', f'{url}/snapshots/{snapshot["id"]}/export'):
+        html = client.get(path, params={'format': 'html', 'force': True})
+        assert html.status_code == 200, html.text
+        assert 'Q4' in html.text
+        assert 'file-title-secret' not in html.text
+        assert 'report-version-secret' not in html.text
+        assert 'file-title-secret' not in html.headers['content-disposition']
+
+        word = client.get(path, params={'format': 'docx', 'force': True})
+        assert word.status_code == 200
+        title = Document(io.BytesIO(word.content)).core_properties.title
+        assert 'Q4' in title and 'file-title-secret' not in title
+        assert 'file-title-secret' not in word.headers['content-disposition']
+        if '/snapshots/' in path:
+            assert title.endswith('-v1')
+            assert '-v1.docx' in word.headers['content-disposition']
+
+    set_policy(client, export={'mode': 'ask'})
+    shown = client.get(f'{url}/export', params={'format': 'html', 'force': True, 'reveal': True})
+    assert shown.status_code == 200
+    assert 'file-title-secret' in shown.headers['content-disposition']
+    assert 'file-title-secret' in shown.text and 'report-version-secret' in shown.text

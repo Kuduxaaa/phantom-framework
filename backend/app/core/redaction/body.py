@@ -37,16 +37,17 @@ def is_json(text: str, mime: Optional[str]) -> bool:
     return text.removeprefix('\ufeff').lstrip()[:1] in ('{', '[')
 
 
-def redact_json(text: str) -> str:
+def redact_json(text: str, *, invalid: Optional[str] = None) -> str:
     """
     Redact a JSON document field by field.
 
     Args:
         text: JSON text.
+        invalid: Replacement for invalid JSON. Defaults to text redaction.
 
     Returns:
         Redacted JSON text, the original text when no values were masked
-        or discarded, or a text redaction when parsing fails.
+        or discarded, or the invalid-JSON fallback.
     """
 
     source = text.removeprefix('\ufeff')
@@ -61,7 +62,7 @@ def redact_json(text: str) -> str:
     try:
         document = json.loads(source, object_pairs_hook=collect_object)
     except ValueError:
-        return redact_text(text)
+        return invalid if invalid is not None else redact_text(text)
 
     redacted = redact_data(document)
     # The parser discards earlier values for repeated keys. Returning the
