@@ -35,6 +35,7 @@ WEAK = {
     'sendRedirect':         ('void f(HttpServletRequest request, HttpServletResponse response) throws Exception { response.sendRedirect(request.getParameter("next")); }', 'CWE-601'),
     'response writer':      ('void f(@RequestParam String q, HttpServletResponse response) throws Exception { response.getWriter().write("<h1>" + q + "</h1>"); }', 'CWE-79'),
     'mixed escape':         ('void f(@RequestParam String q, HttpServletResponse response) throws Exception { response.getWriter().write(HtmlUtils.htmlEscape(other) + q); }', 'CWE-79'),
+    'format earlier arg':   ('void f(@RequestParam String q, HttpServletResponse response) throws Exception { response.getWriter().format("%s %s", q, other); }', 'CWE-79'),
     'script eval':          ('void f(@RequestParam String x) throws Exception { engine.eval(x); }', 'CWE-95'),
     'new URL ssrf':         ('void f(@RequestParam String u) throws Exception { new URL(u).openStream(); }', 'CWE-918'),
     'uri create ssrf':      ('void f(@RequestParam String u) { restTemplate.getForObject(URI.create(u), String.class); }', 'CWE-918'),

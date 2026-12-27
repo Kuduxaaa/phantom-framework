@@ -606,6 +606,7 @@ class Source:
         context = 'code'
 
         any_arg = False
+        every = False
 
         if name in SQL_CALLS:
             kind, index, context = SQL, 0, 'sql'
@@ -624,7 +625,7 @@ class Source:
         elif name == 'sendredirect':
             kind, index, context = REDIRECT, 0, 'url'
         elif name in ('write', 'print', 'println', 'append', 'format', 'printf') and self.to_response(start, opened):
-            kind, index, context = XSS, -1, 'html'
+            kind, context, every = XSS, 'html', True
         elif name == 'eval' and ('engine' in owner or 'scriptengine' in path):
             kind, index, context = CODE, 0, 'code'
         elif name in EL_CALLS:
@@ -661,6 +662,16 @@ class Source:
 
             if chosen is not None:
                 self.record(kind, self.code[start].line, self.taint(chosen[0], chosen[1], env))
+
+            return
+
+        if every:
+            for begin, stop in arguments:
+                line = next((found for a, b in self.split(begin, stop, {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
+
+                if line is not None:
+                    self.record(kind, self.code[start].line, line)
+                    return
 
             return
 
