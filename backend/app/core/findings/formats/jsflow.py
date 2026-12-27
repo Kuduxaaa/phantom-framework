@@ -897,6 +897,10 @@ class Script:
             kind, index, context = CODE, 0, 'code'
         elif self.word(start) == 'new' and self.word(start + 1) == 'Function':
             kind, index, context = CODE, -1, 'code'
+        elif name in ('settimeout', 'setinterval'):
+            # Only the string form runs as code; a function first argument
+            # carries no string taint, so the taint check below skips it.
+            kind, index, context = CODE, 0, 'code'
         elif name in ('exec', 'execsync') and ('child_process' in path or owner in ('child_process', 'cp') or root in ('exec', 'execsync')):
             kind, index, context = COMMAND, 0, 'shell'
         elif name == 'redirect' and root in RESPONSE_ROOTS:
