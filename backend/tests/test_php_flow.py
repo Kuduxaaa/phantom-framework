@@ -20,6 +20,7 @@ WEAK = {
     'appended':        ("$sql = 'SELECT 1';\n$sql .= ' WHERE a = ' . $_GET['a'];\nmysqli_query($c, $sql);", 'CWE-89'),
     'heredoc':         ("$a = $_GET['a'];\n$s = <<<SQL\nSELECT 1 WHERE a = '$a'\nSQL;\nmysqli_query($c, $s);", 'CWE-89'),
     'wrong escape':    ("$a = htmlspecialchars($_GET['a']);\nmysqli_query($c, \"SELECT '$a'\");", 'CWE-89'),
+    'str_replace':     ("$a = $_GET['a'];\nmysqli_query($c, 'SELECT ' . str_replace('x', 'y', $a));", 'CWE-89'),
     'read':            ("echo htmlspecialchars(file_get_contents('files/' . $_GET['f']));", 'CWE-22'),
     'fetch':           ("$ch = curl_init();\ncurl_setopt($ch, CURLOPT_URL, $_GET['url']);", 'CWE-918'),
     'redirect':        ("header('Location: ' . $_GET['next']);", 'CWE-601'),

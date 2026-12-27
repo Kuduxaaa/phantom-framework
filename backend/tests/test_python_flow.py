@@ -41,6 +41,8 @@ def kinds(body: str, head: str = FLASK + 'def view():\n') -> list:
     ('nxt = request.args["next"]\nif re.match("[a-z]+", nxt):\n    return redirect(nxt)', 'CWE-601'),
     ('q = "a"\nif x:\n    q = request.args["q"]\ndb.execute("select " + q)', 'CWE-89'),
     ('p = Path("/srv") / request.args["f"]\nif p.is_relative_to(Path("/srv")):\n    return open(p)', 'CWE-22'),
+    ('q = request.args["q"]\nif q == request.args["p"]:\n    db.execute(f"select {q}")', 'CWE-89'),
+    ('d = {k: request.args[k] for k in ["a"]}\ndb.execute("select " + d["a"])', 'CWE-89'),
 ])
 def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> None:
     assert kinds(body) == [cwe]
@@ -70,6 +72,7 @@ def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> No
     'n = int(request.args["n"])\ntree.xpath(f"//u[{n}]")',
     'db.execute(f"select {SETTING}")',
     'p = (Path("/srv") / request.args["f"]).resolve()\nif p.is_relative_to(Path("/srv")):\n    return open(p)',
+    'q = request.args["q"]\nif "fixed" == q:\n    db.execute(f"select {q}")',
 ])
 def test_what_is_safe_or_unknown_is_not(body: str) -> None:
     assert kinds(body) == []

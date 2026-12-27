@@ -54,7 +54,7 @@ KEEPS = {
     'urldecode', 'rawurldecode', 'base64_decode', 'stripslashes', 'html_entity_decode', 'htmlspecialchars_decode', 'nl2br', 'sprintf',
     'implode', 'join', 'explode', 'substr', 'mb_substr', 'json_decode', 'array_merge', 'array_values', 'array_filter', 'array_unique',
     'array_shift', 'array_pop', 'reset', 'end', 'current', 'iconv', 'utf8_encode', 'utf8_decode', 'mb_convert_encoding', 'wp_unslash',
-    'array', 'realpath', 'strrev', 'str_pad', 'vsprintf',
+    'array', 'realpath', 'strrev', 'str_pad', 'vsprintf', 'str_replace', 'str_ireplace', 'substr_replace', 'strtr',
 }
 
 ESCAPES: Dict[str, FrozenSet[Kind]] = {

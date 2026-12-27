@@ -362,6 +362,17 @@ class Flow:
 
             return self.taint(node.elt, inner)
 
+        if isinstance(node, ast.DictComp):
+            inner = env.copy()
+
+            for loop in node.generators:
+                self.bind(loop.target, self.taint(loop.iter, inner), inner)
+
+                for test in loop.ifs:
+                    self.guard(test, inner, True)
+
+            return self.taint(node.value, inner)
+
         if isinstance(node, ast.Call):
             name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
 
@@ -401,9 +412,22 @@ class Flow:
         elif isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And if holds else ast.Or):
             for item in test.values:
                 self.guard(item, env, holds)
-        elif isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.In, ast.Eq) if holds else (ast.NotIn, ast.NotEq)):
+        elif isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.In if holds else ast.NotIn):
             for name in names_in(test.left):
                 env.pop(name, None)
+        elif isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq if holds else ast.NotEq):
+            # Equality constrains a value only against the side that is not itself
+            # request-derived, and either side may be the literal (Yoda form).
+            left, right = test.left, test.comparators[0]
+            left_safe, right_safe = self.taint(left, env) is None, self.taint(right, env) is None
+
+            if right_safe:
+                for name in names_in(left):
+                    env.pop(name, None)
+
+            if left_safe:
+                for name in names_in(right):
+                    env.pop(name, None)
         elif holds and isinstance(test, ast.Call) and dotted(test.func).rpartition('.')[2] in GUARDS and not weak_match(test):
             if dotted(test.func).rpartition('.')[2] == 'is_relative_to' and not self.resolved_path(test, env):
                 return
