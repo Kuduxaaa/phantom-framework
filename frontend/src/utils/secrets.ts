@@ -128,6 +128,75 @@ function push(spans: SecretSpan[], start: number, end: number, kind: string): vo
 }
 
 /**
+ * Collect the body of each `multipart/form-data` part whose field name is
+ * sensitive. A part's value sits on its own lines after the part headers,
+ * where the name=value and JSON scanners never see it, so a password or a
+ * client secret posted as form-data would otherwise go out in the clear.
+ * The boundary is read from the body's own first delimiter line. Kept in
+ * step with `multipart_spans` in the backend.
+ */
+function multipartSpans(text: string, spans: SecretSpan[]): void {
+  const newline = text.indexOf('\n')
+
+  if (newline <= 0) {
+    return
+  }
+
+  const first = text.slice(0, newline).replace(/\s+$/, '')
+
+  if (first.length < 3 || !first.startsWith('--')) {
+    return
+  }
+
+  const boundary = first.slice(2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const opening = new RegExp('(?:^|\\r?\\n)--' + boundary + '[ \\t]*\\r?\\n', 'g')
+  const following = new RegExp('\\r?\\n--' + boundary)
+  const blank = /\r?\n\r?\n/
+  const disposition = /content-disposition\b[^\r\n]*/i
+  const field = /;[ \t]*name[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^";\r\n]+))/i
+
+  for (const mark of text.matchAll(opening)) {
+    const head = (mark.index ?? 0) + mark[0].length
+    const rest = text.slice(head)
+    const split = blank.exec(rest)
+
+    if (!split) {
+      continue
+    }
+
+    const stop = following.exec(rest)
+
+    if (stop && stop.index < split.index) {
+      continue
+    }
+
+    const cd = disposition.exec(text.slice(head, head + split.index))
+
+    if (!cd) {
+      continue
+    }
+
+    const parameter = field.exec(cd[0])
+
+    if (!parameter) {
+      continue
+    }
+
+    const raw = parameter[1] !== undefined ? parameter[1] : parameter[2]!
+
+    if (!isSensitiveName(decodeSafe(raw.trim()))) {
+      continue
+    }
+
+    const bodyStart = head + split.index + split[0].length
+    const term = following.exec(text.slice(bodyStart))
+    const bodyEnd = term ? bodyStart + term.index : text.length
+
+    push(spans, bodyStart, bodyEnd, 'field')
+  }
+}
+
+/**
  * Find credential spans in a block of text: header values, cookie values,
  * query and form parameters, JSON string fields and known token formats.
  * Overlapping spans are merged.
@@ -193,6 +262,8 @@ export function findSecrets(text: string): SecretSpan[] {
       push(spans, start, start + match[3]!.length, 'field')
     }
   }
+
+  multipartSpans(text, spans)
 
   for (const { kind, pattern } of FORMATS) {
     for (const match of text.matchAll(pattern)) {

@@ -3,6 +3,14 @@
   "placeholder": "•••••••• (<kind>, <n> chars)",
   "text": [
     {
+      "name": "multipart form-data masks a sensitive field value",
+      "input": "----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"client_secret\"\r\n\r\nSbb0mY-super-secret\r\n----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"username\"\r\n\r\nalice\r\n----WebKitFormBoundaryAbC123--\r\n",
+      "output": "----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"client_secret\"\r\n\r\n•••••••• (field, 19 chars)\r\n----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"username\"\r\n\r\nalice\r\n----WebKitFormBoundaryAbC123--\r\n",
+      "kinds": [
+        "field"
+      ]
+    },
+    {
       "name": "bearer header keeps scheme",
       "input": "Authorization: Bearer abc.def.ghi-token-value",
       "output": "Authorization: Bearer •••••••• (Bearer, 23 chars)",
