@@ -234,7 +234,7 @@ class DSLEngine:
                 func = getattr(self, f'_func_{func_name}')
                 try:
                     return str(func(*args))
-                except:
+                except Exception:
                     return match.group(0)
             
             return match.group(0)
@@ -459,7 +459,7 @@ class DSLEngine:
 
         try:
             return self._evaluate_boolean_expression(condition, response_data, strict=not had_placeholder)
-        except:
+        except Exception:
             return False
     
     def _evaluate_boolean_expression(self, expr: str, response_data: Dict[str, Any], strict: bool = False) -> bool:
