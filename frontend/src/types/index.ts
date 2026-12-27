@@ -228,6 +228,7 @@ export type ViewKey =
   | 'browser'
   | 'programs'
   | 'scans'
+  | 'autopilot'
   | 'signatures'
   | 'skills'
   | 'files'

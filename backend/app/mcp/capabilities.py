@@ -1008,6 +1008,24 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'headers and logs redacted; comparing, re-running, changing the session of a running scan, diagnostics, live traffic and schedules are in the interface (scan_start re-runs through the same checks; agents never set up repeated testing)'),),
     ),
     Capability(
+        name   = 'Autopilot (run a whole assessment from a goal)',
+        rest   = (
+            'GET /autopilot-runs',
+            'POST /autopilot-runs',
+            'GET /autopilot-runs/{run_id}',
+            'POST /autopilot-runs/{run_id}/pause',
+            'POST /autopilot-runs/{run_id}/resume',
+            'POST /autopilot-runs/{run_id}/stop',
+            'DELETE /autopilot-runs/{run_id}',
+        ),
+        mcp    = (
+            'autopilot_start', 'autopilot_list', 'autopilot_get', 'autopilot_pause', 'autopilot_resume', 'autopilot_stop', 'autopilot_delete',
+        ),
+        gui    = ('autopilotApi.list', 'autopilotApi.start', 'autopilotApi.get', 'autopilotApi.pause', 'autopilotApi.resume', 'autopilotApi.stop', 'autopilotApi.remove'),
+        tests  = ('test_autopilot.py', 'test_autopilot_e2e.py'),
+        policy = 'Scope-checked; runs through the same engagement gate as a scan',
+    ),
+    Capability(
         name   = 'Scan research (hypotheses a model tests during a scan)',
         mcp    = ('scan_research', 'scan_steer'),
         rest   = (

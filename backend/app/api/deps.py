@@ -42,6 +42,7 @@ from app.services.providers import ProviderServices
 from app.services.proxy_service import ProxyService
 from app.services.repeater import RepeaterServices
 from app.services.scan_service import ScanService
+from app.services.autopilot_service import AutopilotService
 from app.services.body_export_service import BodyExportService
 from app.services.setting_service import SettingService
 from app.services.setup_service import SetupService
@@ -125,6 +126,14 @@ def scan_service(session: SessionDep, container: ContainerDep) -> ScanService:
     """
 
     return ScanService(session, container.bus, container.runner, container.registry)
+
+
+def autopilot_service(session: SessionDep, container: ContainerDep) -> AutopilotService:
+    """
+    Provide an AutopilotService.
+    """
+
+    return AutopilotService(session, container.bus, container.runner, container.registry, container.autopilot)
 
 
 def proxy_service(session: SessionDep, container: ContainerDep) -> ProxyService:
@@ -404,6 +413,7 @@ Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
 Signatures = Annotated[SignatureService, Depends(signature_service)]
 Scans = Annotated[ScanService, Depends(scan_service)]
+Autopilot = Annotated[AutopilotService, Depends(autopilot_service)]
 Proxy = Annotated[ProxyService, Depends(proxy_service)]
 Intercept = Annotated[InterceptService, Depends(intercept_service)]
 Rewrites = Annotated[RewriteService, Depends(rewrite_service)]

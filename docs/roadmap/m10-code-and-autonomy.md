@@ -75,11 +75,11 @@ inside the engagement gate, verifies each result apart from the model's own
 claim and lists what was not tested. A whole assessment from a goal, with
 code context, is still to come.
 
-- [ ] Run a whole assessment from a goal and a scope: map, plan, test, verify and report, using the code context when there is one.
-- [ ] Keep every action inside the engagement gate: scope, test windows, request budget and emergency stop. The run cannot widen its own scope or permissions.
+- [x] Run a whole assessment from a goal and a scope: map, plan, test, verify and report, using the code context when there is one. — An Autopilot run takes a target and an optional goal, starts a scan with the research stage on and unattended, waits for it to finish, independently re-verifies every finding, and writes a PENTEST report from what it proved. No code context yet: CODE review is not wired in, so a run works from the live application alone (`backend/app/runtime/autopilot.py`, `app/services/autopilot_service.py`, `docs/guides/autopilot.md`).
+- [x] Keep every action inside the engagement gate: scope, test windows, request budget and emergency stop. The run cannot widen its own scope or permissions. — a run only ever starts a scan through `ScanService.create()`, which already carries scope and engagement checks; Emergency Stop cancels every running autopilot task alongside scans and recon.
 - [ ] Let the user set before the run which actions go ahead on their own and which wait for approval; destructive actions always wait.
-- [ ] Show the plan, decisions and evidence live, and let the user redirect, pause or stop the run at any time.
-- [ ] Verify each finding independently before reporting it, and report what was not tested.
+- [x] Show the plan, decisions and evidence live, and let the user redirect, pause or stop the run at any time. — the run publishes a timeline entry at each step and can be paused, resumed or stopped from the REST/MCP API and the new Autopilot page; there is no way yet to redirect a run's goal while it is in progress.
+- [x] Verify each finding independently before reporting it, and report what was not tested. — findings are split into proven and tentative by status and confidence before the report is written; the report's limitations section lists what could not be confirmed and which checks were skipped.
 - [ ] Evaluate on practice targets: coverage, false positives, scope compliance and resistance to prompt injection.
 
 **Exit gate:** On a practice application with its source, a run finds a weakness in code, proves it with a request, and reports both as one finding, without leaving its scope.

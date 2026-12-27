@@ -7,6 +7,10 @@ migrations by itself; see the [release process](./releases.md).
 
 ## Unreleased (since `edfb9b9`, 28 November 2026)
 
+### Autopilot
+
+- **Autopilot runs a whole assessment from a goal.** Give it a target and, optionally, a goal ("Focus on auth and IDOR"), and it starts a scan with the research stage on and unattended, waits for it to finish, independently re-verifies every finding the way a human reviewer would before trusting it, and writes a pentest report from what it proved; what stayed unconfirmed is listed in the report's Limitations section instead of silently dropped. A run can be paused, resumed or stopped like a scan, stays inside the same scope and engagement gate, and is cancelled by the emergency stop along with everything else. REST `/autopilot-runs`, MCP tools (`autopilot_start`, `autopilot_list`, `autopilot_get`, `autopilot_pause`, `autopilot_resume`, `autopilot_stop`, `autopilot_delete`), and a new Autopilot page. See [Autopilot](../guides/autopilot.md).
+
 ### Agent
 
 - **The agent can run nmap, dirb and other command-line tools.** Ask it to "run nmap against the target" or "use dirb here": it installs the tool in a container of its own, runs it and reads the output. nmap, dirb, gobuster, nikto, sqlmap, whatweb, wafw00f, curl and wget are available. Each run has one target, which must be in scope (or one of your targets while the scope is off), and asks for your approval like a scan; the emergency stop ends it. Needs Docker, and the new `docker` package from `backend/requirements.txt`; with Docker Compose it is [a separate choice](../guides/agent-sandbox.md#docker-compose).

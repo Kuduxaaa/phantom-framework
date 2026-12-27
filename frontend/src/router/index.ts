@@ -95,6 +95,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/ScansView.vue'),
   },
   {
+    path: '/autopilot/:id(\\d+)?',
+    name: 'autopilot',
+    meta: { title: 'Autopilot' },
+    component: () => import('@/views/AutopilotView.vue'),
+  },
+  {
     path: '/scans/:id(\\d+)/map',
     name: 'scan-map',
     meta: { title: 'Map', standalone: true },

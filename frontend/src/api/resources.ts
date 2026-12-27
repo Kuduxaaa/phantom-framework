@@ -37,6 +37,7 @@ import type {
 import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
 import type { AccessCheck, AccessCheckCreate, AccessCheckSummary, AccessCheckUpdate, AccessExpectation, AccessFinding, AccessPreview, AccessRow, AccessSelection } from './accessTypes'
 import type { ReconFinding, ReconRun, ReconSummary } from './reconTypes'
+import type { AutopilotRun } from './autopilotTypes'
 import type {
   AgentRead, AuditPage, AuditQuery, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate, AuditIntegrity,
 } from './connectionsTypes'
@@ -559,6 +560,16 @@ export const reconApi = {
   cancel: (id: number) => http.post<ReconRun>(`/recon/${id}/cancel`),
   remove: (id: number) => http.delete(`/recon/${id}`),
   recordFinding: (id: number, check: string) => http.post<ReconFinding>(`/recon/${id}/findings`, { check }),
+}
+
+export const autopilotApi = {
+  list:   (targetId?: number) => http.get<AutopilotRun[]>(`/autopilot-runs`, targetId ? { target_id: targetId } : undefined),
+  start:  (input: { target_id: number; url?: string; goal?: string }) => http.post<AutopilotRun>(`/autopilot-runs`, input),
+  get:    (id: number) => http.get<AutopilotRun>(`/autopilot-runs/${id}`),
+  pause:  (id: number) => http.post<AutopilotRun>(`/autopilot-runs/${id}/pause`),
+  resume: (id: number) => http.post<AutopilotRun>(`/autopilot-runs/${id}/resume`),
+  stop:   (id: number) => http.post<AutopilotRun>(`/autopilot-runs/${id}/stop`),
+  remove: (id: number) => http.delete(`/autopilot-runs/${id}`),
 }
 
 export const accessApi = {

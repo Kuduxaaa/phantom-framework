@@ -40,6 +40,7 @@ from app.models.browser_step import BrowserStep
 from app.models.team import TeamAgent
 from app.models.scan_research import ScanHypothesis, ScanResearchStep
 from app.models.recon_run import ReconRun, ReconStatus
+from app.models.autopilot_run import AutopilotRun, AutopilotStage, AutopilotStatus, ACTIVE_AUTOPILOT_STATUSES
 from app.models.finding_event import FindingEvent
 from app.models.report_revision import ReportSectionRevision
 from app.models.finding_request import FindingRequest
@@ -182,6 +183,10 @@ __all__ = [
     'ScanHypothesis',
     'ScanResearchStep',
     'ScanSchedule',
+    'AutopilotRun',
+    'AutopilotStage',
+    'AutopilotStatus',
+    'ACTIVE_AUTOPILOT_STATUSES',
     'Notification',
     'AssetGraphView',
     'TemplateRepository',

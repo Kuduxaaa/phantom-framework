@@ -14,6 +14,8 @@ FindingId = Annotated[int, Field(description='Finding id within the workspace (f
 
 ScanId = Annotated[int, Field(description='Scan id within the workspace (from scan_list or scan_start).')]
 
+AutopilotRunId = Annotated[int, Field(description='Autopilot run id (from autopilot_list or autopilot_start).')]
+
 SignaturePk = Annotated[int, Field(description='Numeric signature primary key `id` (not the template id string).')]
 
 FlowId = Annotated[int, Field(description='Flow id within the workspace (from flow_list).')]

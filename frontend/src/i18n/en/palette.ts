@@ -30,6 +30,7 @@ const palette = {
     programs:   'Go to Programs',
     browser:    'Go to Browser',
     scans:      'Go to Scans',
+    autopilot:  'Go to Autopilot',
     signatures: 'Go to Signatures',
     skills:     'Go to Skills',
     files:      'Go to Files',
