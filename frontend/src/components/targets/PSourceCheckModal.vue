@@ -2,8 +2,8 @@
 /**
  * Check a project's source code for one target, from a zip (read in
  * memory, never kept, unpacked to disk or run) or from a saved Git
- * repository (cloned bare over HTTPS, one ref read with `git archive`,
- * nothing in it ever run): both reach the same pipeline, for
+ * repository (cloned bare over HTTPS or SSH, one ref read with `git
+ * archive`, nothing in it ever run): both reach the same pipeline, for
  * credentials, request data reaching a dangerous call in Python, PHP,
  * JavaScript or Java, and packages with known vulnerabilities in its
  * lock files. Choosing a file, or a repository and a ref, runs a dry
@@ -11,7 +11,7 @@
  * `docs/guides/findings.md`, "Source code".
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
@@ -40,6 +40,7 @@ const newName = ref<string>('')
 const newUrl = ref<string>('')
 const newUsername = ref<string>('')
 const newToken = ref<string>('')
+const newPrivateKey = ref<string>('')
 
 watch(open, (value) => {
   if (value) {
@@ -47,7 +48,7 @@ watch(open, (value) => {
   } else {
     tab.value = 'zip'
     addingSource.value = false
-    newName.value = newUrl.value = newUsername.value = newToken.value = ''
+    newName.value = newUrl.value = newUsername.value = newToken.value = newPrivateKey.value = ''
     state.reset()
     git.reset()
   }
@@ -69,13 +70,16 @@ async function submitAddSource(): Promise<void> {
       url: newUrl.value.trim(),
       username: newUsername.value.trim() || undefined,
       token: newToken.value.trim() || undefined,
+      private_key: newPrivateKey.value.trim() || undefined,
     })
     addingSource.value = false
-    newName.value = newUrl.value = newUsername.value = newToken.value = ''
+    newName.value = newUrl.value = newUsername.value = newToken.value = newPrivateKey.value = ''
   } catch (failure) {
     ui.fail(failure)
   }
 }
+
+const currentSource = computed(() => git.sources.value.find((src) => src.id === git.sourceId.value) ?? null)
 
 async function removeCurrentSource(): Promise<void> {
   if (git.sourceId.value !== null) {
@@ -154,7 +158,7 @@ async function submit(): Promise<void> {
         <div class="p-srcck__source-row">
           <select id="p-srcck-repo" v-model.number="git.sourceId.value" :disabled="git.loadingSources.value || !git.sources.value.length" @change="git.inspect()">
             <option v-if="!git.sources.value.length" :value="null">No repositories saved</option>
-            <option v-for="src in git.sources.value" :key="src.id" :value="src.id">{{ src.name }}{{ src.has_auth ? ' (private)' : '' }}</option>
+            <option v-for="src in git.sources.value" :key="src.id" :value="src.id">{{ src.name }}{{ src.auth ? ' (private)' : '' }}</option>
           </select>
           <PButton variant="ghost" size="sm" @click="addingSource = !addingSource">
             <template #icon><PIcon name="plus" :size="14" /></template>
@@ -164,13 +168,18 @@ async function submit(): Promise<void> {
             <template #icon><PIcon name="trash" :size="14" /></template>
           </PButton>
         </div>
+        <p v-if="currentSource?.host_key_fingerprint" class="p-srcck__fingerprint">SSH host key pinned: <code>{{ currentSource.host_key_fingerprint }}</code></p>
       </div>
 
       <form v-if="addingSource" class="p-srcck__add-source" @submit.prevent="submitAddSource">
         <input v-model="newName" type="text" placeholder="Name" aria-label="Repository name" maxlength="120" required />
-        <input v-model="newUrl" type="url" placeholder="https://github.com/org/repo.git" aria-label="Repository HTTPS URL" required />
+        <input v-model="newUrl" type="text" placeholder="https://github.com/org/repo.git or git@github.com:org/repo.git" aria-label="Repository HTTPS or SSH URL" required />
+        <p class="p-srcck__add-hint">For an HTTPS repository:</p>
         <input v-model="newUsername" type="text" placeholder="Username (optional, for a private repository)" aria-label="Username" />
         <input v-model="newToken" type="password" placeholder="Token or password (optional)" aria-label="Token or password" />
+        <p class="p-srcck__add-hint">For an SSH repository, instead:</p>
+        <textarea v-model="newPrivateKey" rows="3" placeholder="Private key (optional, for a private repository)" aria-label="SSH private key"></textarea>
+        <p class="p-srcck__add-hint">Over SSH, the host's key is pinned the first time this repository is checked, and checked again every time after.</p>
         <PButton type="submit" variant="accent" size="sm" :disabled="!newName.trim() || !newUrl.trim()">Save</PButton>
       </form>
 
@@ -298,22 +307,50 @@ async function submit(): Promise<void> {
   background: var(--bg-sunken);
 }
 
-.p-srcck__add-source input {
-  height: 30px;
+.p-srcck__add-source input,
+.p-srcck__add-source textarea {
   padding: 0 10px;
   border-radius: var(--r-2);
   background: var(--surface-2);
   color: var(--fg);
   font-size: 12.5px;
+  font-family: inherit;
 }
 
-.p-srcck__add-source input:focus {
+.p-srcck__add-source input {
+  height: 30px;
+}
+
+.p-srcck__add-source textarea {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  resize: vertical;
+}
+
+.p-srcck__add-source input:focus,
+.p-srcck__add-source textarea:focus {
   outline: none;
   box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3px var(--fill-2);
 }
 
 .p-srcck__add-source button {
   justify-self: start;
+}
+
+.p-srcck__add-hint {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-srcck__fingerprint {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-srcck__fingerprint code {
+  font-size: 11px;
 }
 
 .p-srcck__drop {

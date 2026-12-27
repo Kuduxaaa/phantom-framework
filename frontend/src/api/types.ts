@@ -543,11 +543,12 @@ export interface FindingImportResult {
 }
 
 export interface CodeSource {
-  id:         number
-  name:       string
-  url:        string
-  has_auth:   boolean
-  created_at: string
+  id:                    number
+  name:                  string
+  url:                   string
+  auth:                  'basic' | 'ssh' | null
+  host_key_fingerprint:  string | null
+  created_at:            string
 }
 
 export interface FindingRequestItem {

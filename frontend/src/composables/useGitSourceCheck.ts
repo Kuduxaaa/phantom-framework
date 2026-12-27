@@ -1,10 +1,10 @@
 /**
  * State of checking source code from a saved Git repository: the list
- * of saved repositories, adding one (optionally with a username and
- * token for a private one, over HTTPS only), the ref to read, its
- * dry-run preview, and the check itself, which creates findings from
- * what it saw. Mirrors useSourceCheck.ts, which does the same for an
- * uploaded zip.
+ * of saved repositories, adding one (over HTTPS with a username and
+ * token, or over SSH with a private key, either optional for a public
+ * repository), the ref to read, its dry-run preview, and the check
+ * itself, which creates findings from what it saw. Mirrors
+ * useSourceCheck.ts, which does the same for an uploaded zip.
  */
 
 import { ref } from 'vue'
@@ -40,7 +40,7 @@ export function useGitSourceCheck(targetId: number) {
     }
   }
 
-  async function addSource(input: { name: string; url: string; username?: string; token?: string }): Promise<void> {
+  async function addSource(input: { name: string; url: string; username?: string; token?: string; private_key?: string }): Promise<void> {
     const row = await codeSourcesApi.add(input)
 
     sources.value = [...sources.value, row]
@@ -68,6 +68,7 @@ export function useGitSourceCheck(targetId: number) {
 
     try {
       preview.value = await codeSourcesApi.check(sourceId.value, branch.value.trim(), targetId, true)
+      void loadSources() // picks up a host key pinned by this very check, if it just was
     } catch (failure) {
       error.value = failure instanceof Error ? failure.message : String(failure)
     } finally {
@@ -93,6 +94,8 @@ export function useGitSourceCheck(targetId: number) {
       if (result.created) {
         await findings.load()
       }
+
+      void loadSources()
 
       return true
     } catch (failure) {

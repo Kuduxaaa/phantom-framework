@@ -320,7 +320,7 @@ export const findingsApi = {
 
 export const codeSourcesApi = {
   list: () => http.get<CodeSource[]>('/code-sources'),
-  add: (input: { name: string; url: string; username?: string; token?: string }) => http.post<CodeSource>('/code-sources', input),
+  add: (input: { name: string; url: string; username?: string; token?: string; private_key?: string }) => http.post<CodeSource>('/code-sources', input),
   check: (id: number, ref: string, targetId: number, dryRun: boolean) =>
     http.post<FindingImportResult>(`/code-sources/${id}/check`, { ref, target_id: targetId, dry_run: dryRun }),
   remove: (id: number) => http.delete(`/code-sources/${id}`),

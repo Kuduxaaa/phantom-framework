@@ -944,13 +944,15 @@ export interface CodeSourceCreate {
   url: string
   username?: string | null
   token?: string | null
+  private_key?: string | null
 }
 
 export interface CodeSourceRead {
   id: number
   name: string
   url: string
-  has_auth: boolean
+  auth?: 'basic' | 'ssh' | null
+  host_key_fingerprint?: string | null
   created_at: string
 }
 

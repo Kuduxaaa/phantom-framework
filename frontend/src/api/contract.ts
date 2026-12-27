@@ -8,11 +8,11 @@
  */
 
 import type { CollectionItem, OpenApiImportResult, PostmanImportResult, RequestCollection } from './collectionTypes'
-import type { AuthorizationDecision, Engagement, ScopeEntry, SequencerReport } from './types'
+import type { AuthorizationDecision, CodeSource, Engagement, ScopeEntry, SequencerReport } from './types'
 import type { FileAttachment, FileRevision, ResearchFile } from './fileTypes'
 import type {
   AttachmentRead, DecisionRead, EngagementRead, FileRead, FileRevisionRead, ScopeEntryRead, SequencerRead, RequestCollectionRead, CollectionItemRead,
-  OpenApiImportResult as OpenApiImportResultRead, PostmanImportResult as PostmanImportResultRead,
+  OpenApiImportResult as OpenApiImportResultRead, PostmanImportResult as PostmanImportResultRead, CodeSourceRead,
 } from './generated/schema'
 
 /**
@@ -40,4 +40,5 @@ export type ContractChecks = [
   Expect<Problems<Covered<Omit<CollectionItem, 'settings'>, CollectionItemRead>>>,
   Expect<Problems<Covered<Omit<OpenApiImportResult, 'collection'>, OpenApiImportResultRead>>>,
   Expect<Problems<Covered<Omit<PostmanImportResult, 'collection'>, PostmanImportResultRead>>>,
+  Expect<Problems<Covered<CodeSource, CodeSourceRead>>>,
 ]

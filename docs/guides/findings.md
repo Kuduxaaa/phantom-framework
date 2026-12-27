@@ -284,14 +284,27 @@ it is not kept, unpacked to disk or run, and the code never leaves your
 computer. Choosing a file previews what it found before anything is saved.
 
 The same checks run on a Git repository, from the modal's **Git repository**
-tab: add one inline (an HTTPS URL and, for a private repository, a username
-and a token, kept encrypted with the configuration key — nothing of it is
-ever shown again), pick a branch, tag or commit, and it previews before
+tab: add one inline, pick a branch, tag or commit, and it previews before
 saving, the same as a zip. The repository is cloned bare and without a
 working tree into a throwaway folder that is deleted once the ref is read,
 so no hook, build step or other file of it ever runs. Behind the scenes,
 `POST /code-sources` saves a repository and `POST /code-sources/{id}/check`
 reads one ref of it exactly like an uploaded zip.
+
+A repository is reached over HTTPS or SSH. An HTTPS one takes a username and
+a token or password, for a private repository, sent as HTTP Basic. An SSH
+one — `ssh://user@host/path`, or the scp-style `user@host:path` — takes a
+private key instead. Either credential is kept encrypted with the
+configuration key and never shown again; a credential for the wrong
+transport (a private key on an `https://` URL, say) is silently ignored,
+so give the one that matches the URL.
+
+The first time an SSH repository is checked, Phantom asks the host for its
+key (`ssh-keyscan`) and pins it to that repository — trust on first use.
+Every later check verifies the connection against that same pinned key and
+refuses to proceed if it ever changes, rather than silently trusting a new
+one; a repository added over HTTPS has no host key to pin. Only the key
+itself ever reaches disk, in a throwaway file deleted with the clone.
 
 - Known credential formats (private keys, AWS, GitHub, GitLab, Slack, Stripe,
   Google and OpenAI keys, JWTs) and random-looking values given to a name such as

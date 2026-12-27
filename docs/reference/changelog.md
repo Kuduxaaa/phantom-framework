@@ -251,6 +251,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Findings
 
+- **A Git repository can be checked for source code over SSH, not only HTTPS.** An `ssh://user@host/path` or scp-style `user@host:path` URL is accepted alongside `https://`, with a private key in place of the HTTPS username and token — either credential kept encrypted with the configuration key, and a credential for the wrong transport silently ignored rather than saved against the wrong URL. The host's key is pinned the first time an SSH source is checked (`ssh-keyscan`, trust on first use) and verified against that same pinned value on every later check, which refuses rather than silently trusting a key that changed. See [Findings](../guides/findings.md#source-code).
 - **A Git repository can be checked for source code the same way as an uploaded zip.** The **Check source code…** modal has a **Git repository** tab: add one inline (an HTTPS URL and, for a private one, a username and a token, kept encrypted with the configuration key), pick a branch, tag or commit, and preview before saving. `POST /code-sources` saves the repository and `POST /code-sources/{id}/check` clones the ref — bare, without a working tree, so no hook or build script of it ever runs — and reads it through the same secrets, unsafe-input and known-vulnerable-package checks as an uploaded zip. See [Findings](../guides/findings.md#source-code).
 - **A target's page can check a project's source code for you.** **More ›
   Check source code…** takes a zip (at most 30 MB), previews the secrets,
