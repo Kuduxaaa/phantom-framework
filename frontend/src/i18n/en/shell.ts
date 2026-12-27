@@ -8,6 +8,12 @@
 const shell = {
   skip: 'Skip to content',
 
+  missing: {
+    title:  'There is no such page',
+    hint:   'Nothing in Phantom opens at {path}',
+    action: 'Open Overview',
+  },
+
   nav: {
     label:      'Primary navigation',
     home:       'Phantom home',

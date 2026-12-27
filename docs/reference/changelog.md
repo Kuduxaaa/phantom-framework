@@ -239,6 +239,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **The 404 page and the Overview dashboard follow the chosen language.** The "there is no such page" screen, the Overview, Scope, Rules and Summary tabs, and the "cannot load your research" error now translate instead of staying in English.
 - **The annotation bar's buttons are labelled and translated.** The tag button keeps an accessible name once a bookmark, tags or a note are present, instead of collapsing to an unlabelled icon for screen-reader and keyboard users, and the bar's bookmark, tag and note controls now follow the chosen language.
 - **Credential masking now recognises GitHub fine-grained and GitLab tokens.** Everywhere Phantom masks secrets — the interface, report and note exports, scanner proof, and what an agent reads over MCP — it now also catches GitHub fine-grained personal access tokens (`github_pat_…`) and GitLab tokens (`glpat-…`) alongside the formats it already knew (classic GitHub, AWS, Slack, Stripe, Google, OpenAI keys, JWTs and PEM private keys). The server and interface rules stay in step through shared test vectors.
 - **The Findings page is gone.** Findings are read on their target's page, in the scan that found them and in the Overview, and a link to a finding (old `/findings` links included) opens it on its target. The page's export, import, duplicate review, bulk changes and observations are no longer in the interface; REST and MCP still have them.

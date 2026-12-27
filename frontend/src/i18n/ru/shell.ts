@@ -7,6 +7,12 @@ import type { ShellMessages } from '../en/shell'
 const shell: ShellMessages = {
   skip: 'Перейти к содержимому',
 
+  missing: {
+    title:  'Такой страницы нет',
+    hint:   'В Phantom ничего не открывается по адресу {path}',
+    action: 'Открыть обзор',
+  },
+
   nav: {
     label:      'Основная навигация',
     home:       'Phantom, главная',

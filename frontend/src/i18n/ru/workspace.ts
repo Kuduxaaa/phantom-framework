@@ -5,6 +5,14 @@
 import type { WorkspaceMessages } from '../en/workspace'
 
 const workspace: WorkspaceMessages = {
+  tabs: {
+    overview: 'Обзор',
+    scope:    'Скоуп',
+    rules:    'Правила',
+    summary:  'Сводка',
+  },
+  loadError: 'Не удалось загрузить исследование',
+
   scope: {
     title:        'Скоуп',
     switch:       'Проверять только в скоупе',

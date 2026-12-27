@@ -9,6 +9,7 @@
 
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { t } from '@/i18n'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -32,15 +33,15 @@ const router = useRouter()
 
 type WorkspaceTab = 'overview' | 'scope' | 'rules' | 'summary'
 
-const TABS: TargetTab<WorkspaceTab>[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'scope',    label: 'Scope' },
-  { id: 'rules',    label: 'Rules' },
-  { id: 'summary',  label: 'Summary' },
-]
+const tabs = computed<TargetTab<WorkspaceTab>[]>(() => [
+  { id: 'overview', label: t('workspace.tabs.overview') },
+  { id: 'scope',    label: t('workspace.tabs.scope') },
+  { id: 'rules',    label: t('workspace.tabs.rules') },
+  { id: 'summary',  label: t('workspace.tabs.summary') },
+])
 
 const tab = computed<WorkspaceTab>({
-  get: () => TABS.find((item) => item.id === route.query.tab)?.id ?? 'overview',
+  get: () => tabs.value.find((item) => item.id === route.query.tab)?.id ?? 'overview',
   set: (next) => void router.replace({ query: next === 'overview' ? {} : { tab: next } }),
 })
 
@@ -53,7 +54,7 @@ const pulse = useWorkspacePulse()
       <div v-if="workspace.current" class="p-workspace">
         <PWorkspaceHero />
 
-        <PTargetTabs v-model="tab" :tabs="TABS" />
+        <PTargetTabs v-model="tab" :tabs="tabs" />
 
         <div v-if="tab === 'overview'" class="p-workspace__body">
           <PWorkspaceFigures :workspace="workspace.current" :requests="pulse.requests.value" :hosts="pulse.hosts.value.length" />
@@ -72,11 +73,11 @@ const pulse = useWorkspacePulse()
         <PWorkspaceExecutive v-else />
       </div>
 
-      <PEmptyTorii v-else-if="workspace.error" title="Cannot load your research" :hint="workspace.error">
+      <PEmptyTorii v-else-if="workspace.error" :title="t('workspace.loadError')" :hint="workspace.error">
         <template #action>
           <PButton variant="secondary" @click="workspace.load()">
             <template #icon><PIcon name="refresh" :size="12" /></template>
-            Retry
+            {{ t('common.actions.retry') }}
           </PButton>
         </template>
       </PEmptyTorii>

@@ -5,6 +5,7 @@
  */
 
 import { useRoute, useRouter } from 'vue-router'
+import { t } from '@/i18n'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
@@ -16,9 +17,9 @@ const router = useRouter()
 
 <template>
   <PMainPanel>
-    <PEmptyTorii class="p-missing" as="h1" title="There is no such page" :hint="`Nothing in Phantom opens at ${route.path}`">
+    <PEmptyTorii class="p-missing" as="h1" :title="t('shell.missing.title')" :hint="t('shell.missing.hint', { path: route.path })">
       <template #action>
-        <PButton size="sm" variant="secondary" @click="router.push(OVERVIEW_PATH)">Open Overview</PButton>
+        <PButton size="sm" variant="secondary" @click="router.push(OVERVIEW_PATH)">{{ t('shell.missing.action') }}</PButton>
       </template>
     </PEmptyTorii>
   </PMainPanel>

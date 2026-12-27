@@ -3,6 +3,14 @@
  */
 
 const workspace = {
+  tabs: {
+    overview: 'Overview',
+    scope:    'Scope',
+    rules:    'Rules',
+    summary:  'Summary',
+  },
+  loadError: 'Cannot load your research',
+
   scope: {
     title:        'Scope',
     switch:       'Limit testing to the scope',

@@ -7,6 +7,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { toWorkspace } from '@/api/adapters'
+import { t } from '@/i18n'
 import { realtime } from '@/api/realtime'
 import { systemApi, workspaceApi } from '@/api/resources'
 import type { ProxyStatus, SystemInfo, Workspace as WorkspaceDto, WorkspaceInput } from '@/api/types'
@@ -42,7 +43,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       error.value = null
       current.value = toWorkspace(found)
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : 'Cannot load your research'
+      error.value = failure instanceof Error ? failure.message : t('workspace.loadError')
     } finally {
       loaded.value = true
     }
