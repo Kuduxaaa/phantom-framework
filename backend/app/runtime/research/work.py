@@ -70,9 +70,9 @@ ROUNDS = {LOOK: 40, TEST: 40, CHECK: 15}
 READING = frozenset({'flow_get', 'flow_body'})
 
 TOOLKITS = {
-    LOOK:  READING | {'flow_list', 'flow_hosts', 'observation_list', 'finding_list', 'finding_get', 'asset_search', 'jwt_check'},
-    TEST:  READING | {'flow_list', 'finding_get', 'jwt_check'},
-    CHECK: READING,
+    LOOK:  READING | {'flow_list', 'flow_hosts', 'observation_list', 'finding_list', 'finding_get', 'asset_search', 'jwt_check', 'callback_create'},
+    TEST:  READING | {'flow_list', 'finding_get', 'jwt_check', 'callback_create'},
+    CHECK: READING | {'callback_create'},
 }
 
 HEARD = {'note': 'The user says', 'relay': "The user's assistant says"}
@@ -383,13 +383,32 @@ class Role:
 
         return {'recorded': payload.verdict}
 
+    async def on_callback_create(self, payload: Any) -> Dict[str, Any]:
+        """
+        Mint a one-time callback URL a target can reach, to prove a blind
+        vulnerability. The URL goes into a request the model sends with
+        `test_send`; the proof's `callback` check holds when the target
+        reached it.
+        """
+
+        if self.work.oob is None:
+            raise ValueError('Callbacks are not set up. The user sets them in Proxy > Callbacks.')
+
+        token = self.work.oob.mint(payload.label or f'scan {self.work.site.scan_id}')
+        self.work._callbacks[token] = payload.label
+        url = self.work.oob.url(token)
+
+        await self.work.step('callback', f'Minted a callback URL: {url}', f'token {token}', self.row_id)
+
+        return {'token': token, 'url': url}
+
 
 class Work:
     """
     The research of one running scan.
     """
 
-    def __init__(self, runtime: Any, site: Site, context: ScanContext, provider: AiProvider, model: Optional[str], limits: Limits):
+    def __init__(self, runtime: Any, site: Site, context: ScanContext, provider: AiProvider, model: Optional[str], limits: Limits, oob: Any = None):
         self.runtime = runtime
         self.sessions = runtime.sessions
         self.site = site
@@ -406,6 +425,8 @@ class Work:
         self.failed = 0
         self.steered = False
         self.ended = 'done'
+        self.oob = oob
+        self._callbacks: Dict[str, str] = {}
 
     async def idle(self, waiting: Awaitable[Any]) -> Any:
         """

@@ -6,6 +6,7 @@ the user's say, and scans that go on without a model.
 """
 
 import asyncio
+import time
 
 from typing import Any, Callable, Dict, Iterator, List
 
@@ -17,6 +18,7 @@ from fastapi.testclient import TestClient
 from app.agents.providers.types import DoneEvent, ErrorEvent, TextDelta, ToolCall, ToolCallEvent, UsageEvent
 from app.core.agents.context import agent_call
 from app.core.exceptions import PermissionDeniedError
+from app.core.oob import Interaction
 from app.core.research.functions import parsed, specs
 from app.schemas.scan_research import ResearchModelIn
 from app.services.scan_research_model import choose
@@ -434,8 +436,8 @@ def test_only_the_user_decides(client: TestClient) -> None:
 
 
 def test_what_a_model_must_say() -> None:
-    assert [spec.name for spec in specs('look')] == ['hypothesis_add', 'test_send']
-    assert [spec.name for spec in specs('check')] == ['test_send', 'check_verdict']
+    assert [spec.name for spec in specs('look')] == ['hypothesis_add', 'test_send', 'callback_create']
+    assert [spec.name for spec in specs('check')] == ['test_send', 'check_verdict', 'callback_create']
 
     for arguments, said in (
         ({'verdict': 'confirmed', 'reason': 'It is so'}, 'needs a proof'),
@@ -501,4 +503,61 @@ def test_a_time_based_proof_confirms_a_blind_injection(client: TestClient, lab: 
     [finding] = site.findings()
 
     assert finding['title'] == 'The id sleeps when it carries sleep'
+    assert finding['severity'] == 'high'
+
+
+def test_a_callback_proof_confirms_a_blind_ssrf(client: TestClient, lab: Lab) -> None:
+    """
+    A blind SSRF that calls back is confirmed by a callback proof: the
+    model mints a one-time URL, the target fetches it, and the second
+    look agrees. This is the case the proof system was extended for — a
+    model that found a blind SSRF can now prove it.
+    """
+
+    def ssrf_shop(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/fetch':
+            url = request.query.get('url', '')
+
+            # A lab that reaches the callback URL a model gives it.
+            if url.startswith('https://phantom.example.com/api/v1/oob/'):
+                token = url.rsplit('/', 1)[1]
+                client.app.state.container.oob.record(Interaction(
+                    token=token, protocol='https', method='GET', path='/',
+                    headers=(('Host', 'phantom.example.com'),), body='', remote='127.0.0.1', at=time.time(),
+                ))
+
+            return web.Response(text='ok')
+
+        return web.Response(text='<a href="/fetch?url=https://x.test">fetch</a>', content_type='text/html')
+
+    client.app.state.container.oob.public_url = 'https://phantom.example.com'
+    # Mint a token ahead of time so the model can use it in a static script.
+    token = client.app.state.container.oob.mint('ssrf proof')
+    callback_url = f'https://phantom.example.com/api/v1/oob/{token}'
+
+    with serving(Lab(mode='shop'), ssrf_shop) as ssrf_lab:
+        site = Bench(client, ssrf_lab, {'look': [idea('The url parameter fetches any address', priority=1)], 'check': [call('check_verdict', verdict='confirmed', reason='The target fetched the callback URL.')]})
+        fetch_url = site.url(f'/fetch?url={callback_url}')
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=fetch_url, why='See whether the target fetches the callback'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The target fetched the callback URL.', impact='An attacker reaches internal services.', proof={
+                'request': {'method': 'GET', 'url': fetch_url},
+                'expect':  [{'type': 'callback', 'callback': token}],
+                'control': {'method': 'GET', 'url': site.url('/fetch?url=https://example.com')},
+            }),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    summary = scan['result_summary']['research']
+
+    assert summary['confirmed'] == 1, summary
+
+    [finding] = site.findings()
+
+    assert finding['title'] == 'The url parameter fetches any address'
     assert finding['severity'] == 'high'

@@ -59,13 +59,14 @@ class Expect(BaseModel):
     One check on an answer.
     """
 
-    type:     Literal['word', 'status', 'regex', 'size', 'dsl'] = Field(description='word: the text is in the answer. status: the answer has one of the codes. regex: a bounded regular expression matches. size: the body length is one of these. dsl: a timing or comparison expression on the response metrics.')
+    type:     Literal['word', 'status', 'regex', 'size', 'dsl', 'callback'] = Field(description='word: the text is in the answer. status: the answer has one of the codes. regex: a bounded regular expression matches. size: the body length is one of these. dsl: a timing or comparison expression on the response metrics. callback: a callback URL was reached by the target.')
     part:     Literal['body', 'header', 'all'] = Field(default='body', description='Where a word or regex is looked for.')
     words:    List[str] = Field(default_factory=list, max_length=10, description='For word: exact text; all of it must be there.')
     status:   List[int] = Field(default_factory=list, max_length=10, description='For status: any of these codes.')
     regex:    List[str] = Field(default_factory=list, max_length=6, description='For regex: bounded patterns; any may match.')
     size:     List[int] = Field(default_factory=list, max_length=10, description='For size: any of these body lengths.')
     dsl:      List[str] = Field(default_factory=list, max_length=4, description='For dsl: expressions on response metrics (duration, status_code, content_length). All must hold.')
+    callback: str = Field(default='', max_length=200, description='For callback: the token returned by callback_create. The check holds when the target reached it.')
     negative: bool = Field(default=False, description='Turn the check around.')
 
     @model_validator(mode='after')
@@ -103,6 +104,9 @@ class Expect(BaseModel):
                 if len(expression) > MAX_REGEX_LENGTH:
                     raise ValueError(f'a dsl expression is longer than {MAX_REGEX_LENGTH} characters')
 
+        if self.type == 'callback' and not self.callback:
+            raise ValueError('a callback check needs its token')
+
         return self
 
 
@@ -127,9 +131,15 @@ def answer_of(flow: Any) -> Dict[str, Any]:
     }
 
 
-def passes(expect: Sequence[Expect], flow: Any) -> bool:
+async def passes(expect: Sequence[Expect], flow: Any, oob: Any = None, before: int = 0) -> bool:
     """
     Whether an answer passes every check; no answer passes none.
+
+    Callback checks read the out-of-band store, so they need `oob`. A
+    callback check holds when the target reached the token's URL. `before`
+    is the interaction count at the time the request was sent: only
+    interactions that arrived after it count, so a control request that
+    does not trigger a callback cannot pass the same check.
     """
 
     if not expect or flow.error or not flow.status_code:
@@ -138,21 +148,33 @@ def passes(expect: Sequence[Expect], flow: Any) -> bool:
     response = answer_of(flow)
 
     for check in expect:
-        if not _check_one(check, response):
+        if not await _check_one(check, response, oob, before):
             return False
 
     return True
 
 
-def _check_one(check: Expect, response: Dict[str, Any]) -> bool:
+async def _check_one(check: Expect, response: Dict[str, Any], oob: Any = None, before: int = 0) -> bool:
     """
     One check on one answer, with the matchers the signatures use.
 
     DSL checks are evaluated on the response metrics alone, never on a
     page's text as an expression, so a target cannot inject code. Regex
     checks run on a bounded slice of the body, so a large or crafted
-    response cannot slow the workstation down.
+    response cannot slow the workstation down. Callback checks read the
+    out-of-band store and only count interactions that arrived after
+    `before`, so a control request that does not trigger a callback
+    cannot pass the same check.
     """
+
+    if check.type == 'callback':
+        if oob is None:
+            return check.negative
+
+        interactions = oob.interactions(check.callback)
+        result = len(interactions) > before
+
+        return not result if check.negative else result
 
     if check.type == 'dsl':
         from app.core.signatures.dsl import DSLEngine

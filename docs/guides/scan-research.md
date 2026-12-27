@@ -43,10 +43,13 @@ of its thinking.
 3. **Prove.** To call something confirmed, the model must hand over a
    request, the checks its answer must pass, and a control request whose
    answer must not pass them. The checks are `word`, `status`, `regex`,
-   `size` and `dsl`. Use `dsl` for a timing check (`duration > 5`) to
-   prove a blind injection that only answers slowly — time-based SQLi,
+   `size`, `dsl` and `callback`. Use `dsl` for a timing check (`duration > 5`)
+   to prove a blind injection that only answers slowly — time-based SQLi,
    blind command injection — `regex` for an error pattern, `size` for a
-   length difference. A `regex` is bounded and checked for catastrophic
+   length difference, `callback` for a blind vulnerability that calls back
+   (SSRF, XXE, command injection). Mint a callback URL with
+   `callback_create`, put it in a request; if the target reaches it, the
+   `callback` check holds. A `regex` is bounded and checked for catastrophic
    backtracking before it runs, so a target's page cannot slow the
    workstation down. Phantom sends the proof twice and the control once
    and compares the answers itself. Then the model is asked again, in a

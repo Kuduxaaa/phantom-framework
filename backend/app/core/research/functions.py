@@ -118,12 +118,17 @@ class CheckIn(BaseModel):
     reason:  Text = Field(description='What you checked and why that settles it.')
 
 
+class CallbackIn(BaseModel):
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = Field(default='', description='What this callback is for, shown to the user.')
+
+
 FUNCTIONS: Dict[str, Tuple[type, str, Tuple[str, ...]]] = {
     'hypothesis_add':     (HypothesisIn, 'Write down one hypothesis worth testing. One call per hypothesis.', (LOOK, TEST)),
     'test_send':          (SendIn, 'Send one request to the scanned host and read the answer. Redirects are not followed. A method that changes data waits for the user.', (LOOK, TEST, CHECK)),
     'input_request':      (AskIn, 'Ask the user for something the test cannot go on without. The hypothesis waits; others go on.', (TEST,)),
     'hypothesis_verdict': (VerdictIn, 'Your decision on the hypothesis you were given. Call it once, when your tests have settled it or cannot.', (TEST,)),
     'check_verdict':      (CheckIn, 'Your decision on the claim you were given. Call it once.', (CHECK,)),
+    'callback_create':    (CallbackIn, 'Mint a one-time callback URL a target can reach, to prove a blind vulnerability (SSRF, XXE, command injection). Put the URL it returns in a request; if the target calls it, the callback holds. Available only when callbacks are set up.', (LOOK, TEST, CHECK)),
 }
 
 

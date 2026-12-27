@@ -35,6 +35,11 @@ BODY_SHOWN = 6_000
 
 REPEATS = 2
 
+OOB_WAIT = 6.0
+"""
+Seconds to wait for out-of-band callbacks after a proof request.
+"""
+
 RESERVED = REPEATS + 1
 """
 Requests kept back so that a proof can still be repeated at the end.
@@ -61,6 +66,7 @@ class Site:
         headers: The user's extra headers.
         avoid: Addresses known to end the scan's session.
         agent: An agent started the scan, not the user.
+        oob: Out-of-band callback store, when callbacks are available.
     """
 
     scan_id:    int
@@ -76,6 +82,7 @@ class Site:
     unattended: bool = False
     seen:       Optional[Callable[[FlowDetail], Awaitable[None]]] = None
     pace:       Optional[Pace] = None
+    oob:        Any = None
 
 
 def shown(flow: FlowDetail) -> Dict[str, Any]:
@@ -249,20 +256,40 @@ class Sender:
             Refused: One of them may not go out.
         """
 
-        repeats = [await self.send(request, reserve=True) for _ in range(REPEATS)]
+        # Snapshot the interaction count before each send, so a callback
+        # check only counts interactions that arrived after the request.
+        oob = self.runtime.oob
+        callback_tokens = [check.callback for check in expect if check.type == 'callback' and check.callback]
+
+        def before() -> int:
+            return max((len(oob.interactions(token)) for token in callback_tokens), default=0) if callback_tokens and oob is not None else 0
+
+        repeats = []
+        for _ in range(REPEATS):
+            count = before()
+            flow = await self.send(request, reserve=True)
+
+            if callback_tokens and oob is not None:
+                for token in callback_tokens:
+                    await oob.wait(token, OOB_WAIT)
+
+            repeats.append((flow, count))
+
+        control_count = before()
         other = await self.send(control, reserve=True)
-        held = [passes(expect, flow) for flow in repeats]
+
+        held = [await passes(expect, flow, oob, count) for flow, count in repeats]
 
         if not all(held):
-            return repeats, other, f'The request passed its checks {sum(held)} of {REPEATS} times'
+            return [flow for flow, _ in repeats], other, f'The request passed its checks {sum(held)} of {REPEATS} times'
 
         if other.error or not other.status_code:
-            return repeats, other, 'The control got no answer, so it shows nothing'
+            return [flow for flow, _ in repeats], other, 'The control got no answer, so it shows nothing'
 
-        if passes(expect, other):
-            return repeats, other, 'The control passed the same checks, so they do not tell the two apart'
+        if await passes(expect, other, oob, control_count):
+            return [flow for flow, _ in repeats], other, 'The control passed the same checks, so they do not tell the two apart'
 
-        return repeats, other, None
+        return [flow for flow, _ in repeats], other, None
 
 
 def changes_data(*requests: Request) -> bool:
