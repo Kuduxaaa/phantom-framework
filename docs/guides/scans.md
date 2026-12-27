@@ -60,7 +60,7 @@ under the same policy as the proxy.
 | `http.timeout` | `15` s (1 to 300) | Per request |
 | `http.follow_redirects` | `true` | Follow redirects. A hop must stay in scope and keep the port the scan started on (a default-port upgrade between 80 and 443 aside), so an open redirect cannot bounce the scan to another service on the host |
 | `http.record_history` | `true` | Keep the requests the scan sends in the HTTP history, see below |
-| `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted |
+| `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted, unless you give it a new one ([Change the session](#change-the-session-while-a-scan-runs)) |
 | `http.session_profile_id` | none | Sign in as one of the workspace's [session accounts](session-profiles.md): every request carries the account's headers and the cookies of its jar that match the request, like a Repeater send; `http.headers` are added on top. If the site keeps refusing it (as above) the scan stops and the account is marked expired. **Sign in as** in the new-scan form. Not available for scans on an execution environment |
 
 ### Reflected input
@@ -433,6 +433,27 @@ pause lasts until Phantom stops: a scan still paused then is failed as
 interrupted, like a running one. Scans that run on an execution
 environment's worker cannot be paused.
 
+### Change the session while a scan runs
+
+**Change cookie** on a running or paused scan takes a new `Cookie`, header
+lines such as `Authorization: …`, or a whole copied request. The scan uses
+it from its next request and does not start over. Each header replaces the
+one of the same name. A scan that signed in as a saved account goes on in
+the session you gave instead; the account itself is not changed.
+
+A scan given a session checks it while it works: after every page it
+reads, and about every 30 seconds in the later stages. When the site has
+signed it out, an account whose login recipe Phantom can run signs in again.
+Otherwise the scan pauses, says why, and sends you a notification. Paste a
+new cookie and it goes on from where it stopped, or renew the saved
+account and press **Resume**. If the new session is not signed in either,
+it says so and waits again. After 12 hours without an answer it fails with
+the reason and keeps what it found. What it sent in the seconds before it
+noticed went out signed out and is not repeated. A waiting scan holds one
+of the scan workers. The check needs a page that looks different signed in
+and signed out; without one only 25 refusals in a row (401 and the like)
+are noticed.
+
 Right click a scan in the history (or on a target's Scans tab, or
 Shift+F10 on it) to open it, pause or resume it, cancel it while it is active, run it again with the
 same engines, show its target, copy its link (`[[scan:id]]`), attach it to
@@ -459,6 +480,7 @@ your own) delete it after a confirmation in the row.
 | List, start | `GET`, `POST /api/v1/scans` | `scan_list`, `scan_start` |
 | Read | `GET /api/v1/scans/{scan_id}` | `scan_get`, `scan_logs` |
 | Pause, resume | `POST .../scans/{scan_id}/pause`, `.../resume` | `scan_pause`, `scan_resume` |
+| Change the session | `PUT .../scans/{scan_id}/session` with `{headers}` | not available to agents |
 | Cancel | `POST .../scans/{scan_id}/cancel` | `scan_cancel` |
 | Delete | `DELETE .../scans/{scan_id}` | `scan_delete` |
 

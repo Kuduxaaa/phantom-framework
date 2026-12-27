@@ -106,6 +106,30 @@ export function headerIssues(text: string): number {
   return count
 }
 
+const HEADER_LINE = /^[A-Za-z][\w-]*:(\s|$)/
+
+/**
+ * Headers of a copied request that belong to that one request, not to
+ * the session.
+ */
+const NOT_SESSION = /^(host|connection|content-.*|accept.*|transfer-encoding|user-agent|referer|origin|cache-control|pragma|priority|if-.*|sec-.*|upgrade.*|dnt|te)$/i
+
+/**
+ * What a pasted session says: a cookie as it is (`sid=…; lang=en`),
+ * `Cookie:` or `Authorization:` lines, or a whole copied request, of
+ * which only the session is kept.
+ */
+export function parseSession(text: string): Record<string, string> {
+  const lines = text.split('\n').map((line) => line.trim()).filter(Boolean)
+  const named = lines.filter((line) => HEADER_LINE.test(line))
+
+  if (named.length) {
+    return Object.fromEntries(Object.entries(parseHeaders(named.join('\n'))).filter(([name, value]) => value && !NOT_SESSION.test(name)))
+  }
+
+  return lines.length === 1 && /^[^\s=;]+=/.test(lines[0]!) ? { Cookie: lines[0]! } : {}
+}
+
 /**
  * The limit a field holds: a whole number from 1 to `max`, null for none
  * when it is empty, undefined when it is neither.

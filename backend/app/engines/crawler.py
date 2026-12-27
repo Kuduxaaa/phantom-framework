@@ -206,6 +206,8 @@ class CrawlerEngine(Engine):
         if watch.renew is None:
             await watch.lost([url for url, _response in asked])
 
+            return responses
+
         await watch.lost([], ' while pages were read')
         responses = []
 

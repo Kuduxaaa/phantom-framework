@@ -8,7 +8,7 @@ ScanRunner.
 """
 
 from datetime import timedelta, timezone
-from typing import List, Optional, TYPE_CHECKING
+from typing import Dict, List, Optional, TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -390,6 +390,23 @@ class ScanService(BaseService):
 
         if scan.status not in (ScanStatus.RUNNING, ScanStatus.PAUSED) or not await self.runner.resume(scan_id):
             raise InvalidStateError(f'Scan {scan_id} is {scan.status.value} and cannot be resumed')
+
+        await self.session.refresh(scan)
+
+        return ScanRead.from_entity(scan)
+
+    async def change_session(self, scan_id: int, headers: Dict[str, str]) -> ScanRead:
+        """
+        Give a running or paused scan a new session.
+
+        Raises:
+            InvalidStateError: When the scan is not running here.
+        """
+
+        scan = await self.get(scan_id)
+
+        if scan.status not in (ScanStatus.RUNNING, ScanStatus.PAUSED) or not await self.runner.change_session(scan_id, headers):
+            raise InvalidStateError(f'Scan {scan_id} is {scan.status.value} and cannot take a new session; only a scan running in Phantom can')
 
         await self.session.refresh(scan)
 

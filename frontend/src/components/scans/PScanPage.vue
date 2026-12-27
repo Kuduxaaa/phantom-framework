@@ -21,6 +21,7 @@ import PScanHero from './PScanHero.vue'
 import PScanLive from './PScanLive.vue'
 import PScanLog from './PScanLog.vue'
 import PScanMissed from './PScanMissed.vue'
+import PScanSession from './PScanSession.vue'
 import PScanResearch from './PScanResearch.vue'
 import PScanSetup from './PScanSetup.vue'
 import PScanStages from './PScanStages.vue'
@@ -52,6 +53,7 @@ const findings = useFindingsStore()
 const scans = useScansStore()
 
 const tab = ref<Tab>('findings')
+const changing = ref<boolean>(false)
 const research = useScanResearch(() => props.scan)
 const traffic = useScanTraffic(() => props.scan)
 
@@ -60,6 +62,11 @@ const stages = computed(() => scanStages(props.scan, scans.progress[props.scan.i
 const gaps = computed(() => scanGaps(props.scan))
 
 const working = computed<boolean>(() => ['QUEUED', 'RUNNING', 'PAUSED'].includes(props.scan.status))
+
+/**
+ * Why the scan waits for a new session, while it does.
+ */
+const lost = computed<string>(() => (props.state.isPaused.value ? String(props.scan.summary.session_lost ?? '') : ''))
 
 /**
  * A scan on an execution environment, or from before this was kept, has
@@ -118,9 +125,10 @@ function read(id: number): void {
   <div class="p-scan">
     <div class="p-scan__sheet">
       <div class="p-scan__head">
-        <PScanHero :scan="scan" :state="state" :limited="gaps.length > 0 && scan.status === 'COMPLETED'" />
+        <PScanHero :scan="scan" :state="state" :limited="gaps.length > 0 && scan.status === 'COMPLETED'" @session="changing = !changing" />
         <PScanStages v-if="working" class="p-scan__stages" :stages="stages" :paused="state.isPaused.value" slim />
         <p v-if="scan.error_message" class="p-scan__error" role="note">{{ scan.error_message }}</p>
+        <PScanSession v-if="working && (changing || lost)" :key="scan.id" :scan-id="scan.id" :lost="lost" @done="changing = false" />
         <PScanAsks v-if="research.data.value?.live" class="p-scan__asks" :research="research" />
         <div class="p-scan__tabs"><PTargetTabs v-model="tab" :tabs="tabs" /></div>
       </div>

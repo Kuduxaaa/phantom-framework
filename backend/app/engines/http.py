@@ -156,7 +156,11 @@ class ScopedHTTPClient(HTTPClient):
         recorder: Called with every exchange actually sent (each
             redirect hop too), to keep it in the history.
         auth_streak: Answers in a row refusing the scan's session;
-            reaching `SESSION_LIMIT` stops the scan (`SessionRejected`).
+            reaching `SESSION_LIMIT` stops the scan (`SessionRejected`),
+            unless `refused` brings a new one.
+        refused: Told why the session is refused; True once the scan has
+            a session to go on with, and the request is sent again.
+        sessions: How often the user gave the scan a new session.
         gate: Awaited before every request; a paused scan waits here
             until it is resumed or cancelled.
         pace: Awaited before every request and redirect hop when the scan
@@ -202,24 +206,70 @@ class ScopedHTTPClient(HTTPClient):
         self.off_port: Set[str] = set()
         self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in defaults)
         self.auth_streak = 0
+        self.refused: Optional[Callable[[str], Awaitable[bool]]] = None
+        self.sessions = 0
         self.avoid: Set[str] = set()
         self.spared: Set[str] = set()
 
     async def _sent(self, method: str, url: str, headers: Optional[Dict[str, str]], body: Optional[str]) -> Dict[str, Any]:
         """
-        Send one request and hand the exchange to the recorder.
+        Send one request and hand the exchange to the recorder. It is sent
+        again when the session was refused and the scan got a new one.
         """
 
-        headers = self._signed(url, headers)
-        response = await super().request(method, url, headers=headers, body=body)
-        sent = response.pop('sent_headers', None) or list({**self.default_headers, **(headers or {})}.items())
+        while True:
+            signed = self._signed(url, headers)
+            response = await super().request(method, url, headers=signed, body=body)
+            sent = response.pop('sent_headers', None) or list({**self.default_headers, **(signed or {})}.items())
 
-        if self.recorder is not None and not response.get('blocked'):
-            await self.recorder({'method': method, 'url': url, 'headers': sent, 'body': body, 'response': response})
+            if self.recorder is not None and not response.get('blocked'):
+                await self.recorder({'method': method, 'url': url, 'headers': sent, 'body': body, 'response': response})
 
-        self._watch_session(response.get('status_code'))
+            if not await self._session_renewed(response.get('status_code')):
+                return response
 
-        return response
+            self._still_allowed()
+            self._admit()
+
+    @property
+    def session_headers(self) -> Dict[str, str]:
+        """
+        The headers the scan was given, its `Cookie` among them.
+        """
+
+        return {**self.default_headers, **({'Cookie': self._initial_cookie} if self._initial_cookie else {})}
+
+    def use_session(self, given: Dict[str, str]) -> Dict[str, str]:
+        """
+        Go on in a session the user gives while the scan runs. A header
+        replaces the one of the same name, a `Cookie` the whole jar; a
+        saved account is left behind, with its other headers and, unless
+        a `Cookie` is given, the cookies in use kept.
+
+        Returns:
+            All headers the scan sends from now on.
+        """
+
+        merged: Dict[str, str] = {}
+        held = '; '.join(f'{cookie.name}={cookie.value}' for cookie in self.session_cookies.jar)
+
+        for name, value in [*self.session_headers.items(), *([('Cookie', held)] if held else []), *(self.profile.headers if self.profile is not None else ()), *given.items()]:
+            merged = {key: kept for key, kept in merged.items() if key.lower() != name.lower()}
+            merged[name] = value
+
+        self._initial_cookie = _header(merged, 'cookie') or ''
+        self.default_headers = {name: value for name, value in merged.items() if name.lower() != 'cookie'}
+        self._options['headers'] = self.default_headers
+
+        for client in {self.client, self._insecure} - {None}:
+            client.headers = self.default_headers
+
+        self.profile = None
+        self.with_session = True
+        self.auth_streak = 0
+        self.sessions += 1
+
+        return merged
 
     @property
     def profile(self) -> Optional[ProfileValues]:
@@ -245,27 +295,39 @@ class ScopedHTTPClient(HTTPClient):
         signed.update((k, v) for k, v in self.profile.headers if k.lower() != 'cookie')
         return signed
 
-    def _watch_session(self, status: Optional[int]) -> None:
+    async def _session_renewed(self, status: Optional[int]) -> bool:
         """
-        Stop the scan when the session it was given keeps being refused.
+        Follow whether the session of the scan is refused.
+
+        Returns:
+            True when it was, and the scan has a new one to go on with.
 
         Raises:
-            SessionRejected: `SESSION_LIMIT` refusing answers in a row.
+            SessionRejected: `SESSION_LIMIT` refusing answers in a row,
+                and no new session.
         """
 
         if not self.with_session or not status:
-            return
+            return False
 
         if status not in AUTH_STATUSES:
             self.auth_streak = 0
-            return
+
+            return False
 
         self.auth_streak += 1
 
         if self.auth_streak >= SESSION_LIMIT:
-            self.stopped = SessionRejected(f'Stopped after {self.auth_streak} answers in a row of {status}: the session in the scan\'s headers is not accepted. Renew it, then re-run the scan.')
+            if self.refused is not None and await self.refused(f'{self.auth_streak} answers in a row of {status}: the session of this scan is not accepted'):
+                self.auth_streak = 0
+
+                return True
+
+            self.stopped = self.stopped or SessionRejected(f'Stopped after {self.auth_streak} answers in a row of {status}: the session in the scan\'s headers is not accepted. Renew it, then re-run the scan.')
 
             raise self.stopped
+
+        return False
 
     async def _turn(self) -> None:
         """

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Top of a scan in one line: the way back, the address, how it stands and
- * how long it took, with pause or resume, cancel, run again with the same
+ * how long it took, with another session, pause or resume, cancel, run again with the same
  * settings, and in the ⋯ menu repeat, diagnostics download, delete
  * (confirmed in place, findings are kept) and a link to the findings.
  */
@@ -28,6 +28,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const emit = defineEmits<{ session: [] }>()
 
 const router = useRouter()
 const workspace = useWorkspaceStore()
@@ -91,6 +93,7 @@ function diagnosticsUrl(scanId: number): string {
       </div>
 
       <div v-else key="actions" class="p-scan-hero__actions">
+        <PButton v-if="(scan.status === 'RUNNING' || state.isPaused.value) && !state.isStopping.value && !scan.environment_id" variant="ghost" @click="emit('session')">{{ t('scans.session.change') }}</PButton>
         <PButton v-if="scan.status === 'RUNNING' && !state.isStopping.value" variant="ghost" :disabled="state.busy.value" @click="state.pause">
           <template #icon><PIcon name="pause" :size="12" /></template>
           {{ t('scans.page.pause') }}

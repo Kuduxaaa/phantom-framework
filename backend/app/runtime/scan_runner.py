@@ -33,7 +33,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.services.scan_notices import notice_scan
+from app.services.scan_notices import notice_scan, notice_session_lost
 from app.runtime.live_scope import LiveScope, ended, follow
 from app.runtime.research import Site
 from app.runtime.scan_history import ScanHistoryRecorder
@@ -72,6 +72,11 @@ STORED_LOG_LIMIT = 500
 
 STORED_ENDERS = 50
 
+SESSION_WAIT = 12 * 3600
+"""
+Seconds a scan that lost its session waits for a new one.
+"""
+
 MAX_OBSERVED = 2_000
 PROGRESS_INTERVAL = 0.25
 ABANDON_ATTEMPTS = 5
@@ -99,6 +104,8 @@ class RunState:
         scan: The scan row the worker holds, once it runs.
         go: Set while the scan may send requests; cleared while paused.
         traffic: What it sends, once it runs.
+        session_lost: Why the scan waits for a new session, while it does.
+        take_session: Gives the running scan other session headers.
     """
 
     scan_id:            int
@@ -116,6 +123,8 @@ class RunState:
     go:                 asyncio.Event = field(default_factory=lambda: _open_event())
     traffic:            Optional[ScanTraffic] = None
     signature_preparation: Dict[str, int] = field(default_factory=dict)
+    session_lost:       Optional[str] = None
+    take_session:       Optional[Callable[[Dict[str, str]], None]] = None
 
     @property
     def paused(self) -> bool:
@@ -158,6 +167,7 @@ class ScanRunner:
         self._workers: List[asyncio.Task] = []
         self._states: Dict[int, RunState] = {}
         self._cancelled_queued: Set[int] = set()
+        self.session_wait: float = SESSION_WAIT
         self.halted: Callable[[], bool] = lambda: False
         self.safety: Optional[Any] = None
         self.engagement: Optional[Any] = None
@@ -316,8 +326,7 @@ class ScanRunner:
         if not state.paused:
             return True
 
-        state.scan.resume()
-        state.go.set()
+        self._go_on(state)
 
         await self._store_status(state.scan)
         await self._log(state, 'info', 'Scan resumed')
@@ -325,14 +334,89 @@ class ScanRunner:
 
         return True
 
+    @staticmethod
+    def _go_on(state: RunState) -> None:
+        """
+        Open the gate of a paused scan, whatever it waited for.
+        """
+
+        state.session_lost = None
+        state.scan.result_summary = {key: value for key, value in (state.scan.result_summary or {}).items() if key != 'session_lost'}
+        state.scan.resume()
+        state.go.set()
+
+    async def change_session(self, scan_id: int, headers: Dict[str, str]) -> bool:
+        """
+        Give a running scan other session headers: its next request
+        carries them. A scan that waits for a session goes on; one the
+        user paused stays paused.
+
+        Args:
+            scan_id: Scan primary key.
+            headers: `Cookie`, `Authorization` or others, by name.
+
+        Returns:
+            True when the scan took them.
+        """
+
+        state = self._states.get(scan_id)
+
+        if state is None or state.take_session is None or state.task is None or state.task.done() or state.cancel_requested:
+            return False
+
+        state.take_session(headers)
+        await self._log(state, 'info', f'New session from you ({", ".join(headers)})')
+
+        if state.session_lost is not None and state.paused:
+            return await self.resume(scan_id)
+
+        await self._store_status(state.scan)
+        await self._announce_scan(state.scan)
+
+        return True
+
+    async def _ask_session(self, state: RunState, reason: str) -> bool:
+        """
+        Pause a scan whose session has ended and wait until the user gives
+        it another one or resumes it.
+
+        Returns:
+            False when nobody did in `session_wait` seconds.
+        """
+
+        if state.scan is None or state.cancel_requested:
+            return False
+
+        if state.session_lost is None:
+            state.session_lost = reason
+            state.scan.result_summary = {**(state.scan.result_summary or {}), 'session_lost': reason}
+            await self._log(state, 'warn', f'{reason}. Waiting for a new session')
+            await self.pause(state.scan_id)
+            await self._store_status(state.scan)
+            await self._announce_scan(state.scan)
+
+            async with self._session_factory() as session:
+                await notice_session_lost(session, self._bus, state.scan_id, reason)
+
+        try:
+            await asyncio.wait_for(state.go.wait(), self.session_wait)
+
+        except TimeoutError:
+            if state.paused:
+                self._go_on(state)
+
+            return False
+
+        return True
+
     async def _store_status(self, scan: Scan) -> None:
         """
-        Write a scan's status at once, from a session of its own, so the
+        Write a scan's status, setup and what it waits for at once, from a session of its own, so the
         change is visible while the worker's session stays open.
         """
 
         async with self._session_factory() as session:
-            await session.execute(update(Scan).where(Scan.id == scan.id).values(status=scan.status))
+            await session.execute(update(Scan).where(Scan.id == scan.id).values(status=scan.status, config=scan.config, result_summary=scan.result_summary))
             await session.commit()
 
     async def cancel_all(self) -> int:
@@ -565,6 +649,45 @@ class ScanRunner:
             stranger = ScopedHTTPClient(bounds, headers=public_headers, **control_limits)
             watch = SessionWatch(http, stranger, partial(self._log, state), await self._renewal(session, profile_id))
 
+        account = profile_id if profile is not None else None
+        given = dict(headers)
+        work: Optional[Site] = None
+
+        async def ask(reason: str) -> bool:
+            if account is not None:
+                await self._expire_profile(account, reason)
+
+            if not await self._ask_session(state, reason):
+                return False
+
+            if account is not None:
+                async with self._session_factory() as fresh:
+                    http.profile = (await self._profile(fresh, account))[0] or http.profile
+
+            return True
+
+        def take(session_headers: Dict[str, str]) -> None:
+            nonlocal account
+
+            account = None
+            merged = http.use_session(session_headers)
+            given.clear()
+            given.update(merged)
+
+            if work is not None:
+                work.profile_id = None
+
+            if watch is not None:
+                watch.replaced()
+
+            scan.config = {**(scan.config or {}), 'http': {**http_options, 'headers': merged, 'session_profile_id': None}}
+
+        if watch is not None:
+            watch.ask = ask
+
+        http.refused = watch.refused if watch is not None else ask
+        state.take_session = take
+
         context = ScanContext(
             scan_id     = scan.id,
             base_url    = config['url'],
@@ -590,7 +713,7 @@ class ScanRunner:
 
             if self.pages is not None and await asyncio.to_thread(self.pages.available):
                 context.inputs['browse'] = lambda start, limit: self.pages.crawl(
-                    start, bounds, limit, record=history is not None, headers=headers, profile=http.profile, admission=admission, gate=turn, watch=watch,
+                    start, bounds, limit, record=history is not None, headers=dict(given), profile=http.profile, admission=admission, gate=turn, watch=watch, client=http,
                 )
 
             if 'crawler' in config.get('engines', []):
@@ -606,21 +729,22 @@ class ScanRunner:
             engines = self._registry.pipeline(sorted(config.get('engines', []), key=lambda name: name == 'research'))
 
             if self.research is not None:
-                context.inputs['research'] = partial(self.research.run, Site(
+                work = Site(
                     scan_id    = scan.id,
                     target_id  = target.id,
                     url        = config['url'],
                     bounds     = bounds,
                     gate       = state.go.wait,
                     pace       = pace,
-                    profile_id = int(profile_id) if profile_id else None,
-                    headers    = dict(http_options.get('headers', {})),
+                    profile_id = int(account) if account else None,
+                    headers    = given,
                     timeout    = int(http_options.get('timeout', 15)),
                     agent      = scan.agent_id is not None or scan.triggered_by == 'agent',
                     unattended = bool(config.get('research', {}).get('unattended')),
                     seen       = traffic.flow,
                     avoid      = http.avoid,
-                ))
+                )
+                context.inputs['research'] = partial(self.research.run, work)
 
             if 'signature' in config.get('engines', []):
                 context.inputs['signatures'] = await self._prepare_signatures(session, config, state)
@@ -633,13 +757,10 @@ class ScanRunner:
             for engine in engines:
                 traffic.stage = engine.name
                 await self._log(state, 'info', f'Stage: {engine.title}')
-                summary[engine.name] = await engine.run(context)
+                summary[engine.name] = await self._run_stage(engine, context, watch)
 
                 if engine.name == 'crawler':
                     traffic.takes(context.base_url, context.consume('endpoints'))
-
-                if watch is not None and engine.name != 'research' and not await watch.alive():
-                    await watch.lost([], f' during the stage {engine.title}')
 
             if history is not None:
                 await history.flush()
@@ -688,10 +809,11 @@ class ScanRunner:
 
             if isinstance(error, SessionRejected):
                 summary['session_rejected'] = True
-                if profile is not None:
-                    await self._expire_profile(profile_id, str(error))
+                if account is not None:
+                    await self._expire_profile(account, str(error))
 
         finally:
+            state.take_session = None
             await ended(following)
             await http.close()
 
@@ -773,6 +895,37 @@ class ScanRunner:
 
         if interrupted and not state.cancel_requested:
             raise asyncio.CancelledError
+
+    @staticmethod
+    async def _run_stage(engine: Any, context: ScanContext, watch: Optional[SessionWatch]) -> Any:
+        """
+        Run one stage and follow its session. The crawler checks after
+        every page itself, and the research chooses its own accounts.
+        """
+
+        if watch is None or engine.name == 'research':
+            return await engine.run(context)
+
+        when = f' during the stage {engine.title}'
+
+        if engine.name == 'crawler':
+            result = await engine.run(context)
+            await watch.check(when)
+
+            return result
+
+        done = asyncio.Event()
+        checks = asyncio.create_task(watch.during(when, done))
+
+        try:
+            result = await engine.run(context)
+            done.set()
+            await checks
+
+            return result
+
+        finally:
+            await ended(checks)
 
     async def _profile(self, session: AsyncSession, profile_id: Optional[int]) -> Tuple[Optional[ProfileValues], bool]:
         """

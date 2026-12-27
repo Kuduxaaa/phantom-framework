@@ -31,6 +31,18 @@ async def regressions(session: Any, target_id: int, observed: List[Dict[str, Any
     return [row for row in rows if (row.signature_id, row.title, row.affected_url) in keys]
 
 
+async def notice_session_lost(session: Any, bus: Any, scan_id: int, reason: str) -> None:
+    """
+    Tell the user that a scan waits for a new session; a failure here
+    never affects the scan.
+    """
+
+    try:
+        await notify(session, bus, 'scan_session', f'Scan #{scan_id} needs a new session', f'{reason}. Give it a new cookie and it goes on from where it stopped.'[:500], f'/scans/{scan_id}', f'scan-session:{scan_id}')
+    except Exception:
+        logger.exception('Notification for scan %s failed', scan_id)
+
+
 async def notice_scan(session: Any, bus: Any, scan: Scan, label: str, observed: List[Dict[str, Any]], created: int) -> None:
     """
     Record what a just-finished scan should tell the user; failures here

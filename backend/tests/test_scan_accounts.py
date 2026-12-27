@@ -128,8 +128,9 @@ def test_every_request_signs_in_as_the_account(client: TestClient, workspace: di
     assert any(line['text'] == 'Signing in with the chosen session account' for line in scan['log'])
 
 
-def test_a_refused_account_stops_the_scan_and_is_marked_expired(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
+def test_a_refused_account_nobody_renews_stops_the_scan_and_is_marked_expired(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
     profile = account(client)
+    client.app.state.container.runner.session_wait = 0.2
     site.refuse = True
 
     scan = run(client, workspace, site, profile['id'], ['crawler', 'signature'])

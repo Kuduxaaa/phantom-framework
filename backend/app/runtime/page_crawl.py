@@ -27,6 +27,7 @@ from app.core.exceptions import PhantomError
 from app.core.scanners.forms import form_path
 from app.core.scope import ScopePolicy
 from app.core.sessions.profile import ProfileValues, apply_profile
+from app.engines.http import ScopedHTTPClient
 from app.engines.session_watch import SessionWatch
 from app.runtime.browser_drive import browser_socket, jar
 
@@ -86,12 +87,14 @@ class PageCrawlRuntime:
         admission: Optional[Callable[[], Optional[str]]] = None,
         gate:      Optional[Callable[[], Awaitable[Any]]] = None,
         watch:     Optional[SessionWatch] = None,
+        client:    Optional[ScopedHTTPClient] = None,
     ) -> PageFindings:
         """
         Open up to `limit` pages of the start address's origin.
 
         `watch` follows the session of the scan: it is checked after every
-        page, so the page that ends it is known exactly.
+        page, so the page that ends it is known exactly. `client` is the
+        scan's own: a session the user gives it is taken over.
 
         Raises:
             SessionLost: The session ended and cannot be renewed.
@@ -119,7 +122,7 @@ class PageCrawlRuntime:
             created = await connection.send('Target.createTarget', {'url': 'about:blank'})
             tab = await Tab.attach(connection, created['targetId'])
 
-            return await self._walk(tab, start, policy, limit, dict(headers or {}), profile, admission, gate, watch, partial(fill_jar, connection))
+            return await self._walk(tab, start, policy, limit, dict(headers or {}), profile, admission, gate, watch, partial(fill_jar, connection), client)
 
         finally:
             if connection is not None:
@@ -131,7 +134,7 @@ class PageCrawlRuntime:
             await listener.close()
             await asyncio.to_thread(shutil.rmtree, home, True)
 
-    async def _walk(self, tab: Tab, start: str, policy: ScopePolicy, limit: int, extra: Dict[str, str], profile: Optional[ProfileValues], admission: Optional[Callable[[], Optional[str]]], gate: Optional[Callable[[], Awaitable[Any]]], watch: Optional[SessionWatch], refill: Callable[..., Awaitable[None]]) -> PageFindings:
+    async def _walk(self, tab: Tab, start: str, policy: ScopePolicy, limit: int, extra: Dict[str, str], profile: Optional[ProfileValues], admission: Optional[Callable[[], Optional[str]]], gate: Optional[Callable[[], Awaitable[Any]]], watch: Optional[SessionWatch], refill: Callable[..., Awaitable[None]], client: Optional[ScopedHTTPClient] = None) -> PageFindings:
         found = PageFindings()
         origin = urlsplit(start).netloc.lower()
         signing = ProfileValues(headers=profile.headers) if profile is not None and profile.headers else None
@@ -157,12 +160,26 @@ class PageCrawlRuntime:
             if not policy.allows(url):
                 return None
 
+            if signing is None and not extra:
+                return None
+
             pairs = header_pairs(apply_profile(headers, '', '/', signing)) if signing is not None else headers
             names = {name.lower() for name in extra}
 
             return [(name, value) for name, value in pairs if name.lower() not in names] + list(extra.items())
 
-        await tab.guard(judge, sign if extra or signing else None)
+        async def take_over() -> None:
+            nonlocal profile, signing
+
+            profile = client.profile
+            signing = ProfileValues(headers=profile.headers) if profile is not None and profile.headers else None
+            extra.clear()
+            extra.update(client.session_headers)
+            await refill(profile)
+
+        given = client.sessions if client is not None else 0
+
+        await tab.guard(judge, sign if extra or signing or client is not None else None)
         waiting, opened, kept, shapes = [start], set(), set(), set()
 
         while waiting and found.pages < limit and len(kept) < MAX_FOUND:
@@ -173,6 +190,10 @@ class PageCrawlRuntime:
 
             if gate is not None:
                 await gate()
+
+            if client is not None and client.sessions != given:
+                given = client.sessions
+                await take_over()
 
             opened.add(url)
             shapes.add(shape(url))
@@ -191,9 +212,10 @@ class PageCrawlRuntime:
                 continue
 
             if watch is not None and watch.marker is not None and not await watch.alive():
-                profile = await watch.lost([url])
-                signing = ProfileValues(headers=profile.headers) if profile.headers else None
-                await refill(profile)
+                await watch.lost([url])
+                client = watch.http
+                given = client.sessions
+                await take_over()
 
                 continue
 

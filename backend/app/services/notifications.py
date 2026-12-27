@@ -34,7 +34,7 @@ KEEP_UNREAD = timedelta(days=90)
 
 QUIET_KEY = 'notifications.quiet'
 
-KINDS = ('new_findings', 'regression', 'scope_widened', 'scope_narrowed', 'new_assets', 'scan_failed')
+KINDS = ('new_findings', 'regression', 'scope_widened', 'scope_narrowed', 'new_assets', 'scan_failed', 'scan_session')
 
 
 def now() -> datetime:

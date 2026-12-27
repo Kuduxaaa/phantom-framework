@@ -329,6 +329,7 @@ export const scansApi = {
   create: (input: ScanInput) => http.post<Scan>(`/scans`, input),
   pause: (id: number) => http.post<Scan>(`/scans/${id}/pause`),
   resume: (id: number) => http.post<Scan>(`/scans/${id}/resume`),
+  setSession: (id: number, headers: Record<string, string>) => http.put<Scan>(`/scans/${id}/session`, { headers }),
   cancel: (id: number) => http.post<Scan>(`/scans/${id}/cancel`),
   remove: (id: number) => http.delete(`/scans/${id}`),
   traffic: (id: number) => http.get<ScanTraffic>(`/scans/${id}/traffic`),

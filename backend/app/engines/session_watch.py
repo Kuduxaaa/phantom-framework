@@ -9,9 +9,11 @@ is remembered: where the request ends up, its status, or words only a
 signed-in user sees. The same page asked again later shows which of the
 two the site now takes the scan for. An address after which the scan is a
 stranger has ended the session, whatever it is called: it is left alone
-from then on, and the account's login recipe signs in again.
+from then on, and the account's login recipe signs in again. Without one
+the scan waits for the user to give it a new session.
 """
 
+import asyncio
 import re
 
 from dataclasses import dataclass
@@ -19,7 +21,7 @@ from typing import Awaitable, Callable, FrozenSet, List, Optional, Sequence, Set
 from urllib.parse import urlsplit
 
 from app.core.sessions.profile import ProfileValues
-from app.engines.http import ScopedHTTPClient, SessionRejected, address_key
+from app.engines.http import SESSION_LIMIT, ScopedHTTPClient, SessionRejected, address_key
 
 
 MAX_TRIES = 8
@@ -28,6 +30,11 @@ Pages compared before giving up on telling the two apart.
 """
 
 MAX_RENEWALS = 5
+
+CHECK_EVERY = 30.0
+"""
+Seconds between two checks of the session while a stage tests.
+"""
 
 READ = 200_000
 
@@ -39,6 +46,8 @@ Share of the signed-in words that must still be on the page.
 WORD = re.compile(r'\w{2,}')
 
 Renewal = Callable[[], Awaitable[Optional[ProfileValues]]]
+
+Ask = Callable[[str], Awaitable[bool]]
 
 Log = Callable[[str, str], Awaitable[None]]
 
@@ -85,19 +94,34 @@ class SessionWatch:
         stranger: A client with the same limits and no session.
         renew: Signs in again and returns the new values; None when the
             scan was given a session that only the user can renew.
+        ask: Tells the user why the session is lost and waits; False when
+            nobody answered. None when there is no one to ask.
         marker: The page that tells the two apart, once one is found.
         ended_by: Addresses after which the scan was signed out.
     """
 
-    def __init__(self, http: ScopedHTTPClient, stranger: ScopedHTTPClient, log: Log, renew: Optional[Renewal] = None):
+    def __init__(self, http: ScopedHTTPClient, stranger: ScopedHTTPClient, log: Log, renew: Optional[Renewal] = None, ask: Optional[Ask] = None):
         self.http = http
         self.stranger = stranger
         self.renew = renew
+        self.ask = ask
         self.marker: Optional[Marker] = None
         self.ended_by: List[str] = []
         self.renewals = 0
         self._log = log
         self._tried: Set[str] = set()
+        self._changed = False
+        self._checking = asyncio.Lock()
+        self._renewing = asyncio.Lock()
+
+    def replaced(self) -> None:
+        """
+        The user gave the scan another session: it may be another person's,
+        whose pages say other words, and the recipe is not theirs.
+        """
+
+        self.renew = None
+        self._changed = True
 
     async def _view(self, client: ScopedHTTPClient, url: str) -> Optional[View]:
         """
@@ -159,24 +183,98 @@ class SessionWatch:
         """
         Whether the site still takes the scan for a signed-in user. An
         answer like neither of the two (an error, a rate limit) does not
-        count against it.
+        count against it. A session the user has just given is first
+        compared with a stranger anew.
         """
+
+        if self._changed and self.marker is not None:
+            self._changed = False
+            known, self.marker = self.marker, None
+            self._tried.discard(known.url)
+
+            if await self.learn([known.url]):
+                return True
+
+            self.marker = known
 
         return self.marker is None or not (await self._taken_for_stranger() and await self._taken_for_stranger())
 
-    async def lost(self, addresses: Sequence[str], when: str = '') -> ProfileValues:
+    async def check(self, when: str) -> None:
         """
-        The session has ended: remember what ended it and sign in again.
+        Sign in again if the session has ended.
+
+        Raises:
+            SessionLost: It ended and nobody signed in again.
+        """
+
+        async with self._checking:
+            if not await self.alive():
+                await self.lost([], when)
+
+    async def during(self, when: str, done: asyncio.Event) -> None:
+        """
+        Check the session now and then until `done`, and once more then, so
+        a long stage does not go on signed out.
+
+        Raises:
+            SessionLost: It ended and nobody signed in again.
+        """
+
+        while not done.is_set():
+            try:
+                await asyncio.wait_for(done.wait(), CHECK_EVERY)
+
+            except TimeoutError:
+                pass
+
+            await self.check(when)
+
+    async def refused(self, reason: str) -> bool:
+        """
+        The site keeps refusing the session: sign in again with the recipe,
+        or ask the user. Requests refused at the same time wait for one
+        answer.
+
+        Returns:
+            Whether the scan has a session to go on with.
+        """
+
+        async with self._renewing:
+            if self.http.auth_streak < SESSION_LIMIT:
+                return True
+
+            values = await self._recipe()
+
+            if values is not None:
+                self.http.profile = values
+                await self._log('warn', f'{reason}; signed in again')
+
+            elif self.ask is None or not await self.ask(reason):
+                return False
+
+            self.http.auth_streak = 0
+
+            return True
+
+    async def _recipe(self) -> Optional[ProfileValues]:
+        if self.renew is None or self.renewals >= MAX_RENEWALS:
+            return None
+
+        self.renewals += 1
+
+        return await self.renew()
+
+    async def lost(self, addresses: Sequence[str], when: str = '') -> None:
+        """
+        The session has ended: remember what ended it and sign in again,
+        with the recipe or with what the user gives.
 
         Args:
             addresses: What ended it, as far as it is known.
             when: Where in the scan, when no address is known.
 
-        Returns:
-            The new values of the account.
-
         Raises:
-            SessionLost: Nobody but the user can sign in again.
+            SessionLost: Nobody signed in again.
         """
 
         named = [address_key(url) for url in addresses]
@@ -187,11 +285,7 @@ class SessionWatch:
 
         self.http.avoid.update(named)
         cause = f'{", ".join(named[:5])} ended the session of this scan' if len(named) == 1 else f'the session of this scan ended after one of {", ".join(named[:10])}' if named else f'the session of this scan ended{when}'
-        values = None
-
-        if self.renew is not None and self.renewals < MAX_RENEWALS:
-            self.renewals += 1
-            values = await self.renew()
+        values = await self._recipe()
 
         if values is not None:
             self.http.profile = values
@@ -199,7 +293,15 @@ class SessionWatch:
             if await self.alive():
                 await self._log('warn', f'{cause[:1].upper()}{cause[1:]}; signed in again and going on without it' if named else f'{cause[:1].upper()}{cause[1:]}; signed in again')
 
-                return values
+                return
+
+        reason = f'{cause[:1].upper()}{cause[1:]}'
+
+        while self.ask is not None and await self.ask(reason):
+            if await self.alive():
+                return
+
+            reason = 'The site still takes the scan for a stranger; the session it was given is not signed in'
 
         kept = ' It is left alone in the next scan of this target.' if named else ''
         self.http.stopped = SessionLost(f'Stopped: {cause}.{kept} Sign in again, give the scan the new session, and re-run it. An account with a login recipe signs itself in.')

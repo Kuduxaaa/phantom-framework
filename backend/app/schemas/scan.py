@@ -128,6 +128,15 @@ class ScanRerun(Schema):
     max_pages: Optional[int] = Field(default=None, ge=1, le=5000)
 
 
+class ScanSession(Schema):
+    """
+    Session headers for a scan under way, such as a `Cookie`. Each
+    replaces the one of the same name the scan had; the others stay.
+    """
+
+    headers: Dict[HeaderName, HeaderValue] = Field(min_length=1, max_length=50)
+
+
 class ScanRead(ReadSchema):
     """
     Scan as returned by the API.

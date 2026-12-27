@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import Scans
 from app.api.v1.connections.guard import UserOnly
 from app.models import ScanStatus
-from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRerun, ScanRetention, ScanTrafficRead, ScheduleCreate, ScheduleRead, ScheduleUpdate, SentRequest
+from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRerun, ScanRetention, ScanSession, ScanTrafficRead, ScheduleCreate, ScheduleRead, ScheduleUpdate, SentRequest
 from app.services.scan_compare import ScanCompareService
 from app.services.scan_schedules import ScanScheduleService
 from app.services.scan_defaults import defaults as scan_defaults, set_defaults as set_scan_defaults
@@ -218,6 +218,16 @@ async def resume_scan(scan_id: int, scans: Scans) -> ScanRead:
     """
 
     return await scans.resume(scan_id)
+
+
+@router.put('/scans/{scan_id}/session', response_model=ScanRead, dependencies=UserOnly)
+async def change_scan_session(scan_id: int, payload: ScanSession, scans: Scans) -> ScanRead:
+    """
+    Give a scan under way another session (`Cookie`, `Authorization`); a
+    scan that waits for one goes on.
+    """
+
+    return await scans.change_session(scan_id, payload.headers)
 
 
 @router.post('/scans/{scan_id}/cancel', response_model=ScanRead)

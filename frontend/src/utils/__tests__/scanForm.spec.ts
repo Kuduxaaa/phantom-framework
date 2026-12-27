@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { hostOfUrl, startUrl, defaultUrl, headerIssues, parseHeaders, scopedPort, toInt } from '../scanForm'
+import { hostOfUrl, startUrl, defaultUrl, headerIssues, parseHeaders, parseSession, scopedPort, toInt } from '../scanForm'
 
 describe('scan form helpers', () => {
+  it('reads a session from a cookie, header lines or a copied request', () => {
+    expect(parseSession(' sid=a:b; lang=en ')).toEqual({ Cookie: 'sid=a:b; lang=en' })
+    expect(parseSession('Authorization: Bearer x')).toEqual({ Authorization: 'Bearer x' })
+    expect(parseSession('GET /a?b=1 HTTP/1.1\nHost: shop.test\nAccept: */*\nCookie: sid=1\nX-CSRF-Token: t')).toEqual({ Cookie: 'sid=1', 'X-CSRF-Token': 't' })
+    expect(parseSession('just words')).toEqual({})
+  })
+
   it('builds the default start URL', () => {
     expect(defaultUrl({ identifier: 'api.example.com' } as never)).toBe('https://api.example.com/')
     expect(defaultUrl(undefined)).toBe('')

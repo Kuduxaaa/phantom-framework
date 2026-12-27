@@ -130,6 +130,13 @@ export const useScansStore = defineStore('scans', () => {
     upsert(scan)
   }
 
+  /**
+   * Give a scan under way another session; one that waits for it goes on.
+   */
+  async function setSession(id: number, headers: Record<string, string>): Promise<void> {
+    upsert(toScan(await scansApi.setSession(id, headers)))
+  }
+
   async function remove(id: number): Promise<void> {
     await scansApi.remove(id)
 
@@ -209,5 +216,5 @@ export const useScansStore = defineStore('scans', () => {
 
   watch(() => workspace.ready, load, { immediate: true })
 
-  return { items, engines, activeId, active, running, cancelling, loading, ready, logs, progress, load, open, create, rerun, cancel, setPaused, remove }
+  return { items, engines, activeId, active, running, cancelling, loading, ready, logs, progress, load, open, create, rerun, cancel, setPaused, setSession, remove }
 })
