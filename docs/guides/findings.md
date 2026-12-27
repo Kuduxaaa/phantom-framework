@@ -330,9 +330,13 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   OGNL `parseExpression`, an OGNL or MVEL call), a template engine (a
   Velocity `evaluate`, or a FreeMarker `new Template` built from the request,
   through a `StringReader` and other wrappers; template injection), an outgoing request
-  (`new URL`, a `RestTemplate` call) or an unsafe deserialiser
+  (`new URL`, a `RestTemplate` call), an unsafe deserialiser
   (`new ObjectInputStream`, `new XMLDecoder`, `XStream.fromXML`, a SnakeYAML
-  `load`). An escape
+  `load`) or an XML parser that resolves entities (a `DocumentBuilder`,
+  `SAXParser`, `SAXReader`, `SAXBuilder` or JAXB `Unmarshaller` `parse`,
+  `read`, `build` or `unmarshal`; external-entity injection), recognised by
+  the parser's type, so a plain `parse` or `read` on anything else is left
+  alone. An escape
   (`HtmlUtils.htmlEscape`, `Encode.forHtml`), a number (`Integer.parseInt`) or
   a parameterised query clears it.
 - `node_modules`, `vendor`, `.git`, build output and files over 2 MB are left

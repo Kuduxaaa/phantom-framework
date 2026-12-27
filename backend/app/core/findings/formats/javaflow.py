@@ -27,13 +27,29 @@ guessed.
 
 import re
 
-from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
+from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Set, Tuple
 
 from app.core.findings.formats.phpflow import XSS
 from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, TEMPLATE, UNPACK, Kind
 
 
 EL = Kind('Expression language injection in source code', 'CWE-917', 'high', 'Do not evaluate request data as an expression; pass it as a parameter to a fixed expression, or use a parser that cannot reach application objects.')
+
+XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Harden the parser before it reads untrusted XML: set `XMLConstants.FEATURE_SECURE_PROCESSING`, and disable DOCTYPE declarations and external entities on the factory.')
+
+XXE_CALLS = {'parse', 'read', 'build', 'unmarshal'}
+"""
+Methods that read XML into a tree. Java's parsers resolve entities and
+load DTDs unless hardened, so request data reaching one is an
+external-entity injection. The names are common, so a call is flagged
+only on a parser: a receiver that names one, or a variable declared or
+built as one.
+"""
+
+XXE_OWNERS = re.compile(r'documentbuilder|saxparser|saxreader|saxbuilder|xmlreader|xmlinputfactory|unmarshaller|digester|xmlstreamreader', re.I)
+"""
+A receiver or type that names an XML parser known to resolve entities.
+"""
 
 EL_CALLS = {'parseexpression'}
 """
@@ -200,6 +216,7 @@ class Source:
         self.ends = self.pairs()
         self.found: Dict[Tuple[int, int], Dict[str, Any]] = {}
         self.function = 'the file'
+        self.parsers: Set[str] = set()
 
     def pairs(self) -> Dict[int, int]:
         found: Dict[int, int] = {}
@@ -229,6 +246,7 @@ class Source:
     def run(self) -> List[Dict[str, Any]]:
         for start, end, name, head, tail in self.methods():
             self.function = name
+            self.parsers = set()
             self.walk(start, end, self.parameters(head, tail))
 
         return sorted(self.found.values(), key=lambda item: item['line'])
@@ -617,6 +635,8 @@ class Source:
             kind, index, context = TEMPLATE, -1, 'code'
         elif new and klass == 'template':
             kind, index, context = TEMPLATE, 1, 'code'
+        elif name in XXE_CALLS and (XXE_OWNERS.search(path) or owner in self.parsers):
+            kind, index, context = XXE, 0, 'code'
         elif new and klass in UNPACK_CLASSES:
             kind, index, context = UNPACK, 0, 'code'
         elif name == 'fromxml' or (name == 'load' and 'yaml' in path):
@@ -703,6 +723,12 @@ class Source:
             env[name] = line
         elif self.code[sign].value == '=':
             env.pop(name, None)
+
+        if self.code[sign].value == '=':
+            if XXE_OWNERS.search(self.word(name_at - 1)) or XXE_OWNERS.search(self.dotted(*value)):
+                self.parsers.add(name)
+            else:
+                self.parsers.discard(name)
 
     def record(self, kind: Kind, line: int, source: int) -> None:
         if len(self.found) < MAX_FINDINGS:

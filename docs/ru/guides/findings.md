@@ -328,9 +328,13 @@ Semgrep и другие статические анализаторы), мест
   движка шаблонов (`evaluate` в Velocity или `new Template` во FreeMarker,
   собранный из запроса, в том числе через `StringReader` и другие обёртки;
   инъекция в шаблон),
-  исходящего запроса (`new URL`, вызов `RestTemplate`) или небезопасного
+  исходящего запроса (`new URL`, вызов `RestTemplate`), небезопасного
   десериализатора (`new ObjectInputStream`, `new XMLDecoder`, `XStream.fromXML`,
-  `load` из SnakeYAML). Экранирование (`HtmlUtils.htmlEscape`, `Encode.forHtml`),
+  `load` из SnakeYAML) или XML-парсера, разрешающего сущности (`parse`, `read`,
+  `build` или `unmarshal` у `DocumentBuilder`, `SAXParser`, `SAXReader`,
+  `SAXBuilder` или JAXB `Unmarshaller`; инъекция внешних сущностей),
+  распознаваемого по типу парсера, так что обычный `parse` или `read` на чём-то
+  другом не трогается. Экранирование (`HtmlUtils.htmlEscape`, `Encode.forHtml`),
   число (`Integer.parseInt`) или параметризованный запрос снимают пометку.
 - `node_modules`, `vendor`, `.git`, результаты сборки и файлы больше 2 МБ
   пропускаются. В предпросмотре видно, сколько проверено и что нет.
