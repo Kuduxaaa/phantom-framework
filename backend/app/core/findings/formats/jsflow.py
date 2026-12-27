@@ -172,6 +172,93 @@ REGEX = re.compile(r'/(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n\[])+/[a-z]*', re.I)
 BEFORE_REGEX = {'(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '^', '~', '<', '>', '=>', '===', '!==', '==', '!=', '&&', '||', '**', '??', 'return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'do', 'else', 'yield', 'await', 'case'}
 
 
+def skip_string(text: str, start: int) -> int:
+    """
+    Index just past the quote that closes the string opening at `start`.
+    """
+
+    quote = text[start]
+    at = start + 1
+
+    while at < len(text):
+        if text[at] == '\\':
+            at += 2
+            continue
+
+        if text[at] == quote:
+            return at + 1
+
+        if text[at] == '\n':
+            break
+
+        at += 1
+
+    raise ValueError('not readable JavaScript')
+
+
+def skip_hole(text: str, start: int) -> int:
+    """
+    Index just past the `}` that closes a `${` hole whose body starts at
+    `start`, with nested braces, strings and templates balanced so a brace
+    in a deeper object or a string does not end the hole early.
+    """
+
+    at = start
+    depth = 0
+
+    while at < len(text):
+        char = text[at]
+
+        if char == '\\':
+            at += 2
+            continue
+
+        if char == '{':
+            depth += 1
+        elif char == '}':
+            if depth == 0:
+                return at + 1
+
+            depth -= 1
+        elif char == '`':
+            at = skip_template(text, at)
+            continue
+        elif char in '\'"':
+            at = skip_string(text, at)
+            continue
+
+        at += 1
+
+    raise ValueError('not readable JavaScript')
+
+
+def skip_template(text: str, start: int) -> int:
+    """
+    Index just past the backtick that closes the template literal opening
+    at `start`, with every `${...}` hole balanced however deeply it nests.
+    """
+
+    at = start + 1
+
+    while at < len(text):
+        char = text[at]
+
+        if char == '\\':
+            at += 2
+            continue
+
+        if char == '`':
+            return at + 1
+
+        if char == '$' and at + 1 < len(text) and text[at + 1] == '{':
+            at = skip_hole(text, at + 2)
+            continue
+
+        at += 1
+
+    raise ValueError('not readable JavaScript')
+
+
 def tokenize(text: str) -> List[Token]:
     """
     The tokens of a script, comments dropped, template literals turned into
@@ -199,6 +286,14 @@ def tokenize(text: str) -> List[Token]:
         match = TOKENIZER.match(text, at)
 
         if match is None:
+            if text[at] == '`':
+                end = skip_template(text, at)
+                piece = text[at:end]
+                out.extend(template_tokens(piece, line))
+                line += piece.count('\n')
+                at = end
+                continue
+
             raise ValueError('not readable JavaScript')
 
         kind = match.lastgroup
@@ -222,12 +317,12 @@ def tokenize(text: str) -> List[Token]:
     return out
 
 
-TEMPLATE_HOLE = re.compile(r'\$\{((?:[^{}`]|\{[^{}]*\})*)\}')
-
-
 def template_tokens(value: str, line: int) -> List[Token]:
     """
     A template literal as `( part . part … )`, each `${expr}` tokenised.
+    The holes are found by balancing braces, so a `${...}` that holds a
+    nested object, call or string is read whole rather than cut at its
+    first inner brace.
     """
 
     body = value[1:-1]
@@ -244,15 +339,27 @@ def template_tokens(value: str, line: int) -> List[Token]:
         first = False
         out.append(token)
 
-    for match in TEMPLATE_HOLE.finditer(body):
-        here = line + body.count('\n', 0, match.start())
-        part(Token('string', body[at:match.start()], here))
-        out.append(Token('punct', '+', here))
-        out.append(Token('punct', '(', here))
-        out.extend(tokenize(match.group(1)))
-        out.append(Token('punct', ')', here))
-        first = False
-        at = match.end()
+    cursor = 0
+
+    while cursor < len(body):
+        if body[cursor] == '\\':
+            cursor += 2
+            continue
+
+        if body[cursor] == '$' and cursor + 1 < len(body) and body[cursor + 1] == '{':
+            close = skip_hole(body, cursor + 2)
+            here = line + body.count('\n', 0, cursor)
+            part(Token('string', body[at:cursor], here))
+            out.append(Token('punct', '+', here))
+            out.append(Token('punct', '(', here))
+            out.extend(tokenize(body[cursor + 2:close - 1]))
+            out.append(Token('punct', ')', here))
+            first = False
+            at = close
+            cursor = close
+            continue
+
+        cursor += 1
 
     part(Token('string', body[at:], line + body.count('\n', 0, at)))
     out.append(Token('punct', ')', line + body.count('\n')))

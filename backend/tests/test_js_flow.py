@@ -58,6 +58,7 @@ WEAK = {
     'xpath document eval':   ('document.evaluate("//u[@n=\'" + req.query.n + "\']", doc, null, 0, null);', 'CWE-643'),
     'xpath select package':  ("const xpath = require('xpath');\nxpath.select(`//a[@id='${req.body.id}']`, doc);", 'CWE-643'),
     'xpath encodeuri reflex': ('document.evaluate("//u[@n=\'" + encodeURIComponent(req.query.n) + "\']", doc, null, 0, null);', 'CWE-643'),
+    'sink survives nested template': ('const log = `${fmt({meta: {id: 1}})}`;\nres.send("<b>" + req.query.x + "</b>");', 'CWE-79'),
 }
 
 SAFE = {
