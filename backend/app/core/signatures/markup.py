@@ -218,6 +218,19 @@ class _Reader(HTMLParser):
         self._inert: Optional[str] = None
         self._script: Optional[bool] = None
 
+    def parse_comment(self, i: int, report: bool = True) -> int:
+        """
+        The offset after a comment. A browser closes `<!-->` and `<!--->`
+        at once; Python 3.12 reads on to the next `-->` and would hide the
+        markup in between.
+        """
+
+        for empty in ('<!-->', '<!--->'):
+            if self.rawdata.startswith(empty, i):
+                return i + len(empty)
+
+        return super().parse_comment(i, report)
+
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
         if self._inert is not None:
             return

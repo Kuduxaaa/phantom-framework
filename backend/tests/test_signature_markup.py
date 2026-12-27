@@ -80,6 +80,12 @@ def test_the_polyglot_counts_only_as_a_tag() -> None:
     assert not runs(f'File not found: {POLYGLOT}', '(alert)(1)', {'Content-Type': 'text/plain'})
 
 
+def test_an_empty_comment_hides_nothing() -> None:
+    assert runs('<p><!--><img src=x onerror=alert(1)>--></p>')
+    assert runs('<p><!---><img src=x onerror=alert(1)>--></p>')
+    assert not runs('<p><!-- ><img src=x onerror=alert(1)>--></p>')
+
+
 def test_tags_and_conditions() -> None:
     page = '<p>abc<xsshere>abc</p>'
 
