@@ -57,6 +57,24 @@ def test_the_method_is_read_from_several_shapes(code: str, method: str) -> None:
     assert (method, '/api/o' if 'open' in code else '/api/p' if 'ajax' in code else '/api/z') in addresses(code)
 
 
+@pytest.mark.parametrize('code', [
+    'const u = "/api/profile"; const cfg = {method:"POST",body:JSON.stringify({x})};',
+    'const route = "/dashboard/settings"; const cfg = {method:"DELETE"};',
+    'function f(){ const u="/api/profile"; return g({method:"POST"}); }',
+])
+def test_a_bare_address_does_not_borrow_a_later_statement_method(code: str) -> None:
+    address = '/dashboard/settings' if 'dashboard' in code else '/api/profile'
+    call, = [one for one in read(code).calls if shown(one.address) == address]
+
+    assert (call.method, call.fields) == (None, ())
+
+
+def test_a_bare_address_does_not_borrow_a_later_call_query() -> None:
+    report, = [one for one in read('var p = "/api/report"; function f(){ return axios.get("/other",{params:{a:1}}) }').calls if shown(one.address) == '/api/report']
+
+    assert (report.method, report.query) == (None, ())
+
+
 def test_the_chunks_a_bundle_loads_are_found() -> None:
     scripts = read('const b=()=>import("./Users-B1f.js");__d=["assets/Admin-9.js"];import{a}from"./vendor-2.js"').scripts
 
