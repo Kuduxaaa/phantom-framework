@@ -24,11 +24,13 @@ left as a separate, model-gated track (see "Remaining problems").
 
 ## What landed
 
-Three commits, all on `kage/evolution`:
+Commits, all on `kage/evolution`:
 
 1. `3ea0a5fa` feat: add a reproducible detection benchmark (Phantom Bench)
 2. `ad40263d` feat: add XPath, PHP-eval and XXE targets to the detection benchmark
 3. `63738965` docs: document the XPath, PHP-eval and XXE benchmark classes and seeds
+4. `bc913b7a` docs: add this change report
+5. `dd6fa82a` feat: render the benchmark scorecard as a self-contained web page
 
 ### New module `backend/app/bench/`
 
@@ -62,9 +64,22 @@ Three commits, all on `kage/evolution`:
 ### CLI `backend/scripts/bench.py`
 
 `python -m scripts.bench` with `--list`, `--only`, `--json PATH`,
-`--markdown PATH`, `--quiet`, `--fail-under SCORE`. stdout/stderr are
-reconfigured to UTF-8 so the report's box-drawing and check characters do not
+`--markdown PATH`, `--html PATH`, `--quiet`, `--fail-under SCORE`. stdout/stderr
+are reconfigured to UTF-8 so the report's box-drawing and check characters do not
 raise on a Windows cp1252 console.
+
+### HTML scorecard (`report.render_html`)
+
+`render_html(card)` renders the scorecard as a self-contained web page — no
+external font, stylesheet or script, a selected dark mode that follows the
+reader's system preference, so it renders the same offline and is safe to commit
+or attach to a build. It states the headline score, detection and precision
+tiles, a per-CWE table and a per-target breakdown; status is always carried by a
+glyph and a count, never colour alone (an accessibility requirement, not
+decoration). The palette is the data-viz reference instance (fixed status
+colours, magnitude meters in the sequential blue, ink/surface tokens per mode).
+It is deterministic (reads only card fields, no clock or randomness), so its
+output is unit-tested directly.
 
 ### Weakness classes covered (10 across 8 targets)
 
@@ -112,7 +127,11 @@ needed):
   twins, held to its bar: 0 false positives on the hardened twins, every planted
   weakness detected, score == 100.0, every CWE class fully detected, traffic
   bounded, planted == 15. **pass**
-- Combined: **25 passed** in ~37 s.
+- `tests/test_bench_report.py` — the report renderers from synthetic scores: the
+  HTML page is complete and self-contained, states every result, pairs status
+  with a glyph, escapes its content and renders identically for one card. **pass**
+  (6 tests)
+- Combined: **31 passed** in ~30 s.
 - `python -m scripts.bench --quiet`: `score 100.0/100 (detection 100% = 15/15,
   0 false positive(s), ~9,600 requests, ~33 s)`.
 - `ruff check --select F,E9` on all changed files: clean.
@@ -156,6 +175,4 @@ needed):
   buting requests per engine (snapshotting the client's request count around each
   engine in the bench runner, no shared-code change) would turn "efficient
   resource use" from a single number into an actionable per-detector diagnostic.
-- **A styled HTML scorecard** (`--html`) would make results presentable for the
-  "beautiful interface" mandate; the Markdown renderer already structures the
-  data for it.
+  This is the clearest next increment on this branch.
