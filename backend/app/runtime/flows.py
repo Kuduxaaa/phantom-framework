@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.proxy.capture import CapturedExchange
-from app.core.proxy.content import content_codings, decode_content, is_textual, media_type, sniff_mime
+from app.core.proxy.content import content_codings, content_encoding, decode_content, is_textual, media_type, sniff_mime
 from app.core.scope import ScopePolicy
 from app.core.wire_text import storable, storable_pairs
 from app.models import FlowSource, ProxyFlow, WsSession
@@ -162,7 +162,7 @@ def present_body(
     if not data:
         return None
 
-    coding = _header(headers, 'content-encoding')
+    coding = content_encoding(headers)
     result = decode_content(data, coding)
     content = result.data
 
@@ -192,11 +192,13 @@ class BodyContent:
         data: Raw stored bytes, or their decoded copy.
         media_type: Content type to serve the bytes with.
         filename: Suggested download file name.
+        coded: The bytes still carry a content coding.
     """
 
     data:       bytes
     media_type: str
     filename:   str
+    coded:      bool = False
 
 
 def body_content(flow: ProxyFlow, part: BodyPart, decoded: bool) -> Optional[BodyContent]:
@@ -222,7 +224,7 @@ def body_content(flow: ProxyFlow, part: BodyPart, decoded: bool) -> Optional[Bod
     if not data:
         return None
 
-    coding = _header(headers, 'content-encoding')
+    coding = content_encoding(headers)
     coded = bool(content_codings(coding))
 
     if decoded and coded:
@@ -241,6 +243,7 @@ def body_content(flow: ProxyFlow, part: BodyPart, decoded: bool) -> Optional[Bod
         data       = data,
         media_type = mime,
         filename   = f'flow-{flow.id}-{part}{extension}',
+        coded      = coded,
     )
 
 

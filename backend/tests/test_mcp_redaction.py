@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from tests.annotations_support import seed_flows
 from tests.test_mcp import call, tool, tool_error
 from tests.test_proxy_intercept import EchoServer, browse, echo, pool, wait_until  # noqa: F401
 
@@ -336,3 +337,25 @@ def test_replay_to_the_workstation_control_plane_is_refused(client: TestClient, 
     """
 
     assert tool_error(client, 'flow_replay', method='GET', url=url)['code'] == 'permission_denied'
+
+
+def test_mcp_redaction_with_unreadable_body_coding(client: TestClient, workspace: dict) -> None:
+    stored = b'unreadable stored bytes'
+    flow_id = seed_flows(client, [{
+        'response_headers': [['Content-Type', 'text/plain'], ['Content-Encoding', 'gzip']],
+        'response_body': stored,
+        'response_size': len(stored),
+    }])[0]
+
+    view = tool(client, 'flow_get', flow_id=flow_id)['response_body']
+    assert view['content'] == '' and view['omitted'] == 'undecodable_body'
+    assert view['size'] == len(stored)
+    for decoded in (False, True):
+        error = tool_error(client, 'flow_body', flow_id=flow_id, part='response', decoded=decoded)
+        assert error['code'] == 'permission_denied'
+
+    set_policy(client, mcp={'mode': 'reveal'})
+    shown = tool(client, 'flow_get', flow_id=flow_id)['response_body']
+    assert shown['content'].encode() == stored
+    raw = tool(client, 'flow_body', flow_id=flow_id, part='response', decoded=True)
+    assert base64.b64decode(raw['data']) == stored

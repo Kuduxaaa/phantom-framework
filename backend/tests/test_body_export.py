@@ -12,6 +12,8 @@ from typing import Iterator, List
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.annotations_support import seed_flows
+
 
 SECRET = 'hunter2-very-secret'
 DOCUMENT = json.dumps({'user': 'alice', 'password': SECRET}).encode()
@@ -190,3 +192,25 @@ def test_replay_sends_non_ascii_header_values_as_utf8(client: TestClient, worksp
 
     assert refused.status_code == 422
     assert refused.json()['error']['code'] == 'invalid_value'
+
+
+@pytest.mark.parametrize('decoded', [True, False])
+def test_download_with_an_unreadable_content_coding(client: TestClient, workspace: dict, decoded: bool) -> None:
+    flow_id = seed_flows(client, [{
+        'response_headers': [['Content-Encoding', 'gzip']],
+        'response_body': b'unreadable stored bytes',
+        'response_size': len(b'unreadable stored bytes'),
+    }])[0]
+
+    set_export(client, 'ask')
+    url = f'/api/v1/flows/{flow_id}/body/response'
+    assert client.get(url, params={'decoded': decoded}).status_code == 409
+    masked = client.get(url, params={'decoded': decoded, 'reveal': False})
+    assert masked.status_code == 422, masked.text
+    assert masked.json()['error']['details']['reason'] == 'undecodable_body'
+    assert b'unreadable stored bytes' not in masked.content
+
+    revealed = client.get(url, params={'decoded': decoded, 'reveal': True})
+    assert revealed.status_code == 200
+    assert revealed.headers['x-phantom-redacted'] == 'false'
+    assert revealed.content == b'unreadable stored bytes'

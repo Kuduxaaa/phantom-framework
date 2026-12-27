@@ -21,6 +21,7 @@ interface Props {
   modes:       MessageMode[]
   secrets:     number
   downloadUrl: string | null
+  canMaskDownload: boolean
   findable:    boolean
   foldable:    boolean
   numbered:    boolean
@@ -95,6 +96,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
         :foldable="foldable"
         :numbered="numbered"
         :download-url="downloadUrl"
+        :can-mask-download="canMaskDownload"
         @fold-all="emit('foldAll')"
         @unfold-all="emit('unfoldAll')"
       />

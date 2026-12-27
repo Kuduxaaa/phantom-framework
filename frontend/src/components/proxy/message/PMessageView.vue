@@ -67,6 +67,7 @@ import PMessageParts from './PMessageParts.vue'
 import PMessagePlugins from './PMessagePlugins.vue'
 import PMessagePreview from './PMessagePreview.vue'
 import PMessageToolbar from './PMessageToolbar.vue'
+import { canMaskBody } from '@/utils/download'
 import { isKey } from '@/utils/keys'
 import { wrapPreference } from '@/utils/viewer/fit'
 
@@ -169,6 +170,7 @@ function onKey(event: KeyboardEvent): void {
       :modes="modes"
       :secrets="secrets"
       :download-url="downloadUrl && body ? downloadUrl : null"
+      :can-mask-download="canMaskBody(body)"
       :findable="view.codeMode.value && !editable"
       :foldable="view.code.folds.value.size > 0"
       :numbered="view.codeMode.value && !editable"

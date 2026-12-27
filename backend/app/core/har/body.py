@@ -40,6 +40,7 @@ class HarBody:
         decoded: Content codings were removed from `data`.
         decoded_truncated: Decoding stopped at its output limit.
         clipped: The export kept only the start of `data`.
+        omitted: The content coding could not be removed for redaction.
     """
 
     data:              bytes
@@ -49,6 +50,7 @@ class HarBody:
     decoded:           bool = False
     decoded_truncated: bool = False
     clipped:           bool = False
+    omitted:           bool = False
 
     @property
     def incomplete(self) -> bool:
@@ -56,7 +58,7 @@ class HarBody:
         Whether the written bytes are not the whole body.
         """
 
-        return self.truncated or self.decoded_truncated or self.clipped
+        return self.truncated or self.decoded_truncated or self.clipped or self.omitted
 
 
 def text_fields(data: bytes, mime: Optional[str]) -> Dict[str, Any]:

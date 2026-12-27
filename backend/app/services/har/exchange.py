@@ -4,7 +4,8 @@ Prepare stored flows for a HAR export: decode, redact, clip.
 Bodies go through `prepare_body_export`, the same function body
 downloads use, so a redacted HAR masks exactly what a redacted download
 masks. Raw bytes that still carry a content coding cannot be masked, so
-a redacted export writes them decoded and says so in `_phantom.decoded`.
+a redacted export writes decoded bytes when available and marks omitted
+bodies in `_phantom.body_omitted`.
 """
 
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.har import HarBody, HarExchange
 from app.core.har.fields import header
-from app.core.proxy.content import content_codings, decode_content, media_type, sniff_mime
+from app.core.proxy.content import content_codings, content_encoding, decode_content, media_type, sniff_mime
 from app.core.redaction import prepare_body_export, redact_headers, redact_text, redact_url
 from app.models import ProxyFlow, WsFrame, WsSession
 from app.repositories import AnnotationMark
@@ -61,15 +62,17 @@ def flow_body(flow: ProxyFlow, part: BodyPart, options: HarOptions) -> Optional[
     if not stored:
         return None
 
-    coding = header(pairs, 'content-encoding')
+    coding = content_encoding(pairs)
     result = decode_content(stored, coding)
     declared = media_type(header(pairs, 'content-type'))
     plain_mime = declared or sniff_mime(result.data) or OCTET_STREAM
 
     requested = result.data if options.decoded else stored
-    export = prepare_body_export(requested, result.data, plain_mime, 'redact' if options.redact else 'reveal')
+    has_coding = bool(content_codings(coding))
+    plain = None if has_coding and not result.decoded else result.data
+    export = prepare_body_export(requested, plain, plain_mime, 'redact' if options.redact else 'reveal')
     decoded = result.decoded and (options.decoded or export.decoded)
-    coded = bool(content_codings(coding)) and not decoded
+    coded = has_coding and not decoded
 
     data = export.data or b''
     clipped = options.clip is not None and len(data) > options.clip
@@ -82,6 +85,7 @@ def flow_body(flow: ProxyFlow, part: BodyPart, options: HarOptions) -> Optional[
         decoded           = decoded,
         decoded_truncated = decoded and result.truncated,
         clipped           = clipped,
+        omitted           = export.data is None,
     )
 
 
@@ -113,6 +117,10 @@ def phantom_fields(
         'import_batch': flow.import_batch,
         'kind':         flow.kind,
     }
+
+    omitted = {'request': bool(request and request.omitted), 'response': bool(response and response.omitted)}
+    if any(omitted.values()):
+        fields['body_omitted'] = omitted
 
     if options.clip is not None:
         fields['clipped'] = {'request': bool(request and request.clipped), 'response': bool(response and response.clipped)}

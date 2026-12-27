@@ -114,3 +114,14 @@ def test_import_with_dry_run_and_agent_actor(client: TestClient) -> None:
     assert result['imported'] == 1 and announced[0]['data']['actor'] == 'agent'
     assert [flow['source'] for flow in history(client)] == ['import']
     assert tool_error(client, 'flow_import_har', content='{"log": 1}')['code'] == 'invalid_value'
+
+
+def test_redacted_mcp_har_omits_unreadable_bodies(client: TestClient, workspace: dict) -> None:
+    seed_flows(client, [secret_flow(
+        response_headers=[['Content-Encoding', 'gzip']],
+        response_body=b'unreadable stored bytes',
+    )])
+    item = tool(client, 'flow_export_har')['har']['log']['entries'][0]
+    assert item['_phantom']['body_omitted'] == {'request': False, 'response': True}
+    assert 'text' not in item['response']['content']
+    assert 'text' in item['request']['postData']

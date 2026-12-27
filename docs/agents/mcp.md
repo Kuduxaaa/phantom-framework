@@ -205,11 +205,13 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
 - `flow_hosts`.
 - `flow_get`: headers, plus bodies with content codings removed for display.
   Bodies are flagged `clipped` when cut to `max_body_chars`. Redaction runs
-  on the whole body before it is cut.
+  on the whole body before it is cut. When redaction is required and a
+  body cannot be decoded, it has empty `content` and `omitted: undecodable_body`.
 - `flow_body`: stored bytes, raw or decoded, as base64 slices of up to 1 MiB
   (`offset`, `more`). When the policy redacts, the slices are of the
   redacted body, and raw bytes of a body with a content coding are refused
-  (`permission_denied`): ask for `decoded: true`.
+  (`permission_denied`). Use `decoded: true` when the coding can be removed.
+  An undecodable body is refused even with `decoded: true`.
 - `flow_replay`: send a request (Repeater). The host must be in scope, and
   the request is recorded in history. Pass `from_flow_id` when the request
   was copied from a redacted `flow_get`: masked header values and an

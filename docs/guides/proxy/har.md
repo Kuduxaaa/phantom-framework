@@ -40,7 +40,11 @@ while an export streams are not included.
 | `reveal` | Stored values. `reveal=false` masks this one export. |
 | `ask` | 409 `conflict` until the request says `reveal=true` or `reveal=false`. |
 
-`log._phantom.redacted` repeats the decision inside the file.
+`log._phantom.redacted` repeats the decision inside the file. Redacted
+exports omit bodies whose content coding cannot be removed and retain their
+recorded wire sizes. The entry comment explains the omission, and
+`_phantom.body_omitted` identifies the affected request or response. This
+applies to both REST and MCP exports.
 
 ### Mapping
 
@@ -60,7 +64,7 @@ while an export streams are not included.
 | `response.redirectURL` | `Location` header |
 | `response.bodySize` | size on the wire |
 | `cache` | `{}` |
-| `comment`, `content.comment` | set when a body is incomplete (truncated by the capture limit, decoding limit, or MCP clipping) |
+| `comment`, `content.comment` | explains body omissions, capture truncation, decoding limits and MCP clipping |
 | `_phantom` | `{flow_id, source, in_scope, bookmarked, tags (names), truncated {request, response}, decoded {request, response}, intercepted, edited, error, import_batch}`; MCP exports add `clipped` |
 
 

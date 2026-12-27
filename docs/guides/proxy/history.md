@@ -208,7 +208,10 @@ Downloads follow the export redaction policy (`GET` and `PUT
 | `reveal` | The stored bytes. `?reveal=false` masks this one download. |
 | `ask` | 409 `conflict` until the request says `?reveal=true` or `?reveal=false`. |
 
-`X-Phantom-Redacted: true|false` tells which one was served.
+When redaction is required and the body cannot be decoded, the download
+returns 422 `invalid_value` with `details.reason: undecodable_body`.
+The viewer disables **Secrets masked** for these bodies and explains why.
+`X-Phantom-Redacted: true|false` tells which representation was served on success.
 
 ## HAR import and export
 
