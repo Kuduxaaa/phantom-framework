@@ -11,10 +11,12 @@ reported as SQL injection. Nothing is read or written from the database.
 """
 
 import asyncio
+import time
 
 from typing import Any, Dict
 
 from app.core.scanners.sqli import SUFFIXES, plan, verdict
+from app.core.scanners.timing import CONFIRM_MIN, reproduced
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
 
@@ -32,6 +34,10 @@ KINDS = {
     },
     'boolean': {
         'title':      'SQL injection (true/false inference)',
+        'confidence': 'firm',
+    },
+    'time': {
+        'title':      'SQL injection (time-based blind)',
         'confidence': 'firm',
     },
 }
@@ -66,7 +72,7 @@ class InjectionEngine(Engine):
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
-        state = {'checked': 0, 'error': 0, 'boolean': 0}
+        state = {'checked': 0, 'error': 0, 'boolean': 0, 'time': 0}
 
         await context.log(f'Testing {len(items)} parameters for database injection')
         await context.progress(self.name, 0, len(items))
@@ -74,8 +80,41 @@ class InjectionEngine(Engine):
         async def send(method: str, request: Dict[str, Any]) -> Dict[str, Any]:
             async with semaphore:
                 headers = request.get('headers') or (FORM if request.get('body') is not None else None)
+                start = time.monotonic()
+                response = await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
 
-                return await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
+                # The time-based check needs how long the answer took; keep
+                # what the client measured, else fall back to the wait here.
+                # The error/true-false readings ignore it.
+                if not response.get('elapsed'):
+                    response = {**response, 'elapsed': time.monotonic() - start}
+
+                return response
+
+        async def timed(item: Dict[str, Any]) -> Any:
+            # Only reached when no error or true/false reading fired, so this
+            # is the blind case. A payload that sleeps only if it runs in the
+            # query delays the answer; a control that sleeps for nothing does
+            # not. Confirm the delay twice against one control before trusting
+            # it, so a single slow answer is not a finding.
+            for probe in item.get('timing', []):
+                slow = await send(item['method'], probe['slow'])
+
+                if slow.get('blocked') or (slow.get('elapsed') or 0.0) < CONFIRM_MIN:
+                    continue
+
+                control = await send(item['method'], probe['control'])
+                again = await send(item['method'], probe['slow'])
+
+                if control.get('blocked') or again.get('blocked'):
+                    continue
+
+                baseline = control.get('elapsed') or 0.0
+
+                if reproduced(slow.get('elapsed') or 0.0, baseline) and reproduced(again.get('elapsed') or 0.0, baseline):
+                    return 'time', 'a time-delay payload (SLEEP, pg_sleep or WAITFOR) held the answer back while a harmless control came straight back, so the value runs inside a SQL query even though no error or page difference shows'
+
+            return None
 
         async def sample(item: Dict[str, Any]) -> Any:
             requests = item['requests']
@@ -92,6 +131,9 @@ class InjectionEngine(Engine):
 
                 if again is None or again[0] != hit[0]:
                     hit = None
+
+            if hit is None:
+                hit = await timed(item)
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(items))
@@ -117,6 +159,6 @@ class InjectionEngine(Engine):
             ))
 
         await asyncio.gather(*(check(item) for item in items))
-        await context.log(f'SQL injection: {state["error"]} by error, {state["boolean"]} by true/false, in {state["checked"]} parameters')
+        await context.log(f'SQL injection: {state["error"]} by error, {state["boolean"]} by true/false, {state["time"]} by time delay, in {state["checked"]} parameters')
 
         return state
