@@ -74,9 +74,9 @@ ROUNDS = {LOOK: 40, TEST: 40, CHECK: 15}
 READING = frozenset({'flow_get', 'flow_body'})
 
 TOOLKITS = {
-    LOOK:  READING | {'flow_list', 'flow_hosts', 'observation_list', 'finding_list', 'finding_get', 'asset_search', 'asset_list', 'jwt_check', 'callback_create', 'signature_list', 'signature_get', 'recon_list', 'recon_get', 'access_check_list', 'access_check_get'},
-    TEST:  READING | {'flow_list', 'finding_get', 'jwt_check', 'callback_create', 'signature_get', 'recon_get', 'access_check_get'},
-    CHECK: READING | {'callback_create', 'signature_get', 'recon_get', 'access_check_get'},
+    LOOK:  READING | {'flow_list', 'flow_hosts', 'observation_list', 'finding_list', 'finding_get', 'asset_search', 'asset_list', 'jwt_check', 'callback_create', 'encode', 'signature_list', 'signature_get', 'recon_list', 'recon_get', 'access_check_list', 'access_check_get'},
+    TEST:  READING | {'flow_list', 'finding_get', 'jwt_check', 'callback_create', 'encode', 'signature_get', 'recon_get', 'access_check_get'},
+    CHECK: READING | {'callback_create', 'encode', 'signature_get', 'recon_get', 'access_check_get'},
 }
 
 HEARD = {'note': 'The user says', 'relay': "The user's assistant says"}
@@ -496,6 +496,59 @@ class Role:
         self.verdict, self.done = payload, True
 
         return {'recorded': payload.verdict}
+
+    async def on_encode(self, payload: Any) -> Dict[str, Any]:
+        """
+        Encode or transform a value, so the model does not hand-roll
+        serialization in its head.
+        """
+
+        import base64 as _base64
+        import hashlib as _hashlib
+        import hmac as _hmac
+        import secrets
+        from urllib.parse import quote, unquote
+
+        op = payload.operation
+        text = payload.input or ''
+
+        try:
+            if op == 'base64':
+                return {'result': _base64.b64encode(text.encode()).decode()}
+
+            if op == 'base64_decode':
+                return {'result': _base64.b64decode(text.encode()).decode()}
+
+            if op == 'url_encode':
+                return {'result': quote(text, safe='')}
+
+            if op == 'url_decode':
+                return {'result': unquote(text)}
+
+            if op == 'hex_encode':
+                return {'result': text.encode().hex()}
+
+            if op == 'hex_decode':
+                return {'result': bytes.fromhex(text).decode()}
+
+            if op == 'md5':
+                return {'result': _hashlib.md5(text.encode()).hexdigest()}
+
+            if op == 'sha1':
+                return {'result': _hashlib.sha1(text.encode()).hexdigest()}
+
+            if op == 'sha256':
+                return {'result': _hashlib.sha256(text.encode()).hexdigest()}
+
+            if op == 'rand_text_alphanumeric':
+                alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+
+                return {'result': ''.join(secrets.choice(alphabet) for _ in range(payload.length or 16))}
+
+        except (ValueError, UnicodeDecodeError) as error:
+            raise ValueError(f'{op} failed: {error}') from error
+
+        raise ValueError(f'Unknown operation: {op}')
 
     async def on_callback_create(self, payload: Any) -> Dict[str, Any]:
         """

@@ -450,8 +450,8 @@ def test_only_the_user_decides(client: TestClient) -> None:
 
 
 def test_what_a_model_must_say() -> None:
-    assert [spec.name for spec in specs('look')] == ['hypothesis_add', 'test_send', 'callback_create']
-    assert [spec.name for spec in specs('check')] == ['test_send', 'check_verdict', 'callback_create']
+    assert [spec.name for spec in specs('look')] == ['hypothesis_add', 'test_send', 'callback_create', 'encode']
+    assert [spec.name for spec in specs('check')] == ['test_send', 'check_verdict', 'callback_create', 'encode']
 
     for arguments, said in (
         ({'verdict': 'confirmed', 'reason': 'It is so'}, 'needs a proof'),
@@ -784,3 +784,45 @@ def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: L
     # The second request reached /use with the substituted token, not {{tok}}.
     assert '/use' in send_steps[1]['outcome'], 'the second request used the captured token'
     assert '{{tok}}' not in send_steps[1]['outcome'], 'the variable was substituted, not sent literally'
+
+
+def test_the_model_can_encode_values(client: TestClient, lab: Lab) -> None:
+    """
+    The research model can encode or transform a value with the encode
+    function: base64, URL-encode, hex, a hash, or a random canary. Without
+    this the model had to hand-roll serialization in its head, wasting tokens
+    and risking a malformed request that draws a false negative.
+    """
+
+    from app.core.research.functions import specs
+
+    # The encode function is available in every turn.
+    assert 'encode' in {spec.name for spec in specs('look')}
+    assert 'encode' in {spec.name for spec in specs('test')}
+    assert 'encode' in {spec.name for spec in specs('check')}
+
+    # The encode function works: base64, md5, and a random canary.
+    from app.core.research.functions import parsed
+
+    base64_result = parsed('encode', {'operation': 'base64', 'input': 'hello'})
+    assert base64_result.operation == 'base64'
+
+    md5_result = parsed('encode', {'operation': 'md5', 'input': 'hello'})
+    assert md5_result.operation == 'md5'
+
+    rand_result = parsed('encode', {'operation': 'rand_text_alphanumeric', 'length': 12})
+    assert rand_result.operation == 'rand_text_alphanumeric'
+    assert rand_result.length == 12
+
+    # A scan that calls encode completes without error.
+    site = bench(client, lab, look=[
+        call('encode', operation='base64', input='hello'),
+        call('encode', operation='md5', input='hello'),
+        call('encode', operation='rand_text_alphanumeric', length=12),
+        idea('The encode function works', priority=1),
+    ], check=[call('check_verdict', verdict='inconclusive', reason='Nothing to check.')])
+
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
