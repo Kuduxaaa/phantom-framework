@@ -52,6 +52,7 @@ class ScanResearchService(ScanService):
         return ScanResearch(
             scan_id      = scan_id,
             live         = live,
+            objective    = (options.objective or '').strip(),
             requests     = requests,
             max_requests = options.max_requests,
             tokens       = int(tokens),
@@ -69,6 +70,7 @@ class ScanResearchService(ScanService):
 
         scan = await self.get(scan_id)
         live = self.runner.research is not None and self.runner.research.work(scan_id) is not None
+        options = ScanConfig.model_validate({'research': (scan.config or {}).get('research') or {}}).research
         rows = await self._rows(select(ScanHypothesis).where(ScanHypothesis.scan_id == scan_id).order_by(ScanHypothesis.id))
         steps = await self._rows(select(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id).order_by(ScanResearchStep.id.desc()).limit(STEPS_TOLD))
         said = await self._rows(select(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id, ScanResearchStep.kind.in_(('note', 'relay'))).order_by(ScanResearchStep.id))
@@ -77,6 +79,7 @@ class ScanResearchService(ScanService):
             'scan_id':    scan_id,
             'status':     scan.status.value.lower(),
             'live':       live,
+            'objective':  (options.objective or '').strip(),
             'hypotheses': [self._told(self._shown(row, live)) for row in rows],
             'said':       [{'by': 'user' if step.kind == 'note' else 'agent', 'text': redact_text(step.why)} for step in said],
             'steps':      [{'hypothesis_id': step.hypothesis_id, 'kind': step.kind, 'why': redact_text(step.why), 'flow_id': step.flow_id} for step in reversed(steps)],

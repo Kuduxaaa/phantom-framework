@@ -87,6 +87,7 @@ class ScanResearch(ReadSchema):
 
     scan_id:      int
     live:         bool
+    objective:    str = ''
     requests:     int
     max_requests: int
     tokens:       int

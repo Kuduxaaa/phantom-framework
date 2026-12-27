@@ -231,6 +231,8 @@ def test_an_objective_steers_the_look_and_the_test_but_not_the_check(client: Tes
     summary = scan['result_summary']['research']
 
     assert summary['objective'] == aim and summary['confirmed'] == 1
+    assert site.research(scan_id)['objective'] == aim, 'the REST research view carries the objective'
+    assert tool(client, 'scan_research', scan_id=scan_id)['objective'] == aim, 'an agent reading the research sees the objective'
     assert aim in site.mind.text('look'), 'the objective should steer what is looked for'
     assert aim in site.mind.text('test'), 'the objective should steer the test'
     assert aim not in site.mind.text('check'), 'the independent check must not see the objective'
