@@ -49,6 +49,44 @@ def test_spa_routes_api_calls_and_openapi_are_found() -> None:
     assert result['api_documents'] == 1
 
 
+def test_robots_and_sitemap_addresses_are_crawled() -> None:
+    """
+    A path a `robots.txt` disallows and a path a `sitemap.xml` lists are
+    both read, and the sitemap the `robots.txt` points to is fetched on the
+    way. A wildcard disallow rule names nothing to crawl.
+    """
+
+    with serving(Lab(mode='crawl'), answer) as lab:
+        result = crawl(lab.url)
+
+    requested = set(lab.requests)
+
+    assert 'GET /robots.txt' in requested
+    assert 'GET /sitemap.xml' in requested
+    assert 'GET /hidden' in requested
+    assert 'GET /listed' in requested
+    assert 'GET /*.json' not in requested and 'GET /.json' not in requested
+
+
+def test_api_endpoints_lead_the_session_probe_sample() -> None:
+    """
+    The addresses offered for session detection put the API endpoints the
+    crawl reached first, even when more client routes were seen, so a scan
+    behind a sign-in compares pages that actually differ by who is asking.
+    """
+
+    with serving(Lab(mode='crawl'), answer) as lab:
+        result = crawl(lab.url)
+
+    probe = result['probe_urls']
+
+    assert any(url.endswith('/api/users/me') for url in probe)
+    assert '/api/items?page=1' in ''.join(probe)
+    # Plain single-page client routes serve the same shell to everyone, so
+    # they are kept out of the sample that tells a session apart.
+    assert not any(url.endswith(('/dashboard', '/reports/latest')) for url in probe)
+
+
 def test_the_page_budget_is_never_exceeded() -> None:
     """
     A root that links to far more pages than the budget, crawled with a

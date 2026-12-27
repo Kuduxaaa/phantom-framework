@@ -45,3 +45,47 @@ def test_a_path_already_under_the_base_is_not_doubled() -> None:
     """
 
     assert '/api/api/me' not in script_paths("fetch('/api' + p); fetch('/api/me')", ORIGIN)
+
+
+def test_robots_rules_and_sitemaps_are_read() -> None:
+    """
+    Allow and Disallow paths are kept, wildcards are cut back to nothing to
+    crawl, comments and blank lines are ignored, and Sitemap lines are
+    collected apart from the paths.
+    """
+
+    from app.core.scanners.discovery import robots_targets
+
+    body = (
+        '# a comment\n'
+        'User-agent: *\n'
+        'Disallow: /admin\n'
+        'Allow: /public/page\n'
+        'Disallow: /search?*\n'
+        'Disallow: /*.json$\n'
+        'Disallow: /\n'
+        '\n'
+        'Sitemap: https://shop.test/sitemap.xml\n'
+    )
+
+    paths, sitemaps = robots_targets(body)
+
+    assert paths == ['/admin', '/public/page', '/search?']
+    assert sitemaps == ['https://shop.test/sitemap.xml']
+
+
+def test_sitemap_locs_read_only_a_real_sitemap() -> None:
+    """
+    A urlset's and a sitemap index's `<loc>` entries are read; a body that
+    is not a sitemap (an app shell served for an unknown path) yields none.
+    """
+
+    from app.core.scanners.discovery import sitemap_locs
+
+    urlset = '<?xml version="1.0"?><urlset><url><loc>https://shop.test/a</loc></url><url><loc> /b </loc></url></urlset>'
+    index = '<sitemapindex><sitemap><loc>https://shop.test/sitemap-1.xml</loc></sitemap></sitemapindex>'
+
+    assert sitemap_locs(urlset) == ['https://shop.test/a', '/b']
+    assert sitemap_locs(index) == ['https://shop.test/sitemap-1.xml']
+    assert sitemap_locs('<!doctype html><html><body><loc>not-a-sitemap</loc></body></html>') == []
+    assert sitemap_locs('') == []

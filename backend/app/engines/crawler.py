@@ -154,7 +154,8 @@ class CrawlerEngine(Engine):
             await context.log(f'Left {", ".join(sorted(context.http.spared)[:5])} alone, to stay signed in')
 
         if watch is not None and watch.marker is None:
-            await watch.learn(session_probes(result.get('visited_sample', []), endpoints, context.base_url))
+            probes = session_probes([*result.get('probe_urls', []), *result.get('visited_sample', [])], endpoints, context.base_url)
+            await watch.learn(probes, extra=len(probes))
 
         unsure = watch is not None and watch.marker is None
 

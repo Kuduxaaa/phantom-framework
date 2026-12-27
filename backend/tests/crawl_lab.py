@@ -61,6 +61,15 @@ def answer(lab: Lab, request: web.Request) -> web.Response:
     if path == '/openapi.json':
         return web.Response(text=json.dumps(OPENAPI), content_type='application/json')
 
+    if path == '/robots.txt':
+        return web.Response(text='User-agent: *\nDisallow: /hidden\nDisallow: /*.json$\nSitemap: /sitemap.xml\n', content_type='text/plain')
+
+    if path == '/sitemap.xml':
+        return web.Response(text='<?xml version="1.0"?><urlset><url><loc>/listed</loc></url></urlset>', content_type='application/xml')
+
+    if path in ('/hidden', '/listed'):
+        return html(f'<p>{path}</p>')
+
     if path.startswith('/account'):
         if request.cookies.get('session') != 'lab':
             raise web.HTTPFound('/login')

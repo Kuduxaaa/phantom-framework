@@ -374,7 +374,11 @@ is for you only (`GET|PUT /scan-retention`).
   are found even when the page has no links. An OpenAPI or Swagger JSON document (linked, named
   in a script, or at `/openapi.json`, `/swagger.json` or `/v3/api-docs`
   while `crawl.api_metadata` is on) adds each GET operation's query
-  parameters. Templated paths, other hosts and static assets are not
+  parameters. It reads `/robots.txt` and `/sitemap.xml` too: a path a
+  `robots.txt` disallows is a hint about where the site keeps pages, so it
+  is crawled like a link, and the sitemaps a `robots.txt` names, a sitemap
+  index's nested sitemaps, and every address a `sitemap.xml` lists are read
+  as well. Templated paths, other hosts and static assets are not
   followed, and apart from menus only GET requests are sent: other methods in an API
   description are never called. To crawl behind a sign-in, give the scan
   the session in `http.headers` (for example a `Cookie`), or sign in with

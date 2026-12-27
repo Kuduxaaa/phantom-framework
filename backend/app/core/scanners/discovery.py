@@ -31,6 +31,14 @@ MAX_BASES = 3
 
 API_DOCUMENTS = ('/openapi.json', '/swagger.json', '/v3/api-docs')
 
+ROBOTS = '/robots.txt'
+
+SITEMAPS = ('/sitemap.xml',)
+
+MAX_DIRECTORY_PATHS = 200
+
+LOC = re.compile(r'<loc>\s*([^<\s]{1,2048})\s*</loc>', re.I)
+
 MAX_SCRIPT_PATHS = 200
 
 MAX_API_PATHS = 500
@@ -154,3 +162,72 @@ def get_operations(document: Dict[str, Any]) -> List[Tuple[str, List[str]]]:
         found.append((f'{base}{path}', names))
 
     return found
+
+
+def robots_targets(body: str) -> Tuple[List[str], List[str]]:
+    """
+    What a `robots.txt` names: the paths of its `Allow`/`Disallow` rules and
+    the sitemaps it points to. A directive is a hint to a crawler about where
+    a site keeps pages, so a disallowed path is often exactly the interesting
+    one. Wildcards (`*`, `$`) are cut back to the fixed prefix, and only
+    rooted paths with a letter in them are kept.
+
+    Returns:
+        `(paths, sitemaps)`: same-origin paths to crawl, and sitemap URLs to
+        read (which may be on another host).
+    """
+
+    paths: List[str] = []
+    sitemaps: List[str] = []
+
+    for line in (body or '').splitlines()[:5000]:
+        line = line.strip()
+
+        if not line or line.startswith('#'):
+            continue
+
+        key, sep, value = line.partition(':')
+
+        if not sep:
+            continue
+
+        key = key.strip().lower()
+        value = value.split('#', 1)[0].strip()
+
+        if key in ('allow', 'disallow'):
+            path = value.split('*', 1)[0].split('$', 1)[0].strip()
+
+            if path.startswith('/') and len(path) > 1 and re.search(r'[A-Za-z]', path) and path not in paths:
+                paths.append(path)
+
+        elif key == 'sitemap' and value and value not in sitemaps:
+            sitemaps.append(value)
+
+    return paths[:MAX_DIRECTORY_PATHS], sitemaps[:MAX_DIRECTORY_PATHS]
+
+
+def sitemap_locs(body: str) -> List[str]:
+    """
+    The URLs a `sitemap.xml` lists, from its `<loc>` elements. A sitemap
+    index lists other sitemaps the same way, so a `<loc>` that is itself a
+    sitemap is read next. Returns an empty list when the body is not a
+    sitemap (a site that serves its app shell for an unknown path).
+    """
+
+    text = body or ''
+
+    if '<loc' not in text.lower() or ('<urlset' not in text.lower() and '<sitemapindex' not in text.lower()):
+        return []
+
+    seen: List[str] = []
+
+    for match in LOC.finditer(text):
+        value = match.group(1).strip()
+
+        if value and value not in seen:
+            seen.append(value)
+
+        if len(seen) >= MAX_DIRECTORY_PATHS:
+            break
+
+    return seen

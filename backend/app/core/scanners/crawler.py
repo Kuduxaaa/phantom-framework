@@ -17,7 +17,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, parse_qs, quote_plus, urlunparse
 from typing import Dict, Any, List, Set, Optional, Callable
 
-from app.core.scanners.discovery import API_DOCUMENTS, api_document, get_operations, script_bases
+from app.core.scanners.discovery import API_DOCUMENTS, ROBOTS, SITEMAPS, api_document, get_operations, robots_targets, script_bases, sitemap_locs
 from app.core.scanners.forms import FormInventory, form_path
 from app.core.scanners.menus import MAX_CHOICES, Menu, body_of, menu_of, probes
 from app.core.scanners.script_reader import filled, read_script, xml_calls
@@ -209,6 +209,7 @@ class Crawler:
         self._get_forms: List[tuple[str, List[str], Optional[Dict[str, str]]]] = []
         self._form_defaults: Dict[tuple, Dict[str, str]] = {}
         self._xml_points: Dict[tuple, Dict[str, str]] = {}
+        self._directories: Set[str] = set()
         self._base_netloc = ""
 
     async def crawl(
@@ -242,9 +243,16 @@ class Crawler:
             if path is not None:
                 self._record_form(form['method'], path, form['inputs'])
 
+        origin = f'{parsed.scheme}://{parsed.netloc}'
+
         if self.api_metadata:
-            origin = f'{parsed.scheme}://{parsed.netloc}'
             queue.extend((f'{origin}{path}', 1) for path in API_DOCUMENTS)
+
+        for path in (ROBOTS, *SITEMAPS):
+            document = f'{origin}{path}'
+            self._directories.add(self._normalize(document))
+            queue.append((document, 1))
+
         sem = asyncio.Semaphore(self.concurrency)
 
         while queue and len(self._visited) < self.max_pages:
@@ -299,6 +307,11 @@ class Crawler:
 
                 content_type = self._get_header(response, 'content-type').lower()
                 body = response.get('body', '')
+
+                if self._normalize(url) in self._directories:
+                    self._read_directory(url, body, depth, queue)
+
+                    continue
 
                 if 'javascript' in content_type or urlparse(url).path.lower().endswith('.js'):
                     self._read_script(url, start_url, body, depth, queue)
@@ -361,6 +374,7 @@ class Crawler:
             'api_documents': self._api_documents,
             'injection_paths': sorted(self._injection_paths),
             'visited_sample': sorted(self._visited)[:40],
+            'probe_urls': self._probe_urls(),
             'parameter_values': [{'method': method, 'path': path, 'parameter': name, 'value': value} for (method, path, name), value in self._param_values.items()],
             'form_defaults': [{'method': method, 'path': path, 'defaults': defaults} for (method, path), defaults in self._form_defaults.items() if defaults],
             'xml_points': list(self._xml_points.values()),
@@ -490,6 +504,65 @@ class Crawler:
         for address in [*named.files, *([named.map] if named.map and self._is_same_origin(named.map) else [])]:
             if len(self._files) < 500:
                 self._files.add(address)
+
+    def _read_directory(self, url: str, body: str, depth: int, queue: List[tuple]) -> None:
+        """
+        Read a `robots.txt` or `sitemap.xml` for the addresses it names, and
+        queue the same-origin ones to crawl. A path a `robots.txt` disallows
+        is a hint about where the site keeps pages, so it is followed like
+        any link; a sitemap a `robots.txt` points to, and a sitemap a sitemap
+        index points to, are read the same way.
+        """
+
+        def enqueue(target: str, as_directory: bool) -> None:
+            if not self._is_same_origin(target):
+                return
+
+            norm = self._normalize(target)
+
+            if norm in self._visited:
+                return
+
+            if as_directory:
+                self._directories.add(norm)
+                queue.append((target, depth + 1))
+            elif self._should_follow(target):
+                queue.append((target, depth + 1))
+
+        if urlparse(url).path.lower().endswith('robots.txt'):
+            paths, sitemaps = robots_targets(body)
+
+            for path in paths:
+                enqueue(urljoin(url, path), as_directory=False)
+
+            for sitemap in sitemaps:
+                enqueue(urljoin(url, sitemap), as_directory=True)
+
+            return
+
+        for loc in sitemap_locs(body):
+            target = urljoin(url, loc)
+            nested = 'sitemap' in urlparse(target).path.lower() and target.lower().split('?', 1)[0].endswith('.xml')
+            enqueue(target, as_directory=nested)
+
+    _APIISH = ('/api', '/rest', '/v1', '/v2', '/graphql', '/gql', '/rpc')
+
+    def _probe_urls(self) -> List[str]:
+        """
+        Addresses most likely to tell a signed-in visitor from a stranger: the
+        ones the crawl read whose path names an API or that carry a query.
+        A single-page application serves the same shell for every client
+        route, so those never discriminate; an API endpoint answers by who is
+        asking. Kept apart from the display sample, which is capped and sorted
+        for people and so often holds only the shell routes.
+        """
+
+        chosen = [
+            url for url in sorted(self._visited)
+            if urlparse(url).query or any(mark in urlparse(url).path.lower() for mark in self._APIISH)
+        ]
+
+        return chosen[:60]
 
     def _record_cookies(self, response: Dict[str, Any]) -> None:
         """

@@ -47,6 +47,9 @@ def answer(lab: Site, request: web.Request) -> web.Response:
     lab.requests.append(f'{"in" if signed else "out"} {request.path_qs}')
     token = f'<i>{len(lab.requests)}token</i>'
 
+    if request.path in ('/robots.txt', '/sitemap.xml'):
+        raise web.HTTPNotFound()
+
     if request.path == '/shesvla.asp' and request.method == 'POST':
         lab.session, lab.alive = lab.session + 1, True
 

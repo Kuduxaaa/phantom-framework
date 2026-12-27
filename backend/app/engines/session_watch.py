@@ -138,15 +138,25 @@ class SessionWatch:
             words = frozenset(WORD.findall(str(response.get('body') or '')[:READ])),
         )
 
-    async def learn(self, urls: Sequence[str]) -> bool:
+    async def learn(self, urls: Sequence[str], extra: int = 0) -> bool:
         """
         Look for a page that tells the two apart, until one is found. The
         stranger asks between two signed-in requests, so what changes with
         every answer (a token, the time) is not taken for a difference.
+
+        Args:
+            urls: Pages to compare, best first.
+            extra: Pages to allow beyond the usual budget. A curated set of
+                likely-telling addresses (an API the crawl reached) is worth
+                trying even after the as-they-come checks during a crawl have
+                spent the budget on pages that turned out to be the same for
+                everyone, so this call reserves its own allowance.
         """
 
+        limit = MAX_TRIES + extra
+
         for url in urls:
-            if self.marker is not None or len(self._tried) >= MAX_TRIES:
+            if self.marker is not None or len(self._tried) >= limit:
                 break
 
             if url in self._tried:
