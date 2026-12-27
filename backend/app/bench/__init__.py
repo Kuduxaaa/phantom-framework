@@ -14,7 +14,7 @@ number that holds still between runs and can be compared with other tools.
 
 from app.bench.report import render_html, render_markdown
 from app.bench.runner import DEFAULT_ENGINES, PipelineRun, TargetRun, run_against, run_target
-from app.bench.scoring import Scorecard, TargetScore, build_scorecard, normalize_cwe, score_target
+from app.bench.scoring import EngineCost, Scorecard, TargetScore, build_scorecard, normalize_cwe, score_target
 from app.bench.suite import run_suite, runs_and_scorecard, score_run
 from app.bench.targets import TARGETS, BenchTarget, PlantedVuln, by_name, make_handler
 
@@ -27,6 +27,7 @@ __all__ = [
     'run_target',
     'Scorecard',
     'TargetScore',
+    'EngineCost',
     'build_scorecard',
     'normalize_cwe',
     'score_target',

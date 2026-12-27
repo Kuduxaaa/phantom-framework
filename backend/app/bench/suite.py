@@ -23,8 +23,9 @@ def score_run(run: TargetRun) -> TargetScore:
         run.target,
         run.vulnerable.findings,
         run.hardened.findings,
-        requests = run.requests,
-        seconds  = run.seconds,
+        requests        = run.requests,
+        seconds         = run.seconds,
+        engine_requests = run.engine_requests,
     )
 
 

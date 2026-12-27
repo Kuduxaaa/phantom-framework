@@ -16,10 +16,10 @@ reproducible without one.
 import asyncio
 import time
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from app.bench.serving import serving
 from app.bench.targets import BenchTarget, make_handler
@@ -51,10 +51,14 @@ class PipelineRun:
     Attributes:
         findings: Every finding the detectors reported.
         seconds: Wall-clock time the run took.
+        engine_requests: Requests each engine made, by engine name, when the
+            run was given a request counter; empty otherwise. The crawler
+            dominates; the figure shows where a detector's probing budget goes.
     """
 
-    findings: List[FindingReport]
-    seconds:  float
+    findings:        List[FindingReport]
+    seconds:         float
+    engine_requests: Dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -85,6 +89,17 @@ class TargetRun:
     def seconds(self) -> float:
         return self.vulnerable.seconds + self.hardened.seconds
 
+    @property
+    def engine_requests(self) -> Dict[str, int]:
+        """Requests each engine made across both modes, by engine name."""
+
+        merged: Dict[str, int] = dict(self.vulnerable.engine_requests)
+
+        for name, count in self.hardened.engine_requests.items():
+            merged[name] = merged.get(name, 0) + count
+
+        return merged
+
 
 @lru_cache(maxsize=1)
 def builtin_signatures() -> Tuple[Dict, ...]:
@@ -106,7 +121,7 @@ def builtin_signatures() -> Tuple[Dict, ...]:
     return tuple(entries)
 
 
-async def run_against(base_url: str, engines: Tuple[str, ...] = DEFAULT_ENGINES, *, timeout: int = TIMEOUT, concurrency: int = CONCURRENCY, seeds: Optional[Dict[str, Tuple]] = None) -> PipelineRun:
+async def run_against(base_url: str, engines: Tuple[str, ...] = DEFAULT_ENGINES, *, timeout: int = TIMEOUT, concurrency: int = CONCURRENCY, seeds: Optional[Dict[str, Tuple]] = None, count: Optional[Callable[[], int]] = None) -> PipelineRun:
     """
     Run the native pipeline against one address and collect its findings.
 
@@ -118,6 +133,10 @@ async def run_against(base_url: str, engines: Tuple[str, ...] = DEFAULT_ENGINES,
         seeds: Traffic a real scan would have captured, placed in the scan
             context's inputs for the detectors that work from recorded
             requests (today only `xml_points`, for the XXE detector).
+        count: Reads the running total of requests the target has answered. When
+            given, the run attributes requests to each engine by the delta the
+            engine's run produced; engines run in sequence, so the delta is that
+            engine's alone.
     """
 
     findings: List[FindingReport] = []
@@ -142,15 +161,23 @@ async def run_against(base_url: str, engines: Tuple[str, ...] = DEFAULT_ENGINES,
     )
     context.on_finding = collect
 
+    engine_requests: Dict[str, int] = {}
     started = time.monotonic()
 
     try:
+        seen = count() if count is not None else 0
+
         for engine in engine_registry.pipeline(list(engines)):
             await engine.run(context)
+
+            if count is not None:
+                now = count()
+                engine_requests[engine.name] = engine_requests.get(engine.name, 0) + (now - seen)
+                seen = now
     finally:
         await client.close()
 
-    return PipelineRun(findings=findings, seconds=time.monotonic() - started)
+    return PipelineRun(findings=findings, seconds=time.monotonic() - started, engine_requests=engine_requests)
 
 
 def run_target(target: BenchTarget, engines: Tuple[str, ...] = DEFAULT_ENGINES, *, timeout: int = TIMEOUT, concurrency: int = CONCURRENCY) -> TargetRun:
@@ -161,11 +188,11 @@ def run_target(target: BenchTarget, engines: Tuple[str, ...] = DEFAULT_ENGINES, 
     handler = make_handler(target)
 
     with serving(target.name, 'vulnerable', handler) as served:
-        vulnerable = asyncio.run(run_against(served.url, engines, timeout=timeout, concurrency=concurrency, seeds=target.seeds))
+        vulnerable = asyncio.run(run_against(served.url, engines, timeout=timeout, concurrency=concurrency, seeds=target.seeds, count=served.count))
         vulnerable_requests = served.count()
 
     with serving(target.name, 'hardened', handler) as served:
-        hardened = asyncio.run(run_against(served.url, engines, timeout=timeout, concurrency=concurrency, seeds=target.seeds))
+        hardened = asyncio.run(run_against(served.url, engines, timeout=timeout, concurrency=concurrency, seeds=target.seeds, count=served.count))
         hardened_requests = served.count()
 
     return TargetRun(

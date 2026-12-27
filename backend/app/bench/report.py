@@ -42,6 +42,11 @@ def render_markdown(card: Scorecard) -> str:
     lines += ['', '## Detection by weakness class (CWE)', '', '| CWE | Detected | Planted |', '| --- | --- | --- |']
     lines += [f'| {item.cwe} | {item.detected} | {item.planted} |' for item in card.by_cwe]
 
+    if card.by_engine:
+        total = sum(item.requests for item in card.by_engine) or 1
+        lines += ['', '## Cost by detector', '', '| Detector | Requests | Share |', '| --- | --- | --- |']
+        lines += [f'| {item.engine} | {item.requests:,} | {item.requests / total:.0%} |' for item in card.by_engine]
+
     lines += ['', '## Targets', '']
 
     for target in card.targets:
@@ -222,6 +227,33 @@ def _cwe_row(cwe: str, detected: int, planted: int) -> str:
     )
 
 
+def _engine_row(engine: str, requests: int, most: int) -> str:
+    fraction = requests / most if most else 0.0
+
+    return (
+        '<tr>'
+        f'<td>{html.escape(engine)}</td>'
+        f'<td><div class="ratio"><div class="bar" aria-hidden="true">'
+        f'<span style="width: {_pct_width(fraction)}; background: var(--mark)"></span></div></div></td>'
+        f'<td class="num">{requests:,}</td>'
+        '</tr>'
+    )
+
+
+def _cost_section(card: Scorecard) -> str:
+    if not card.by_engine:
+        return ''
+
+    most = max((item.requests for item in card.by_engine), default=0)
+    rows = ''.join(_engine_row(item.engine, item.requests, most) for item in card.by_engine)
+
+    return (
+        '<section><h2>Cost by detector (requests)</h2>'
+        '<table><thead><tr><th>Detector</th><th>Share</th><th class="num">Requests</th></tr></thead>'
+        f'<tbody>{rows}</tbody></table></section>\n'
+    )
+
+
 def _card(target: TargetScore) -> str:
     status = _status(target.detected, target.planted)
     rows = []
@@ -304,6 +336,7 @@ def render_html(card: Scorecard) -> str:
         '<section><h2>Detection by weakness class (CWE)</h2>'
         '<table><thead><tr><th>CWE</th><th>Detected</th><th class="num">Count</th></tr></thead>'
         f'<tbody>{cwe_rows}</tbody></table></section>\n'
+        f'{_cost_section(card)}'
         '<section><h2>Targets</h2>'
         f'<div class="cards">{cards}</div></section>\n'
         '<footer>Native, model-free scan pipeline against loopback targets with weaknesses known in advance. '

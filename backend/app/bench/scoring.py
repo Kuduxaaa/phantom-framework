@@ -23,7 +23,7 @@ on the hardened twin are.
 import re
 
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Protocol, Sequence, Tuple
 from urllib.parse import urlsplit
 
@@ -93,6 +93,8 @@ class TargetScore:
         unexpected: CWEs found on the vulnerable target that were not planted.
         requests: Requests both modes answered.
         seconds: Wall-clock time both modes took.
+        engine_requests: Requests each engine made across both modes, by name;
+            empty when the run did not attribute them.
     """
 
     name:            str
@@ -102,6 +104,7 @@ class TargetScore:
     unexpected:      Tuple[str, ...]
     requests:        int
     seconds:         float
+    engine_requests: Dict[str, int] = field(default_factory=dict)
 
     @property
     def detected(self) -> int:
@@ -152,7 +155,7 @@ def _detected_indices(target: BenchTarget, findings: Sequence[Finding]) -> set:
     return detected
 
 
-def score_target(target: BenchTarget, vulnerable: Sequence[Finding], hardened: Sequence[Finding], *, requests: int = 0, seconds: float = 0.0) -> TargetScore:
+def score_target(target: BenchTarget, vulnerable: Sequence[Finding], hardened: Sequence[Finding], *, requests: int = 0, seconds: float = 0.0, engine_requests: Optional[Dict[str, int]] = None) -> TargetScore:
     """
     Score one target from the findings each of its modes produced.
 
@@ -162,6 +165,8 @@ def score_target(target: BenchTarget, vulnerable: Sequence[Finding], hardened: S
         hardened: Findings against the hardened mode.
         requests: Requests both modes answered, for the efficiency figures.
         seconds: Wall-clock time both modes took.
+        engine_requests: Requests each engine made, by name, for the
+            per-detector cost breakdown.
     """
 
     detected = _detected_indices(target, vulnerable)
@@ -191,6 +196,7 @@ def score_target(target: BenchTarget, vulnerable: Sequence[Finding], hardened: S
         unexpected      = tuple(unexpected),
         requests        = requests,
         seconds         = round(seconds, 2),
+        engine_requests = dict(engine_requests or {}),
     )
 
 
@@ -199,6 +205,14 @@ class CweScore:
     cwe:      str
     planted:  int
     detected: int
+
+
+@dataclass(frozen=True)
+class EngineCost:
+    """How many requests one engine made across the whole suite."""
+
+    engine:   str
+    requests: int
 
 
 @dataclass(frozen=True)
@@ -214,6 +228,7 @@ class Scorecard:
         requests: Requests the whole suite answered.
         seconds: Wall-clock time the whole suite took.
         by_cwe: Detection per CWE, across targets.
+        by_engine: Requests per engine, across targets; empty when unattributed.
         generated_at: When the run was stamped, if it was.
     """
 
@@ -224,6 +239,7 @@ class Scorecard:
     requests:        int
     seconds:         float
     by_cwe:          Tuple[CweScore, ...]
+    by_engine:       Tuple[EngineCost, ...] = ()
     generated_at:    Optional[str] = None
 
     @property
@@ -263,6 +279,7 @@ class Scorecard:
             'seconds':         round(self.seconds, 2),
             'generated_at':    self.generated_at,
             'by_cwe':          [asdict(item) for item in self.by_cwe],
+            'by_engine':       [asdict(item) for item in self.by_engine],
             'targets':         [{
                 'name':            target.name,
                 'title':           target.title,
@@ -295,6 +312,17 @@ def build_scorecard(target_scores: Sequence[TargetScore], generated_at: Optional
         for cwe in sorted(planted_by_cwe, key=lambda item: (-planted_by_cwe[item], item))
     )
 
+    requests_by_engine: Dict[str, int] = defaultdict(int)
+
+    for target in target_scores:
+        for engine, count in target.engine_requests.items():
+            requests_by_engine[engine] += count
+
+    by_engine = tuple(
+        EngineCost(engine=engine, requests=requests_by_engine[engine])
+        for engine in sorted(requests_by_engine, key=lambda item: (-requests_by_engine[item], item))
+    )
+
     return Scorecard(
         targets         = tuple(target_scores),
         detected        = sum(target.detected for target in target_scores),
@@ -303,5 +331,6 @@ def build_scorecard(target_scores: Sequence[TargetScore], generated_at: Optional
         requests        = sum(target.requests for target in target_scores),
         seconds         = round(sum(target.seconds for target in target_scores), 2),
         by_cwe          = by_cwe,
+        by_engine       = by_engine,
         generated_at    = generated_at,
     )

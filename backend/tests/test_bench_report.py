@@ -19,6 +19,7 @@ def _card():
         unexpected      = (),
         requests        = 120,
         seconds         = 1.4,
+        engine_requests = {'crawler': 80, 'reflection': 40},
     )
     mixed = TargetScore(
         # A title with markup, to prove the renderer escapes what it is given.
@@ -32,6 +33,7 @@ def _card():
         unexpected      = ('CWE-209',),
         requests        = 300,
         seconds         = 2.6,
+        engine_requests = {'crawler': 100, 'injection': 200},
     )
 
     return build_scorecard([clean, mixed], generated_at='2026-12-27T00:00:00+00:00')
@@ -87,3 +89,18 @@ def test_markdown_marks_a_missed_weakness():
     assert '\u2717 CWE-22' in out                   # the missed traversal is marked
     assert '\u2713 CWE-89' in out                   # the detected SQLi is marked
     assert 'also found (not planted): CWE-209' in out
+
+
+def test_reports_show_the_per_detector_cost():
+    card = _card()
+    # crawler 180, injection 200, reflection 40 across the two targets.
+    markdown = render_markdown(card)
+    html_out = render_html(card)
+
+    assert 'Cost by detector' in markdown and 'Cost by detector' in html_out
+    for renderer in (markdown, html_out):
+        assert 'injection' in renderer and 'crawler' in renderer and 'reflection' in renderer
+
+    # Attribution is aggregated across targets and ordered busiest-first.
+    assert [item.engine for item in card.by_engine][:2] == ['injection', 'crawler']
+    assert dict((item.engine, item.requests) for item in card.by_engine) == {'injection': 200, 'crawler': 180, 'reflection': 40}

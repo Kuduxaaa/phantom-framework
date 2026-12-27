@@ -9,6 +9,7 @@ drops precision.
 
 import pytest
 
+from app.bench.runner import DEFAULT_ENGINES
 from app.bench.scoring import Scorecard
 from app.bench.suite import run_suite
 
@@ -45,3 +46,14 @@ def test_the_run_is_bounded_in_traffic(card: Scorecard):
     # more than before and is worth a look.
     assert card.requests < 20_000
     assert card.planted == 15
+
+
+def test_requests_are_attributed_to_each_detector(card: Scorecard):
+    # Every request the suite made is credited to the detector that made it, so
+    # "efficient resource use" is readable per detector, not just in total.
+    assert card.by_engine, 'expected per-detector request attribution'
+    assert {item.engine for item in card.by_engine} <= set(DEFAULT_ENGINES)
+    assert sum(item.requests for item in card.by_engine) == card.requests
+
+    crawler = next((item for item in card.by_engine if item.engine == 'crawler'), None)
+    assert crawler is not None and crawler.requests > 0
