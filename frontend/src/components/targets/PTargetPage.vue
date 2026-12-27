@@ -75,6 +75,7 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
           @open="detail.openInBrowser"
           @rescan="detail.rescan"
           @scan="detail.runScan"
+          @check-source="detail.checkSource"
         />
       </header>
 

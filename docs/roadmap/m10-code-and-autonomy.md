@@ -26,7 +26,7 @@ actions in Assets › Discover stay for work across the whole inventory.
 ### CODE — AI source code review [P1]
 
 - [ ] Add a source from any Git repository over HTTPS or SSH, not tied to one hosting provider, with a branch, tag or commit to review.
-- [ ] Add a source by uploading a zip archive, with limits on size, file count and paths so an archive cannot write outside its folder.
+- [x] Add a source by uploading a zip archive, with limits on size, file count and paths so an archive cannot write outside its folder. `POST /findings/source` reads it entirely in memory — nothing is ever unpacked to disk, so there is no path to traverse — with a 30 MB upload cap and limits of 50,000 files, 2 MiB of text and 20 MiB of lock-file content per archive (`app/core/findings/formats/source.py`). A target's "Check source code…" action drives it with a dry-run preview before saving (`PSourceCheckModal.vue`, `useSourceCheck.ts`); see `test_source_check.py`.
 - [x] Find secrets left in the code of an uploaded project.
 - [ ] Keep repository credentials encrypted, and never run code, hooks or build scripts from a fetched source.
 - [ ] Review the code with the user's model: entry points, authentication, authorization, data flow and dangerous calls, each claim citing file, line and commit.

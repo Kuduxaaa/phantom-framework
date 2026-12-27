@@ -247,6 +247,15 @@ migrations by itself; see the [release process](./releases.md).
   `/search`, so nothing it had discovered was really tested. Scans started from
   the root of a site were right.
 
+### Findings
+
+- **A target's page can check a project's source code for you.** **More ›
+  Check source code…** takes a zip (at most 30 MB), previews the secrets,
+  unsafe-input flows and known-vulnerable packages it finds, and saves them as
+  findings once you confirm. The scan it reads from already existed
+  (`POST /findings/source`); only the interface for it was missing. See
+  [Findings](../guides/findings.md#source-code).
+
 ### Interface
 
 - **The 404 page and the Overview dashboard follow the chosen language.** The "there is no such page" screen, the Overview, Scope, Rules and Summary tabs, and the "cannot load your research" error now translate instead of staying in English.

@@ -276,10 +276,12 @@ the default target they belong to.
 
 ### Source code
 
-**Import › Code** takes a zip of a project (at most 30 MB) and looks for three
-things: **secrets** left in its files, **unsafe use of input** in its Python,
-PHP, JavaScript and Java code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
-kept, unpacked to disk or run, and the code never leaves your computer.
+A target's **More › Check source code…** takes a zip of a project (at most 30
+MB) and looks for three things: **secrets** left in its files, **unsafe use
+of input** in its Python, PHP, JavaScript and Java code and **libraries**
+with known vulnerabilities in its lock files. The archive is read in memory:
+it is not kept, unpacked to disk or run, and the code never leaves your
+computer. Choosing a file previews what it found before anything is saved.
 
 - Known credential formats (private keys, AWS, GitHub, GitLab, Slack, Stripe,
   Google and OpenAI keys, JWTs) and random-looking values given to a name such as

@@ -104,6 +104,10 @@ export function useTargetDetail(target: Ref<Target>) {
     ui.open('scan', { targetId: target.value.id, engines: latest ? [...latest.engines] : [] })
   }
 
+  function checkSource(): void {
+    ui.open('sourceCheck', { targetId: target.value.id })
+  }
+
   function openScan(id: number): void {
     void router.push(`/scans/${id}`)
   }
@@ -136,5 +140,5 @@ export function useTargetDetail(target: Ref<Target>) {
     }
   }
 
-  return { checking, checkVersions, targetFindings, targetScans, sites, mix, openUrl, openInBrowser, runScan, rescan, openScan, inspectFinding }
+  return { checking, checkVersions, checkSource, targetFindings, targetScans, sites, mix, openUrl, openInBrowser, runScan, rescan, openScan, inspectFinding }
 }

@@ -309,6 +309,7 @@ export const findingsApi = {
   merge: (id: number, intoId: number) => http.post<Finding>(`/findings/${id}/merge`, { into_id: intoId }),
   split: (id: number) => http.post<Finding>(`/findings/${id}/split`),
   checkVersions: (targetId: number) => http.post<FindingImportResult>(`/findings/versions`, {}, { target_id: targetId, dry_run: false }),
+  checkSource: (file: File, targetId: number, dryRun: boolean) => http.post<FindingImportResult>(`/findings/source`, fileForm(file), { target_id: targetId, dry_run: dryRun }),
   batch: (input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity']; assignee?: string }) =>
     http.post<{ updated: number }>(`/findings/batch`, input),
 }
