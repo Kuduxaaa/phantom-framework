@@ -97,3 +97,24 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return (await services.collections.add_item(collection_id, payload)).model_dump(mode='json')
+
+    @toolkit.tool('collection_import_openapi', requires=(Resource.HTTP_EVIDENCE, Action.UPDATE))
+    async def collection_import_openapi(
+        name:        Annotated[str, Field(min_length=1, max_length=120)],
+        content:     Annotated[str, Field(max_length=10_000_000, description='An OpenAPI 3 or Swagger 2 description, JSON or YAML.')],
+        description: Annotated[Optional[str], Field(max_length=500)] = None,
+        base_url:    Annotated[Optional[str], Field(max_length=2048, description='The API\'s base URL, when the description has none absolute.')] = None,
+        dry_run:     bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Create a collection from an OpenAPI or Swagger description: one
+        request definition per operation, nothing sent. dry_run=true only
+        counts the operations and previews their names.
+
+        Returns:
+            {dry_run, operations, preview, collection}; collection is the
+            collection_get shape, absent on a dry run.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.collections.import_openapi(name, description, content, base_url, dry_run)).model_dump(mode='json')

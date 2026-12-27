@@ -2,12 +2,16 @@
 Request collections of a workspace (`docs/guides/collections.md`).
 """
 
-from typing import List
+from typing import Annotated, List, Optional
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, File, Query, Response, UploadFile
 
 from app.api.deps import Collections
-from app.schemas.collections import CollectionCreate, CollectionDetail, CollectionExport, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate
+from app.core.collections.openapi_import import MAX_DOCUMENT_BYTES
+from app.core.exceptions import InvalidValueError
+from app.schemas.collections import (
+    CollectionCreate, CollectionDetail, CollectionExport, OpenApiImportResult, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
+)
 
 
 router = APIRouter(prefix='/collections', tags=['collections'])
@@ -38,6 +42,40 @@ async def import_collection(payload: CollectionExport, collections: Collections)
     """
 
     return await collections.import_collection(payload)
+
+
+@router.post('/import-openapi', response_model=OpenApiImportResult)
+async def import_openapi(
+    collections: Collections,
+    file:        Annotated[UploadFile, File(description='An OpenAPI 3 or Swagger 2 description, JSON or YAML, at most 10 MB.')],
+    name:        str = Query(..., min_length=1, max_length=120),
+    description: Optional[str] = Query(default=None, max_length=500),
+    base_url:    Optional[str] = Query(default=None, max_length=2048),
+    dry_run:     bool = False,
+) -> OpenApiImportResult:
+    """
+    Create a collection from an OpenAPI or Swagger description (multipart
+    field `file`): one request definition per operation, each a raw
+    request to fill in and send from Repeater, nothing sent here.
+
+    `dry_run=true` only counts the operations and previews their names.
+    The description's first absolute `servers[].url` (3.x) or `schemes`,
+    `host` and `basePath` (2.0) gives the base URL unless `base_url` is
+    given; refused (422) without either, or with more than 500
+    operations.
+    """
+
+    if file.size is not None and file.size > MAX_DOCUMENT_BYTES:
+        raise InvalidValueError(f'A description is at most {MAX_DOCUMENT_BYTES} bytes', details={'limit': MAX_DOCUMENT_BYTES})
+
+    data = await file.read(MAX_DOCUMENT_BYTES + 1)
+
+    try:
+        content = data.decode('utf-8')
+    except UnicodeDecodeError as error:
+        raise InvalidValueError('The description is not UTF-8 text') from error
+
+    return await collections.import_openapi(name, description, content, base_url, dry_run)
 
 
 @router.get('/{collection_id}', response_model=CollectionDetail)

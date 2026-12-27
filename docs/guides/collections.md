@@ -36,15 +36,31 @@ always creates a new collection from such a file; it never changes an
 existing one. Raw requests are exported as stored, so a collection
 holding session cookies exports them too: check before sharing a file.
 
+## Import an OpenAPI or Swagger description
+
+**Import OpenAPI…** turns a JSON or YAML OpenAPI 3 or Swagger 2
+description into a new collection: one request definition per
+operation, whatever the method. A query or header parameter is an
+empty value to fill in; a path parameter stays written as the
+description names it (`/users/{userId}`); an operation with a request
+body gets a `Content-Type: application/json` header and a `{}`
+placeholder. Choosing a file (or dropping one) previews the operations
+it found; the base URL comes from the description's first absolute
+`servers[].url` (3.x) or its `schemes`, `host` and `basePath` (2.0),
+unless given under **Base URL**. Nothing is sent: open a definition to
+send it, same as any other. A GraphQL schema or a Postman collection is
+not read yet.
+
 ## Agents
 
 Agents with `http_evidence.read` list collections and read them with
 credentials masked (`collection_list`, `collection_get`); with
-`http_evidence.update` they create collections and add definitions
-(`collection_create`, `collection_add`), recorded with actor "agent".
-Masked text is refused, so a definition never stores `••••` in place of
-a credential. Renaming, reordering, deleting, export and import stay
-with the user.
+`http_evidence.update` they create collections, add definitions and
+import an OpenAPI or Swagger description (`collection_create`,
+`collection_add`, `collection_import_openapi`), recorded with actor
+"agent". Masked text is refused, so a definition never stores `••••`
+in place of a credential. Renaming, reordering, deleting, export and
+JSON import stay with the user.
 
 ## REST
 
@@ -56,5 +72,6 @@ with the user.
 | `PATCH`, `DELETE /api/v1/collections/{cid}` | Rename or describe; delete with its requests |
 | `GET /api/v1/collections/{cid}/export` | The `phantom.collection/1` export |
 | `POST /api/v1/collections/import` | Create a collection from an export |
+| `POST /api/v1/collections/import-openapi` | Create a collection from an OpenAPI or Swagger description (multipart `file`; `dry_run` previews) |
 | `POST /api/v1/collections/{cid}/items` | Add a definition at the end |
 | `PATCH`, `DELETE /api/v1/collections/{cid}/items/{iid}` | Change or move (`position`); remove |

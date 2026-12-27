@@ -9,16 +9,17 @@ Definitions are never sent from here: opening one makes a Repeater tab,
 where scope, the engagement rules and the emergency stop apply.
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import delete, func, select
 
 from app.core.agents.context import current_principal, require
 from app.core.agents.permissions import Action, Resource
+from app.core.collections.openapi_import import collection_items
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.models import RequestCollection, RequestCollectionItem
 from app.schemas.collections import (
-    EXPORT_FORMAT, CollectionCreate, CollectionDetail, CollectionExport, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
+    EXPORT_FORMAT, CollectionCreate, CollectionDetail, CollectionExport, OpenApiImportResult, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
 )
 from app.schemas.repeater.fields import TabSettings
 from app.services.base import BaseService
@@ -30,6 +31,8 @@ EVENT = 'collection.updated'
 MAX_COLLECTIONS = 200
 
 MAX_ITEMS = 500
+
+PREVIEW_OPERATIONS = 20
 
 
 def actor() -> str:
@@ -257,3 +260,31 @@ class CollectionService(BaseService):
         await self.changed(created.id, 'imported')
 
         return await self.read(await self.owned(created.id))
+
+    async def import_openapi(self, name: str, description: Optional[str], content: str, base_url: Optional[str], dry_run: bool) -> OpenApiImportResult:
+        """
+        Create a collection from an OpenAPI or Swagger description: one
+        request definition per operation, or preview it with `dry_run`.
+
+        Raises:
+            InvalidValueError: Not a description, no base URL, too many
+                operations, or (when not a dry run) too many collections.
+        """
+
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
+
+        items = collection_items(content, base_url)
+        preview = [item.name for item in items[:PREVIEW_OPERATIONS]]
+
+        if dry_run:
+            return OpenApiImportResult(dry_run=True, operations=len(items), preview=preview)
+
+        created = await self.create(CollectionCreate(name=name, description=description))
+
+        for index, item in enumerate(items):
+            self.session.add(RequestCollectionItem(collection_id=created.id, position=index, actor=actor(), **item_values(item)))
+
+        await self.commit()
+        await self.changed(created.id, 'imported')
+
+        return OpenApiImportResult(dry_run=False, operations=len(items), preview=preview, collection=await self.get(created.id))

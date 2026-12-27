@@ -25,7 +25,7 @@ import type { ScanTraffic, SentRequest } from './trafficTypes'
 import type { TeamAgent, TeamAgentInput } from './teamTypes'
 import type { Observations, TokenChecks } from './observationTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
-import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
+import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, OpenApiImportResult, RequestCollection } from './collectionTypes'
 import type { FlowClearResult, FlowDeleteResult, ProxyCaInfo, UpstreamProxyInput, UpstreamProxySettings, UpstreamProxyTest } from './proxyTypes'
 import type { ReplaceRule, ReplaceRulesState, ReplaceSample, ReplaceTestResult } from './rewriteTypes'
 import type { OobStatus, OobToken, OobTokenDetail } from './oobTypes'
@@ -132,6 +132,8 @@ export const collectionsApi = {
   updateItem: (id: number, itemId: number, input: Partial<CollectionItemInput> & { position?: number }) =>
     http.patch<CollectionItem>(`/collections/${id}/items/${itemId}`, input),
   removeItem: (id: number, itemId: number) => http.delete(`/collections/${id}/items/${itemId}`),
+  importOpenApi: (file: File, name: string, dryRun: boolean, description?: string, baseUrl?: string) =>
+    http.post<OpenApiImportResult>(`/collections/import-openapi`, fileForm(file), { name, description, base_url: baseUrl, dry_run: dryRun }),
 }
 
 /**

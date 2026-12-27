@@ -127,19 +127,19 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Request collections',
         rest   = (
-            'GET /collections', 'POST /collections', 'POST /collections/import',
+            'GET /collections', 'POST /collections', 'POST /collections/import', 'POST /collections/import-openapi',
             'GET /collections/{collection_id}', 'PATCH /collections/{collection_id}',
             'DELETE /collections/{collection_id}', 'GET /collections/{collection_id}/export',
             'POST /collections/{collection_id}/items', 'PATCH /collections/{collection_id}/items/{item_id}',
             'DELETE /collections/{collection_id}/items/{item_id}',
         ),
-        mcp    = ('collection_list', 'collection_get', 'collection_create', 'collection_add'),
-        gui    = ('collectionsApi.list', 'collectionsApi.create', 'collectionsApi.importOne', 'collectionsApi.get', 'collectionsApi.update', 'collectionsApi.remove', 'collectionsApi.exportOne', 'collectionsApi.addItem', 'collectionsApi.updateItem', 'collectionsApi.removeItem'),
-        tests  = ('test_collections.py',),
+        mcp    = ('collection_list', 'collection_get', 'collection_create', 'collection_add', 'collection_import_openapi'),
+        gui    = ('collectionsApi.list', 'collectionsApi.create', 'collectionsApi.importOne', 'collectionsApi.importOpenApi', 'collectionsApi.get', 'collectionsApi.update', 'collectionsApi.remove', 'collectionsApi.exportOne', 'collectionsApi.addItem', 'collectionsApi.updateItem', 'collectionsApi.removeItem'),
+        tests  = ('test_collections.py', 'test_openapi_import.py'),
         policy = 'Reading needs http_evidence.read, changing http_evidence.update; agents see credentials masked and cannot store masked text back; nothing is sent from a collection',
         notes  = (
-            ('mcp', 'Agents list, read, create and add; renaming, reordering, deleting and import/export stay with the user'),
-            ('gui', 'Collections tool in Proxy: save a Repeater tab, open a definition as a new tab, reorder, rename, export and import JSON'),
+            ('mcp', 'Agents list, read, create, add and import an OpenAPI/Swagger description; renaming, reordering, deleting and export/JSON-import stay with the user'),
+            ('gui', 'Collections tool in Proxy: save a Repeater tab, open a definition as a new tab, reorder, rename, export, import JSON, and import an OpenAPI/Swagger description'),
         ),
     ),
     Capability(

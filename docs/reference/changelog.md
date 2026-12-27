@@ -29,6 +29,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
+- **Collections can import an OpenAPI or Swagger description.** **Import OpenAPI…** on the Collections tool turns a JSON or YAML description, 3.x or 2.0, into a new collection: one request definition per operation, a query or header parameter as an empty value to fill in, and a `{}` body placeholder where an operation declares one — nothing is sent. REST `POST /collections/import-openapi`, MCP `collection_import_openapi`. See [Request collections](../guides/collections.md#import-an-openapi-or-swagger-description).
 - **A numeric secret under a sensitive key is masked in unparsed text too.** A one-time code or similar number under a key like `otp` or `token` was masked when the JSON parsed, but not when it was scanned as plain text — a truncated capture, or JSON sitting inside a larger body or a raw message. The text scan now masks it there as well, and still leaves booleans and `null`, which carry no secret. The interface matches.
 - **A credential posted as `multipart/form-data` is now masked.** When a password or a client secret is sent as a form-data part, its value sits on its own lines after the part headers, where the field scanners never looked — only the part name did — so the secret went out in the clear in an export or an MCP payload. The body of a part whose field name is sensitive is now masked, with the boundary read from the body itself; other parts, including uploaded files, are left untouched. The masking in the interface matches.
 - **Secret masking now reads a credential field however its name is cased.** A JSON field, query parameter or form field named `accessToken`, `refreshToken`, `clientSecret`, `userPassword`, `apiKey` or the like had its value shown in full, because only the exact lower-case spelling (`access_token`, `client_secret`, …) counted as sensitive — the camelCase forms that OAuth and most JSON APIs use did not. A name is now read in a canonical spelling, so the credential word is seen whatever case style or prefix it carries, while broad, usually-innocent names such as `zip_code` or `primaryKey` are still left alone. The masking in the interface matches.
@@ -963,6 +964,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Fixes worth knowing
 
+- **The executive summary's trend no longer loses the current week on a workstation that runs ahead of UTC.** It compared the server's local date against findings dated in UTC, so for the hours each day the two disagreed about the day, a finding opened moments ago could land a week early in the twelve-week chart. The trend now uses UTC throughout, matching how a finding's date was always read.
 - Shutdown no longer waits on stuck background tasks (`72cd246`).
 - The proxy negotiates HTTP/1.1 by ALPN, accepts large plain-HTTP
   bodies, and never forwards requests addressed to itself.
