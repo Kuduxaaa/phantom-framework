@@ -178,9 +178,16 @@ needed):
 ## Integration notes for the orchestrator
 
 - The branch adds files under `backend/app/bench/`, `backend/scripts/bench.py`,
-  `backend/tests/test_bench_*.py`, `docs/guides/benchmark.md` and this report;
-  it modifies no shared engine/runtime/scanner files, so it should merge without
-  conflict against the other branches.
+  `backend/tests/test_bench_*.py`, `docs/guides/benchmark.md`, its Russian mirror
+  `docs/ru/guides/benchmark.md` and this report; it modifies no shared
+  engine/runtime/scanner files, so it should merge without conflict against the
+  other branches.
+- The one shared docs files it touches are the two VitePress sidebars
+  (`docs/.vitepress/config/sidebar.ts` and `.../ru/sidebar.ts`): the benchmark
+  guide is registered in the Investigate section of both so it is linked in the
+  rendered site (it was otherwise an orphaned page). Each change is a single
+  additive line; a merge conflict there, if another branch also edits the
+  sidebar, is trivial to resolve.
 - `tests/test_bench_suite.py` runs the full pipeline (~33 s). It is a real
   regression guard: a detector change on another branch that lowers detection or
   adds a false positive will redden it. That is intended — it is the point of
