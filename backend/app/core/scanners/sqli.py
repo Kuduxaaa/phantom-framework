@@ -42,7 +42,7 @@ ERRORS: Tuple[Tuple[re.Pattern, str], ...] = (
     (re.compile(r'microsoft ole db provider for sql server', re.I), 'SQL Server'),
     (re.compile(r'quoted string not properly terminated|ora-\d{5}', re.I), 'Oracle'),
     (re.compile(r'pg_query\(\)|pg::\w|syntax error at or near', re.I), 'PostgreSQL'),
-    (re.compile(r'sqlite3?[._](operational|programming|database)error|unrecognized token|unterminated quoted', re.I), 'SQLite'),
+    (re.compile(r'sqlite3?[._](operational|programming|database)error|sqlite_error\b|unrecognized token|unterminated quoted|near ".{1,40}": syntax error', re.I), 'SQLite'),
     (re.compile(r'sqlstate\[', re.I), 'SQL'),
 )
 

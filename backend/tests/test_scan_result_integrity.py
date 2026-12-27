@@ -409,3 +409,24 @@ async def test_anonymous_session_control_counts_as_traffic_only():
 def test_outcomes_are_derived_for_current_and_historical_scans(status, summary, expected):
     config = {'engines': ['crawler', 'signature']}
     assert scan_coverage(status, config, summary, 0)['outcome'] == expected
+
+
+def test_a_verified_session_does_not_turn_its_own_401s_into_authentication_required():
+    """
+    An authenticated scan whose session the crawler confirmed should not be
+    reported as "authentication required" merely because a few addresses that
+    account cannot reach answered 401; without a confirmed session, or with
+    one the crawler could not confirm, those 401s still count.
+    """
+
+    config = {'engines': ['crawler', 'signature']}
+    base = {'crawler': {'pages_crawled': 9, 'endpoints': 1}, 'signature': {'signatures': 5}, 'request_metrics': {'crawler_auth_responses': 6}}
+
+    verified = scan_coverage('completed', config, {**base, 'authenticated': True}, 1)
+    assert 'authentication_response' not in verified['reasons'] and verified['outcome'] == 'completed_with_findings'
+
+    anonymous = scan_coverage('completed', config, base, 1)
+    assert anonymous['outcome'] == 'authentication_required'
+
+    unsure = scan_coverage('completed', config, {**base, 'authenticated': True, 'crawler': {**base['crawler'], 'session_unsure': True}}, 1)
+    assert unsure['outcome'] == 'authentication_required'

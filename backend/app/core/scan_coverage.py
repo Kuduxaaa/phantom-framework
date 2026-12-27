@@ -120,9 +120,16 @@ def scan_coverage(status: str, config: dict, summary: dict, findings_count: int)
     insufficient: list[str] = []
     partial: list[str] = []
 
+    # A scan that ran with a session the crawler could confirm (it told the
+    # site's signed-in answers from a stranger's) is working as asked: the
+    # 401s it still met are addresses that account may not reach, not a sign
+    # that the whole scan ran signed out. Only count them against coverage
+    # when there was no session, or one that could not be confirmed.
+    session_ok = bool(summary.get('authenticated')) and not crawler.get('session_unsure') and not summary.get('session_rejected')
+
     if summary.get('session_rejected'):
         auth.append('session_rejected')
-    if summary.get('needs_sign_in') or requests.get('crawler_auth_responses'):
+    if summary.get('needs_sign_in') or (requests.get('crawler_auth_responses') and not session_ok):
         auth.append('authentication_response')
     if requests.get('crawler_redirects_to_password_pages'):
         auth.append('redirect_to_password_page')

@@ -779,6 +779,8 @@ class ScanRunner:
                 summary['off_port'] = sorted(http.off_port)
                 await self._log(state, 'warn', f'Did not follow a redirect to another port: {", ".join(sorted(http.off_port))}')
 
+            summary['authenticated'] = bool(http.with_session)
+
             if not http.with_session and closed - answered:
                 count = summary['needs_sign_in'] = len(closed - answered)
                 await self._log(state, 'warn', f'{count} {"address" if count == 1 else "addresses"} asked for a sign-in and this scan had none: choose a saved account in New scan to test behind it')

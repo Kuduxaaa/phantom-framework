@@ -20,8 +20,10 @@ HeaderValue = Annotated[str, StringConstraints(max_length=8192)]
 
 class CrawlOptions(Schema):
     """
-    Options for the crawler engine. `api_metadata` also asks for an API
-    description at the usual locations (three GET requests). `browser`
+    Options for the crawler engine. `api_metadata` also asks at the usual
+    locations for an API description (`/openapi.json`, `/swagger.json`,
+    `/v3/api-docs`) and for `/robots.txt` and `/sitemap.xml`, and follows
+    the addresses they name. `browser`
     also opens up to `browser_pages` pages in a headless browser, for the
     addresses that exist only once their JavaScript has run. `menus`
     posts the choices of a form that is only a menu, to read the pages

@@ -248,10 +248,10 @@ class Crawler:
         if self.api_metadata:
             queue.extend((f'{origin}{path}', 1) for path in API_DOCUMENTS)
 
-        for path in (ROBOTS, *SITEMAPS):
-            document = f'{origin}{path}'
-            self._directories.add(self._normalize(document))
-            queue.append((document, 1))
+            for path in (ROBOTS, *SITEMAPS):
+                document = f'{origin}{path}'
+                self._directories.add(self._normalize(document))
+                queue.append((document, 1))
 
         sem = asyncio.Semaphore(self.concurrency)
 

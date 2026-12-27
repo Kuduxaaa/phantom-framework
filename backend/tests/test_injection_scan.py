@@ -23,6 +23,14 @@ def test_error_strings_name_the_engine() -> None:
     assert error_engine('a perfectly ordinary page') is None
 
 
+def test_a_node_sqlite_error_is_recognised() -> None:
+    # The shape Sequelize/better-sqlite3 (e.g. OWASP Juice Shop) returns for
+    # a broken query, in an HTML error page and as a raw message.
+    assert error_engine('<title>Error: SQLITE_ERROR: near "\'%\'": syntax error</title>') == 'SQLite'
+    assert error_engine('{"error":"SQLITE_ERROR: near \\"foo\\": syntax error"}') == 'SQLite'
+    assert error_engine('the site is temporarily unavailable') is None
+
+
 def test_the_probes_close_a_quote_and_pair_true_with_false() -> None:
     plan = {step['label']: step['value'] for step in probes('7')}
 

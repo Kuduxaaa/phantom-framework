@@ -50,7 +50,7 @@ under the same policy as the proxy.
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
 | `crawl.menus` | `true` | Also post the choices of a form that is only a menu, to read the pages it opens, see [Engines](#engines). **Open the pages of menus** in the new-scan form. On by default; turn it off where an extra POST could do harm |
-| `crawl.api_metadata` | `true` | Also ask for an API description at the usual locations (three GET requests) |
+| `crawl.api_metadata` | `true` | Also ask at the usual locations for an API description (`/openapi.json`, `/swagger.json`, `/v3/api-docs`) and for `/robots.txt` and `/sitemap.xml`, and follow the addresses they name |
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
 | `research.max_requests`, `max_minutes`, `max_tokens` | `200`, `45`, `1000000` | How far [research](./scan-research.md#limits) may go |
 | `research.unattended` | `false` | Approve the research's data-changing test requests automatically, so a scan finishes with nobody watching ([Research](./scan-research.md#your-say-in-it)) |
@@ -374,11 +374,11 @@ is for you only (`GET|PUT /scan-retention`).
   are found even when the page has no links. An OpenAPI or Swagger JSON document (linked, named
   in a script, or at `/openapi.json`, `/swagger.json` or `/v3/api-docs`
   while `crawl.api_metadata` is on) adds each GET operation's query
-  parameters. It reads `/robots.txt` and `/sitemap.xml` too: a path a
-  `robots.txt` disallows is a hint about where the site keeps pages, so it
-  is crawled like a link, and the sitemaps a `robots.txt` names, a sitemap
-  index's nested sitemaps, and every address a `sitemap.xml` lists are read
-  as well. Templated paths, other hosts and static assets are not
+  parameters. With `crawl.api_metadata` on it reads `/robots.txt` and
+  `/sitemap.xml` too: a path a `robots.txt` disallows is a hint about where
+  the site keeps pages, so it is crawled like a link, and the sitemaps a
+  `robots.txt` names, a sitemap index's nested sitemaps, and every address a
+  `sitemap.xml` lists are read as well. Templated paths, other hosts and static assets are not
   followed, and apart from menus only GET requests are sent: other methods in an API
   description are never called. To crawl behind a sign-in, give the scan
   the session in `http.headers` (for example a `Cookie`), or sign in with
