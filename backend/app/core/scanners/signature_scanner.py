@@ -818,7 +818,7 @@ class SignatureScanner:
 
             for pattern in matcher.get('regex') or []:
                 try:
-                    found = re.search(pattern, body, re.MULTILINE | re.DOTALL)
+                    found = re.search(pattern, body, re.MULTILINE)
 
                 except re.error:
                     continue
