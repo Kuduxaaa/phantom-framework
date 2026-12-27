@@ -41,11 +41,17 @@ of its thinking.
    hypothesis: one that follows from it, a narrower one, or another
    explanation for the same thing.
 3. **Prove.** To call something confirmed, the model must hand over a
-   request, what its answer must contain, and a control request whose
-   answer must not contain it. Phantom sends the proof twice and the
-   control once and compares the answers itself. Then the model is asked
-   again, in a separate conversation that sees the evidence and not the
-   earlier reasoning, to find another explanation.
+   request, the checks its answer must pass, and a control request whose
+   answer must not pass them. The checks are `word`, `status`, `regex`,
+   `size` and `dsl`. Use `dsl` for a timing check (`duration > 5`) to
+   prove a blind injection that only answers slowly — time-based SQLi,
+   blind command injection — `regex` for an error pattern, `size` for a
+   length difference. A `regex` is bounded and checked for catastrophic
+   backtracking before it runs, so a target's page cannot slow the
+   workstation down. Phantom sends the proof twice and the control once
+   and compares the answers itself. Then the model is asked again, in a
+   separate conversation that sees the evidence and not the earlier
+   reasoning, to find another explanation.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
    attached. Everything else stays in the Research tab.

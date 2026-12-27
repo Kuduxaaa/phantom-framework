@@ -30,6 +30,7 @@ Now: settle the one hypothesis you are given.
 - Read each answer before the next request. Stop when you know.
 - If a result points to something else, write that down with hypothesis_add and stay with your own hypothesis.
 - Decide with hypothesis_verdict. For confirmed you hand in a proof: the request, the checks its answer must pass, and a control that must not pass them. Phantom repeats all of it itself, and a second look then tries to disprove it.
+- A proof's checks are word, status, regex, size and dsl. Use dsl for timing (e.g. `duration > 5`) to prove a blind injection that only answers slowly, regex for an error pattern, size for a length difference. A regex is bounded and checked for catastrophic backtracking before it runs.
 - Ordinary behaviour, a missing header without an effect, public data and what the account may do anyway are not vulnerabilities. An honest inconclusive is worth more than a guess.
 """,
     CHECK: """

@@ -3,10 +3,14 @@ Whether an answer passes the checks of a proof, decided by the matchers
 the signatures use and never by a model.
 
 A proof holds when its request passes every check each time it is sent
-and its control passes them not once. Checks are fixed words and status
-codes only: a pattern written by a model and run on a target's page could
-keep the workstation busy for hours.
+and its control passes them not once. Checks are fixed words, status
+codes, bounded regular expressions, response sizes and timing DSL: a
+pattern written by a model is compiled, length-capped and checked for
+catastrophic backtracking before it runs, so a target's page cannot
+keep the workstation busy.
 """
+
+import re
 
 from typing import Any, Dict, List, Literal, Sequence
 
@@ -15,15 +19,53 @@ from pydantic import BaseModel, Field, model_validator
 from app.core.signatures.matchers import MatcherEngine
 
 
+# A model's regex is bounded and compiled before it runs, so a page that
+# answers with a crafted body cannot hang the workstation.
+MAX_REGEX_LENGTH = 200
+MAX_REGEX_PATTERN = 80
+
+# Bounded body length a proof's regex is allowed to scan, so a large
+# response cannot be used to slow the workstation down.
+MAX_REGEX_BODY = 100_000
+
+# ReDoS guard: a group with a quantifier inside, that itself has a
+# quantifier, is the classic catastrophic-backtracking pattern.
+# Character classes and escapes are stripped first so their quantifiers
+# are not confused with group quantifiers.
+_ESCAPE = re.compile(r'\\.')
+_CHARCLASS = re.compile(r'\[(?:[^\]\\]|\\.)*\]')
+_NESTED_QUANTIFIER = re.compile(r'\([^()]*[*+?{][^()]*\)[*+?{]')
+
+
+def _is_safe_regex(pattern: str) -> bool:
+    """
+    Whether a regex pattern is safe from catastrophic backtracking.
+
+    Rejects nested quantifiers like ``(a+)+``, ``(a*)*``, ``(a+)*`` and
+    variants with character classes or alternation inside. This is a
+    heuristic: it may reject some safe patterns, but it catches the worst
+    cases a model could write to slow the workstation down.
+    """
+
+    stripped = _ESCAPE.sub('', pattern)
+    stripped = _CHARCLASS.sub('X', stripped)
+    stripped = stripped.replace('(?:', '(').replace('(?=', '(').replace('(?!', '(')
+
+    return not _NESTED_QUANTIFIER.search(stripped)
+
+
 class Expect(BaseModel):
     """
     One check on an answer.
     """
 
-    type:     Literal['word', 'status'] = Field(description='word: the text is in the answer. status: the answer has one of the codes.')
-    part:     Literal['body', 'header', 'all'] = Field(default='body', description='Where a word is looked for.')
+    type:     Literal['word', 'status', 'regex', 'size', 'dsl'] = Field(description='word: the text is in the answer. status: the answer has one of the codes. regex: a bounded regular expression matches. size: the body length is one of these. dsl: a timing or comparison expression on the response metrics.')
+    part:     Literal['body', 'header', 'all'] = Field(default='body', description='Where a word or regex is looked for.')
     words:    List[str] = Field(default_factory=list, max_length=10, description='For word: exact text; all of it must be there.')
     status:   List[int] = Field(default_factory=list, max_length=10, description='For status: any of these codes.')
+    regex:    List[str] = Field(default_factory=list, max_length=6, description='For regex: bounded patterns; any may match.')
+    size:     List[int] = Field(default_factory=list, max_length=10, description='For size: any of these body lengths.')
+    dsl:      List[str] = Field(default_factory=list, max_length=4, description='For dsl: expressions on response metrics (duration, status_code, content_length). All must hold.')
     negative: bool = Field(default=False, description='Turn the check around.')
 
     @model_validator(mode='after')
@@ -34,12 +76,39 @@ class Expect(BaseModel):
         if self.type == 'status' and not self.status:
             raise ValueError('a status check needs its codes')
 
+        if self.type == 'regex':
+            if not self.regex:
+                raise ValueError('a regex check needs its patterns')
+
+            for pattern in self.regex:
+                if len(pattern) > MAX_REGEX_PATTERN:
+                    raise ValueError(f'a regex pattern is longer than {MAX_REGEX_PATTERN} characters')
+
+                try:
+                    re.compile(pattern)
+                except re.error as error:
+                    raise ValueError(f'a regex pattern does not compile: {error}') from error
+
+                if not _is_safe_regex(pattern):
+                    raise ValueError('a regex pattern has nested quantifiers that could cause catastrophic backtracking')
+
+        if self.type == 'size' and not self.size:
+            raise ValueError('a size check needs its lengths')
+
+        if self.type == 'dsl':
+            if not self.dsl:
+                raise ValueError('a dsl check needs its expressions')
+
+            for expression in self.dsl:
+                if len(expression) > MAX_REGEX_LENGTH:
+                    raise ValueError(f'a dsl expression is longer than {MAX_REGEX_LENGTH} characters')
+
         return self
 
 
 def answer_of(flow: Any) -> Dict[str, Any]:
     """
-    A recorded exchange as the matchers read it.
+    A recorded exchange as the matchers read it, with timing.
     """
 
     body = flow.response_body
@@ -48,10 +117,13 @@ def answer_of(flow: Any) -> Dict[str, Any]:
     for name, value in flow.response_headers:
         headers[name] = f'{headers[name]}\n{value}' if name in headers else value
 
+    body_text = body.content if body is not None and body.encoding == 'utf-8' else ''
+
     return {
         'status_code': flow.status_code or 0,
         'headers':     headers,
-        'body':        body.content if body is not None and body.encoding == 'utf-8' else '',
+        'body':        body_text,
+        'elapsed':     (flow.duration_ms or 0) / 1000.0,
     }
 
 
@@ -60,7 +132,41 @@ def passes(expect: Sequence[Expect], flow: Any) -> bool:
     Whether an answer passes every check; no answer passes none.
     """
 
-    if flow.error or not flow.status_code:
+    if not expect or flow.error or not flow.status_code:
         return False
 
-    return MatcherEngine.match_all([{**item.model_dump(), 'condition': 'and'} for item in expect], answer_of(flow), 'and')
+    response = answer_of(flow)
+
+    for check in expect:
+        if not _check_one(check, response):
+            return False
+
+    return True
+
+
+def _check_one(check: Expect, response: Dict[str, Any]) -> bool:
+    """
+    One check on one answer, with the matchers the signatures use.
+
+    DSL checks are evaluated on the response metrics alone, never on a
+    page's text as an expression, so a target cannot inject code. Regex
+    checks run on a bounded slice of the body, so a large or crafted
+    response cannot slow the workstation down.
+    """
+
+    if check.type == 'dsl':
+        from app.core.signatures.dsl import DSLEngine
+
+        engine = DSLEngine()
+        result = all(engine.evaluate_condition(expression, response) for expression in check.dsl)
+
+        return not result if check.negative else result
+
+    if check.type == 'regex':
+        part = MatcherEngine._get_part(response, check.part) or ''
+        content = part[:MAX_REGEX_BODY]
+        result = any(re.search(pattern, content, re.MULTILINE) is not None for pattern in check.regex)
+
+        return not result if check.negative else result
+
+    return MatcherEngine.match({**check.model_dump(), 'condition': 'and'}, response, dsl_engine=None)

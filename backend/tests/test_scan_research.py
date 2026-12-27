@@ -444,7 +444,61 @@ def test_what_a_model_must_say() -> None:
         with pytest.raises(ValueError, match=said):
             parsed('hypothesis_verdict', arguments)
 
-    with pytest.raises(ValueError, match='expect'):
+    with pytest.raises(ValueError, match='nested quantifiers'):
         parsed('hypothesis_verdict', {'verdict': 'confirmed', 'reason': 'Yes', 'impact': 'Bad', 'proof': {
             'request': {'method': 'GET', 'url': 'http://a.test/'}, 'control': {'method': 'GET', 'url': 'http://a.test/x'}, 'expect': [{'type': 'regex', 'regex': ['(a+)+$']}],
         }})
+
+    # A bounded, safe regex is accepted and so are size and dsl checks.
+    parsed('hypothesis_verdict', {'verdict': 'confirmed', 'reason': 'Yes', 'impact': 'Bad', 'proof': {
+        'request': {'method': 'GET', 'url': 'http://a.test/'}, 'control': {'method': 'GET', 'url': 'http://a.test/x'},
+        'expect': [{'type': 'regex', 'regex': ['error in SQL syntax']}, {'type': 'size', 'size': [500]}, {'type': 'dsl', 'dsl': ['duration > 5']}],
+    }})
+
+
+def test_a_time_based_proof_confirms_a_blind_injection(client: TestClient, lab: Lab) -> None:
+    """
+    A blind injection that only answers slowly is confirmed by a timing
+    proof: the payload request is slow, the control is fast, and the
+    second look agrees. This is the case the proof system was extended
+    for — a model that found a time-based SQLi can now prove it.
+    """
+
+    import time as _time
+
+    def slow_shop(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/wait' and 'sleep' in request.query.get('id', ''):
+            _time.sleep(0.4)
+
+            return web.Response(text='ok')
+
+        if request.path == '/wait':
+            return web.Response(text='ok')
+
+        return web.Response(text='<a href="/wait?id=1">wait</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), slow_shop) as slow_lab:
+        site = Bench(client, slow_lab, {'look': [idea('The id sleeps when it carries sleep', priority=1)], 'check': [call('check_verdict', verdict='confirmed', reason='The delay follows the payload.')]})
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/wait?id=sleep'), why='See whether a sleep value answers slowly'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The sleep value waited, the control did not.', impact='An attacker runs SQL SLEEP.', proof={
+                'request': {'method': 'GET', 'url': site.url('/wait?id=sleep')},
+                'expect':  [{'type': 'dsl', 'dsl': ['duration > 0.3']}],
+                'control': {'method': 'GET', 'url': site.url('/wait?id=1')},
+            }),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    summary = scan['result_summary']['research']
+
+    assert summary['confirmed'] == 1, summary
+
+    [finding] = site.findings()
+
+    assert finding['title'] == 'The id sleeps when it carries sleep'
+    assert finding['severity'] == 'high'
