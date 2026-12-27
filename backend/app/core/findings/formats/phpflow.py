@@ -29,6 +29,8 @@ XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'P
 
 LDAP = Kind('LDAP injection in source code', 'CWE-90', 'high', 'Escape the value for the LDAP filter with `ldap_escape($value, "", LDAP_ESCAPE_FILTER)`, or look the entry up by a fixed attribute instead of building the filter from the request.')
 
+XPATH = Kind('XPath injection in source code', 'CWE-643', 'high', 'Do not build the XPath expression from the request; keep the query fixed and bind the value, or match it against a known set first.')
+
 ENTITY_FLAGS = {'libxml_noent', 'libxml_dtdload'}
 """
 The `libxml` options that turn on entity substitution or DTD loading, so
@@ -766,6 +768,8 @@ class Page:
                 self.report(TEMPLATE, self.value(*arguments[0], env), line, name)
             elif name in ('loadxml', 'loadhtml') and arguments and self.entities(arguments):
                 self.report(XXE, self.value(*arguments[0], env), line, name)
+            elif name == 'xpath' and arguments:
+                self.report(XPATH, self.value(*arguments[0], env), line, name)
 
             return
 

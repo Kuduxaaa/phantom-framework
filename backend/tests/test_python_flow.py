@@ -35,6 +35,8 @@ def kinds(body: str, head: str = FLASK + 'def view():\n') -> list:
     ('from lxml import objectify\nreturn objectify.fromstring(request.data)', 'CWE-611'),
     ('u = request.args["u"]\nconn.search_s("dc=x", 2, "(uid=" + u + ")")', 'CWE-90'),
     ('u = request.args["u"]\nconn.search_ext_s("dc=x", 2, f"(cn={u})")', 'CWE-90'),
+    ('n = request.args["n"]\ntree.xpath("//user[@name=\'" + n + "\']")', 'CWE-643'),
+    ('n = request.args["n"]\nreturn response.xpath(f"//a[@id=\'{n}\']")', 'CWE-643'),
     ('nxt = request.args["next"]\nif nxt.startswith("/"):\n    return redirect(nxt)', 'CWE-601'),
     ('nxt = request.args["next"]\nif re.match("[a-z]+", nxt):\n    return redirect(nxt)', 'CWE-601'),
     ('q = "a"\nif x:\n    q = request.args["q"]\ndb.execute("select " + q)', 'CWE-89'),
@@ -64,6 +66,8 @@ def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> No
     'from lxml import etree\nreturn etree.fromstring("<a/>")',
     'u = request.args["u"]\nconn.search_s("dc=x", 2, "(uid=admin)")',
     'u = request.args["u"]\nconn.search("dc=x", "(uid=" + u + ")")',
+    'tree.xpath("//user[@active=\'1\']")',
+    'n = int(request.args["n"])\ntree.xpath(f"//u[{n}]")',
     'db.execute(f"select {SETTING}")',
     'p = (Path("/srv") / request.args["f"]).resolve()\nif p.is_relative_to(Path("/srv")):\n    return open(p)',
 ])

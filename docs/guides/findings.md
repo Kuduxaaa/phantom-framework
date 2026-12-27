@@ -290,7 +290,8 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   call that must not receive it as is: SQL built from text, a shell command,
   `eval`, unsafe deserialization, a file path, an outgoing request, a
   template, a redirect, an LDAP search filter (`search_s`, `search_ext_s`;
-  LDAP injection), or XML parsed with `lxml` (`etree`/`objectify`
+  LDAP injection), an XPath query (an `.xpath()` call, as in `lxml` or
+  Scrapy; XPath injection), or XML parsed with `lxml` (`etree`/`objectify`
   `fromstring`, `XML`, `parse`), whose parser resolves entities and loads
   DTDs by default (external-entity injection); the safe stdlib `xml` parser
   of the same name is told apart by the import and not reported. A value
@@ -306,6 +307,7 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   (`simplexml_load_string`, `DOMDocument::loadXML`/`loadHTML` with
   `LIBXML_NOENT` or `LIBXML_DTDLOAD`; external-entity injection), and for an
   LDAP search filter (`ldap_search`, `ldap_list`, `ldap_read`; LDAP
+  injection), and for an XPath query (`SimpleXMLElement::xpath`; XPath
   injection). Phantom
   remembers what an escape is for:
   `htmlspecialchars` makes a value safe for the page, not for SQL. A cookie or

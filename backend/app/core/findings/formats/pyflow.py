@@ -66,6 +66,8 @@ XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'P
 
 LDAP = Kind('LDAP injection in source code', 'CWE-90', 'high', 'Escape the value for the LDAP filter with `ldap.filter.escape_filter_chars`, or look the entry up by a fixed attribute instead of building the filter from the request.')
 
+XPATH = Kind('XPath injection in source code', 'CWE-643', 'high', 'Do not build the XPath expression from the request; keep the query fixed and pass the value as an XPath variable (`tree.xpath("//u[@n=$n]", n=value)`), or match it against a known set first.')
+
 LDAP_SEARCHES = {'search_s', 'search_ext_s', 'search_st'}
 """
 python-ldap synchronous searches. The filter string is the third
@@ -461,6 +463,8 @@ class Flow:
 
             if found is not None:
                 kind, first = LDAP, found
+        elif last == 'xpath' and isinstance(call.func, ast.Attribute):
+            kind = XPATH
         elif last in HTTP_METHODS and (near in ('requests', 'httpx', 'http') or near.endswith(('session', 'client')) or owner in self.clients or last == 'urlopen'):
             first = call.args[1] if last in ('request', 'stream') and len(call.args) > 1 else first
             kind = FETCH
