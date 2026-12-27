@@ -127,19 +127,19 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Request collections',
         rest   = (
-            'GET /collections', 'POST /collections', 'POST /collections/import', 'POST /collections/import-openapi',
+            'GET /collections', 'POST /collections', 'POST /collections/import', 'POST /collections/import-openapi', 'POST /collections/import-postman',
             'GET /collections/{collection_id}', 'PATCH /collections/{collection_id}',
             'DELETE /collections/{collection_id}', 'GET /collections/{collection_id}/export',
             'POST /collections/{collection_id}/items', 'PATCH /collections/{collection_id}/items/{item_id}',
             'DELETE /collections/{collection_id}/items/{item_id}',
         ),
-        mcp    = ('collection_list', 'collection_get', 'collection_create', 'collection_add', 'collection_import_openapi'),
-        gui    = ('collectionsApi.list', 'collectionsApi.create', 'collectionsApi.importOne', 'collectionsApi.importOpenApi', 'collectionsApi.get', 'collectionsApi.update', 'collectionsApi.remove', 'collectionsApi.exportOne', 'collectionsApi.addItem', 'collectionsApi.updateItem', 'collectionsApi.removeItem'),
-        tests  = ('test_collections.py', 'test_openapi_import.py'),
+        mcp    = ('collection_list', 'collection_get', 'collection_create', 'collection_add', 'collection_import_openapi', 'collection_import_postman'),
+        gui    = ('collectionsApi.list', 'collectionsApi.create', 'collectionsApi.importOne', 'collectionsApi.importOpenApi', 'collectionsApi.importPostman', 'collectionsApi.get', 'collectionsApi.update', 'collectionsApi.remove', 'collectionsApi.exportOne', 'collectionsApi.addItem', 'collectionsApi.updateItem', 'collectionsApi.removeItem'),
+        tests  = ('test_collections.py', 'test_openapi_import.py', 'test_postman_import.py'),
         policy = 'Reading needs http_evidence.read, changing http_evidence.update; agents see credentials masked and cannot store masked text back; nothing is sent from a collection',
         notes  = (
-            ('mcp', 'Agents list, read, create, add and import an OpenAPI/Swagger description; renaming, reordering, deleting and export/JSON-import stay with the user'),
-            ('gui', 'Collections tool in Proxy: save a Repeater tab, open a definition as a new tab, reorder, rename, export, import JSON, and import an OpenAPI/Swagger description'),
+            ('mcp', 'Agents list, read, create, add and import an OpenAPI/Swagger description or a Postman collection; renaming, reordering, deleting and export/JSON-import stay with the user'),
+            ('gui', 'Collections tool in Proxy: save a Repeater tab, open a definition as a new tab, reorder, rename, export, import JSON, import an OpenAPI/Swagger description or a Postman collection'),
         ),
     ),
     Capability(

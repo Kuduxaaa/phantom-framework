@@ -118,3 +118,24 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return (await services.collections.import_openapi(name, description, content, base_url, dry_run)).model_dump(mode='json')
+
+    @toolkit.tool('collection_import_postman', requires=(Resource.HTTP_EVIDENCE, Action.UPDATE))
+    async def collection_import_postman(
+        name:        Annotated[str, Field(min_length=1, max_length=120)],
+        content:     Annotated[str, Field(max_length=10_000_000, description='A Postman collection export, v2.x JSON.')],
+        description: Annotated[Optional[str], Field(max_length=500)] = None,
+        dry_run:     bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Create a collection from a Postman collection export: one
+        request definition per request item, folders read recursively,
+        nothing sent. dry_run=true only counts the requests and previews
+        their names.
+
+        Returns:
+            {dry_run, requests, preview, collection}; collection is the
+            collection_get shape, absent on a dry run.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.collections.import_postman(name, description, content, dry_run)).model_dump(mode='json')

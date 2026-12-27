@@ -7,10 +7,13 @@
  * Fields a schema adds are allowed: the interface may ignore them.
  */
 
-import type { CollectionItem, OpenApiImportResult, RequestCollection } from './collectionTypes'
+import type { CollectionItem, OpenApiImportResult, PostmanImportResult, RequestCollection } from './collectionTypes'
 import type { AuthorizationDecision, Engagement, ScopeEntry, SequencerReport } from './types'
 import type { FileAttachment, FileRevision, ResearchFile } from './fileTypes'
-import type { AttachmentRead, DecisionRead, EngagementRead, FileRead, FileRevisionRead, ScopeEntryRead, SequencerRead, RequestCollectionRead, CollectionItemRead, OpenApiImportResult as OpenApiImportResultRead } from './generated/schema'
+import type {
+  AttachmentRead, DecisionRead, EngagementRead, FileRead, FileRevisionRead, ScopeEntryRead, SequencerRead, RequestCollectionRead, CollectionItemRead,
+  OpenApiImportResult as OpenApiImportResultRead, PostmanImportResult as PostmanImportResultRead,
+} from './generated/schema'
 
 /**
  * For each field of `Local`: present in `Remote` and assignable to the
@@ -36,4 +39,5 @@ export type ContractChecks = [
   Expect<Problems<Covered<RequestCollection, RequestCollectionRead>>>,
   Expect<Problems<Covered<Omit<CollectionItem, 'settings'>, CollectionItemRead>>>,
   Expect<Problems<Covered<Omit<OpenApiImportResult, 'collection'>, OpenApiImportResultRead>>>,
+  Expect<Problems<Covered<Omit<PostmanImportResult, 'collection'>, PostmanImportResultRead>>>,
 ]

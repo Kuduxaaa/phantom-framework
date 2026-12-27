@@ -629,6 +629,10 @@ export interface Body_import_openapi_api_v1_collections_import_openapi_post {
   file: string
 }
 
+export interface Body_import_postman_api_v1_collections_import_postman_post {
+  file: string
+}
+
 export interface Body_import_signatures_api_v1_signatures_import_post {
   file: string
 }
@@ -3007,6 +3011,13 @@ export interface PositionsPreview {
 
 export interface PositionsRequest {
   template: string
+}
+
+export interface PostmanImportResult {
+  dry_run: boolean
+  requests: number
+  preview?: string[]
+  collection?: CollectionDetail | null
 }
 
 export interface PresetCatalog {

@@ -7,10 +7,11 @@ from typing import Annotated, List, Optional
 from fastapi import APIRouter, File, Query, Response, UploadFile
 
 from app.api.deps import Collections
-from app.core.collections.openapi_import import MAX_DOCUMENT_BYTES
+from app.core.collections.openapi_import import MAX_DOCUMENT_BYTES as MAX_OPENAPI_BYTES
+from app.core.collections.postman_import import MAX_DOCUMENT_BYTES as MAX_POSTMAN_BYTES
 from app.core.exceptions import InvalidValueError
 from app.schemas.collections import (
-    CollectionCreate, CollectionDetail, CollectionExport, OpenApiImportResult, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
+    CollectionCreate, CollectionDetail, CollectionExport, OpenApiImportResult, PostmanImportResult, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
 )
 
 
@@ -65,10 +66,10 @@ async def import_openapi(
     operations.
     """
 
-    if file.size is not None and file.size > MAX_DOCUMENT_BYTES:
-        raise InvalidValueError(f'A description is at most {MAX_DOCUMENT_BYTES} bytes', details={'limit': MAX_DOCUMENT_BYTES})
+    if file.size is not None and file.size > MAX_OPENAPI_BYTES:
+        raise InvalidValueError(f'A description is at most {MAX_OPENAPI_BYTES} bytes', details={'limit': MAX_OPENAPI_BYTES})
 
-    data = await file.read(MAX_DOCUMENT_BYTES + 1)
+    data = await file.read(MAX_OPENAPI_BYTES + 1)
 
     try:
         content = data.decode('utf-8')
@@ -76,6 +77,39 @@ async def import_openapi(
         raise InvalidValueError('The description is not UTF-8 text') from error
 
     return await collections.import_openapi(name, description, content, base_url, dry_run)
+
+
+@router.post('/import-postman', response_model=PostmanImportResult)
+async def import_postman(
+    collections: Collections,
+    file:        Annotated[UploadFile, File(description='A Postman collection export (v2.x JSON), at most 10 MB.')],
+    name:        str = Query(..., min_length=1, max_length=120),
+    description: Optional[str] = Query(default=None, max_length=500),
+    dry_run:     bool = False,
+) -> PostmanImportResult:
+    """
+    Create a collection from a Postman collection export (multipart
+    field `file`): one request definition per request item, folders
+    read recursively and named by their folder path, nothing sent here.
+
+    `dry_run=true` only counts the requests and previews their names. A
+    `{{name}}` is replaced from the collection's own top-level
+    `variable` list when it names one; an external Postman environment
+    is not read. Refused (422) when a request's url is not absolute
+    http(s), or with more than 500 requests.
+    """
+
+    if file.size is not None and file.size > MAX_POSTMAN_BYTES:
+        raise InvalidValueError(f'A collection is at most {MAX_POSTMAN_BYTES} bytes', details={'limit': MAX_POSTMAN_BYTES})
+
+    data = await file.read(MAX_POSTMAN_BYTES + 1)
+
+    try:
+        content = data.decode('utf-8')
+    except UnicodeDecodeError as error:
+        raise InvalidValueError('The collection is not UTF-8 text') from error
+
+    return await collections.import_postman(name, description, content, dry_run)
 
 
 @router.get('/{collection_id}', response_model=CollectionDetail)

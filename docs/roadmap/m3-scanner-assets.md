@@ -23,7 +23,7 @@ Ideas proven in the maintainer's earlier scanner, written anew for Phantom.
 - [ ] Recon additions: SPF lookup limit, more takeover services, weak TLS ciphers and exposed-service leads.
 - [ ] Known-vulnerable versions of common web libraries, reported as suspected; the full data model stays in [M10 INTEL](m10-code-and-autonomy.md).
 - [ ] Scan a captured request at every input: path, body, JSON and cookie values, with context-aware XSS, boolean SQL injection and NoSQL checks.
-- [ ] Turn OpenAPI, GraphQL and Postman descriptions into unsent requests in Collections. — *Progress:* **Import OpenAPI…** on the Collections tool turns an OpenAPI 3 or Swagger 2 description into one request definition per operation (`app/core/collections/openapi_import.py`, `POST /collections/import-openapi`, `collection_import_openapi`; `test_openapi_import.py`). GraphQL and Postman are not read yet.
+- [ ] Turn OpenAPI, GraphQL and Postman descriptions into unsent requests in Collections. — *Progress:* **Import OpenAPI…** and **Import Postman…** on the Collections tool turn an OpenAPI 3/Swagger 2 description or a Postman v2.x collection export into one request definition per operation or request item (`app/core/collections/openapi_import.py`, `app/core/collections/postman_import.py`, `POST /collections/import-openapi`, `POST /collections/import-postman`, `collection_import_openapi`, `collection_import_postman`; `test_openapi_import.py`, `test_postman_import.py`). GraphQL is not read yet.
 
 ### ASSET — Inventory & reconnaissance [P1/P2]
 

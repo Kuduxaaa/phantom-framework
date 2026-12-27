@@ -105,3 +105,20 @@ class OpenApiImportResult(Schema):
     operations: int
     preview:    List[str] = Field(default_factory=list)
     collection: Optional[CollectionDetail] = None
+
+
+class PostmanImportResult(Schema):
+    """
+    What a Postman collection import would create, or created.
+
+    Attributes:
+        dry_run: Whether this was a dry run; `collection` is absent then.
+        requests: Request items read from the collection, folders included.
+        preview: The first request names, folder path included.
+        collection: The collection created, with its requests.
+    """
+
+    dry_run:    bool
+    requests:   int
+    preview:    List[str] = Field(default_factory=list)
+    collection: Optional[CollectionDetail] = None

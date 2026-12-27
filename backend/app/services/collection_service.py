@@ -15,11 +15,12 @@ from sqlalchemy import delete, func, select
 
 from app.core.agents.context import current_principal, require
 from app.core.agents.permissions import Action, Resource
-from app.core.collections.openapi_import import collection_items
+from app.core.collections.openapi_import import collection_items as openapi_collection_items
+from app.core.collections.postman_import import collection_items as postman_collection_items
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.models import RequestCollection, RequestCollectionItem
 from app.schemas.collections import (
-    EXPORT_FORMAT, CollectionCreate, CollectionDetail, CollectionExport, OpenApiImportResult, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
+    EXPORT_FORMAT, CollectionCreate, CollectionDetail, CollectionExport, OpenApiImportResult, PostmanImportResult, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
 )
 from app.schemas.repeater.fields import TabSettings
 from app.services.base import BaseService
@@ -273,7 +274,7 @@ class CollectionService(BaseService):
 
         require(Resource.HTTP_EVIDENCE, Action.UPDATE)
 
-        items = collection_items(content, base_url)
+        items = openapi_collection_items(content, base_url)
         preview = [item.name for item in items[:PREVIEW_OPERATIONS]]
 
         if dry_run:
@@ -288,3 +289,33 @@ class CollectionService(BaseService):
         await self.changed(created.id, 'imported')
 
         return OpenApiImportResult(dry_run=False, operations=len(items), preview=preview, collection=await self.get(created.id))
+
+    async def import_postman(self, name: str, description: Optional[str], content: str, dry_run: bool) -> PostmanImportResult:
+        """
+        Create a collection from a Postman collection export: one request
+        definition per request item, folders read recursively, or
+        preview it with `dry_run`.
+
+        Raises:
+            InvalidValueError: Not a collection, a request's url is not
+                an absolute http(s) one, too many requests, or (when not
+                a dry run) too many collections.
+        """
+
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
+
+        items = postman_collection_items(content)
+        preview = [item.name for item in items[:PREVIEW_OPERATIONS]]
+
+        if dry_run:
+            return PostmanImportResult(dry_run=True, requests=len(items), preview=preview)
+
+        created = await self.create(CollectionCreate(name=name, description=description))
+
+        for index, item in enumerate(items):
+            self.session.add(RequestCollectionItem(collection_id=created.id, position=index, actor=actor(), **item_values(item)))
+
+        await self.commit()
+        await self.changed(created.id, 'imported')
+
+        return PostmanImportResult(dry_run=False, requests=len(items), preview=preview, collection=await self.get(created.id))

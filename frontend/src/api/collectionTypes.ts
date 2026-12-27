@@ -57,3 +57,10 @@ export interface OpenApiImportResult {
   preview:    string[]
   collection: CollectionDetail | null
 }
+
+export interface PostmanImportResult {
+  dry_run:    boolean
+  requests:   number
+  preview:    string[]
+  collection: CollectionDetail | null
+}

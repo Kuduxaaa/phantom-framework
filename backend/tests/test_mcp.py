@@ -36,7 +36,7 @@ EXPECTED_TOOLS = {
     'observation_list', 'observation_record',
     'recon_cancel', 'recon_finding', 'recon_get', 'recon_list', 'recon_start',
     'access_check_preview', 'access_check_run', 'access_check_list', 'access_check_get', 'access_check_cancel', 'access_check_finding',
-    'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove', 'sequencer_analyze', 'collection_list', 'collection_get', 'collection_create', 'collection_add', 'collection_import_openapi', 'session_profile_list', 'session_profile_check',
+    'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove', 'sequencer_analyze', 'collection_list', 'collection_get', 'collection_create', 'collection_add', 'collection_import_openapi', 'collection_import_postman', 'session_profile_list', 'session_profile_check',
  'workspace_get', 'workspace_update',
     'target_list', 'target_get', 'target_create', 'target_update', 'target_delete',
     'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_duplicates', 'finding_request_link', 'finding_delete',

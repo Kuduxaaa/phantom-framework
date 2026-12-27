@@ -48,19 +48,34 @@ placeholder. Choosing a file (or dropping one) previews the operations
 it found; the base URL comes from the description's first absolute
 `servers[].url` (3.x) or its `schemes`, `host` and `basePath` (2.0),
 unless given under **Base URL**. Nothing is sent: open a definition to
-send it, same as any other. A GraphQL schema or a Postman collection is
-not read yet.
+send it, same as any other. A GraphQL schema is not read yet.
+
+## Import a Postman collection
+
+**Import Postman…** turns a v2.x collection export (JSON) into a new
+collection: one request definition per request item, folders read
+recursively and named by their folder path (`Auth / Login`). A
+`{{name}}` anywhere in a url, header or body is replaced from the
+collection's own top-level `variable` list when it names one; an
+external Postman environment is not read, so a variable it alone would
+supply is left as written. Choosing a file (or dropping one) previews
+the requests it found; a request whose url is not absolute http(s)
+(once substituted) refuses the whole import, so a collection that only
+ever worked with an environment's base URL needs that variable added to
+the collection itself first. Nothing is sent: open a definition to send
+it, same as any other.
 
 ## Agents
 
 Agents with `http_evidence.read` list collections and read them with
 credentials masked (`collection_list`, `collection_get`); with
 `http_evidence.update` they create collections, add definitions and
-import an OpenAPI or Swagger description (`collection_create`,
-`collection_add`, `collection_import_openapi`), recorded with actor
-"agent". Masked text is refused, so a definition never stores `••••`
-in place of a credential. Renaming, reordering, deleting, export and
-JSON import stay with the user.
+import an OpenAPI/Swagger description or a Postman collection
+(`collection_create`, `collection_add`, `collection_import_openapi`,
+`collection_import_postman`), recorded with actor "agent". Masked text
+is refused, so a definition never stores `••••` in place of a
+credential. Renaming, reordering, deleting, export and JSON import stay
+with the user.
 
 ## REST
 
@@ -73,5 +88,6 @@ JSON import stay with the user.
 | `GET /api/v1/collections/{cid}/export` | The `phantom.collection/1` export |
 | `POST /api/v1/collections/import` | Create a collection from an export |
 | `POST /api/v1/collections/import-openapi` | Create a collection from an OpenAPI or Swagger description (multipart `file`; `dry_run` previews) |
+| `POST /api/v1/collections/import-postman` | Create a collection from a Postman collection export (multipart `file`; `dry_run` previews) |
 | `POST /api/v1/collections/{cid}/items` | Add a definition at the end |
 | `PATCH`, `DELETE /api/v1/collections/{cid}/items/{iid}` | Change or move (`position`); remove |

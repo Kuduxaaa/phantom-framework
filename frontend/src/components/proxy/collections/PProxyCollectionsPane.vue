@@ -25,6 +25,7 @@ import { requestCollectionMenu, type CollectionRowAction } from '@/utils/menus/c
 import { counted } from '@/utils/scanView'
 import PCollectionItems from './PCollectionItems.vue'
 import PImportOpenApiModal from './PImportOpenApiModal.vue'
+import PImportPostmanModal from './PImportPostmanModal.vue'
 
 const emit = defineEmits<{ opened: [] }>()
 
@@ -41,6 +42,7 @@ const renameText = ref<string>('')
 const confirming = ref<number | null>(null)
 const picker = ref<HTMLInputElement | null>(null)
 const importingOpenApi = ref<boolean>(false)
+const importingPostman = ref<boolean>(false)
 
 const menuItems = requestCollectionMenu()
 
@@ -149,6 +151,11 @@ function onOpenApiImported(row: RequestCollection): void {
   void attempt(load)
 }
 
+function onPostmanImported(row: RequestCollection): void {
+  openId.value = row.id
+  void attempt(load)
+}
+
 function saveTab(): Promise<void> {
   return attempt(async () => {
     const tab = repeater.activeDetail
@@ -237,6 +244,7 @@ onUnmounted(stop)
         <PButton variant="ghost" size="sm" @click="picker?.click()">Import JSON…</PButton>
         <input ref="picker" type="file" accept="application/json,.json" hidden @change="importFile" />
         <PButton variant="ghost" size="sm" @click="importingOpenApi = true">Import OpenAPI…</PButton>
+        <PButton variant="ghost" size="sm" @click="importingPostman = true">Import Postman…</PButton>
       </div>
     </aside>
 
@@ -258,6 +266,7 @@ onUnmounted(stop)
   </div>
 
   <PImportOpenApiModal v-model:open="importingOpenApi" @imported="onOpenApiImported" />
+  <PImportPostmanModal v-model:open="importingPostman" @imported="onPostmanImported" />
 </template>
 
 <style scoped src="./collections.css"></style>
