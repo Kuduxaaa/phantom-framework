@@ -217,6 +217,9 @@ class Source:
         self.found: Dict[Tuple[int, int], Dict[str, Any]] = {}
         self.function = 'the file'
         self.parsers: Set[str] = set()
+        # A StringBuilder/StringBuffer is an in-memory buffer, never the HTTP
+        # response, so its `.append` must not be read as a reflected-XSS sink.
+        self.buffers = {name.lower() for name in re.findall(r'\bStringBu(?:ilder|ffer)\s+(\w+)', text)} | {name.lower() for name in re.findall(r'\b(\w+)\s*=\s*new\s+StringBu(?:ilder|ffer)\b', text)}
 
     def pairs(self) -> Dict[int, int]:
         found: Dict[int, int] = {}
@@ -467,6 +470,9 @@ class Source:
         keeper carries it, a sanitiser or a plain value drops it.
         """
 
+        if member == 'valueof' and (path == 'string' or path.endswith('.string')):
+            return line if line is not None else self.any(opened + 1, close, env)
+
         if member in HTML_BREAKS or member in URL_BREAKS or member in VALUE_BREAKS:
             return None
 
@@ -479,7 +485,10 @@ class Source:
         return None
 
     def sanitised(self, start: int, stop: int, context: str) -> bool:
-        names = re.findall(r'[a-z_$][\w$]*', self.dotted(start, stop))
+        # String.valueOf returns the text unchanged, so it must not read here
+        # as a converter the way Integer.valueOf and the parse* calls do.
+        dotted = re.sub(r'\bstring\.valueof\b', '', self.dotted(start, stop))
+        names = re.findall(r'[a-z_$][\w$]*', dotted)
         breaks = HTML_BREAKS if context == 'html' else URL_BREAKS
 
         return any(name in breaks or name in VALUE_BREAKS for name in names)
@@ -624,7 +633,9 @@ class Source:
             kind, context, any_arg = READ, 'path', True
         elif name == 'sendredirect':
             kind, index, context = REDIRECT, 0, 'url'
-        elif name in ('write', 'print', 'println', 'append', 'format', 'printf') and self.to_response(start, opened):
+        elif name in ('write', 'print', 'println', 'format', 'printf') and self.to_response(start, opened):
+            kind, context, every = XSS, 'html', True
+        elif name == 'append' and self.to_response(start, opened) and self.dotted(start, opened).split('.')[0] not in self.buffers:
             kind, context, every = XSS, 'html', True
         elif name == 'eval' and ('engine' in owner or 'scriptengine' in path):
             kind, index, context = CODE, 0, 'code'
@@ -679,10 +690,33 @@ class Source:
             return
 
         chosen = arguments[index]
+
+        if context == 'url' and self.fixed_target(chosen[0], chosen[1]):
+            return
+
         line = next((found for a, b in self.split(chosen[0], chosen[1], {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
 
         if line is not None:
             self.record(kind, self.code[start].line, line)
+
+    def fixed_target(self, start: int, end: int) -> bool:
+        """
+        A request or redirect whose leading string literal pins the host or
+        keeps it on this site, so the request data after it can choose only
+        the path or the query, not where the request goes. A lead of only
+        slashes (`//`), a bare scheme (`https:`) or a scheme with no host yet
+        does not count, since those let the tainted part supply the host.
+        """
+
+        while start < end and self.is_(start, '('):
+            start += 1
+
+        if start >= end or self.code[start].kind != 'string':
+            return False
+
+        lead = self.code[start].value
+
+        return bool(re.match(r'\s*[a-z][a-z0-9+.-]*://[^/\s\\]', lead, re.I) or re.match(r'/[^/\\]', lead))
 
     def to_response(self, start: int, opened: int) -> bool:
         """

@@ -59,6 +59,7 @@ WEAK = {
     'freemarker reader':    ('void f(@RequestParam String x) throws Exception { new Template("t", new StringReader(x), cfg); }', 'CWE-1336'),
     'freemarker string':    ('void f(@RequestParam String x) throws Exception { new Template("t", x, cfg); }', 'CWE-1336'),
     'freemarker wrapped':   ('void f(@RequestParam String x) throws Exception { new Template("t", new BufferedReader(new StringReader(x)), cfg); }', 'CWE-1336'),
+    'string valueof':       ('void f(@RequestParam String q) throws Exception { st.executeQuery("select " + String.valueOf(q)); }', 'CWE-89'),
 }
 
 SAFE = {
@@ -99,6 +100,8 @@ SAFE = {
     'freemarker one arg':   'void f(@RequestParam String x) throws Exception { new Template(x); }',
     'freemarker clean rdr': 'void f(@RequestParam String x) throws Exception { new Template("t", reader, cfg); }',
     'other evaluate':       'void f(@RequestParam String x) { calculator.evaluate(x); }',
+    'builder buffer':       'void f(@RequestParam String q) { StringBuilder out = new StringBuilder(); out.append(q); }',
+    'fetch fixed host':     'void f(@RequestParam String id) throws Exception { new URL("http://api.example.com/u/" + id).openStream(); }',
 }
 
 
