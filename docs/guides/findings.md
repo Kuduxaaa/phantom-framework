@@ -281,8 +281,8 @@ things: **secrets** left in its files, **unsafe use of input** in its Python,
 PHP, JavaScript and Java code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
 kept, unpacked to disk or run, and the code never leaves your computer.
 
-- Known credential formats (private keys, AWS, GitHub, Slack, Stripe, Google
-  and OpenAI keys, JWTs) and random-looking values given to a name such as
+- Known credential formats (private keys, AWS, GitHub, GitLab, Slack, Stripe,
+  Google and OpenAI keys, JWTs) and random-looking values given to a name such as
   `password` or `api_key`.
 - One finding for each secret in a file, with its lines. Only its first and
   last characters are kept. A secret in a test is reported as info.

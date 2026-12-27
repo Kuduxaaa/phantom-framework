@@ -65,6 +65,8 @@ FORMATS: Tuple[TokenFormat, ...] = (
     TokenFormat('JWT',          re.compile(r'\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}', re.ASCII)),
     TokenFormat('AWS key',      re.compile(r'\b(?:AKIA|ASIA)[A-Z0-9]{16}\b', re.ASCII)),
     TokenFormat('GitHub token', re.compile(r'\bgh[pousr]_[A-Za-z0-9]{30,}\b', re.ASCII)),
+    TokenFormat('GitHub token', re.compile(r'\bgithub_pat_[A-Za-z0-9_]{20,}\b', re.ASCII)),
+    TokenFormat('GitLab token', re.compile(r'\bglpat-[A-Za-z0-9_-]{20,}\b', re.ASCII)),
     TokenFormat('Slack token',  re.compile(r'\bxox[abposr]-[A-Za-z0-9-]{10,}\b', re.ASCII)),
     TokenFormat('Stripe key',   re.compile(r'\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b', re.ASCII)),
     TokenFormat('Google key',   re.compile(r'\bAIza[0-9A-Za-z_-]{35}\b', re.ASCII)),

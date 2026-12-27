@@ -212,6 +212,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Credential masking now recognises GitHub fine-grained and GitLab tokens.** Everywhere Phantom masks secrets — the interface, report and note exports, scanner proof, and what an agent reads over MCP — it now also catches GitHub fine-grained personal access tokens (`github_pat_…`) and GitLab tokens (`glpat-…`) alongside the formats it already knew (classic GitHub, AWS, Slack, Stripe, Google, OpenAI keys, JWTs and PEM private keys). The server and interface rules stay in step through shared test vectors.
 - **The Findings page is gone.** Findings are read on their target's page, in the scan that found them and in the Overview, and a link to a finding (old `/findings` links included) opens it on its target. The page's export, import, duplicate review, bulk changes and observations are no longer in the interface; REST and MCP still have them.
 - **Note folders are in plain sight.** The notes sidebar has a Folders heading with a + button and a folder button beside the pencil, and empty folders are shown. The open note shows its folder under the title; that menu moves it to another folder or a new one, and offers the workspace's targets as folder names.
 - **A long group of findings no longer pushes the rest off the screen.** Findings and a target show the first five places of a weakness and the rest on request. A heading carries the colour of its severity, and names the site once when every place is on it.

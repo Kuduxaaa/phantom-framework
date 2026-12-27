@@ -194,6 +194,14 @@
       ]
     },
     {
+      "name": "github fine-grained pat",
+      "input": "token github_pat_11ABCDEFG0AbCdEfGhIjKlMn_OpQrStUvWx0123456789AbCdEfGhIjKlMnOpQrStUvWx01234567 here",
+      "output": "token •••••••• (GitHub token, 88 chars) here",
+      "kinds": [
+        "GitHub token"
+      ]
+    },
+    {
       "name": "slack token",
       "input": "slack xoxb-123456789012-abcdefABCDEF",
       "output": "slack •••••••• (Slack token, 30 chars)",
