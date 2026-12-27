@@ -31,6 +31,7 @@ EXPRESSIONS: Tuple[Tuple[str, str], ...] = (
     ('hash', f'#{{{LEFT}*{RIGHT}}}'),
     ('erb', f'<%= {LEFT}*{RIGHT} %>'),
     ('dollar-curly', f'${{{{{LEFT}*{RIGHT}}}}}'),
+    ('velocity', f'#set($p={LEFT}*{RIGHT})$p'),
 )
 
 LITERAL = f'{LEFT}*{RIGHT}'

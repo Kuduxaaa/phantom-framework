@@ -66,11 +66,18 @@ class SstiEngine(Engine):
 
                 return await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
 
-        async def check(item: Dict[str, Any]) -> None:
+        async def sample(item: Dict[str, Any]) -> Any:
             requests = item['requests']
             baseline = await send(item['method'], requests['base'])
             answers = await asyncio.gather(*(send(item['method'], requests[label]) for label in LABELS))
-            hit = next((product for product in (verdict(baseline, answer) for answer in answers) if product), None)
+
+            return next((product for product in (verdict(baseline, answer) for answer in answers) if product), None)
+
+        async def check(item: Dict[str, Any]) -> None:
+            hit = await sample(item)
+
+            if hit is not None and await sample(item) is None:
+                hit = None
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(items))
