@@ -332,6 +332,21 @@ const scans = {
     follows:     'follows from',
     narrows:     'a closer look at',
     alternative: 'another explanation for',
+    proof: {
+      title:   'Proof',
+      request: 'The request',
+      expect:  'What the answer must show',
+      control: 'The control (must not show it)',
+      negative:'inverted',
+      types: {
+        word:     'contains the text',
+        status:   'has the status',
+        regex:    'matches the pattern',
+        size:     'has the body length',
+        dsl:      'meets the condition',
+        callback: 'reached the callback',
+      },
+    },
     state: {
       open:         'Waiting',
       untested:     'Not tested',

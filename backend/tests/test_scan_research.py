@@ -202,6 +202,19 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     assert 'passed its checks 0 of 2' in site.mind.text('test', 2)
     assert 'do not tell the two apart' in site.mind.text('test', 3)
 
+    # The proof that backs the confirmed finding is now attached to the
+    # hypothesis the user reads, so the user can see the request, the
+    # expect checks, and the control — not just a one-line verdict.
+    assert row['proof'] is not None, 'the proof reaches the hypothesis read'
+    assert row['proof']['request']['method'] == 'GET'
+    assert '/invoices?id=2' in row['proof']['request']['url']
+    assert len(row['proof']['expect']) == 2
+    assert row['proof']['expect'][0]['type'] == 'status'
+    assert row['proof']['expect'][0]['status'] == [200]
+    assert row['proof']['expect'][1]['type'] == 'word'
+    assert 'customer-2' in row['proof']['expect'][1]['words']
+    assert '/invoices?id=9' in row['proof']['control']['url']
+
     checked = site.mind.text('check')
 
     assert 'customer-2' in checked and 'The address carries a plain number' not in checked and 'came back without signing in' not in checked

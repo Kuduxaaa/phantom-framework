@@ -27,6 +27,30 @@ export interface ResearchRef {
   id:   number
 }
 
+export interface ProofRequest {
+  method: string
+  url:    string
+  body:   string | null
+}
+
+export interface ExpectCheck {
+  type:     'word' | 'status' | 'regex' | 'size' | 'dsl' | 'callback'
+  part:     'body' | 'header' | 'all' | null
+  words:    string[]
+  status:   number[]
+  regex:    string[]
+  size:     number[]
+  dsl:      string[]
+  callback: string | null
+  negative: boolean
+}
+
+export interface Proof {
+  request: ProofRequest
+  expect:  ExpectCheck[]
+  control: ProofRequest
+}
+
 export interface Hypothesis {
   id:         number
   statement:  string
@@ -44,6 +68,7 @@ export interface Hypothesis {
   question:   string | null
   answer:     string | null
   finding_id: number | null
+  proof:      Proof | null
   created_at: string | null
 }
 

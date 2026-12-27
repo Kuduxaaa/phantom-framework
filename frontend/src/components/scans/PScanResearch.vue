@@ -10,7 +10,7 @@
 
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import type { Hypothesis } from '@/api/researchTypes'
+import type { ExpectCheck, Hypothesis, Proof } from '@/api/researchTypes'
 import PAgentRefChip from '@/components/agent/PAgentRefChip.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -39,6 +39,30 @@ const usage = computed<string>(() => t('scans.research.usage', { requests: data.
 const named = (id: number): string => data.value.hypotheses.find((item) => item.id === id)?.statement ?? `#${id}`
 
 const refs = (item: Hypothesis) => [...item.basis, ...item.evidence].filter((ref, place, all) => all.findIndex((other) => other.kind === ref.kind && other.id === ref.id) === place)
+
+function expectSummary(check: ExpectCheck): string {
+  const label = t(`scans.research.proof.types.${check.type}`)
+  let values = ''
+
+  if (check.type === 'word' && check.words.length) {
+    values = check.words.join(', ')
+  } else if (check.type === 'status' && check.status.length) {
+    values = check.status.join(', ')
+  } else if (check.type === 'regex' && check.regex.length) {
+    values = check.regex.join(', ')
+  } else if (check.type === 'size' && check.size.length) {
+    values = check.size.join(', ')
+  } else if (check.type === 'dsl' && check.dsl.length) {
+    values = check.dsl.join(', ')
+  } else if (check.type === 'callback' && check.callback) {
+    values = check.callback
+  }
+
+  const inverted = check.negative ? ` (${t('scans.research.proof.negative')})` : ''
+  const part = check.part && check.part !== 'body' ? ` [${check.part}]` : ''
+
+  return `${label}: ${values}${part}${inverted}`
+}
 
 async function say(): Promise<void> {
   if (text.value.trim() && await props.research.say(text.value.trim())) {
@@ -87,6 +111,24 @@ async function say(): Promise<void> {
               <dd class="p-research__refs"><PAgentRefChip v-for="ref in refs(item)" :key="`${ref.kind}:${ref.id}`" :item="ref" /></dd>
             </template>
           </dl>
+
+          <template v-if="item.proof">
+            <div class="p-research__proof">
+              <h4>{{ t('scans.research.proof.title') }}</h4>
+              <dl>
+                <dt>{{ t('scans.research.proof.request') }}</dt>
+                <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
+                <dt>{{ t('scans.research.proof.expect') }}</dt>
+                <dd>
+                  <ul class="p-research__checks">
+                    <li v-for="(check, index) in item.proof.expect" :key="index"><code>{{ expectSummary(check) }}</code></li>
+                  </ul>
+                </dd>
+                <dt>{{ t('scans.research.proof.control') }}</dt>
+                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code></dd>
+              </dl>
+            </div>
+          </template>
 
           <template v-if="stepsOf(data, item.id).length">
             <h4>{{ t('scans.research.steps') }}</h4>
@@ -308,6 +350,75 @@ async function say(): Promise<void> {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg-faint);
+}
+
+.p-research__proof {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-3);
+  background: var(--hover);
+}
+
+.p-research__proof h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-research__proof dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.p-research__proof dt {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--fg-faint);
+}
+
+.p-research__proof dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.p-research__proof-line {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-subtle);
+  white-space: pre-wrap;
+}
+
+.p-research__proof-body {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-faint);
+  white-space: pre-wrap;
+  max-height: 200px;
+  overflow: auto;
+}
+
+.p-research__checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.p-research__checks code {
+  display: inline;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-subtle);
 }
 
 .p-research__more footer {

@@ -10,9 +10,9 @@ from sqlalchemy import func, select
 
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
 from app.core.redaction.text import redact_text
-from app.models import Agent, AgentApproval, AgentConversation, AiUsage, ScanHypothesis, ScanResearchStep
+from app.models import Agent, AgentApproval, AgentConversation, AiUsage, Finding, ScanHypothesis, ScanResearchStep
 from app.schemas.scan import ScanConfig
-from app.schemas.scan_research import HypothesisRead, ResearchStepRead, ScanResearch
+from app.schemas.scan_research import ExpectCheckRead, HypothesisRead, ProofRead, ProofRequestRead, ResearchStepRead, ScanResearch
 from app.services.agents.access import refuse_agents
 from app.services.bridge.views import approval_read
 from app.services.scan_service import ScanService
@@ -49,6 +49,12 @@ class ScanResearchService(ScanService):
         approvals = await self._rows(select(AgentApproval).where(AgentApproval.conversation_id.in_(talks), AgentApproval.state == 'pending').order_by(AgentApproval.id)) if live else []
         public = dict((await self.session.execute(select(Agent.id, Agent.public_id).where(Agent.id.in_([row.requested_by_agent_id for row in approvals])))).all())
 
+        # Load the findings the confirmed hypotheses point at, so their
+        # evidence (the proof: request, expect checks, control) can be
+        # attached to the hypothesis the user reads.
+        finding_ids = [row.finding_id for row in rows if row.finding_id is not None]
+        findings = {row.id: row for row in (await self._rows(select(Finding).where(Finding.id.in_(finding_ids))))} if finding_ids else {}
+
         return ScanResearch(
             scan_id      = scan_id,
             live         = live,
@@ -56,7 +62,7 @@ class ScanResearchService(ScanService):
             max_requests = options.max_requests,
             tokens       = int(tokens),
             max_tokens   = options.max_tokens,
-            hypotheses   = [self._shown(row, live) for row in rows],
+            hypotheses   = [self._shown(row, live, findings.get(row.finding_id) if row.finding_id is not None else None) for row in rows],
             steps        = [ResearchStepRead.model_validate(step) for step in reversed(steps)],
             approvals    = [approval_read(row, public) for row in approvals],
         )
@@ -119,14 +125,80 @@ class ScanResearchService(ScanService):
         return await self.overview(scan_id)
 
     @staticmethod
-    def _shown(row: ScanHypothesis, live: bool) -> HypothesisRead:
+    def _shown(row: ScanHypothesis, live: bool, finding: Optional[Finding] = None) -> HypothesisRead:
         """
         A hypothesis; one a finished scan left half tested is unsettled.
         """
 
         read = HypothesisRead.model_validate(row)
 
-        return read if live or row.state not in ('testing', 'checking') else read.model_copy(update={'state': 'inconclusive', 'reason': UNFINISHED})
+        if live or row.state not in ('testing', 'checking'):
+            settled = read
+        else:
+            settled = read.model_copy(update={'state': 'inconclusive', 'reason': UNFINISHED})
+
+        # Attach the proof from the finding's evidence, so the user can
+        # see the request, the expect checks, and the control that back
+        # the confirmed finding — not just a one-line verdict.
+        proof = ScanResearchService._proof_of(finding)
+
+        if proof is not None:
+            return settled.model_copy(update={'proof': proof})
+
+        return settled
+
+    @staticmethod
+    def _proof_of(finding: Optional[Finding]) -> Optional[ProofRead]:
+        """
+        Build a ProofRead from the finding's evidence JSON, redacted.
+
+        The research engine stores the proof in evidence under `expect`,
+        `control` and `matches` when it records a confirmed hypothesis.
+        """
+
+        if finding is None or not isinstance(finding.evidence, dict):
+            return None
+
+        evidence = finding.evidence
+        matches = evidence.get('matches') or []
+
+        if not matches:
+            return None
+
+        first = matches[0] if isinstance(matches, list) else {}
+        request = ProofRequestRead(
+            method = str(first.get('method') or 'GET'),
+            url    = redact_text(str(first.get('url') or '')),
+            body   = redact_text(str(first.get('body') or ''))[:4000] if first.get('body') else None,
+        )
+
+        expect_raw = evidence.get('expect') or []
+        expect = []
+
+        for item in expect_raw:
+            if not isinstance(item, dict):
+                continue
+
+            expect.append(ExpectCheckRead(
+                type     = str(item.get('type') or 'word'),
+                part     = item.get('part'),
+                words    = [redact_text(str(word)) for word in (item.get('words') or [])],
+                status   = list(item.get('status') or []),
+                regex    = [redact_text(str(pattern)) for pattern in (item.get('regex') or [])],
+                size     = list(item.get('size') or []),
+                dsl      = [redact_text(str(expression)) for expression in (item.get('dsl') or [])],
+                callback = redact_text(str(item.get('callback') or '')) or None,
+                negative = bool(item.get('negative')),
+            ))
+
+        control_desc = str(evidence.get('control') or '')
+        control = ProofRequestRead(
+            method = 'GET',
+            url    = redact_text(control_desc) or '',
+            body   = None,
+        )
+
+        return ProofRead(request=request, expect=expect, control=control)
 
     async def _rows(self, query: Any) -> List[Any]:
         return list((await self.session.execute(query)).scalars())

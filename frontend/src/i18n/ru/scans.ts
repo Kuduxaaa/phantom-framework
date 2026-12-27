@@ -334,6 +334,21 @@ const scans: ScansMessages = {
     follows:     'следует из',
     narrows:     'уточняет',
     alternative: 'другое объяснение для',
+    proof: {
+      title:   'Доказательство',
+      request: 'Запрос',
+      expect:  'Что должно быть в ответе',
+      control: 'Контроль (не должен показать это)',
+      negative:'инвертировано',
+      types: {
+        word:     'содержит текст',
+        status:   'имеет статус',
+        regex:    'совпадает с шаблоном',
+        size:     'длина тела равна',
+        dsl:      'выполняет условие',
+        callback: 'обратился к callback',
+      },
+    },
     state: {
       open:         'Ждёт',
       untested:     'Не проверено',

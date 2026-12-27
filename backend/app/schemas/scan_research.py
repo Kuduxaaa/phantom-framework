@@ -15,6 +15,43 @@ Said = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 State = Literal['open', 'testing', 'needs_input', 'checking', 'confirmed', 'refuted', 'inconclusive', 'dropped']
 
 
+class ProofRequestRead(ReadSchema):
+    """
+    The request of a proof, as the user reads it.
+    """
+
+    method: str
+    url:    str
+    body:   Optional[str] = None
+
+
+class ExpectCheckRead(ReadSchema):
+    """
+    One check of a proof, as the user reads it.
+    """
+
+    type:     str
+    part:     Optional[str] = None
+    words:    List[str] = Field(default_factory=list)
+    status:   List[int] = Field(default_factory=list)
+    regex:    List[str] = Field(default_factory=list)
+    size:     List[int] = Field(default_factory=list)
+    dsl:      List[str] = Field(default_factory=list)
+    callback: Optional[str] = None
+    negative: bool = False
+
+
+class ProofRead(ReadSchema):
+    """
+    The proof that backs a confirmed finding: the request, the checks on
+    its answer, and the control that must not pass them.
+    """
+
+    request: ProofRequestRead
+    expect:  List[ExpectCheckRead]
+    control: ProofRequestRead
+
+
 class ResearchModel(ReadSchema):
     """
     The model scans research with.
@@ -62,6 +99,7 @@ class HypothesisRead(ReadSchema):
     question:   Optional[str] = None
     answer:     Optional[str] = None
     finding_id: Optional[int] = None
+    proof:      Optional[ProofRead] = None
     created_at: Optional[UTCDateTime] = None
 
 
