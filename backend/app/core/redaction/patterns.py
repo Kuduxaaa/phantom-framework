@@ -59,6 +59,12 @@ QUERY_PARAM = re.compile(rf'([?&;])([^=&#{JS_SPACE}]+)=([^&#{JS_SPACE}]*)')
 
 JSON_FIELD = re.compile(rf'"([^"\\]{{1,64}})"([{JS_SPACE}]*:[{JS_SPACE}]*)"((?:\\{JS_DOT}|[^"\\])*)"')
 
+# A numeric value under a key, so a numeric secret (a PIN, a one-time
+# code, an account number) is masked on the text-scan path as the parsed
+# walker already masks it. Booleans and null are left, as the walker
+# leaves them: they carry no secret.
+JSON_NUMBER = re.compile(rf'"([^"\\]{{1,64}})"([{JS_SPACE}]*:[{JS_SPACE}]*)(-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)')
+
 FORM_FIELD = re.compile(rf'(^|[&{JS_SPACE}])([A-Za-z0-9_.\-\[\]]{{1,64}})=((?:[^&{JS_SPACE}]*[^&;{JS_SPACE}])?)')
 
 

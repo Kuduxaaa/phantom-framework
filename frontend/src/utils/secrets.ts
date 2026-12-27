@@ -53,6 +53,10 @@ const FORMATS: { kind: string; pattern: RegExp }[] = [
 
 const QUERY_PARAM = /([?&;])([^=&#\s]+)=([^&#\s]*)/g
 const JSON_FIELD = /"([^"\\]{1,64})"(\s*:\s*)"((?:\\.|[^"\\])*)"/g
+// A numeric value under a key, so a numeric secret is masked on the
+// text-scan path as the parsed walker already masks it. Booleans and null
+// are left. Kept in step with JSON_NUMBER in the backend.
+const JSON_NUMBER = /"([^"\\]{1,64})"(\s*:\s*)(-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/g
 const FORM_FIELD = /(^|[&\s])([A-Za-z0-9_.\-[\]]{1,64})=((?:[^&\s]*[^&;\s])?)/g
 
 /**
@@ -258,6 +262,14 @@ export function findSecrets(text: string): SecretSpan[] {
   for (const match of text.matchAll(JSON_FIELD)) {
     if (isSensitiveName(match[1]!)) {
       const start = (match.index ?? 0) + match[1]!.length + 2 + match[2]!.length + 1
+
+      push(spans, start, start + match[3]!.length, 'field')
+    }
+  }
+
+  for (const match of text.matchAll(JSON_NUMBER)) {
+    if (isSensitiveName(match[1]!)) {
+      const start = (match.index ?? 0) + match[1]!.length + 2 + match[2]!.length
 
       push(spans, start, start + match[3]!.length, 'field')
     }

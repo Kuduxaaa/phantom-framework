@@ -3,6 +3,14 @@
   "placeholder": "•••••••• (<kind>, <n> chars)",
   "text": [
     {
+      "name": "numeric value under a sensitive key is masked",
+      "input": "{\"otp\": 123456, \"count\": 42}",
+      "output": "{\"otp\": •••••••• (field, 6 chars), \"count\": 42}",
+      "kinds": [
+        "field"
+      ]
+    },
+    {
       "name": "multipart form-data masks a sensitive field value",
       "input": "----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"client_secret\"\r\n\r\nSbb0mY-super-secret\r\n----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"username\"\r\n\r\nalice\r\n----WebKitFormBoundaryAbC123--\r\n",
       "output": "----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"client_secret\"\r\n\r\n•••••••• (field, 19 chars)\r\n----WebKitFormBoundaryAbC123\r\nContent-Disposition: form-data; name=\"username\"\r\n\r\nalice\r\n----WebKitFormBoundaryAbC123--\r\n",

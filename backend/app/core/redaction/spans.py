@@ -18,6 +18,7 @@ from app.core.redaction.patterns import (
     FORM_FIELD,
     FORMATS,
     JSON_FIELD,
+    JSON_NUMBER,
     QUERY_PARAM,
     auth_scheme,
     is_sensitive_header,
@@ -135,6 +136,12 @@ def parameter_spans(text: str, spans: List[SecretSpan]) -> None:
     for match in JSON_FIELD.finditer(text):
         if is_sensitive_name(match.group(1)):
             start = match.start() + len(match.group(1)) + 2 + len(match.group(2)) + 1
+
+            push(spans, start, start + len(match.group(3)), 'field')
+
+    for match in JSON_NUMBER.finditer(text):
+        if is_sensitive_name(match.group(1)):
+            start = match.start() + len(match.group(1)) + 2 + len(match.group(2))
 
             push(spans, start, start + len(match.group(3)), 'field')
 
