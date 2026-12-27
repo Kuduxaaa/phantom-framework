@@ -414,6 +414,54 @@
     {
       "name": "state",
       "sensitive": false
+    },
+    {
+      "name": "accessToken",
+      "sensitive": true
+    },
+    {
+      "name": "refreshToken",
+      "sensitive": true
+    },
+    {
+      "name": "clientSecret",
+      "sensitive": true
+    },
+    {
+      "name": "userPassword",
+      "sensitive": true
+    },
+    {
+      "name": "_authToken",
+      "sensitive": true
+    },
+    {
+      "name": "apiKey",
+      "sensitive": true
+    },
+    {
+      "name": "sessionId",
+      "sensitive": true
+    },
+    {
+      "name": "XSRF-TOKEN",
+      "sensitive": true
+    },
+    {
+      "name": "zip_code",
+      "sensitive": false
+    },
+    {
+      "name": "primaryKey",
+      "sensitive": false
+    },
+    {
+      "name": "publicKey",
+      "sensitive": false
+    },
+    {
+      "name": "tokenizer",
+      "sensitive": false
     }
   ]
 }

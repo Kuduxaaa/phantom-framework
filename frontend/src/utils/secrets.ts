@@ -25,7 +25,16 @@ export type SecretFinder = (text: string) => SecretSpan[]
 
 const SENSITIVE_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie)$|(token|secret|session|password|passwd|api[-_]?key|auth|credential|signature)/i
 
-const SENSITIVE_NAME = /^(password|passwd|pwd|pass|secret|client_secret|token|access_token|refresh_token|id_token|auth|auth_token|authorization|api_key|apikey|api-key|x-api-key|key|private_key|session|session_id|sessionid|sid|jwt|bearer|code|otp|signature|sig|credential|credentials|csrf|csrf_token|xsrf_token)$/i
+// Matched against the canonical form of a name (see `canonicalName`): a
+// lower-case, `_`-delimited spelling, so `accessToken`, `access-token`
+// and `AccessToken` all read as `access_token`. The strongly sensitive
+// words are matched wherever they sit as a whole `_`-delimited word, so a
+// prefix or suffix (`userPassword`, `x_access_token`) does not hide them;
+// the broad, often-innocent words (`key`, `code`, `session`) match only
+// as the whole name, so `zip_code` or `primaryKey` is not masked for no
+// reason. Kept in step with `is_sensitive_name` in the backend.
+const SENSITIVE_NAME =
+  /(?:^|_)(?:password|passwd|secret|token|auth|authorization|jwt|bearer|otp|signature|credential|credentials|csrf|xsrf|apikey|access_token|refresh_token|id_token|auth_token|client_secret|api_key|private_key|session_id|session_token|csrf_token|xsrf_token)(?:_|$)|^(?:key|code|pass|pwd|sid|sig|session|sessionid)$/
 
 const SCHEME = /^(Bearer|Basic|Digest|Token|Negotiate|NTLM|AWS4-HMAC-SHA256)\s+/i
 
@@ -55,10 +64,32 @@ export function isSensitiveHeader(name: string): boolean {
 }
 
 /**
- * Whether a parameter or JSON field name carries credentials.
+ * The canonical spelling of a parameter or field name: lower case, with
+ * every word break written as a single `_`, so the case style a name
+ * happens to use does not change whether it reads as sensitive.
+ * `accessToken`, `access-token`, `AccessToken` and `access_token` all
+ * canonicalise to `access_token`. Kept in step with `canonical_name` in
+ * the backend.
+ */
+function canonicalName(name: string): string {
+  return name
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2')
+    .replace(/[\s\-.]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .toLowerCase()
+}
+
+/**
+ * Whether a parameter or JSON field name carries credentials. Matched in
+ * the canonical spelling, so a credential word is seen whatever case
+ * style or affix the name uses (`accessToken`, `userPassword`), not only
+ * the bare `access_token` form.
  */
 export function isSensitiveName(name: string): boolean {
-  return SENSITIVE_NAME.test(name.trim())
+  return SENSITIVE_NAME.test(canonicalName(name))
 }
 
 /**

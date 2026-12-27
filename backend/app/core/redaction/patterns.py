@@ -28,12 +28,28 @@ SENSITIVE_HEADER = re.compile(
     re.IGNORECASE,
 )
 
+# Matched against the canonical form of a name (see `canonical_name`): a
+# lower-case, `_`-delimited spelling, so `accessToken`, `access-token` and
+# `AccessToken` all read as `access_token`. The strongly sensitive words
+# are matched wherever they sit as a whole `_`-delimited word, so a prefix
+# or suffix (`userPassword`, `x_access_token`) does not hide them; the
+# broad, often-innocent words (`key`, `code`, `session`) match only as the
+# whole name, so `zip_code` or `primaryKey` is not masked for no reason.
 SENSITIVE_NAME = re.compile(
-    r'(password|passwd|pwd|pass|secret|client_secret|token|access_token|refresh_token|id_token|auth|'
-    r'auth_token|authorization|api_key|apikey|api-key|x-api-key|key|private_key|session|session_id|'
-    r'sessionid|sid|jwt|bearer|code|otp|signature|sig|credential|credentials|csrf|csrf_token|xsrf_token)',
-    re.IGNORECASE,
+    r'(?:^|_)(?:'
+    r'password|passwd|secret|token|auth|authorization|jwt|bearer|otp|signature|'
+    r'credential|credentials|csrf|xsrf|apikey|'
+    r'access_token|refresh_token|id_token|auth_token|client_secret|api_key|private_key|'
+    r'session_id|session_token|csrf_token|xsrf_token'
+    r')(?:_|$)'
+    r'|^(?:key|code|pass|pwd|sid|sig|session|sessionid)$'
 )
+
+_CAMEL_BOUNDARY = re.compile(r'([a-z0-9])([A-Z])')
+_CAMEL_ACRONYM = re.compile(r'([A-Z])([A-Z][a-z])')
+_NAME_SEPARATOR = re.compile(r'[\s\-.]+')
+_NAME_RUN = re.compile(r'_+')
+_NAME_EDGE = re.compile(r'^_+|_+$')
 
 SCHEME = re.compile(rf'(Bearer|Basic|Digest|Token|Negotiate|NTLM|AWS4-HMAC-SHA256)[{JS_SPACE}]+', re.IGNORECASE)
 
@@ -108,9 +124,40 @@ def is_sensitive_header(name: str) -> bool:
     return not name.lower().startswith(POLICY_HEADERS) and SENSITIVE_HEADER.search(name) is not None
 
 
+def canonical_name(name: str) -> str:
+    """
+    The canonical spelling of a parameter or field name: lower case, with
+    every word break written as a single `_`, so that the case style a
+    name happens to use does not change whether it reads as sensitive.
+
+    `accessToken`, `access-token`, `AccessToken` and `access_token` all
+    canonicalise to `access_token`.
+
+    Args:
+        name: Parameter or field name.
+
+    Returns:
+        The lower-case, underscore-delimited spelling.
+    """
+
+    name = js_trim(name)
+    name = _CAMEL_BOUNDARY.sub(r'\1_\2', name)
+    name = _CAMEL_ACRONYM.sub(r'\1_\2', name)
+    name = _NAME_SEPARATOR.sub('_', name)
+    name = _NAME_RUN.sub('_', name)
+    name = _NAME_EDGE.sub('', name)
+
+    return name.lower()
+
+
 def is_sensitive_name(name: str) -> bool:
     """
     Whether a parameter or JSON field name carries credentials.
+
+    The name is matched in its canonical spelling (`canonical_name`), so a
+    credential word is seen whatever case style or affix the name uses:
+    `accessToken`, `userPassword` and `x_access_token` all read as
+    sensitive, not only the bare `access_token` form.
 
     Args:
         name: Parameter or field name.
@@ -119,7 +166,7 @@ def is_sensitive_name(name: str) -> bool:
         True for names such as password, token or client_secret.
     """
 
-    return SENSITIVE_NAME.fullmatch(js_trim(name)) is not None
+    return SENSITIVE_NAME.search(canonical_name(name)) is not None
 
 
 def auth_scheme(value: str) -> str:
