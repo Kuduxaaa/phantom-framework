@@ -104,7 +104,7 @@ class SignatureEngine(Engine):
     title = 'Signatures'
     description = 'Runs active detection signatures, fuzzing parameters discovered by earlier stages.'
     consumes = ('endpoints',)
-    produces = ('findings',)
+    produces = ('findings', 'signature_coverage')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -136,6 +136,7 @@ class SignatureEngine(Engine):
         state = {'done': 0, 'matched': 0, 'errors': 0, 'skipped': 0}
         skip_reasons: Counter[str] = Counter()
         semaphore = asyncio.Semaphore(max(1, concurrency // 2))
+        coverage: List[Dict[str, Any]] = []
 
         await context.log(f'Running {total} signatures against {context.base_url}')
         await context.progress(self.name, 0, total)
@@ -170,6 +171,17 @@ class SignatureEngine(Engine):
                     await scanner.close()
 
                 state['done'] += 1
+
+                sig_id = definition.get('id') or ''
+                sig_name = definition.get('name') or sig_id
+                outcome = 'matched' if result.get('matched') else 'skipped' if result.get('skipped') else 'error' if result.get('success') is False else 'clean'
+
+                coverage.append({
+                    'id':      sig_id,
+                    'name':    sig_name,
+                    'outcome': outcome,
+                    'severity': (definition.get('severity') or '').lower(),
+                })
 
                 if result.get('skipped'):
                     state['skipped'] += 1
@@ -228,6 +240,13 @@ class SignatureEngine(Engine):
 
         if stopped is not None:
             raise stopped
+
+        # Publish signature coverage for the research engine: which
+        # signatures ran, against what, and what they found (matched,
+        # clean, skipped or error). A model that suspects a problem the
+        # signatures test can see that they were already tried and did not
+        # match, instead of re-running the same payloads.
+        context.publish('signature_coverage', coverage)
 
         return {
             'signatures': total,

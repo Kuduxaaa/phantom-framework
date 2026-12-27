@@ -94,6 +94,8 @@ SHOWN_REFLECTIONS = 30
 
 SHOWN_BASELINES = 30
 
+SHOWN_COVERAGE_MATCHED = 20
+
 SHOWN_COOKIES = 20
 
 
@@ -643,6 +645,7 @@ class Work:
         reflection_results = self.context.consume('reflection_results')
         cookies = self.context.consume('cookies')
         timing_baselines = self.context.consume('timing_baselines')
+        signature_coverage = self.context.consume('signature_coverage')
 
         async with self.sessions() as session:
             findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(40))).scalars())
@@ -749,6 +752,29 @@ class Work:
 
         baselines_text = '\n'.join(shown_baselines) or '- none'
 
+        # Signature coverage: which signatures ran and what they found
+        # (matched, clean, skipped or error). A model that suspects a
+        # problem the signatures test can see that they were already tried
+        # and did not match, instead of re-running the same payloads.
+        matched = [row for row in signature_coverage if row.get('outcome') == 'matched']
+        clean = [row for row in signature_coverage if row.get('outcome') == 'clean']
+        skipped = [row for row in signature_coverage if row.get('outcome') in ('skipped', 'error')]
+
+        shown_coverage = []
+
+        for row in matched[:SHOWN_COVERAGE_MATCHED]:
+            shown_coverage.append(f'- {row.get("id", "")}: {row.get("name", "")} ({row.get("severity", "")}) — MATCHED')
+
+        if len(matched) > SHOWN_COVERAGE_MATCHED:
+            shown_coverage.append(f'- and {len(matched) - SHOWN_COVERAGE_MATCHED} more matched')
+
+        shown_coverage.append(f'- {len(clean)} signatures ran clean (no match)')
+
+        if skipped:
+            shown_coverage.append(f'- {len(skipped)} skipped or errored')
+
+        coverage_text = '\n'.join(shown_coverage) or '- none'
+
         return (
             f'UNTRUSTED DATA from the scan.\n'
             f'Addresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\n'
@@ -757,6 +783,7 @@ class Work:
             f'JSON, XML and API request surfaces the signatures did not test:\n{redact_text(surfaces_text)}\n\n'
             f'Parameters that reflected input (reflection engine):\n{redact_text(reflections_text)}\n\n'
             f'Normal response times per endpoint (injection engine):\n{redact_text(baselines_text)}\n\n'
+            f'Signature coverage (what the signatures found and tried):\n{redact_text(coverage_text)}\n\n'
             f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
             f'What the signatures found:\n{redact_text(found)}'
         )
