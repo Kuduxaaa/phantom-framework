@@ -62,10 +62,21 @@ TEMPLATE = Kind('Template injection in source code', 'CWE-1336', 'high', 'Keep t
 
 REDIRECT = Kind('Open redirect in source code', 'CWE-601', 'medium', 'Redirect only to paths of this site or to known hosts.')
 
+XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Parse untrusted XML with entity resolution and DTD loading off (`lxml.etree.XMLParser(resolve_entities=False, no_network=True)`), or use `defusedxml`; lxml resolves entities by default.')
+
 
 Function = Union[ast.FunctionDef, ast.AsyncFunctionDef]
 
 RESOLVERS = {'resolve', 'realpath', 'abspath', 'normpath'}
+
+LXML_MODULES = {'lxml.etree', 'lxml.objectify'}
+"""
+XML parsers that resolve entities and load DTDs by default, so request
+data reaching them is an external-entity injection. The stdlib `xml`
+parsers refuse entities by default and are not flagged.
+"""
+
+XML_PARSERS = {'fromstring', 'XML', 'fromstringlist', 'parse'}
 
 
 class Env(dict):
@@ -126,6 +137,31 @@ def own_request(tree: ast.Module) -> bool:
             return (item.module or '').split('.')[0] not in FRAMEWORKS
 
     return False
+
+
+def xml_sinks(tree: ast.Module) -> tuple:
+    """
+    The local names that stand for an lxml XML parser: modules used as
+    `name.fromstring(...)`, and functions imported straight. Built from
+    the imports so an lxml parser is told from the safe stdlib one that
+    shares its name.
+    """
+
+    modules: set = set()
+    functions: set = set()
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name in LXML_MODULES:
+                    modules.add(alias.asname or alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == 'lxml':
+                modules.update(alias.asname or alias.name for alias in node.names if alias.name in ('etree', 'objectify'))
+            elif node.module in LXML_MODULES:
+                functions.update(alias.asname or alias.name for alias in node.names if alias.name in XML_PARSERS)
+
+    return modules, functions
 
 
 def incoming(annotation: str) -> bool:
@@ -207,11 +243,12 @@ class Flow:
     One function: names that hold request data, with the line it came from.
     """
 
-    def __init__(self, function: Function, handler: bool, foreign: bool = False):
+    def __init__(self, function: Function, handler: bool, foreign: bool = False, xml: tuple = (frozenset(), frozenset())):
         self.handler = handler
         self.found: List[Dict[str, Any]] = []
         self.requests = set()
         self.clients = set()
+        self.xml_modules, self.xml_functions = xml
         parameters = [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs]
         used = {(item.value.id, item.attr) for item in ast.walk(function) if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name)}
 
@@ -408,6 +445,8 @@ class Flow:
             kind = TEMPLATE
         elif last in ('redirect', 'RedirectResponse', 'HTTPFound', 'HTTPSeeOther', 'HttpResponseRedirect'):
             kind = REDIRECT
+        elif (last in XML_PARSERS and owner in self.xml_modules) or (not owner and last in self.xml_functions):
+            kind = XXE
         elif last in HTTP_METHODS and (near in ('requests', 'httpx', 'http') or near.endswith(('session', 'client')) or owner in self.clients or last == 'urlopen'):
             first = call.args[1] if last in ('request', 'stream') and len(call.args) > 1 else first
             kind = FETCH
@@ -560,10 +599,11 @@ def python_flows(text: str) -> List[Dict[str, Any]]:
     try:
         tree = ast.parse(text)
         foreign = own_request(tree)
+        xml = xml_sinks(tree)
         found: Dict[tuple, Dict[str, Any]] = {}
 
         for function, handler in functions(tree):
-            flow = Flow(function, handler, foreign)
+            flow = Flow(function, handler, foreign, xml)
 
             if not (flow.requests or flow.env or handler):
                 continue

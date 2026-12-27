@@ -289,7 +289,11 @@ kept, unpacked to disk or run, and the code never leaves your computer.
 - In Python, a value from a request is followed inside each function to a
   call that must not receive it as is: SQL built from text, a shell command,
   `eval`, unsafe deserialization, a file path, an outgoing request, a
-  template or a redirect. A value converted with `int`, checked against a
+  template, a redirect, or XML parsed with `lxml` (`etree`/`objectify`
+  `fromstring`, `XML`, `parse`), whose parser resolves entities and loads
+  DTDs by default (external-entity injection); the safe stdlib `xml` parser
+  of the same name is told apart by the import and not reported. A value
+  converted with `int`, checked against a
   list or passed through a function Phantom does not know is dropped, so
   what is reported is usually real and a weakness that spans functions is
   missed.
