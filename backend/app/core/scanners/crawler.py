@@ -175,7 +175,8 @@ class Crawler:
         Args:
             http_client: Shared HTTPClient instance for requests.
             max_depth: Maximum link depth to follow from start URL.
-            max_pages: Maximum number of pages to fetch.
+            max_pages: Maximum number of pages to fetch, not counting the
+                usual locations `api_metadata` asks for.
             concurrency: Maximum concurrent HTTP requests.
             api_metadata: Also ask for an API description at the usual
                 locations (`/openapi.json`, `/swagger.json`,
@@ -197,6 +198,7 @@ class Crawler:
         self._menu_cut = False
 
         self._visited: Set[str] = set()
+        self._guessed: Set[str] = set()
         self._answered = 0
         self._seen_params: Set[tuple] = set()
         self._injection_paths: List[str] = []
@@ -246,19 +248,17 @@ class Crawler:
         origin = f'{parsed.scheme}://{parsed.netloc}'
 
         if self.api_metadata:
-            queue.extend((f'{origin}{path}', 1) for path in API_DOCUMENTS)
-
-            for path in (ROBOTS, *SITEMAPS):
-                document = f'{origin}{path}'
-                self._directories.add(self._normalize(document))
-                queue.append((document, 1))
+            guesses = [f'{origin}{path}' for path in (*API_DOCUMENTS, ROBOTS, *SITEMAPS)]
+            queue.extend((document, 1) for document in guesses)
+            self._guessed.update(self._normalize(document) for document in guesses)
+            self._directories.update(self._normalize(f'{origin}{path}') for path in (ROBOTS, *SITEMAPS))
 
         sem = asyncio.Semaphore(self.concurrency)
 
-        while queue and len(self._visited) < self.max_pages:
+        while queue and self._room() > 0:
             batch = []
 
-            while queue and len(batch) < self.concurrency and len(self._visited) < self.max_pages:
+            while queue and len(batch) < self.concurrency and self._room() > 0:
                 url, depth = queue.pop(0)
                 norm = self._normalize(url)
 
@@ -385,6 +385,15 @@ class Crawler:
             'menus': [{'path': menu['path'], 'choices': menu['choices'], 'opened': menu['opened'], 'pages': menu['pages']} for menu in self._menus_seen.values()],
         }
 
+    def _room(self) -> int:
+        """
+        How many more pages the limit allows. The usual locations asked on
+        a guess do not count: they would use up a small limit before the
+        first page the site links to.
+        """
+
+        return max(0, self.max_pages - len(self._visited - self._guessed))
+
     async def _read_menu(self, form: Dict[str, Any], action: str, depth: int, queue: List[tuple], sem: asyncio.Semaphore) -> None:
         """
         Queue the pages a menu opens. A few of its choices go first: only
@@ -420,7 +429,7 @@ class Crawler:
             return
 
         seen['opened'] = True
-        room = min(MAX_CHOICES, max(0, self.max_pages - len(self._visited)))
+        room = min(MAX_CHOICES, self._room())
         rest = [value for value, _label in menu.choices if value not in first]
         self._menu_cut = self._menu_cut or len(rest) > room
 

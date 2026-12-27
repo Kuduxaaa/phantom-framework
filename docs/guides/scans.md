@@ -47,7 +47,7 @@ under the same policy as the proxy.
 |---|---|---|
 | `engines` | `crawler`, `reflection`, `headers`, `injection`, `redirect`, `traversal`, `ssti`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed). Every installed scan engine runs by default. Add `research` for [research with a model](./scan-research.md) |
 | `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
-| `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
+| `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most; the usual locations `crawl.api_metadata` asks for are not counted |
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
 | `crawl.menus` | `true` | Also post the choices of a form that is only a menu, to read the pages it opens, see [Engines](#engines). **Open the pages of menus** in the new-scan form. On by default; turn it off where an extra POST could do harm |
 | `crawl.api_metadata` | `true` | Also ask at the usual locations for an API description (`/openapi.json`, `/swagger.json`, `/v3/api-docs`) and for `/robots.txt` and `/sitemap.xml`, and follow the addresses they name |
