@@ -42,8 +42,11 @@ of its thinking.
    explanation for the same thing.
 3. **Prove.** To call something confirmed, the model must hand over a
    request, the checks its answer must pass, and a control request whose
-   answer must not pass them. The checks are `word`, `status`, `regex`,
-   `size`, `dsl` and `callback`. Use `dsl` for a timing check (`duration > 5`)
+   answer must not pass them. The model is given the crawler's endpoints,
+   the forms it found with their inputs, the parameter values seen in
+   traffic, the JSON/XML/API request surfaces the signatures did not test,
+   and what the signatures already found. The checks are `word`, `status`,
+   `regex`, `size`, `dsl` and `callback`. Use `dsl` for a timing check (`duration > 5`)
    to prove a blind injection that only answers slowly — time-based SQLi,
    blind command injection — `regex` for an error pattern, `size` for a
    length difference, `callback` for a blind vulnerability that calls back

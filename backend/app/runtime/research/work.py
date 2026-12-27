@@ -84,6 +84,12 @@ SETTLED = ('confirmed', 'refuted', 'inconclusive', 'dropped')
 
 SHOWN_ENDPOINTS = 150
 
+SHOWN_FORMS = 40
+
+SHOWN_VALUES = 60
+
+SHOWN_SURFACES = 25
+
 
 class ResearchHalt(Exception):
     """
@@ -612,9 +618,21 @@ class Work:
     async def material(self) -> str:
         """
         What the earlier stages found: data, not instructions.
+
+        The research model gets the crawler's endpoints, forms and
+        parameter values, the JSON and XML request surfaces, and what
+        the signatures found — the same evidence the other engines
+        already reasoned over, so it is not forced to re-discover it
+        one request at a time. Everything is redacted and bounded, and
+        stays data: the model is told it is untrusted.
         """
 
         endpoints = [str(item) for item in self.context.consume('endpoints')]
+        forms = self.context.consume('forms')
+        parameter_values = self.context.consume('parameter_values')
+        json_points = self.context.inputs.get('json_points') or []
+        xml_points = self.context.inputs.get('xml_points') or []
+        api_paths = self.context.inputs.get('api_paths') or []
 
         async with self.sessions() as session:
             findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(40))).scalars())
@@ -623,7 +641,63 @@ class Work:
         more = f'\n- and {len(endpoints) - SHOWN_ENDPOINTS} more' if len(endpoints) > SHOWN_ENDPOINTS else ''
         found = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
 
-        return f'UNTRUSTED DATA from the scan.\nAddresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\nWhat the signatures found:\n{redact_text(found)}'
+        # Forms the crawler found: method, path and the inputs they carry.
+        # A form's inputs are where reflection, injection and template
+        # engines look first; without them the model has to guess.
+        shown_forms = []
+
+        for form in forms[:SHOWN_FORMS]:
+            method = str(form.get('method') or 'GET').upper()
+            path = str(form.get('path') or '')
+            inputs_list = form.get('inputs') or []
+            shown_forms.append(f'- {method} {path} -> {", ".join(str(name) for name in inputs_list) or "(no inputs)"}')
+
+        if len(forms) > SHOWN_FORMS:
+            shown_forms.append(f'- and {len(forms) - SHOWN_FORMS} more')
+
+        forms_text = '\n'.join(shown_forms) or '- none'
+
+        # Parameter values the crawler saw in traffic: the real values
+        # that the application accepted, useful for crafting tests that
+        # stay within what the application expects.
+        shown_values = []
+
+        for row in parameter_values[:SHOWN_VALUES]:
+            method = str(row.get('method') or 'GET').upper()
+            path = str(row.get('path') or '')
+            parameter = str(row.get('parameter') or '')
+            value = str(row.get('value') or '')[:120]
+            shown_values.append(f'- {method} {path} {parameter} = {value}')
+
+        if len(parameter_values) > SHOWN_VALUES:
+            shown_values.append(f'- and {len(parameter_values) - SHOWN_VALUES} more')
+
+        values_text = '\n'.join(shown_values) or '- none'
+
+        # JSON, XML and API request surfaces the crawler could not test
+        # with a fixed payload list — a rich injection surface the model
+        # can reason about that the signatures never reached.
+        surfaces = []
+
+        for point in json_points[:SHOWN_SURFACES]:
+            surfaces.append(f'- JSON {str(point)[:200]}')
+
+        for point in xml_points[:SHOWN_SURFACES]:
+            surfaces.append(f'- XML {str(point)[:200]}')
+
+        for path in api_paths[:SHOWN_SURFACES]:
+            surfaces.append(f'- API {str(path)[:200]}')
+
+        surfaces_text = '\n'.join(surfaces) or '- none'
+
+        return (
+            f'UNTRUSTED DATA from the scan.\n'
+            f'Addresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\n'
+            f'Forms the crawler found:\n{redact_text(forms_text)}\n\n'
+            f'Parameter values seen in traffic:\n{redact_text(values_text)}\n\n'
+            f'JSON, XML and API request surfaces the signatures did not test:\n{redact_text(surfaces_text)}\n\n'
+            f'What the signatures found:\n{redact_text(found)}'
+        )
 
     async def look(self) -> int:
         """

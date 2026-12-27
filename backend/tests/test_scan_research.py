@@ -561,3 +561,39 @@ def test_a_callback_proof_confirms_a_blind_ssrf(client: TestClient, lab: Lab) ->
 
     assert finding['title'] == 'The url parameter fetches any address'
     assert finding['severity'] == 'high'
+
+
+def test_the_model_sees_the_crawls_forms_and_parameter_values(client: TestClient, lab: Lab) -> None:
+    """
+    The research model is given the crawler's forms and the parameter
+    values it saw in traffic, not just the endpoints and the findings.
+    Without this, the model is forced to re-discover what the scan
+    already found, one request at a time, and misses the injection
+    surface the other engines already reasoned over.
+    """
+
+    def shop_with_form(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/search':
+            q = request.query.get('q', '')
+
+            return web.Response(text=f'Results for {q}', content_type='text/html')
+
+        return web.Response(text='<form action="/search" method="GET"><input name="q" value="default"><a href="/invoices?id=1">Invoice</a></form>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), shop_with_form) as form_lab:
+        site = Bench(client, form_lab, {'look': [idea('The search reflects its input', priority=1)], 'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')]})
+        scan_id = site.start()
+        site.ended(scan_id)
+
+    look_text = site.mind.text('look')
+
+    # The crawler found the search form with its input.
+    assert '/search' in look_text, 'the form path reaches the model'
+    assert 'q' in look_text, 'the form input name reaches the model'
+
+    # The crawler saw the parameter value in traffic.
+    assert 'Forms the crawler found' in look_text
+    assert 'Parameter values seen in traffic' in look_text
+    assert 'JSON, XML and API request surfaces' in look_text

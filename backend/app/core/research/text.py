@@ -19,8 +19,8 @@ KIND_TEXT = {
 Now: look at what the scan found and write down what is worth testing, with hypothesis_add.
 - Start from how this application works: identifiers, roles, money, files, redirects, and input that comes back.
 - Read the pages that matter with test_send (GET only) before you judge them; the lists alone say little.
+- You are given the crawler's endpoints, the forms it found with their inputs, the parameter values seen in traffic, the JSON/XML/API request surfaces the signatures did not test, and what the signatures already found. Use all of it; the signatures already tried common payloads, so look for what a fixed list cannot see.
 - Say what you saw, not what applications in general get wrong. A hypothesis without a reason in the material is a guess; leave it out.
-- The signatures already tried common payloads on every input. Look for what a fixed list cannot see.
 - A few sharp hypotheses beat many vague ones. None is a fine answer when nothing stands out. Do not repeat one that is on the list.
 - Finish with one sentence.
 """,
