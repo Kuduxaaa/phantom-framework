@@ -60,13 +60,26 @@ reports the traffic a run cost, so a regression shows in the right place:
 weakness planted in each target. The suite covers the active, high-value
 classes an autonomous web pentester has to find — reflected XSS, error-based
 SQL injection, path traversal, open redirect, server-side template injection,
-OS command injection and server-side request forgery — alongside readable
-secrets and missing browser-hardening headers. The targets are faithful
-emulations written against the detectors' own proof criteria, so a detectable
-weakness is genuinely detected and a true gap shows as a genuine miss, never as
-a target too weak to exercise the detector. The suite's quality bar is held in
-the test suite (`tests/test_bench_suite.py`), so a change that lowers detection
-or introduces a false positive fails CI.
+OS command injection, server-side request forgery, XPath injection, PHP code
+injection and XML external-entity (XXE) processing — alongside readable secrets
+and missing browser-hardening headers. The targets are faithful emulations
+written against the detectors' own proof criteria, so a detectable weakness is
+genuinely detected and a true gap shows as a genuine miss, never as a target too
+weak to exercise the detector. Classes that share a reading are kept apart on
+purpose: the XPath route draws a parser error that carries no SQL wording, and
+the PHP calculator evaluates an expression only when it is written as code and
+not as a bare template expression, so no two detectors can claim one route's
+behaviour. The suite's quality bar is held in the test suite
+(`tests/test_bench_suite.py`), so a change that lowers detection or introduces a
+false positive fails CI.
+
+A few weaknesses are not reachable from a link — a readable secret at a
+well-known path, or an XML API that a crawl of a static site never discovers. A
+target declares these the way a real scan would have obtained them: exposure
+paths are probed by the signature stage on its own, and an XML request is
+seeded into the scan context's `xml_points` (a `BenchTarget.seeds` entry) the
+way an intercepting proxy would have supplied it, so the XXE detector has a
+request to resend.
 
 ## Scope and limitations
 
