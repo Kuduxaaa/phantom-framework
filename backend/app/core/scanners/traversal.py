@@ -28,11 +28,11 @@ PAYLOADS: Tuple[Tuple[str, str], ...] = (
     ('windows', '..\\..\\..\\..\\..\\..\\..\\..\\windows\\win.ini'),
 )
 
-SIGNS: Tuple[re.Pattern, ...] = (
-    re.compile(r'root:.*?:0:0:', re.MULTILINE),
-    re.compile(r'(?im)^\s*\[(extensions|fonts|mci extensions)\]\s*$'),
-    re.compile(r'(?i)for 16-bit app support'),
-    re.compile(r'(?im)^\s*\[boot loader\]\s*$'),
+SIGNS: Tuple[Tuple[re.Pattern, str], ...] = (
+    (re.compile(r'root:.*?:0:0:', re.MULTILINE), 'unix'),
+    (re.compile(r'(?im)^\s*\[(extensions|fonts|mci extensions)\]\s*$'), 'windows'),
+    (re.compile(r'(?i)for 16-bit app support'), 'windows'),
+    (re.compile(r'(?im)^\s*\[boot loader\]\s*$'), 'windows'),
 )
 
 
@@ -98,8 +98,8 @@ def verdict(baseline: Dict[str, Any], response: Dict[str, Any]) -> Optional[str]
     body = str(response.get('body') or '')
     base_body = str(baseline.get('body') or '')
 
-    for pattern in SIGNS:
+    for pattern, platform in SIGNS:
         if pattern.search(body) and not pattern.search(base_body):
-            return 'windows' if 'win' in pattern.pattern or 'boot' in pattern.pattern or 'extensions' in pattern.pattern else 'unix'
+            return platform
 
     return None

@@ -102,4 +102,6 @@ def verdict(base_url: str, response: Dict[str, Any]) -> bool:
     if not location:
         return False
 
-    return (urlsplit(urljoin(response.get('url') or base_url, location)).hostname or '').lower() == CANARY_HOST
+    resolved = urljoin(response.get('url') or base_url, location.replace('\\', '/'))
+
+    return (urlsplit(resolved).hostname or '').lower() == CANARY_HOST

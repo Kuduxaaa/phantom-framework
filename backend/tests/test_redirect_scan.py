@@ -21,6 +21,11 @@ def test_a_redirect_to_the_canary_host_is_a_finding() -> None:
     assert verdict('http://lab.test/go', redirect(f'//{CANARY_HOST}/')) is True
 
 
+def test_a_backslash_location_a_browser_sends_off_site_is_a_finding() -> None:
+    assert verdict('http://lab.test/go', redirect(f'/\\{CANARY_HOST}/')) is True
+    assert verdict('http://lab.test/go', redirect('/a\\b\\c')) is False
+
+
 def test_a_redirect_the_application_keeps_on_its_own_host_is_not_a_finding() -> None:
     assert verdict('http://lab.test/go', redirect('/dashboard')) is False
     assert verdict('http://lab.test/go', redirect('https://lab.test/dashboard')) is False

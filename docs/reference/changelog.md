@@ -44,6 +44,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **The open-redirect check now catches the backslash form a browser follows off-site.** A `Location: /\evil.example/` keeps a redirect on-site for a naive URL parser but sends a real browser to `evil.example`. Phantom normalises the backslashes the way a browser does before reading the target, so this redirect — a payload the scanner already sends — is no longer reported safe.
+- **A Windows file disclosure recognised only by the `win.ini` 16-bit marker is now labelled Windows, not Unix.** The path-traversal finding still fired, but the operating system on it could be wrong; each file signature now carries its own platform.
 - **A CVE whose applicability is written by exclusion is no longer reported against a version it spares.** NVD can mark a configuration node as negated — a match there means the version is *not* affected. Phantom read such a node as an ordinary match; it now skips negated nodes, so those CVEs stop appearing as false positives.
 - **Release builds that carry a word or a date are matched to their version.** A Spring `.RELEASE`/`.Final`/`.GA`, a Jetty `.v20210927`, and semver `+build` metadata now compare equal to the bare version, and a Maven `-SNAPSHOT` sorts just before it — so a CVE named against the plain version still matches the build seen on a target.
 - **A SARIF result's level follows its severity regardless of letter case.** A finding whose severity arrived capitalised (for example from an imported report) no longer falls back to `note`; `Critical` and `HIGH` map to `error` as they should.
