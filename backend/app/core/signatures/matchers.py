@@ -218,7 +218,7 @@ class MatcherEngine:
         results = []
         for pattern in patterns:
             try:
-                match = re.search(pattern, content, re.MULTILINE | re.DOTALL)
+                match = re.search(pattern, content, re.MULTILINE)
                 results.append(match is not None)
             except re.error:
                 results.append(False)
@@ -242,9 +242,13 @@ class MatcherEngine:
         """
 		
         expected_status = matcher.get('status', [])
+
+        if isinstance(expected_status, int):
+            expected_status = [expected_status]
+
         actual_status = response.get('status_code', 0)
-        
-        return actual_status in expected_status
+
+        return actual_status in (expected_status or [])
     
     @staticmethod
     def _match_size(matcher: Dict[str, Any], content: str) -> bool:
@@ -282,14 +286,14 @@ class MatcherEngine:
         content_bytes = content.encode('latin-1', 'replace') if isinstance(content, str) else content
         
         for pattern in patterns:
-            if isinstance(pattern, str):
-                pattern_bytes = bytes.fromhex(pattern.replace(' ', ''))
-            else:
-                pattern_bytes = pattern
-            
+            try:
+                pattern_bytes = bytes.fromhex(pattern.replace(' ', '')) if isinstance(pattern, str) else pattern
+            except (ValueError, TypeError):
+                continue
+
             if pattern_bytes in content_bytes:
                 return True
-        
+
         return False
     
     @staticmethod
