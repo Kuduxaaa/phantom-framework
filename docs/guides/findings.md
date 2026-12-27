@@ -283,12 +283,15 @@ with known vulnerabilities in its lock files. The archive is read in memory:
 it is not kept, unpacked to disk or run, and the code never leaves your
 computer. Choosing a file previews what it found before anything is saved.
 
-The same checks run on a Git repository: `POST /code-sources` saves one
-(an HTTPS URL and, for a private repository, a username and a token,
-encrypted with the configuration key), and `POST
-/code-sources/{id}/check` clones a branch, tag or commit of it, bare and
-without a working tree, and reads it exactly like an uploaded zip. REST
-only for now; no interface calls it yet.
+The same checks run on a Git repository, from the modal's **Git repository**
+tab: add one inline (an HTTPS URL and, for a private repository, a username
+and a token, kept encrypted with the configuration key — nothing of it is
+ever shown again), pick a branch, tag or commit, and it previews before
+saving, the same as a zip. The repository is cloned bare and without a
+working tree into a throwaway folder that is deleted once the ref is read,
+so no hook, build step or other file of it ever runs. Behind the scenes,
+`POST /code-sources` saves a repository and `POST /code-sources/{id}/check`
+reads one ref of it exactly like an uploaded zip.
 
 - Known credential formats (private keys, AWS, GitHub, GitLab, Slack, Stripe,
   Google and OpenAI keys, JWTs) and random-looking values given to a name such as

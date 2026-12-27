@@ -25,7 +25,7 @@ actions in Assets › Discover stay for work across the whole inventory.
 
 ### CODE — AI source code review [P1]
 
-- [x] Add a source from a Git repository over HTTPS, not tied to one hosting provider, with a branch, tag or commit to review. `POST /code-sources` saves a repository, with an optional username and token for a private one; `POST /code-sources/{id}/check` clones one ref bare (no working tree) and reads it through the same pipeline as an uploaded zip. REST and the capability manifest only — no GUI yet; see `test_code_source.py`, `test_git_source.py`.
+- [x] Add a source from a Git repository over HTTPS, not tied to one hosting provider, with a branch, tag or commit to review. `POST /code-sources` saves a repository, with an optional username and token for a private one; `POST /code-sources/{id}/check` clones one ref bare (no working tree) and reads it through the same pipeline as an uploaded zip. A target's **Check source code…** has a **Git repository** tab alongside the zip upload: add a repository inline, pick a ref, preview, then check; see `test_code_source.py`, `test_git_source.py`.
 - [ ] The same over SSH.
 - [x] Add a source by uploading a zip archive, with limits on size, file count and paths so an archive cannot write outside its folder. `POST /findings/source` reads it entirely in memory — nothing is ever unpacked to disk, so there is no path to traverse — with a 30 MB upload cap and limits of 50,000 files, 2 MiB of text and 20 MiB of lock-file content per archive (`app/core/findings/formats/source.py`). A target's "Check source code…" action drives it with a dry-run preview before saving (`PSourceCheckModal.vue`, `useSourceCheck.ts`); see `test_source_check.py`.
 - [x] Find secrets left in the code of an uploaded project.

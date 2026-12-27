@@ -67,7 +67,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanChanges, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, CveEntry, CveLibrary, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanChanges, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CodeSource, CveData, CveEntry, CveLibrary, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureBulkAction, SignatureMatch, SignaturePage, SignatureTarget,
@@ -312,6 +312,14 @@ export const findingsApi = {
   checkSource: (file: File, targetId: number, dryRun: boolean) => http.post<FindingImportResult>(`/findings/source`, fileForm(file), { target_id: targetId, dry_run: dryRun }),
   batch: (input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity']; assignee?: string }) =>
     http.post<{ updated: number }>(`/findings/batch`, input),
+}
+
+export const codeSourcesApi = {
+  list: () => http.get<CodeSource[]>('/code-sources'),
+  add: (input: { name: string; url: string; username?: string; token?: string }) => http.post<CodeSource>('/code-sources', input),
+  check: (id: number, ref: string, targetId: number, dryRun: boolean) =>
+    http.post<FindingImportResult>(`/code-sources/${id}/check`, { ref, target_id: targetId, dry_run: dryRun }),
+  remove: (id: number) => http.delete(`/code-sources/${id}`),
 }
 
 export const scansApi = {

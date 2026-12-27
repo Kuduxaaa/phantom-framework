@@ -542,6 +542,14 @@ export interface FindingImportResult {
   dry_run:     boolean
 }
 
+export interface CodeSource {
+  id:         number
+  name:       string
+  url:        string
+  has_auth:   boolean
+  created_at: string
+}
+
 export interface FindingRequestItem {
   flow_id:     number
   note:        string | null

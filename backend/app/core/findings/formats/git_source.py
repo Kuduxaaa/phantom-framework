@@ -14,6 +14,7 @@ line, in the URL or in the cloned repository's own stored configuration.
 import asyncio
 import base64
 import os
+import subprocess
 import tempfile
 
 from pathlib import Path
@@ -59,28 +60,26 @@ async def run_git(args: list, cwd: Optional[str] = None, timeout: float = CLONE_
     Run a `git` command with no prompts and no access to the user's own
     configuration, returning its stdout.
 
+    A worker thread, not `asyncio.create_subprocess_exec`: on Windows
+    that call needs a Proactor event loop, and uvicorn runs its worker
+    on a Selector one whenever it reloads or has more than one worker,
+    which is how this project's own dev server starts by default.
+
     Raises:
         InvalidValueError: It failed, or took longer than `timeout`.
     """
 
     env = {**os.environ, 'GIT_TERMINAL_PROMPT': '0', 'GIT_ASKPASS': 'echo', 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull}
 
-    process = await asyncio.create_subprocess_exec(
-        'git', *args, cwd=cwd, env=env,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-    )
-
     try:
-        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
-    except asyncio.TimeoutError:
-        process.kill()
-        await process.wait()
+        result = await asyncio.to_thread(subprocess.run, ['git', *args], cwd=cwd, env=env, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
         raise InvalidValueError('The repository took too long to reach or read')
 
-    if process.returncode != 0:
-        raise InvalidValueError(f'git could not do this: {stderr.decode("utf-8", "replace").strip()[:300]}')
+    if result.returncode != 0:
+        raise InvalidValueError(f'git could not do this: {result.stderr.decode("utf-8", "replace").strip()[:300]}')
 
-    return stdout
+    return result.stdout
 
 
 async def fetch_archive(url: str, ref: str, auth: Optional[Tuple[str, str]] = None) -> bytes:
