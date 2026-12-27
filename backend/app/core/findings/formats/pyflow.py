@@ -64,6 +64,15 @@ REDIRECT = Kind('Open redirect in source code', 'CWE-601', 'medium', 'Redirect o
 
 XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Parse untrusted XML with entity resolution and DTD loading off (`lxml.etree.XMLParser(resolve_entities=False, no_network=True)`), or use `defusedxml`; lxml resolves entities by default.')
 
+LDAP = Kind('LDAP injection in source code', 'CWE-90', 'high', 'Escape the value for the LDAP filter with `ldap.filter.escape_filter_chars`, or look the entry up by a fixed attribute instead of building the filter from the request.')
+
+LDAP_SEARCHES = {'search_s', 'search_ext_s', 'search_st'}
+"""
+python-ldap synchronous searches. The filter string is the third
+argument; the `_s` suffix keeps these distinct from unrelated `search`
+methods, so a filter built from the request is an LDAP injection.
+"""
+
 
 Function = Union[ast.FunctionDef, ast.AsyncFunctionDef]
 
@@ -447,6 +456,11 @@ class Flow:
             kind = REDIRECT
         elif (last in XML_PARSERS and owner in self.xml_modules) or (not owner and last in self.xml_functions):
             kind = XXE
+        elif last in LDAP_SEARCHES and isinstance(call.func, ast.Attribute):
+            found = call.args[2] if len(call.args) > 2 else next((item.value for item in call.keywords if item.arg == 'filterstr'), None)
+
+            if found is not None:
+                kind, first = LDAP, found
         elif last in HTTP_METHODS and (near in ('requests', 'httpx', 'http') or near.endswith(('session', 'client')) or owner in self.clients or last == 'urlopen'):
             first = call.args[1] if last in ('request', 'stream') and len(call.args) > 1 else first
             kind = FETCH

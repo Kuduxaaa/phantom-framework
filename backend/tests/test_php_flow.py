@@ -41,6 +41,8 @@ WEAK = {
     'sanitise not false':("$a = $_GET['a'];\nif (filter_var($a, FILTER_SANITIZE_SPECIAL_CHARS) !== false) { mysqli_query($c, 'SELECT ' . $a); }", 'CWE-89'),
     'xxe simplexml':   ("$x = $_POST['x'];\nsimplexml_load_string($x, null, LIBXML_NOENT);", 'CWE-611'),
     'xxe loadxml':     ("$d = new DOMDocument();\n$d->loadXML($_POST['x'], LIBXML_NOENT | LIBXML_DTDLOAD);", 'CWE-611'),
+    'ldap search':     ("ldap_search($conn, 'dc=x', '(uid=' . $_GET['u'] . ')');", 'CWE-90'),
+    'ldap list':       ("ldap_list($conn, 'dc=x', \"(cn={$_POST['c']})\");", 'CWE-90'),
 }
 
 SAFE = {
@@ -61,6 +63,7 @@ SAFE = {
     'ctype === false': "$id = $_GET['id'];\nif (ctype_digit($id) === false) { die('no'); }\nmysqli_query($c, 'SELECT ' . $id);",
     'allow list else': "$p = $_GET['p'];\nif (in_array($p, ['a', 'b'], true) === false) { exit; }\nreadfile($p . '.txt');",
     'xml no entities':  "$x = $_POST['x'];\nsimplexml_load_string($x);",
+    'ldap fixed filter':"ldap_search($conn, 'dc=' . $_GET['b'], '(uid=admin)');",
     'xml fixed noent':  "simplexml_load_string('<a/>', null, LIBXML_NOENT);",
     'switch':          "switch ($_GET['p']) { case 'a': $f = 'a.txt'; break; default: $f = 'b.txt'; }\nreadfile($f);",
     'base name':       "readfile('files/' . basename($_GET['f']));",

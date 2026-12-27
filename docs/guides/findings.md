@@ -289,7 +289,8 @@ kept, unpacked to disk or run, and the code never leaves your computer.
 - In Python, a value from a request is followed inside each function to a
   call that must not receive it as is: SQL built from text, a shell command,
   `eval`, unsafe deserialization, a file path, an outgoing request, a
-  template, a redirect, or XML parsed with `lxml` (`etree`/`objectify`
+  template, a redirect, an LDAP search filter (`search_s`, `search_ext_s`;
+  LDAP injection), or XML parsed with `lxml` (`etree`/`objectify`
   `fromstring`, `XML`, `parse`), whose parser resolves entities and loads
   DTDs by default (external-entity injection); the safe stdlib `xml` parser
   of the same name is told apart by the import and not reported. A value
@@ -303,7 +304,9 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   or a Smarty `display`/`fetch` on a `string:` or `eval:` resource; template
   injection), and for XML parsed with entity or DTD loading turned on
   (`simplexml_load_string`, `DOMDocument::loadXML`/`loadHTML` with
-  `LIBXML_NOENT` or `LIBXML_DTDLOAD`; external-entity injection). Phantom
+  `LIBXML_NOENT` or `LIBXML_DTDLOAD`; external-entity injection), and for an
+  LDAP search filter (`ldap_search`, `ldap_list`, `ldap_read`; LDAP
+  injection). Phantom
   remembers what an escape is for:
   `htmlspecialchars` makes a value safe for the page, not for SQL. A cookie or
   a header written into the page is not reported, since another site cannot

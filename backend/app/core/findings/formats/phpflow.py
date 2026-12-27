@@ -27,6 +27,8 @@ XSS = Kind('Cross-site scripting in source code', 'CWE-79', 'medium', 'Pass the 
 
 XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Parse untrusted XML without `LIBXML_NOENT` or `LIBXML_DTDLOAD`; leave entity substitution and DTD loading off.')
 
+LDAP = Kind('LDAP injection in source code', 'CWE-90', 'high', 'Escape the value for the LDAP filter with `ldap_escape($value, "", LDAP_ESCAPE_FILTER)`, or look the entry up by a fixed attribute instead of building the filter from the request.')
+
 ENTITY_FLAGS = {'libxml_noent', 'libxml_dtdload'}
 """
 The `libxml` options that turn on entity substitution or DTD loading, so
@@ -78,6 +80,7 @@ CALLS: Dict[str, Tuple[Kind, int]] = {
     'file_get_contents': (READ, 0), 'fopen': (READ, 0), 'readfile': (READ, 0), 'file': (READ, 0), 'unlink': (READ, 0), 'show_source': (READ, 0), 'highlight_file': (READ, 0), 'file_put_contents': (READ, 0), 'move_uploaded_file': (READ, 1), 'copy': (READ, 0), 'parse_ini_file': (READ, 0), 'simplexml_load_file': (READ, 0),
     'curl_init': (FETCH, 0), 'wp_remote_get': (FETCH, 0), 'wp_remote_post': (FETCH, 0), 'wp_remote_request': (FETCH, 0), 'fsockopen': (FETCH, 0), 'get_headers': (FETCH, 0),
     'wp_redirect': (REDIRECT, 0),
+    'ldap_search': (LDAP, 2), 'ldap_list': (LDAP, 2), 'ldap_read': (LDAP, 2),
 }
 
 METHODS = {'query', 'exec', 'multi_query', 'real_query', 'prepare', 'get_results', 'get_row', 'get_var', 'get_col'}
