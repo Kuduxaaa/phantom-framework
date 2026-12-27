@@ -210,6 +210,48 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     assert any(item['operation'] == 'test_send' and item['object_refs']['scan_id'] == scan_id for item in rows)
 
 
+def test_an_objective_steers_the_look_and_the_test_but_not_the_check(client: TestClient, lab: Lab) -> None:
+    """
+    A research objective reaches the looking and the testing, so the model
+    hunts toward it, but never the independent check, which must judge the
+    proof on its own.
+    """
+
+    aim = 'Find whether one customer can read another customer invoice'
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(),
+    ]
+    scan_id = site.start(research={'objective': aim})
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan['error_message']
+
+    summary = scan['result_summary']['research']
+
+    assert summary['objective'] == aim and summary['confirmed'] == 1
+    assert aim in site.mind.text('look'), 'the objective should steer what is looked for'
+    assert aim in site.mind.text('test'), 'the objective should steer the test'
+    assert aim not in site.mind.text('check'), 'the independent check must not see the objective'
+
+
+def test_without_an_objective_the_research_stays_open_ended(client: TestClient, lab: Lab) -> None:
+    """
+    No objective means no objective line anywhere, and the summary records
+    it as empty: an open-ended scan is unchanged.
+    """
+
+    site = bench(client, lab, look=[idea()])
+    site.mind.scripts['test'] = [call('hypothesis_verdict', verdict='inconclusive', reason='Enough.')]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['result_summary']['research']['objective'] == ''
+    assert 'The objective for this research' not in site.mind.text('look')
+    assert 'The objective for this research' not in site.mind.text('test')
+
+
 def test_a_second_look_can_overrule_a_proof(client: TestClient, lab: Lab) -> None:
     site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='refuted', reason='These are public samples.')])
     site.mind.scripts['test'] = [site.confirm()]

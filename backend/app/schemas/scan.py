@@ -90,12 +90,18 @@ class ResearchOptions(Schema):
     `unattended` approves the research's own data-changing test requests
     without asking, so a scan can run while nobody is watching; scope, the
     engagement rules and the emergency stop still apply to every one.
+    `objective` points the research at one thing to look for (an access
+    boundary, a class of bug, an area of the site), so it hunts toward a
+    goal instead of casting about; it steers which hypotheses are formed
+    and tested, never how a proof is judged, and is empty for an
+    open-ended scan.
     """
 
     max_requests: int = Field(default=200, ge=20, le=5000)
     max_minutes:  int = Field(default=45, ge=1, le=1440)
     max_tokens:   int = Field(default=1_000_000, ge=10_000, le=50_000_000)
     unattended:   bool = False
+    objective:    Optional[str] = Field(default=None, max_length=2000, description='What to look for, in a sentence or two; empty for an open-ended scan.')
 
 
 class ScanConfig(Schema):

@@ -389,7 +389,7 @@ class Work:
     The research of one running scan.
     """
 
-    def __init__(self, runtime: Any, site: Site, context: ScanContext, provider: AiProvider, model: Optional[str], limits: Limits):
+    def __init__(self, runtime: Any, site: Site, context: ScanContext, provider: AiProvider, model: Optional[str], limits: Limits, objective: str = ''):
         self.runtime = runtime
         self.sessions = runtime.sessions
         self.site = site
@@ -398,6 +398,7 @@ class Work:
         self.agent_id = provider.agent_id
         self.model = model
         self.limits = limits
+        self.objective = objective.strip()
         self.sender = Sender(runtime, site, limits.requests)
         self.deadline = time.monotonic() + limits.minutes * 60
         self.nudge = asyncio.Event()
@@ -604,6 +605,22 @@ class Work:
 
         return f'UNTRUSTED DATA from the scan.\nAddresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\nWhat the signatures found:\n{redact_text(found)}'
 
+    def aim(self) -> str:
+        """
+        The user's objective for this research, when one is set: a line
+        that points the looking and the testing at it. The independent
+        check never sees it, so what proves a claim stays its own
+        question.
+        """
+
+        if not self.objective:
+            return ''
+
+        return (
+            f'\n\nThe objective for this research: {self.objective}\n'
+            'Prefer what bears on it. A clearly serious issue outside it is still worth a note, but do not drift into unrelated work.'
+        )
+
     async def look(self) -> int:
         """
         Let the model form hypotheses.
@@ -615,7 +632,7 @@ class Work:
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
         ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? Add it, naming the hypotheses it came from. If not, say so and stop.'
-        role = Role(self, LOOK, f'The scanned address: {self.site.url}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
         await self.progress()
@@ -657,7 +674,7 @@ class Work:
         try:
             answer = f'\n\nYou asked the user: {row.question}\nTheir answer: {row.answer}' if row.answer else ''
             role = Role(self, TEST, (
-                f'The scanned address: {self.site.url}\n\nHypothesis {row.id}: {row.statement}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
+                f'The scanned address: {self.site.url}{self.aim()}\n\nHypothesis {row.id}: {row.statement}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
                 + f'{await self.lineage(row)}{answer}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
             ), row)
@@ -839,6 +856,7 @@ class Work:
         return {
             'status':       'done',
             'ended':        self.ended,
+            'objective':    self.objective,
             'hypotheses':   sum(states.values()),
             'confirmed':    states['confirmed'],
             'refuted':      states['refuted'],

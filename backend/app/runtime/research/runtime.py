@@ -61,7 +61,8 @@ class ResearchRuntime:
 
         options = context.config.get('research') or {}
         limits = Limits(int(options.get('max_requests', 200)), int(options.get('max_minutes', 45)), int(options.get('max_tokens', 1_000_000)))
-        work = self.works[site.scan_id] = Work(self, site, context, choice.provider, choice.model, limits)
+        objective = (options.get('objective') or '').strip()
+        work = self.works[site.scan_id] = Work(self, site, context, choice.provider, choice.model, limits, objective)
 
         try:
             return await work.carry()
