@@ -76,6 +76,15 @@ const common: CommonMessages = {
     items:    '{count} элемент | {count} элемента | {count} элементов',
     more:     'Показать ещё {count} | Показать ещё {count} | Показать ещё {count}',
   },
+
+  annotations: {
+    bookmark:       'Закладка',
+    removeBookmark: 'Убрать закладку',
+    addTag:         'Метка',
+    addTagAria:     'Добавить метку',
+    addNote:        'Заметка',
+    tagged:         '{count} отмечено здесь · всё с этой меткой',
+  },
 }
 
 export default common

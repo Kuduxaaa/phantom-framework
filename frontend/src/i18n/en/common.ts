@@ -77,6 +77,15 @@ const common = {
     items:    '{count} item | {count} items',
     more:     'Show {count} more | Show {count} more',
   },
+
+  annotations: {
+    bookmark:       'Bookmark',
+    removeBookmark: 'Remove bookmark',
+    addTag:         'Tag',
+    addTagAria:     'Add a tag',
+    addNote:        'Note',
+    tagged:         '{count} tagged here · everything with this tag',
+  },
 }
 
 export type CommonMessages = typeof common

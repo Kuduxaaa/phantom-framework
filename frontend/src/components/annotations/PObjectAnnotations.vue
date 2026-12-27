@@ -12,6 +12,7 @@
 
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { t } from '@/i18n'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectNote from './PObjectNote.vue'
 import PTagChip from './PTagChip.vue'
@@ -73,7 +74,7 @@ function openTag(event: Event, tag: Tag): void {
         :class="{ 'is-on': state.bookmarked }"
         :aria-pressed="state.bookmarked"
         :disabled="!loaded"
-        :title="state.bookmarked ? 'Remove bookmark' : 'Bookmark'"
+        :title="state.bookmarked ? t('common.annotations.removeBookmark') : t('common.annotations.bookmark')"
         @click="toggleBookmark"
       >
         <PIcon name="star" :size="15" />
@@ -86,7 +87,7 @@ function openTag(event: Event, tag: Tag): void {
           role="link"
           tabindex="0"
           class="p-objannot__chip"
-          :title="`${tag.count.toLocaleString()} tagged here · everything with this tag`"
+          :title="t('common.annotations.tagged', { count: tag.count.toLocaleString() })"
           @click="openTag($event, tag)"
           @keydown.enter="openTag($event, tag)"
         >
@@ -95,15 +96,15 @@ function openTag(event: Event, tag: Tag): void {
       </TransitionGroup>
 
       <PTagPopover v-model:open="tagsOpen" :targets="target" :kind="kind" @changed="apply">
-        <button type="button" class="p-objannot__add" :disabled="!loaded">
+        <button type="button" class="p-objannot__add" :disabled="!loaded" :aria-label="t('common.annotations.addTagAria')">
           <PIcon name="tag" :size="13" />
-          {{ tags.length ? '' : 'Tag' }}
+          {{ tags.length ? '' : t('common.annotations.addTag') }}
         </button>
       </PTagPopover>
 
       <button v-if="!draft && !writing" type="button" class="p-objannot__add" :disabled="!loaded" @click="write">
         <PIcon name="note" :size="13" />
-        Note
+        {{ t('common.annotations.addNote') }}
       </button>
     </div>
 
