@@ -64,6 +64,15 @@ def read_templates(templates_dir: Path, known: Dict[str, str]) -> List[Tuple[str
     return found
 
 
+def visible(text: str) -> str:
+    """
+    Text with each null character written as `\\0`: PostgreSQL refuses to
+    store one, and a description that names it means the two characters.
+    """
+
+    return text.replace('\0', '\\0')
+
+
 def columns_from_definition(definition: Dict[str, Any], category: Optional[str]) -> Dict[str, Any]:
     """
     Map a compiled signature definition onto Signature columns.
@@ -81,11 +90,11 @@ def columns_from_definition(definition: Dict[str, Any], category: Optional[str])
 
     return {
         'signature_id':       str(definition['id']),
-        'name':               str(definition['name']),
+        'name':               visible(str(definition['name'])),
         'signature_type':     SignatureType.VULNERABILITY,
         'version':            str(definition.get('version') or '1.0'),
         'author':             definition.get('author'),
-        'description':        (definition.get('description') or '').strip() or None,
+        'description':        visible(definition.get('description') or '').strip() or None,
         'severity':           severity if severity in SEVERITIES else 'info',
         'tags':               list(definition.get('tags') or []),
         'references':         list(definition.get('references') or []),

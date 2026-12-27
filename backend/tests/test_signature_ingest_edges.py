@@ -6,6 +6,7 @@ empty yet still validate, or carried a scalar where a list was meant.
 
 from app.core.signatures.parser import SignatureParser
 from app.core.signatures.validator import SignatureValidator
+from app.services.signature_service import columns_from_definition
 
 
 def parse(text: str) -> dict:
@@ -75,3 +76,15 @@ def test_a_normal_list_form_signature_still_validates() -> None:
     )
     assert validate(definition)[0] is True
     assert definition['requests'][0]['matchers'][0]['words'] == ['a', 'b']
+
+
+def test_a_null_character_in_a_description_is_written_out() -> None:
+    """
+    PostgreSQL stores no null character in text, and one in a shipped
+    signature kept Phantom from starting there.
+    """
+
+    columns = columns_from_definition({'id': 'nul', 'name': 'a\0b', 'description': "matches '\0' by default"}, 'custom')
+
+    assert columns['name'] == 'a\\0b'
+    assert columns['description'] == "matches '\\0' by default"

@@ -685,6 +685,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Distribution
 
+- **Phantom starts in Docker again.** A shipped signature and a starter payload hold a null character, which PostgreSQL does not store, so the backend stopped at every start. The payload is kept exactly as it is.
 - Install with one line, in PowerShell on Windows or a terminal on Linux,
   macOS and WSL, then start it with `phantom` and update it with
   `phantom update` ([Install](../getting-started.md#install)).

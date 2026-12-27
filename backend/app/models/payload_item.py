@@ -8,10 +8,10 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
-    Text,
 )
 
 from app.models.base import BaseModel
+from app.models.types import ExactText
 from app.models.payload_collection import PayloadActor
 
 
@@ -47,7 +47,7 @@ class PayloadItem(BaseModel):
     collection_id = Column(Integer, ForeignKey('payload_collections.id', ondelete='CASCADE'), nullable=False)
     position = Column(BigInteger, nullable=False)
 
-    value = Column(Text, nullable=False)
+    value = Column(ExactText, nullable=False)
     size = Column(Integer, nullable=False, default=0)
 
     source = Column(SaEnum(PayloadSource), nullable=False, default=PayloadSource.MANUAL)
