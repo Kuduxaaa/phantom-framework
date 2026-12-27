@@ -264,9 +264,13 @@ class MatcherEngine:
         """
 		
         expected_sizes = matcher.get('size', [])
+
+        if isinstance(expected_sizes, int):
+            expected_sizes = [expected_sizes]
+
         actual_size = len(content)
-        
-        return actual_size in expected_sizes
+
+        return actual_size in (expected_sizes or [])
     
     @staticmethod
     def _match_binary(matcher: Dict[str, Any], content: str) -> bool:
@@ -321,7 +325,7 @@ class MatcherEngine:
             try:
                 result = dsl_engine.evaluate_condition(expr, response)
                 results.append(result)
-            except:
+            except Exception:
                 results.append(False)
         
         if condition == 'and':

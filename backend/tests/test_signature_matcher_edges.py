@@ -45,6 +45,14 @@ def test_a_scalar_status_matches_without_crashing() -> None:
     assert MatcherEngine.match({'type': 'status', 'status': [200]}, response()) is True
 
 
+def test_a_scalar_size_matches_without_crashing() -> None:
+    # `size: 1234` written as a bare int (not a list) must not abort the
+    # signature batch; it is read like a one-element list, as status is.
+    assert MatcherEngine.match({'type': 'size', 'size': 5}, response('hello')) is True
+    assert MatcherEngine.match({'type': 'size', 'size': 9}, response('hello')) is False
+    assert MatcherEngine.match({'type': 'size', 'size': [5]}, response('hello')) is True
+
+
 def test_a_regex_dot_does_not_cross_newlines() -> None:
     body = '<title>A</title>\n<p>junk</p>\n<title>B</title>'
     matcher = {'type': 'regex', 'regex': [r'<title>(.*)</title>']}
