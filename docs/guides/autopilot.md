@@ -46,9 +46,10 @@ still active cannot be deleted.
    given, how many findings it proved, and a capped list of what stayed
    unconfirmed — so a leftover suspicion is never silently dropped, only
    kept out of the parts of the report meant to be acted on.
-4. **Done.** A run with nothing proven still writes a report when it has
-   something to put in it; with nothing proven and nothing worth reporting,
-   it finishes with a summary and no report at all.
+4. **Done.** A report is always written, even with nothing proven: its
+   Limitations section then says so plainly instead of claiming a result,
+   so a run that found nothing still ends in a reviewable document, not
+   silence.
 
 ## What it cannot do
 

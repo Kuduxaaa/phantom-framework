@@ -163,3 +163,58 @@ def test_autopilot_proves_a_finding_and_writes_a_report(client: TestClient, lab:
 
     assert 'proved 1 finding(s), included above' in limitations['body']
     assert all(line.startswith(('GET /', 'GET /invoices')) for line in lab.requests), 'every request stayed on the shop'
+
+
+def test_autopilot_overrules_a_refuted_lead_and_reports_nothing(client: TestClient, lab: Lab) -> None:
+    """
+    False-positive resistance: a lead the test alone made look confirmed
+    is overruled by the independent check stage research always runs
+    before trusting a result, so it never becomes a finding — proof, not
+    one model's say-so, is what reaches a report.
+    """
+
+    defaulted = client.put('/api/v1/scan-defaults', json={
+        'engines': ['crawler'], 'crawl': {'depth': 1, 'max_pages': 5}, 'access': {'enabled': False}, 'http': {'timeout': 5},
+    })
+
+    assert defaulted.status_code == 200, defaulted.text
+
+    provider = create_provider(client)
+    set_grants(client, provider['id'], preset='full_access')
+    mind = Mind({
+        'look':  [idea()],
+        'check': [call('check_verdict', verdict='refuted', reason='These are public samples, not customer data.')],
+    })
+    client.app.state.container.providers.state.adapter_factory = lambda _kind, _config: mind
+
+    assert client.put(MODEL, json={'provider_id': provider['id'], 'confirm_sharing': True}).json()['ready'] is True
+
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()['id']
+    mind.scripts['test'] = [
+        call('test_send', method='GET', url=f'{lab.url}/invoices?id=2', why='See whether invoice 2 is shown'),
+        call(
+            'hypothesis_verdict', verdict='confirmed', reason='Invoice 2 came back without signing in.', impact='Anybody reads every invoice.',
+            proof={
+                'request': {'method': 'GET', 'url': f'{lab.url}/invoices?id=2'},
+                'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': ['customer-2']}],
+                'control': {'method': 'GET', 'url': f'{lab.url}/invoices?id=9'},
+            },
+        ),
+    ]
+
+    client.app.state.container.autopilot.poll_interval = 0.05
+    started = client.post(RUNS, json={'target_id': target, 'url': f'{lab.url}/', 'goal': 'Look for IDOR in the invoices'})
+
+    assert started.status_code == 202, started.text
+    run_id = started.json()['id']
+
+    run = wait(client, run_id)
+
+    assert run['status'] == 'completed', run.get('error')
+    assert run['summary'] == {'findings_total': 0, 'findings_proven': 0, 'findings_tentative': 0, 'checks_skipped': []}
+    assert client.get('/api/v1/findings', params={'scan_id': run['scan_id']}).json() == []
+
+    report = client.get(f'/api/v1/reports/{run["report_id"]}').json()
+    limitations = next(section for section in report['sections'] if section['kind'] == 'limitations')
+
+    assert 'proved nothing worth reporting' in limitations['body']
