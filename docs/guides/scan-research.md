@@ -84,10 +84,12 @@ Give the research an **objective** — an access boundary, a class of bug, an
 area of the site — under **More options** (or `config.research.objective`),
 and it hunts toward that: the objective steers which hypotheses it writes
 down and which leads it follows, while a clearly serious issue outside it
-is still worth a note. Leave it empty for an open-ended scan. The objective
-never reaches the independent proof check, so what confirms a claim stays
-its own question. The scan's summary records it under
-`result_summary.research.objective`.
+is still worth a note. Leave it empty for an open-ended scan. A directed
+scan also keeps looking for new leads over more rounds than an open-ended
+one, which stops sooner to avoid wandering; both stay inside the same
+request, time and token limits. The objective never reaches the
+independent proof check, so what confirms a claim stays its own question.
+The scan's summary records it under `result_summary.research.objective`.
 
 ## What it cannot do
 

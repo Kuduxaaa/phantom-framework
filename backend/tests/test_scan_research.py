@@ -284,6 +284,39 @@ def test_a_follow_up_is_given_the_requests_its_parent_rested_on(client: TestClie
     assert 'read any request named here with flow_get' in brief
 
 
+def test_an_objective_lets_the_research_keep_looking(client: TestClient, lab: Lab) -> None:
+    """
+    An open-ended scan stops looking for new leads after three passes; a
+    scan with an objective keeps reflecting toward it for longer, bounded
+    by the same request, time and token limits.
+    """
+
+    # Each look turn adds one lead then ends (an idea is a tool call, a
+    # plain answer ends the turn), so the number of leads is the number of
+    # look turns the cap allowed.
+    looks: List[Any] = []
+
+    for number in range(8):
+        looks += [idea(f'Lead number {number}'), say()]
+
+    settled = call('hypothesis_verdict', verdict='inconclusive', reason='Checked, nothing there.')
+    site = bench(client, lab)
+
+    site.mind.scripts['look'] = list(looks)
+    site.mind.scripts['test'] = [settled for _ in range(8)]
+    directed_scan = site.start(research={'objective': 'Hunt for broken access control'})
+
+    assert site.ended(directed_scan)['status'] == 'completed'
+    assert len(site.research(directed_scan)['hypotheses']) == 6
+
+    site.mind.scripts['look'] = list(looks)
+    site.mind.scripts['test'] = [settled for _ in range(8)]
+    open_scan = site.start()
+
+    assert site.ended(open_scan)['status'] == 'completed'
+    assert len(site.research(open_scan)['hypotheses']) == 3
+
+
 def test_a_second_look_can_overrule_a_proof(client: TestClient, lab: Lab) -> None:
     site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='refuted', reason='These are public samples.')])
     site.mind.scripts['test'] = [site.confirm()]

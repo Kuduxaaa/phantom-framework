@@ -45,6 +45,15 @@ MAX_HYPOTHESES = 40
 
 MAX_LOOKS = 3
 
+DIRECTED_LOOKS = 6
+"""
+How many times a scan looks for what to test next. An open-ended scan
+stops at MAX_LOOKS so it does not wander; a scan with an objective keeps
+reflecting toward it for longer, since the objective itself bounds the
+wandering the lower cap guards against. Both stay inside the scan's
+request, time and token limits.
+"""
+
 LOOK_REQUESTS = 25
 
 PROOF_TRIES = 3
@@ -399,6 +408,7 @@ class Work:
         self.model = model
         self.limits = limits
         self.objective = objective.strip()
+        self.max_looks = DIRECTED_LOOKS if self.objective else MAX_LOOKS
         self.sender = Sender(runtime, site, limits.requests)
         self.deadline = time.monotonic() + limits.minutes * 60
         self.nudge = asyncio.Event()
@@ -848,7 +858,7 @@ class Work:
             if looks and await self.answered():
                 continue
 
-            if looks >= MAX_LOOKS and not self.steered:
+            if looks >= self.max_looks and not self.steered:
                 break
 
             self.steered = False
