@@ -132,19 +132,40 @@ class SignatureParser:
         }
     
     @staticmethod
+    def _as_item_list(value: Any) -> List[Any]:
+        """
+        Coerce a block that should be a list of items into one.
+
+        A single item written as a mapping (the common `matchers:` or
+        `requests:` slip where the author forgot the list dash) becomes a
+        one-element list instead of being iterated as its keys and lost.
+
+        Args:
+            value: The raw block from the signature.
+
+        Returns:
+            A list: the value itself, a single mapping wrapped, else empty.
+        """
+        if isinstance(value, list):
+            return value
+        if isinstance(value, dict):
+            return [value]
+        return []
+
+    @staticmethod
     def _parse_requests(requests: List[Dict]) -> List[Dict]:
         """
         Parse request definitions.
-        
+
         Args:
             requests: List of request configurations
-            
+
         Returns:
             Normalized request list
         """
         normalized = []
-        
-        for idx, req in enumerate(requests):
+
+        for idx, req in enumerate(SignatureParser._as_item_list(requests)):
             if not isinstance(req, dict):
                 continue
             
@@ -207,8 +228,8 @@ class SignatureParser:
             Normalized matcher list
         """
         normalized = []
-        
-        for matcher in matchers:
+
+        for matcher in SignatureParser._as_item_list(matchers):
             if not isinstance(matcher, dict):
                 continue
             
@@ -247,15 +268,21 @@ class SignatureParser:
                     values = matcher.get(key, [])
                     normalized_matcher[key] = [values] if isinstance(values, str) else values
             
-            if isinstance(normalized_matcher.get('words'), str):
-                normalized_matcher['words'] = [normalized_matcher['words']]
-            
+            if isinstance(normalized_matcher.get('words'), (str, int)):
+                normalized_matcher['words'] = [str(normalized_matcher['words'])]
+
             if isinstance(normalized_matcher.get('regex'), str):
                 normalized_matcher['regex'] = [normalized_matcher['regex']]
-            
-            if isinstance(normalized_matcher.get('status'), int):
-                normalized_matcher['status'] = [normalized_matcher['status']]
-            
+
+            status = normalized_matcher.get('status')
+            if isinstance(status, (int, str)):
+                status = [status]
+            if isinstance(status, list):
+                normalized_matcher['status'] = [
+                    int(value) if isinstance(value, str) and value.strip().lstrip('-').isdigit() else value
+                    for value in status
+                ]
+
             if isinstance(normalized_matcher.get('dsl'), str):
                 normalized_matcher['dsl'] = [normalized_matcher['dsl']]
             
@@ -275,8 +302,8 @@ class SignatureParser:
             Normalized extractor list
         """
         normalized = []
-        
-        for extractor in extractors:
+
+        for extractor in SignatureParser._as_item_list(extractors):
             if not isinstance(extractor, dict):
                 continue
             
