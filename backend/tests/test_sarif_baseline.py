@@ -48,6 +48,15 @@ def test_without_a_baseline_no_state_is_set() -> None:
     assert 'baselineState' not in result
 
 
+def test_a_rule_carries_a_security_severity_for_ci_readers() -> None:
+    rated = dict(SQLI, severity='high', cvss_score=8.6)
+    worded = dict(XSS, severity='critical')
+    rules = {rule['id']: rule for rule in to_sarif([rated, worded], '1.0')['runs'][0]['tool']['driver']['rules']}
+
+    assert rules['SQL-injection-database-error']['properties']['security-severity'] == '8.6'
+    assert rules['Reflected-input-adds-markup-to-the-page-XSS']['properties']['security-severity'] == '9.8'
+
+
 def test_a_suppression_with_no_usable_status_still_suppresses() -> None:
     assert suppressed({'suppressions': [{}]}) is True
     assert suppressed({'suppressions': [{'status': None}]}) is True

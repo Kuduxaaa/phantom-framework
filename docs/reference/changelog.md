@@ -44,6 +44,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **SARIF export carries `security-severity`, so CI tools rank the alerts.** Each rule now states a CVSS-like score — the finding's real CVSS where it has one, otherwise a score that matches its severity band — under the property GitHub code scanning and similar readers use to sort and threshold alerts. Phantom already read this on import; now it writes it too.
 - **Pre-release versions are ordered correctly when matching CVEs.** A dev build now sorts before an alpha, then beta, then a release candidate, then the release — so `2.0.0-alpha` and `2.0.0-beta` are no longer treated as the same version. This sharpens which known vulnerabilities name a pre-release build seen on a target, at a version range's pre-release boundary.
 - **Source-code scanning finds XML external entity injection in PHP.** Request data parsed by `simplexml_load_string` or `DOMDocument::loadXML`/`loadHTML` with `LIBXML_NOENT` or `LIBXML_DTDLOAD` turned on is reported as CWE-611: those options let the XML pull in a local file or a URL. XML parsed without them (libxml is safe by default), and a fixed document, are unaffected.
 - **A `.toString()` no longer hides a cross-site scripting flaw in JavaScript.** `toString()` returns the value unchanged, so `el.innerHTML = location.hash.toString()` is now reported like the value without it; the call only passes the taint on, it does not make it safe for the page.

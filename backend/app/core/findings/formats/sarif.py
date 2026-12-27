@@ -93,6 +93,29 @@ LEVEL = {'critical': 'error', 'high': 'error', 'medium': 'warning', 'low': 'note
 
 FROM_LEVEL = {'error': 'high', 'warning': 'medium', 'note': 'low', 'none': 'info'}
 
+SECURITY_SEVERITY = {'critical': '9.8', 'high': '8.1', 'medium': '5.4', 'low': '2.0', 'info': '0.0'}
+"""
+A CVSS-like score per severity, for `security-severity`, so a severity
+without a real CVSS still lands in the right band: a reader such as GitHub
+code scanning keeps 9+ for critical, 7 for high, 4 for medium.
+"""
+
+
+def security_severity(record: Dict[str, Any]) -> Optional[str]:
+    """
+    The `security-severity` score for a rule: the finding's CVSS where it
+    has one, else a representative score for its severity. This is what a
+    continuous-integration reader uses to rank an alert.
+    """
+
+    try:
+        if record.get('cvss_score') is not None and float(record['cvss_score']) > 0:
+            return f'{float(record["cvss_score"]):.1f}'
+    except (TypeError, ValueError):
+        pass
+
+    return SECURITY_SEVERITY.get(str(record.get('severity')).lower())
+
 
 MAX_STEPS = 20
 
@@ -115,7 +138,13 @@ def to_sarif(records: List[Dict[str, Any]], version: str, baseline: Optional[Ite
 
         if rule not in rules:
             tags = [f'external/cwe/{record["cwe_id"].lower()}'] if record.get('cwe_id') else []
-            rules[rule] = {'id': rule, 'shortDescription': {'text': record.get('title') or rule}, 'properties': {'tags': tags}}
+            properties: Dict[str, Any] = {'tags': tags}
+            score = security_severity(record)
+
+            if score is not None:
+                properties['security-severity'] = score
+
+            rules[rule] = {'id': rule, 'shortDescription': {'text': record.get('title') or rule}, 'properties': properties}
 
         mark = fingerprint(record)
         result: Dict[str, Any] = {
