@@ -79,7 +79,7 @@ class PayloadCollection(BaseModel):
     source_ref = Column(String(255), nullable=True)
     actor = Column(SaEnum(PayloadActor), nullable=False, default=PayloadActor.USER)
 
-    builtin_key = Column(String(64), nullable=True, unique=True)
+    builtin_key = Column(String(64), nullable=True)
     builtin_checksum = Column(String(64), nullable=True)
 
     item_count = Column(Integer, nullable=False, default=0, server_default='0')
@@ -88,6 +88,7 @@ class PayloadCollection(BaseModel):
 
     __table_args__ = (
         Index('ix_payload_collection_name', 'name'),
+        Index('uq_payload_collection_builtin_key', 'builtin_key', unique=True),
     )
 
     def __repr__(self) -> str:

@@ -31,7 +31,7 @@ def upgrade() -> None:
     if 'scope_enabled' in {column['name'] for column in inspector.get_columns('vaults')}:
         return
 
-    op.execute("ALTER TABLE vaults ADD COLUMN scope_enabled BOOLEAN NOT NULL DEFAULT 0")
+    op.add_column('vaults', sa.Column('scope_enabled', sa.Boolean(), nullable=False, server_default=sa.false()))
 
     held = {row[0] for row in connection.execute(sa.text('SELECT DISTINCT vault_id FROM scope_entries')).fetchall()}
 
@@ -39,7 +39,7 @@ def upgrade() -> None:
         rules = json.loads(stored) if isinstance(stored, str) else stored or {}
 
         if vault_id in held or any(rules.values()):
-            connection.execute(sa.text('UPDATE vaults SET scope_enabled = 1 WHERE id = :id'), {'id': vault_id})
+            connection.execute(sa.text('UPDATE vaults SET scope_enabled = :on WHERE id = :id'), {'on': True, 'id': vault_id})
 
 
 def downgrade() -> None:
