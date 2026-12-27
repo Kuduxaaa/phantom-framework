@@ -126,11 +126,12 @@ class ReplayRequest(Schema):
     A request to send from the replay tool.
     """
 
-    method:  Method
-    url:     Annotated[str, StringConstraints(min_length=1, max_length=8192)]
-    headers: List[HeaderPair] = Field(default_factory=list, max_length=200)
-    body:    Optional[Annotated[str, StringConstraints(max_length=10_000_000, strip_whitespace=False)]] = None
-    timeout: int = Field(default=30, ge=1, le=300)
+    method:           Method
+    url:              Annotated[str, StringConstraints(min_length=1, max_length=8192)]
+    headers:          List[HeaderPair] = Field(default_factory=list, max_length=200)
+    body:             Optional[Annotated[str, StringConstraints(max_length=10_000_000, strip_whitespace=False)]] = None
+    timeout:          int = Field(default=30, ge=1, le=300)
+    follow_redirects: bool = Field(default=False, description='Follow up to 5 redirects, each hop scope-checked.')
 
 
 class ProxyStatus(ReadSchema):

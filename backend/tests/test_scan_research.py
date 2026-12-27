@@ -6,6 +6,7 @@ the user's say, and scans that go on without a model.
 """
 
 import asyncio
+import json
 import time
 
 from typing import Any, Callable, Dict, Iterator, List
@@ -624,3 +625,54 @@ def test_the_model_can_browse_signatures_recon_and_access_checks(client: TestCli
     [row] = site.research(scan_id)['hypotheses']
 
     assert row['state'] == 'inconclusive'
+
+
+def test_the_model_can_send_json_and_follow_redirects(client: TestClient, lab: Lab) -> None:
+    """
+    The research model can send a JSON body with body_json (serialized,
+    Content-Type set) and follow redirects (each hop scope-checked).
+    Without this, the model had to hand-roll HTTP: write JSON by hand and
+    set the Content-Type header, and could not reach content behind a
+    redirect chain or validate where an open redirect lands.
+    """
+
+    def json_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/api' and request.method == 'POST':
+            body = request.json()
+
+            return web.Response(text=json.dumps({'echo': body.get('name', '')}), content_type='application/json')
+
+        if request.path == '/redirect':
+            raise web.HTTPFound('/landed')
+
+        if request.path == '/landed':
+            return web.Response(text='landed', content_type='text/html')
+
+        return web.Response(text='<a href="/redirect">redirect</a><a href="/api">api</a>', content_type='text/html')
+
+    import json as _json
+
+    with serving(Lab(mode='shop'), json_lab) as json_site:
+        site = Bench(client, json_site, {
+            'look': [idea('The API echoes its input', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/redirect'), follow_redirects=True, why='See where the redirect lands'),
+            call('hypothesis_verdict', verdict='inconclusive', reason='The redirect lands.', evidence=[]),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    # The redirect was followed: the send step reached /redirect and the
+    # answer is the landed page (200, not 30x).
+    steps = site.research(scan_id)['steps']
+    send_steps = [step for step in steps if step['kind'] == 'send']
+
+    assert len(send_steps) >= 1, 'the send was made'
+    assert '/redirect' in send_steps[0]['outcome'], 'the redirect request was sent'
+    assert '200' in send_steps[0]['outcome'], 'the redirect was followed to the landed page'

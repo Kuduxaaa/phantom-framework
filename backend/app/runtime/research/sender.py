@@ -5,12 +5,14 @@ Every request passes the same checks in the same order, whatever the
 model says: the scan's bounds, never the workstation itself, the scan's
 own limits, and the user's yes for a method that changes data. Then it
 goes out as a replay, so the emergency stop, the engagement rules and the
-request history hold as for any other. Redirects are not followed.
+request history hold as for any other. Redirects are followed when the
+model asks, each hop scope-checked.
 """
 
+import json
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from app.core.pacing import Pace
 from app.core.exceptions import PhantomError
@@ -206,6 +208,36 @@ class Sender:
             except PhantomError as error:
                 raise Refused(f'Account {profile_id}: {error.message}') from error
 
+    def _encoded(self, request: Request, headers: List[Tuple[str, str]]) -> Tuple[Optional[str], List[Tuple[str, str]]]:
+        """
+        The body and headers as they go out, with structured bodies
+        serialized and their Content-Type set when the model did not.
+        """
+
+        if request.body is not None:
+            return request.body, headers
+
+        names = {name.lower(): index for index, (name, _value) in enumerate(headers)}
+
+        def set_header(name: str, value: str) -> None:
+            index = names.get(name.lower())
+
+            if index is not None:
+                headers[index] = (name, value)
+            else:
+                headers.append((name, value))
+                names[name.lower()] = len(headers) - 1
+
+        if request.body_json is not None:
+            set_header('Content-Type', 'application/json')
+            return json.dumps(request.body_json), headers
+
+        if request.body_form is not None:
+            set_header('Content-Type', 'application/x-www-form-urlencoded')
+            return urlencode(request.body_form), headers
+
+        return None, headers
+
     async def send(self, request: Request, reserve: bool = False) -> FlowDetail:
         """
         Send a checked request and record it.
@@ -228,7 +260,8 @@ class Sender:
         self.sent += 1
 
         try:
-            payload = ReplayRequest(method=request.method, url=url, headers=headers, body=request.body, timeout=self.site.timeout)
+            body, headers = self._encoded(request, headers)
+            payload = ReplayRequest(method=request.method, url=url, headers=headers, body=body, timeout=self.site.timeout, follow_redirects=request.follow_redirects)
 
             async with self.runtime.sessions() as session:
                 flow = await ProxyService(session, self.runtime.bus, self.runtime.safety, self.runtime.engagement).replay(payload)

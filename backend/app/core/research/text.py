@@ -28,6 +28,8 @@ Now: look at what the scan found and write down what is worth testing, with hypo
     TEST: """
 Now: settle the one hypothesis you are given.
 - Send the request that would disprove it most cheaply first. Change one thing at a time, and always have a control.
+- A request's body may be a raw string, a JSON object (body_json, sent with Content-Type: application/json) or a URL-encoded form (body_form, sent with Content-Type: application/x-www-form-urlencoded). Use the structured form when the content is structured; it is one less thing to get wrong.
+- Set follow_redirects when the answer you need is where a redirect lands. Each hop is scope-checked; a redirect outside the scan is not followed.
 - Read each answer before the next request. Stop when you know.
 - If a result points to something else, write that down with hypothesis_add and stay with your own hypothesis.
 - You also have the platform's own tools: signature_get to read a detection template that matches what you suspect, recon_get to see what recon learned about this host, access_check_get to read a broken-access matrix the user or an agent already ran. They read without sending anything; use them to strengthen or weaken your hypothesis before you send a request of your own.

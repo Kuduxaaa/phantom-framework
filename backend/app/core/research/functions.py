@@ -73,11 +73,14 @@ class HypothesisIn(BaseModel):
 
 
 class Request(BaseModel):
-    method:  Literal['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
-    url:     str = Field(min_length=1, max_length=8000, description='Absolute URL on the scanned host.')
-    headers: Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=40, description='Without credentials: the account adds them.')
-    body:    Optional[str] = Field(default=None, max_length=200_000)
-    account: str = Field(default='scan', pattern=r'^(scan|none|[1-9][0-9]{0,8})$', description='Who sends it: "scan" for the account the scan signs in with, "none" for nobody, or the id of a session account.')
+    method:           Literal['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
+    url:              str = Field(min_length=1, max_length=8000, description='Absolute URL on the scanned host.')
+    headers:          Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=40, description='Without credentials: the account adds them.')
+    body:             Optional[str] = Field(default=None, max_length=200_000, description='Raw body. Use body_json or body_form instead when the content is structured.')
+    body_json:        Optional[Dict[str, Any]] = Field(default=None, description='JSON body. Serialized and sent with Content-Type: application/json. Overridden by body.')
+    body_form:        Optional[Dict[str, str]] = Field(default=None, description='URL-encoded form body. Serialized and sent with Content-Type: application/x-www-form-urlencoded. Overridden by body.')
+    follow_redirects: bool = Field(default=False, description='Follow up to 5 redirects, each hop scope-checked.')
+    account:          str = Field(default='scan', pattern=r'^(scan|none|[1-9][0-9]{0,8})$', description='Who sends it: "scan" for the account the scan signs in with, "none" for nobody, or the id of a session account.')
 
 
 class SendIn(Request):
