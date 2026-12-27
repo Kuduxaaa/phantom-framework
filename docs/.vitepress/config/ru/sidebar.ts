@@ -61,6 +61,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Исследовательский браузер',   link: '/ru/guides/research-browser' },
       { text: 'Сканирования',                link: '/ru/guides/scans' },
       { text: 'Исследование при сканировании', link: '/ru/guides/scan-research' },
+      { text: 'Бенчмарк обнаружения',        link: '/ru/guides/benchmark' },
       { text: 'Песочница агента',            link: '/ru/guides/agent-sandbox' },
       { text: 'Среды выполнения',            link: '/ru/guides/execution-environments' },
       { text: 'Уведомления',               link: '/ru/guides/notifications' },
