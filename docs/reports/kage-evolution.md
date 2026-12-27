@@ -1,11 +1,12 @@
 # kage/evolution — change report
 
 Branch: `kage/evolution`. Scope of this branch: a reproducible, model-free
-**detection benchmark** for Phantom's own scanners ("Phantom Bench"), plus a
-second round that deepens it with three more weakness classes. The work is
-orthogonal to the scanners, engines, crawler, redaction and research-engine
-changes other branches carry: it adds a measurement harness and its tests, and
-touches no shared engine or runtime code.
+**detection benchmark** for Phantom's own scanners ("Phantom Bench") — the
+measurement harness, ten weakness classes across eight targets, a self-contained
+HTML scorecard, per-detector cost attribution, and run-over-run comparison. The
+work is orthogonal to the scanners, engines, crawler, redaction and
+research-engine changes other branches carry: it adds a measurement harness and
+its tests, and touches no shared engine or runtime code.
 
 ## Why this work
 
@@ -32,6 +33,7 @@ Commits, all on `kage/evolution`:
 4. `bc913b7a` docs: add this change report
 5. `dd6fa82a` feat: render the benchmark scorecard as a self-contained web page
 6. `ada1757d` feat: attribute each benchmark run's requests to the detector that made them
+7. `dee8f4f7` feat: compare a benchmark run against a saved baseline
 
 ### New module `backend/app/bench/`
 
@@ -95,6 +97,20 @@ signature stage is ~81% of all traffic (it probes many well-known paths) while
 every behavioural detector is cheap: the per-detector read that "efficient
 resource use" needs, which the single total could not give.
 
+### Run-over-run comparison (`compare`)
+
+`compare(baseline_json, current_json)` reads two scorecards in their JSON form
+and returns a structured difference: the headline score and request-budget
+deltas, which weakness classes improved, regressed, were newly covered or dropped
+(each classified), and which detectors moved their traffic share.
+`render_comparison_markdown(...)` renders it. On the CLI, `--baseline PATH` prints
+the change after the report (a one-line delta under `--quiet`), and
+`--fail-on-regression` exits non-zero when the score drops — a CI guard against
+losing ground. The comparator is pure (two dicts in, a difference out), so it is
+unit-tested without a live run, and it works against a baseline saved by an older
+version of the benchmark. This turns the benchmark from a snapshot into a
+progress instrument — the thing a "let's be first" push actually needs.
+
 ### Weakness classes covered (10 across 8 targets)
 
 | CWE | Class | Target |
@@ -148,7 +164,11 @@ needed):
 - `test_bench_suite.py` also asserts the per-detector attribution is exact (the
   per-engine counts sum to the run's total) and sensible (the crawler does real
   traffic).
-- Combined: **33 passed** in ~30 s.
+- `tests/test_bench_compare.py` — the comparator from synthetic before/after
+  scorecards: the headline deltas, each class classified (improved / regressed /
+  new / removed / unchanged), improvements and regressions separated, detector
+  cost deltas, and the no-change path. **pass** (6 tests)
+- Combined: **39 passed** in ~33 s.
 - `python -m scripts.bench --quiet`: `score 100.0/100 (detection 100% = 15/15,
   0 false positive(s), ~9,600 requests, ~33 s)`.
 - `ruff check --select F,E9` on all changed files: clean.

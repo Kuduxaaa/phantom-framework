@@ -22,9 +22,23 @@ python -m scripts.bench --list        # list the targets and their ground truth
 python -m scripts.bench --only sql-catalogue,reflected-echo
 python -m scripts.bench --json out.json --markdown report.md
 python -m scripts.bench --html report.html   # a self-contained web page
+python -m scripts.bench --baseline old.json  # report what changed since an earlier run
 python -m scripts.bench --quiet       # just the one-line summary
 python -m scripts.bench --fail-under 90   # exit non-zero below a score
+python -m scripts.bench --baseline old.json --fail-on-regression   # exit non-zero if the score dropped
 ```
+
+## Tracking progress
+
+A single score says how good the detectors are now; a push to lead a benchmark
+runs on whether they are getting better. Save a run's JSON (`--json old.json`),
+and a later run with `--baseline old.json` reports the change: the headline score
+and request budget, which weakness classes started or stopped being detected
+(improvements and regressions, listed separately), and which detectors moved
+their share of the traffic. In code, `app.bench.compare(baseline_json,
+current_json)` returns the structured difference and
+`app.bench.render_comparison_markdown(...)` renders it. For CI,
+`--fail-on-regression` exits non-zero when the score drops against the baseline.
 
 The same run is available in code through `app.bench.run_suite()`, which
 returns a `Scorecard`; `app.bench.render_markdown(card)` renders the Markdown
