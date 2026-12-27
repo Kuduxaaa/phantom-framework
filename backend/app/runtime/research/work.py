@@ -644,7 +644,9 @@ class Work:
 
     async def lineage(self, row: ScanHypothesis) -> str:
         """
-        The hypotheses this one came from, back to the first.
+        The hypotheses this one came from, back to the first, each with
+        the requests its verdict rested on so a test can build on what an
+        earlier one already found (read them with flow_get).
         """
 
         known = {item.id: item for item in await self.rows()}
@@ -658,7 +660,16 @@ class Work:
                 found[item.id] = item
                 ahead.extend(cause['hypothesis_id'] for cause in item.causes)
 
-        return '\n\nIt came from:\n' + '\n'.join(told(item) for _id, item in sorted(found.items())) if found else ''
+        if not found:
+            return ''
+
+        lines = []
+
+        for _id, item in sorted(found.items()):
+            flows = [str(ref['id']) for ref in (item.evidence or []) if ref.get('kind') == 'flow']
+            lines.append(told(item) + (f' — its requests: flow {", ".join(flows)}' if flows else ''))
+
+        return '\n\nIt came from:\n' + '\n'.join(lines) + '\n\nYou can read any request named here with flow_get to build on what an earlier test found.'
 
     async def settle(self, row: ScanHypothesis) -> None:
         """

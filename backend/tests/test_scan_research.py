@@ -252,6 +252,38 @@ def test_without_an_objective_the_research_stays_open_ended(client: TestClient, 
     assert 'The objective for this research' not in site.mind.text('test')
 
 
+def test_a_follow_up_is_given_the_requests_its_parent_rested_on(client: TestClient, lab: Lab) -> None:
+    """
+    A hypothesis that follows from another is told, in its lineage, the
+    requests that settled the earlier one, and that it can read them with
+    flow_get, so a chain carries its evidence and not only its words.
+    """
+
+    def refute_with_flow(request: Any) -> List[Any]:
+        text = '\n'.join(message.text or '' for message in request.messages)
+        flow = int(text.split('"flow_id": ')[1].split(',')[0].split('}')[0].strip())
+
+        return call('hypothesis_verdict', verdict='refuted', reason='Only samples, not a leak.', evidence=[flow])
+
+    site = bench(client, lab, look=[idea(), say()])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='Look at an invoice'),
+        idea('The invoice page can be changed'),
+        lambda request: refute_with_flow(request),
+        call('hypothesis_verdict', verdict='inconclusive', reason='Not pursued.'),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+    first, second = site.research(scan_id)['hypotheses']
+
+    assert first['state'] == 'refuted' and second['causes'] == [{'hypothesis_id': first['id'], 'relation': 'follows'}]
+
+    brief = site.mind.text('test', 3)
+
+    assert 'its requests: flow' in brief, 'the follow-up is given the requests its parent rested on'
+    assert 'read any request named here with flow_get' in brief
+
+
 def test_a_second_look_can_overrule_a_proof(client: TestClient, lab: Lab) -> None:
     site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='refuted', reason='These are public samples.')])
     site.mind.scripts['test'] = [site.confirm()]
