@@ -70,9 +70,9 @@ ROUNDS = {LOOK: 40, TEST: 40, CHECK: 15}
 READING = frozenset({'flow_get', 'flow_body'})
 
 TOOLKITS = {
-    LOOK:  READING | {'flow_list', 'flow_hosts', 'observation_list', 'finding_list', 'finding_get', 'asset_search', 'jwt_check', 'callback_create'},
-    TEST:  READING | {'flow_list', 'finding_get', 'jwt_check', 'callback_create'},
-    CHECK: READING | {'callback_create'},
+    LOOK:  READING | {'flow_list', 'flow_hosts', 'observation_list', 'finding_list', 'finding_get', 'asset_search', 'asset_list', 'jwt_check', 'callback_create', 'signature_list', 'signature_get', 'recon_list', 'recon_get', 'access_check_list', 'access_check_get'},
+    TEST:  READING | {'flow_list', 'finding_get', 'jwt_check', 'callback_create', 'signature_get', 'recon_get', 'access_check_get'},
+    CHECK: READING | {'callback_create', 'signature_get', 'recon_get', 'access_check_get'},
 }
 
 HEARD = {'note': 'The user says', 'relay': "The user's assistant says"}

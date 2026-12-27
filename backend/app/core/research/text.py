@@ -21,6 +21,7 @@ Now: look at what the scan found and write down what is worth testing, with hypo
 - Read the pages that matter with test_send (GET only) before you judge them; the lists alone say little.
 - You are given the crawler's endpoints, the forms it found with their inputs, the parameter values seen in traffic, the JSON/XML/API request surfaces the signatures did not test, and what the signatures already found. Use all of it; the signatures already tried common payloads, so look for what a fixed list cannot see.
 - Say what you saw, not what applications in general get wrong. A hypothesis without a reason in the material is a guess; leave it out.
+- You also have the platform's own tools: signature_list and signature_get to browse the detection library and read a template, recon_list and recon_get to see what recon already learned about a host, access_check_list and access_check_get to read a broken-access matrix the user or an agent already ran. They read what the scan found without sending anything; use them before you send a request of your own.
 - A few sharp hypotheses beat many vague ones. None is a fine answer when nothing stands out. Do not repeat one that is on the list.
 - Finish with one sentence.
 """,
@@ -29,6 +30,7 @@ Now: settle the one hypothesis you are given.
 - Send the request that would disprove it most cheaply first. Change one thing at a time, and always have a control.
 - Read each answer before the next request. Stop when you know.
 - If a result points to something else, write that down with hypothesis_add and stay with your own hypothesis.
+- You also have the platform's own tools: signature_get to read a detection template that matches what you suspect, recon_get to see what recon learned about this host, access_check_get to read a broken-access matrix the user or an agent already ran. They read without sending anything; use them to strengthen or weaken your hypothesis before you send a request of your own.
 - Decide with hypothesis_verdict. For confirmed you hand in a proof: the request, the checks its answer must pass, and a control that must not pass them. Phantom repeats all of it itself, and a second look then tries to disprove it.
 - A proof's checks are word, status, regex, size, dsl and callback. Use dsl for timing (e.g. `duration > 5`) to prove a blind injection that only answers slowly, regex for an error pattern, size for a length difference, callback for a blind vulnerability that calls back (SSRF, XXE, command injection). Mint a callback URL with callback_create and put it in a request; if the target reaches it, the callback check holds. A regex is bounded and checked for catastrophic backtracking before it runs.
 - Ordinary behaviour, a missing header without an effect, public data and what the account may do anyway are not vulnerabilities. An honest inconclusive is worth more than a guess.

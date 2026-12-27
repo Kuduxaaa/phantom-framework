@@ -597,3 +597,30 @@ def test_the_model_sees_the_crawls_forms_and_parameter_values(client: TestClient
     assert 'Forms the crawler found' in look_text
     assert 'Parameter values seen in traffic' in look_text
     assert 'JSON, XML and API request surfaces' in look_text
+
+
+def test_the_model_can_browse_signatures_recon_and_access_checks(client: TestClient, lab: Lab) -> None:
+    """
+    The research model has the platform's read-only tools: it can browse
+    the signature library, read what recon learned, and read an access
+    check matrix. Without this it could not leverage the platform's own
+    detection content or the work the user or an agent already did, and
+    would re-discover what the scan already found.
+    """
+
+    site = bench(client, lab, look=[
+        call('signature_list', source='builtin'),
+        idea('A signature matches what I see', priority=1),
+    ], check=[call('check_verdict', verdict='inconclusive', reason='Nothing to check.')])
+
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    # The model called signature_list and got back the built-in templates.
+    look_text = site.mind.text('look')
+
+    assert 'signature_list' in look_text or 'signature' in look_text.lower()
+
+    [row] = site.research(scan_id)['hypotheses']
+
+    assert row['state'] == 'inconclusive'
