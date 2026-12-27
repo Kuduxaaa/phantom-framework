@@ -148,7 +148,7 @@ class ExecutiveSummaryService:
         )
 
         resolutions = await self.resolutions([item.id for item in valid])
-        trend = self.trend(valid, resolutions, today)
+        trend = self.trend(valid, resolutions, datetime.now(timezone.utc).date())
         resolved = [item for item in valid if FindingStatus(item.status) == FindingStatus.RESOLVED]
         durations = [
             (resolutions[item.id] - as_date(item.created_at)).days
@@ -192,6 +192,12 @@ class ExecutiveSummaryService:
     def trend(findings: List[Finding], resolutions: Dict[int, date], today: date) -> List[WeekRead]:
         """
         Findings opened and resolved per week, the last twelve weeks.
+
+        `today` must be a UTC date: `created` and a resolution day both
+        come from `as_date()`, which normalizes to UTC, so a local date
+        could put the current week's bucket a week off from where a
+        finding made moments ago actually lands, for however many hours
+        a day the server's zone runs ahead of UTC.
         """
 
         first = week_of(today) - timedelta(weeks=WEEKS - 1)
