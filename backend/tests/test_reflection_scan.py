@@ -66,6 +66,30 @@ def test_a_reflection_in_running_code_is_graver() -> None:
     assert result == 'runs'
 
 
+def test_a_quote_breakout_survives_angle_only_encoding() -> None:
+    probe = marker()
+    point = {'method': 'GET', 'url': f'http://shop.test/s?q={probe}', 'body': None, 'parameter': 'q'}
+    token = probe.split('"', 1)[0]
+
+    # The application escapes < and > but leaves the quotes raw, in an
+    # attribute: the raw " still breaks out of it, so this is live XSS.
+    attribute = f'<input type="text" value="{token}"\'&lt;x{token}&gt;">'
+    assert verdict(point, answer(point['url'], attribute), probe) is not None
+
+    # The symmetric gap: quotes escaped, angle brackets raw, so <x…> is a
+    # real tag.
+    tag = f'<p>{token}&quot;&#39;<x{token}></p>'
+    assert verdict(point, answer(point['url'], tag), probe) is not None
+
+    # But a raw quote that lands in page text changes nothing, so it is
+    # still not a finding.
+    text = f'<p>{token}"\'&lt;x{token}&gt;</p>'
+    assert verdict(point, answer(point['url'], text), probe) is None
+
+    # And a fully encoded reflection stays clean.
+    assert verdict(point, answer(point['url'], f'<input value="{escape(probe)}">'), probe) is None
+
+
 class ReflectLab:
     """
     Reflects `q` of `/s` raw, escapes `safe` of `/ok`, and echoes `cb` of
