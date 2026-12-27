@@ -8,6 +8,7 @@ Run from the backend directory:
     python -m scripts.bench --only a,b      run only the named targets
     python -m scripts.bench --json out.json write the scorecard as JSON
     python -m scripts.bench --markdown r.md write the report as Markdown
+    python -m scripts.bench --html r.html   write the report as a web page
     python -m scripts.bench --quiet         print only the one-line summary
 
 The benchmark stands small vulnerable web targets up on loopback, runs the
@@ -25,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
 
-from app.bench.report import render_markdown
+from app.bench.report import render_html, render_markdown
 from app.bench.scoring import Scorecard
 from app.bench.suite import run_suite
 from app.bench.targets import TARGETS, BenchTarget
@@ -74,6 +75,7 @@ def main(argv: List[str]) -> int:
     parser.add_argument('--only', default='', help='comma-separated target names to run (default: all)')
     parser.add_argument('--json', dest='json_out', metavar='PATH', help='write the scorecard as JSON')
     parser.add_argument('--markdown', dest='markdown_out', metavar='PATH', help='write the report as Markdown')
+    parser.add_argument('--html', dest='html_out', metavar='PATH', help='write the report as a self-contained web page')
     parser.add_argument('--quiet', action='store_true', help='print only the one-line summary')
     parser.add_argument('--fail-under', type=float, default=None, metavar='SCORE', help='exit non-zero if the score is below this')
     args = parser.parse_args(argv)
@@ -91,6 +93,9 @@ def main(argv: List[str]) -> int:
 
     if args.markdown_out:
         Path(args.markdown_out).write_text(render_markdown(card), encoding='utf-8')
+
+    if args.html_out:
+        Path(args.html_out).write_text(render_html(card), encoding='utf-8')
 
     if args.quiet:
         print(summary_line(card))

@@ -21,13 +21,17 @@ python -m scripts.bench               # run the whole suite, print the report
 python -m scripts.bench --list        # list the targets and their ground truth
 python -m scripts.bench --only sql-catalogue,reflected-echo
 python -m scripts.bench --json out.json --markdown report.md
+python -m scripts.bench --html report.html   # a self-contained web page
 python -m scripts.bench --quiet       # just the one-line summary
 python -m scripts.bench --fail-under 90   # exit non-zero below a score
 ```
 
 The same run is available in code through `app.bench.run_suite()`, which
-returns a `Scorecard`; `app.bench.render_markdown(card)` renders the report and
-`card.to_json()` the machine form.
+returns a `Scorecard`; `app.bench.render_markdown(card)` renders the Markdown
+report, `app.bench.render_html(card)` a self-contained web page (no external
+font, stylesheet or script, with a selected dark mode, so it renders the same
+offline and can be committed or attached to a build), and `card.to_json()` the
+machine form.
 
 ## How it is scored
 
