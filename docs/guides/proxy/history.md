@@ -52,7 +52,10 @@ Every request and response view in Phantom uses the same viewer:
 
 - **Modes:** Pretty, Raw, Headers (a table), Params (query, form and
   top-level JSON fields of a request), Parts (multipart bodies), Hex and
-  a sandboxed Preview, offered only where they apply.
+  a sandboxed Preview, offered only where they apply. HTML Preview works
+  offline. It shows captured text, inline styles and embedded raster images.
+  External assets, navigation and form actions are disabled. Raw shows
+  the captured markup.
 - **Reading:** line numbers, folding of pretty JSON and markup, and
   **Ctrl+F** inside a viewer to find text, with case and regular
   expression options. Find searches what the view shows, so masked

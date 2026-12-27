@@ -33,7 +33,7 @@ control.
 | A web page in the same browser | Make the browser send requests to loopback | Unsafe requests from another origin, or marked cross-site, are refused; Host headers outside the allowed list are refused (DNS rebinding); CORS keeps responses unreadable |
 | A connected agent (MCP or Bridge) | Call tools with its token | Each call is checked against the token's grants in the service; secrets are masked under the MCP redaction policy unless the user allows revealing them and the token holds `sensitive.read`; user-only actions (policies, purging files, widening scope, setup, diagnostics) are refused; requests the agent chooses stay in scope and never reach Phantom's own API or MCP endpoint on this machine |
 | A model provider Phantom calls | Receive what is shared with it, return text and tool calls | Only the references the user shares are sent, redacted; tool calls go through the same grants, with approval for destructive and open-world ones |
-| Targets and captured traffic | Put any bytes in responses, files and notes | Content is data, never instructions; it is shown escaped or sandboxed, never served as active markup from Phantom's origin; executables are quarantined |
+| Targets and captured traffic | Put any bytes in responses, files and notes | Content is data, never instructions; UI views escape or sandbox it, and captured HTML previews run offline; executables are quarantined |
 | A file or note | Carry text that looks like instructions | Wrapped as untrusted reference material for agents; cannot grant or widen access |
 | A network peer of the proxy | Connect to the proxy port | The proxy binds loopback by default and answers requests aimed at itself instead of forwarding them |
 
