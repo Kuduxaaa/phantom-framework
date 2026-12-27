@@ -53,6 +53,27 @@ def test_harmless_answers_stay_quiet() -> None:
     assert kinds(mime='application/javascript', body='throw "at foo (/x/y.js:1:2)"') == {}
 
 
+def test_a_reflected_cross_origin_with_credentials_is_found() -> None:
+    reflected = [('Access-Control-Allow-Origin', 'https://evil.test'), ('Access-Control-Allow-Credentials', 'true')]
+    sent = [('Origin', 'https://evil.test')]
+
+    # The server echoes a cross-site Origin back and allows credentials.
+    assert 'cors' in kinds(url='https://shop.test/api', request=sent, response=reflected)
+    # The null origin case still fires.
+    assert 'cors' in kinds(response=[('Access-Control-Allow-Origin', 'null'), ('Access-Control-Allow-Credentials', 'true')])
+
+
+def test_cors_that_is_not_a_hole_stays_quiet() -> None:
+    allow = [('Access-Control-Allow-Origin', 'https://shop.test'), ('Access-Control-Allow-Credentials', 'true')]
+
+    # Reflecting the site's own origin is not cross-site.
+    assert 'cors' not in kinds(url='https://shop.test/api', request=[('Origin', 'https://shop.test')], response=allow)
+    # A cross-site origin without credentials is allowed to read public data.
+    assert 'cors' not in kinds(url='https://shop.test/api', request=[('Origin', 'https://evil.test')], response=[('Access-Control-Allow-Origin', 'https://evil.test')])
+    # A fixed allow-list entry that does not match the caller is not a reflection.
+    assert 'cors' not in kinds(url='https://shop.test/api', request=[('Origin', 'https://evil.test')], response=[('Access-Control-Allow-Origin', 'https://partner.test'), ('Access-Control-Allow-Credentials', 'true')])
+
+
 def test_weak_signing_secrets_are_found_offline() -> None:
     weak = token('secret123')
 

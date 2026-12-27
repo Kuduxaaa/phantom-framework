@@ -9,6 +9,7 @@ import re
 
 from dataclasses import dataclass
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
+from urllib.parse import urlsplit
 
 from app.core.passive.tokens import parsed, tokens_in
 
@@ -158,8 +159,17 @@ def policies(item: Exchange) -> Iterator[Tuple[str, str]]:
     if item.secure and age and int(age[1]) < 15_552_000:
         yield 'hsts', f'max-age={age[1]}'
 
-    if (item.header('access-control-allow-origin') or '') == 'null' and (item.header('access-control-allow-credentials') or '').lower() == 'true':
+    allow_origin = item.header('access-control-allow-origin') or ''
+    credentials = (item.header('access-control-allow-credentials') or '').lower() == 'true'
+
+    if credentials and allow_origin == 'null':
         yield 'cors', 'The origin "null" may read answers with credentials; any page can have it from a sandboxed frame'
+
+    elif credentials and allow_origin:
+        origin = next((value for name, value in item.request if name.lower() == 'origin'), None)
+
+        if origin and allow_origin == origin and (urlsplit(origin).hostname or '').lower() != (urlsplit(item.url).hostname or '').lower():
+            yield 'cors', f'The origin {origin} is reflected back and may read answers with credentials; another site set it and can read them as the signed-in user'
 
 
 def content(item: Exchange) -> Iterator[Tuple[str, str]]:
