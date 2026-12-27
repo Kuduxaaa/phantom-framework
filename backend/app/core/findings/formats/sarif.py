@@ -149,7 +149,7 @@ def to_sarif(records: List[Dict[str, Any]], version: str, baseline: Optional[Ite
         mark = fingerprint(record)
         result: Dict[str, Any] = {
             'ruleId':             rule,
-            'level':              LEVEL.get(str(record.get('severity')), 'note'),
+            'level':              LEVEL.get(str(record.get('severity')).lower(), 'note'),
             'message':            {'text': record.get('title') or rule},
             'partialFingerprints': {FINGERPRINT: mark},
             'properties':         {name: record.get(name) for name in ('id', 'target', 'severity', 'status', 'cvss_score', 'cvss_vector', 'cwe_id', 'cve_id', 'affected_parameter', 'assignee') if record.get(name) not in (None, '')},

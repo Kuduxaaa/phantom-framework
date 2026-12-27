@@ -41,12 +41,19 @@ Asset key of a technology to its NVD names (`vendor:product`).
 
 SHOWN = re.compile(r'^v?([0-9]+(?:\.[0-9]+)+)(.*)$')
 
-EARLY = re.compile(r'(alpha|beta|rc|dev|canary|pre|[ab])[._-]?([0-9]*)', re.I)
+EARLY = re.compile(r'(alpha|beta|rc|dev|canary|snapshot|pre|[ab])[._-]?([0-9]*)', re.I)
 
-PRE_RANK = {'dev': 0, 'canary': 0, 'alpha': 1, 'a': 1, 'beta': 2, 'b': 2, 'pre': 3, 'rc': 4}
+PRE_RANK = {'dev': 0, 'canary': 0, 'snapshot': 0, 'alpha': 1, 'a': 1, 'beta': 2, 'b': 2, 'pre': 3, 'rc': 4}
 """
-How pre-release labels sort: a dev build before alpha, then beta, then a
-release candidate, all before the release itself.
+How pre-release labels sort: a dev or snapshot build before alpha, then
+beta, then a release candidate, all before the release itself.
+"""
+
+RELEASE_TAG = re.compile(r'(?i)(release|final|ga|v[0-9][0-9a-z._-]*)$')
+"""
+Trailing words that still name the release, not a build after it: a Spring
+`.RELEASE`/`.Final`/`.GA`, or a date-stamped build such as Jetty's
+`.v20210927`. These compare equal to the bare version.
 """
 
 FIELD = re.compile(r'(?<!\\):')
@@ -90,15 +97,24 @@ def order(version: str) -> Tuple[Any, ...]:
     A key that sorts versions; a pre-release comes before its release.
     """
 
+    version = version.split('+', 1)[0]
     match = re.match(r'[0-9]+(?:\.[0-9]+)*', version)
     numbers = [int(part) for part in match[0].split('.')] if match else []
     rest = version[match.end():] if match else version
-    early = EARLY.match(rest.lstrip('.-_ '))
+    tail = rest.lstrip('.-_ ')
+    early = EARLY.match(tail)
 
     while numbers and numbers[-1] == 0:
         numbers.pop()
 
-    return tuple(numbers), (0, PRE_RANK.get(early[1].lower(), 2), int(early[2] or 0)) if early else (1, 0, rest)
+    if early:
+        suffix: Tuple[Any, ...] = (0, PRE_RANK.get(early[1].lower(), 2), int(early[2] or 0))
+    elif not tail or RELEASE_TAG.match(tail):
+        suffix = (1, 0, '')
+    else:
+        suffix = (1, 0, rest)
+
+    return tuple(numbers), suffix
 
 
 def names(match: Dict[str, Any], products: Tuple[str, ...], version: str) -> bool:
@@ -157,7 +173,7 @@ def known_in(records: List[Dict[str, Any]], products: Tuple[str, ...], version: 
         if str(cve.get('vulnStatus')).lower() == 'rejected' or any('disputed' in (tag.get('tags') or []) for tag in cve.get('cveTags') or []):
             continue
 
-        fits = [group for group in cve.get('configurations') or [] if any(names(match, products, version) for node in group.get('nodes') or [] for match in node.get('cpeMatch') or [])]
+        fits = [group for group in cve.get('configurations') or [] if any(names(match, products, version) for node in group.get('nodes') or [] if not node.get('negate') for match in node.get('cpeMatch') or [])]
 
         if not fits:
             continue

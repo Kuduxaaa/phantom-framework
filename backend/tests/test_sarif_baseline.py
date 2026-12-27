@@ -57,6 +57,14 @@ def test_a_rule_carries_a_security_severity_for_ci_readers() -> None:
     assert rules['Reflected-input-adds-markup-to-the-page-XSS']['properties']['security-severity'] == '9.8'
 
 
+def test_the_level_follows_the_severity_whatever_its_case() -> None:
+    results = to_sarif([dict(SQLI, severity='Critical'), dict(XSS, severity='MEDIUM')], '1.0')['runs'][0]['results']
+    by_cwe = {result['properties']['cwe_id']: result['level'] for result in results}
+
+    assert by_cwe['CWE-89'] == 'error'
+    assert by_cwe['CWE-79'] == 'warning'
+
+
 def test_a_suppression_with_no_usable_status_still_suppresses() -> None:
     assert suppressed({'suppressions': [{}]}) is True
     assert suppressed({'suppressions': [{'status': None}]}) is True

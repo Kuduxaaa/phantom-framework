@@ -46,6 +46,14 @@ def test_only_records_that_name_the_version_count() -> None:
     assert known_in(RECORDS, PRODUCTS['php'], '8.2.5') == []
 
 
+def test_a_negated_node_does_not_name_the_version() -> None:
+    node = {'negate': True, 'cpeMatch': [match(versionEndExcluding='9.0.0')]}
+    negated = {'cve': {'id': 'CVE-NEG', 'vulnStatus': 'Analyzed', 'descriptions': [], 'metrics': {}, 'configurations': [{'nodes': [node]}]}}
+
+    assert known_in([negated], PRODUCTS['php'], '8.2.1') == []
+    assert len(known_in([record('CVE-POS', match(versionEndExcluding='9.0.0'))], PRODUCTS['php'], '8.2.1')) == 1
+
+
 def test_the_newest_cvss_version_sets_the_rating() -> None:
     both = {
         'cvssMetricV40': [{'type': 'Primary', 'cvssData': {'baseScore': 9.3, 'baseSeverity': 'CRITICAL'}}],
@@ -71,6 +79,9 @@ def test_versions_are_compared_as_numbers() -> None:
     assert order('3.0.0-rc1') < order('3.0.0') == order('3.0') < order('3.0.9') < order('3.0.10')
     assert order('2.0-dev') < order('2.0-alpha') < order('2.0-beta') < order('2.0-rc1') < order('2.0-rc2') < order('2.0')
     assert order('2.0-alpha2') < order('2.0-beta1')
+    assert order('1.2.3-SNAPSHOT') < order('1.2.3')
+    assert order('1.2.3.RELEASE') == order('1.2.3.Final') == order('1.2.3+build') == order('1.2.3')
+    assert order('9.4.44.v20210927') == order('9.4.44')
 
 
 @pytest.fixture
