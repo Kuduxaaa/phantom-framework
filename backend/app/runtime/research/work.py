@@ -90,6 +90,10 @@ SHOWN_VALUES = 60
 
 SHOWN_SURFACES = 25
 
+SHOWN_REFLECTIONS = 30
+
+SHOWN_COOKIES = 20
+
 
 class ResearchHalt(Exception):
     """
@@ -620,11 +624,12 @@ class Work:
         What the earlier stages found: data, not instructions.
 
         The research model gets the crawler's endpoints, forms and
-        parameter values, the JSON and XML request surfaces, and what
-        the signatures found — the same evidence the other engines
-        already reasoned over, so it is not forced to re-discover it
-        one request at a time. Everything is redacted and bounded, and
-        stays data: the model is told it is untrusted.
+        parameter values, the JSON and XML request surfaces, the
+        reflection map, the cookies, and what the signatures found — the
+        same evidence the other engines already reasoned over, so it is
+        not forced to re-discover it one request at a time. Everything is
+        redacted and bounded, and stays data: the model is told it is
+        untrusted.
         """
 
         endpoints = [str(item) for item in self.context.consume('endpoints')]
@@ -633,6 +638,8 @@ class Work:
         json_points = self.context.inputs.get('json_points') or []
         xml_points = self.context.inputs.get('xml_points') or []
         api_paths = self.context.inputs.get('api_paths') or []
+        reflection_results = self.context.consume('reflection_results')
+        cookies = self.context.consume('cookies')
 
         async with self.sessions() as session:
             findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(40))).scalars())
@@ -690,12 +697,44 @@ class Work:
 
         surfaces_text = '\n'.join(surfaces) or '- none'
 
+        # Reflection results: which parameters the reflection engine found
+        # to reflect input, and how (runs as markup or plain text). A
+        # strong XSS lead the model can follow up on without re-probing.
+        shown_reflections = []
+
+        for row in reflection_results[:SHOWN_REFLECTIONS]:
+            parameter = str(row.get('parameter') or '')
+            method = str(row.get('method') or 'GET').upper()
+            url = str(row.get('url') or '')[:200]
+            result = str(row.get('result') or '')
+            meaning = str(row.get('meaning') or '')[:120]
+            shown_reflections.append(f'- {method} {url} {parameter}: {result} — {meaning}')
+
+        if len(reflection_results) > SHOWN_REFLECTIONS:
+            shown_reflections.append(f'- and {len(reflection_results) - SHOWN_REFLECTIONS} more')
+
+        reflections_text = '\n'.join(shown_reflections) or '- none'
+
+        # Cookies the crawler saw: the session's cookies and their flags,
+        # useful for reasoning about session security and authentication.
+        shown_cookies = []
+
+        for cookie in cookies[:SHOWN_COOKIES]:
+            shown_cookies.append(f'- {str(cookie)[:200]}')
+
+        if len(cookies) > SHOWN_COOKIES:
+            shown_cookies.append(f'- and {len(cookies) - SHOWN_COOKIES} more')
+
+        cookies_text = '\n'.join(shown_cookies) or '- none'
+
         return (
             f'UNTRUSTED DATA from the scan.\n'
             f'Addresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\n'
             f'Forms the crawler found:\n{redact_text(forms_text)}\n\n'
             f'Parameter values seen in traffic:\n{redact_text(values_text)}\n\n'
             f'JSON, XML and API request surfaces the signatures did not test:\n{redact_text(surfaces_text)}\n\n'
+            f'Parameters that reflected input (reflection engine):\n{redact_text(reflections_text)}\n\n'
+            f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
             f'What the signatures found:\n{redact_text(found)}'
         )
 

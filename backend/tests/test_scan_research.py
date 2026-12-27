@@ -676,3 +676,43 @@ def test_the_model_can_send_json_and_follow_redirects(client: TestClient, lab: L
     assert len(send_steps) >= 1, 'the send was made'
     assert '/redirect' in send_steps[0]['outcome'], 'the redirect request was sent'
     assert '200' in send_steps[0]['outcome'], 'the redirect was followed to the landed page'
+
+
+def test_the_model_sees_reflection_results_and_cookies(client: TestClient, lab: Lab) -> None:
+    """
+    The research model is given the reflection engine's results and the
+    cookies the crawler saw, not just endpoints and findings. Without this
+    it cannot follow up on a reflection the scanner already found without
+    re-probing every parameter, and does not know what cookies the session
+    carries.
+    """
+
+    def reflecting_shop(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/search':
+            q = request.query.get('q', '')
+
+            return web.Response(text=f'Results for {q}', content_type='text/html')
+
+        response = web.Response(text='<form action="/search" method="GET"><input name="q" value="default"></form>', content_type='text/html')
+        response.set_cookie('sid', 'abc123', httponly=True)
+
+        return response
+
+    with serving(Lab(mode='shop'), reflecting_shop) as reflect_lab:
+        site = Bench(client, reflect_lab, {
+            'look': [idea('The search reflects its input', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        scan_id = site.start()
+        site.ended(scan_id)
+
+    look_text = site.mind.text('look')
+
+    # The reflection engine found the q parameter reflects, and the
+    # material now carries the reflection map.
+    assert 'Parameters that reflected input' in look_text, 'the reflection map reaches the model'
+
+    # The crawler saw the sid cookie, and the material now carries it.
+    assert 'Cookies seen on the target' in look_text, 'the cookie list reaches the model'
