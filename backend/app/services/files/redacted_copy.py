@@ -1,17 +1,18 @@
 """
-Redacted copies of text files (`docs/files/index.md`, "Redacted
-copies"): the original stays exactly as it was, with its revisions and
-checksum, and a new file in the same folder holds the text with
+Redacted copies of text files (`docs/design/file-attachments.md`) keep the
+original with its revisions and checksum. A new file in the same folder
+holds the text with
 credentials masked by the same redactor exports use. The copy records
 where it came from (`source = redacted`, `origin = file:<id>`), so the
-evidence keeps both an untouched original and a copy safe to share.
+evidence keeps both an untouched original and a masked copy.
 """
 
+import re
 from typing import Optional
 
 from app.core.files import extension, name_key, stem
 from app.core.files.limits import MAX_TEXT_BYTES
-from app.core.redaction import redact_text
+from app.core.redaction import redact_body, redact_json
 from app.schemas.files import RedactedCopyRead
 from app.services.files.content_service import FileContentService
 from app.services.files.documents import note_sized
@@ -55,7 +56,12 @@ class FileRedactedCopies(FileContentService):
 
         source = await self.owned(file_id)
         text = await self.whole_text(source)
-        masked = redact_text(text)
+        if source.mime == 'application/jsonl':
+            lines = re.split(r'(\r?\n)', text)
+            lines[::2] = [redact_json(line) for line in lines[::2]]
+            masked = ''.join(lines)
+        else:
+            masked = redact_body(text, source.mime)
         name = await self.redacted_name(source.folder_id, source.name)
         origin = f'file:{source.id}'
 
