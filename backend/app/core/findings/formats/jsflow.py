@@ -90,6 +90,20 @@ URL_BREAKS = {'number', 'parseint', 'parsefloat', 'encodeuricomponent'}
 Calls that make a value safe to put inside a URL (not to start one).
 """
 
+URL_ENCODERS = {'encodeuricomponent', 'encodeuri'}
+"""
+URL encoders. They are a real escape inside a URL, but they leave `'`,
+`(`, `)` and `*` untouched, so they do not make a value safe inside an
+XPath expression, an LDAP filter or a SQL string. For those contexts the
+value is followed on through the encoder rather than treated as cleaned.
+"""
+
+STRUCTURAL = {'code', 'sql'}
+"""
+Sinks where the value lands inside a quoted expression — XPath, a
+template, `eval`, SQL — and a URL encoder is not the right escape.
+"""
+
 KEEPS = {
     'string', 'trim', 'trimstart', 'trimend', 'tolowercase', 'touppercase', 'substr', 'substring', 'slice',
     'replace', 'replaceall', 'concat', 'split', 'join', 'padstart', 'padend', 'normalize', 'decodeuricomponent',
@@ -421,9 +435,11 @@ class Script:
 
         return bool(re.match(r'\s*[a-z][a-z0-9+.-]*://[^/\s\\]', lead, re.I) or re.match(r'/[^/\\]', lead))
 
-    def taint(self, start: int, end: int, env: Env) -> Optional[int]:
+    def taint(self, start: int, end: int, env: Env, context: str = '') -> Optional[int]:
         """
-        The line the request data in this value came from, if any.
+        The line the request data in this value came from, if any. The
+        `context` is the kind of sink the value flows to, so a sanitiser
+        that only fits some sinks (a URL encoder) is not credited elsewhere.
         """
 
         while start < end and (self.is_(start, '(') and self.ends[start] == end - 1):
@@ -439,11 +455,11 @@ class Script:
             colon = self.top(ternary + 1, end, {':'})
 
             if colon > 0:
-                return self.taint(ternary + 1, colon, env) or self.taint(colon + 1, end, env)
+                return self.taint(ternary + 1, colon, env, context) or self.taint(colon + 1, end, env, context)
 
         for sign in ({'||', '??', '&&'}, {'+'}):
             if self.top(start, end, sign) > 0:
-                return self.any_part(start, end, sign, env)
+                return self.any_part(start, end, sign, env, context)
 
         if self.top(start, end, {'==', '===', '!=', '!==', '<', '>', '<=', '>=', 'instanceof'}) > 0:
             return None
@@ -454,14 +470,14 @@ class Script:
             return None
 
         if token.kind == 'name':
-            return self.chain_taint(start, end, env)
+            return self.chain_taint(start, end, env, context)
 
         if self.is_(start, '(', '['):
-            return self.any(start + 1, self.ends[start], env)
+            return self.any(start + 1, self.ends[start], env, context)
 
         return None
 
-    def chain_taint(self, start: int, end: int, env: Env) -> Optional[int]:
+    def chain_taint(self, start: int, end: int, env: Env, context: str = '') -> Optional[int]:
         """
         Request data in a value with its members, calls and indexes. A
         source at any point of the chain (`location.hash`, `req.query.id`,
@@ -492,7 +508,7 @@ class Script:
             line = line or here
 
         if new and self.is_(at, '('):
-            argument = self.any(at + 1, self.ends[at], env)
+            argument = self.any(at + 1, self.ends[at], env, context)
 
             if low in ('urlsearchparams', 'url') and argument is not None:
                 line = argument
@@ -509,12 +525,14 @@ class Script:
                 if self.is_(at, '('):
                     close = self.ends[at]
 
-                    if member in XSS_BREAKS or member in URL_BREAKS or member in BREAKS_VALUE:
+                    if member in URL_ENCODERS and context in STRUCTURAL:
+                        line = line if line is not None else self.any(at + 1, close, env, context)
+                    elif member in XSS_BREAKS or member in URL_BREAKS or member in BREAKS_VALUE:
                         line = None
                     elif member in SOURCE_CALLS and base.lower() in STORAGE:
                         line = line or here
                     elif member in KEEPS or member in GETTERS:
-                        line = line if line is not None else self.any(at + 1, close, env)
+                        line = line if line is not None else self.any(at + 1, close, env, context)
                     else:
                         line = None
 
@@ -527,10 +545,12 @@ class Script:
             elif self.is_(at, '('):
                 close = self.ends[at]
 
-                if low in XSS_BREAKS or low in URL_BREAKS:
+                if low in URL_ENCODERS and context in STRUCTURAL:
+                    line = line if line is not None else self.any(at + 1, close, env, context)
+                elif low in XSS_BREAKS or low in URL_BREAKS:
                     line = None
                 elif low in KEEPS or low in GETTERS:
-                    line = line if line is not None else self.any(at + 1, close, env)
+                    line = line if line is not None else self.any(at + 1, close, env, context)
                 elif not new:
                     line = None
 
@@ -591,18 +611,24 @@ class Script:
 
     def sanitised(self, start: int, stop: int, context: str) -> bool:
         path = self.dotted(start, stop)
-        breaks = XSS_BREAKS if context == 'html' else URL_BREAKS
+
+        if context == 'html':
+            breaks = XSS_BREAKS
+        elif context in STRUCTURAL:
+            breaks = URL_BREAKS - URL_ENCODERS
+        else:
+            breaks = URL_BREAKS
 
         return any(name in breaks for name in re.findall(r'[a-z_$][\w$]*', path))
 
-    def any(self, start: int, end: int, env: Env) -> Optional[int]:
+    def any(self, start: int, end: int, env: Env, context: str = '') -> Optional[int]:
         parts = self.commas(start, end)
 
-        return next((line for a, b in parts if (line := self.taint(a, b, env)) is not None), None)
+        return next((line for a, b in parts if (line := self.taint(a, b, env, context)) is not None), None)
 
-    def any_part(self, start: int, end: int, signs: FrozenSet[str], env: Env) -> Optional[int]:
+    def any_part(self, start: int, end: int, signs: FrozenSet[str], env: Env, context: str = '') -> Optional[int]:
         for a, b in self.split(start, end, signs):
-            if (line := self.taint(a, b, env)) is not None:
+            if (line := self.taint(a, b, env, context)) is not None:
                 return line
 
         return None
@@ -736,7 +762,7 @@ class Script:
         if kind is REDIRECT and self.fixed_target(value[0], value[1]):
             return
 
-        line = next((found for a, b in self.split(value[0], value[1], {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
+        line = next((found for a, b in self.split(value[0], value[1], {'+'}) if (found := self.taint(a, b, env, context)) is not None and not self.sanitised(a, b, context)), None)
 
         if line is not None:
             self.record(kind, self.code[start].line, line)
@@ -815,7 +841,7 @@ class Script:
         if kind is REDIRECT and self.fixed_target(chosen[0], chosen[1]):
             return
 
-        line = next((found for a, b in self.split(chosen[0], chosen[1], {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
+        line = next((found for a, b in self.split(chosen[0], chosen[1], {'+'}) if (found := self.taint(a, b, env, context)) is not None and not self.sanitised(a, b, context)), None)
 
         if line is not None:
             self.record(kind, self.code[start].line, line)

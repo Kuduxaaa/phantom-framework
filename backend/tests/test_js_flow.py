@@ -57,6 +57,7 @@ WEAK = {
     'xxe via variable':      ('const x = req.body.xml; libxml.parseXml(x, { noent: true });', 'CWE-611'),
     'xpath document eval':   ('document.evaluate("//u[@n=\'" + req.query.n + "\']", doc, null, 0, null);', 'CWE-643'),
     'xpath select package':  ("const xpath = require('xpath');\nxpath.select(`//a[@id='${req.body.id}']`, doc);", 'CWE-643'),
+    'xpath encodeuri reflex': ('document.evaluate("//u[@n=\'" + encodeURIComponent(req.query.n) + "\']", doc, null, 0, null);', 'CWE-643'),
 }
 
 SAFE = {
