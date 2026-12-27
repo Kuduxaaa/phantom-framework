@@ -12,6 +12,8 @@ echoed into the page, or a redirect the application keeps on its own host,
 is not mistaken for a hole.
 """
 
+import re
+
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote, urljoin, urlsplit
 
@@ -70,6 +72,55 @@ def plan(endpoints: Any, forms: Any, base_url: str, limit: int) -> List[Dict[str
         })
 
     return out
+
+
+_HOST = re.escape(CANARY_HOST)
+
+# A meta-refresh whose destination is the canary host: the value lands in
+# the `url=` of an `http-equiv="refresh"` tag, which redirects with no
+# click. Anchored on the sink, so the host merely echoed into page text —
+# which is not a redirect — does not match.
+_META_REFRESH = re.compile(
+    r'<meta\b[^>]*?http-equiv\s*=\s*["\']?\s*refresh\b[^>]*?'
+    r'content\s*=\s*["\'][^"\'>]*?url\s*=\s*[^"\'>]*?' + _HOST,
+    re.IGNORECASE,
+)
+
+# A script that steers the browser to the canary host: an assignment to
+# `location`/`location.href`, or `location.assign(`/`location.replace(`.
+# Again anchored on the sink, not a bare mention of the host.
+_JS_LOCATION = re.compile(
+    r'\blocation\b\s*(?:\.\s*href\s*=|\.\s*(?:assign|replace)\s*\(|=)\s*'
+    r'["\'][^"\']*?' + _HOST,
+    re.IGNORECASE,
+)
+
+
+def body_target(response: Dict[str, Any]) -> bool:
+    """
+    Whether the response body redirects to the canary host without a
+    redirect status: a meta refresh or a script that sets `location`. These
+    are weaker evidence than a `Location` header — the browser must run the
+    page — so a hit here is reported at lower confidence.
+
+    The canary host is unique to this scan, so it only appears because the
+    tested value reached the page; the patterns additionally require it to
+    sit in a redirect sink, so a value merely echoed into the page, or put
+    in an ordinary link the user would have to click, is not a finding.
+
+    Args:
+        response: The response to the canary value.
+
+    Returns:
+        True when the body drives a redirect to the canary host.
+    """
+
+    body = str(response.get('body') or '')
+
+    if CANARY_HOST not in body:
+        return False
+
+    return bool(_META_REFRESH.search(body) or _JS_LOCATION.search(body))
 
 
 def _location(headers: Dict[str, Any]) -> Optional[str]:
