@@ -51,6 +51,10 @@ WEAK = {
     'ssrf via variable':     ('const u = req.query.url; fetch(u);', 'CWE-918'),
     'ssrf via destructure':  ('const { url } = req.query; fetch(url);', 'CWE-918'),
     'xss mixed escape':      ('el.innerHTML = encodeURIComponent(a) + location.hash;', 'CWE-79'),
+    'xxe libxml noent':      ('libxml.parseXml(req.body, { noent: true });', 'CWE-611'),
+    'xxe replace entities':  ('libxml.parseXmlString(req.body.xml, { replaceEntities: true });', 'CWE-611'),
+    'xxe noent numeric':     ('libxml.parseXml(req.query.data, { recover: true, noent: 1 });', 'CWE-611'),
+    'xxe via variable':      ('const x = req.body.xml; libxml.parseXml(x, { noent: true });', 'CWE-611'),
 }
 
 SAFE = {
@@ -87,6 +91,11 @@ SAFE = {
     'not an http client': 'cache.get(req.params.id);',
     'fixed template data':'ejs.render("<h1><%= name %></h1>", {name: req.query.n});',
     'express view name':  'res.render(req.query.view);',
+    'xml no options':     'libxml.parseXml(req.body);',
+    'xml noent false':    'libxml.parseXml(req.body, { noent: false });',
+    'xml other option':   'libxml.parseXml(req.body, { recover: true });',
+    'xml fixed source':   'libxml.parseXml("<a/>", { noent: true });',
+    'noent on non parser':'thing.configure(req.body, { noent: true });',
 }
 
 

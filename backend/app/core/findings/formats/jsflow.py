@@ -27,6 +27,20 @@ from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Set, Tuple
 from app.core.findings.formats.phpflow import XSS
 from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, TEMPLATE, UNPACK, Kind
 
+XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Parse untrusted XML with entity resolution left off: do not pass `noent` or `replaceEntities` to libxmljs, which keeps both off by default.')
+
+XML_PARSERS = {'parsexml', 'parsexmlstring', 'parsexmlasync'}
+"""
+libxmljs parse calls. The library leaves entity resolution off unless an
+options object turns it on, so a request reaching one of these is an
+external-entity injection only when that flag is set.
+"""
+
+ENTITY_FLAGS = {'noent', 'replaceentities'}
+"""
+libxmljs options that make the parser resolve entities and load DTDs.
+"""
+
 
 REQUEST_ROOTS = {'req', 'request', 'ctx', 'context'}
 
@@ -776,6 +790,8 @@ class Script:
             kind, index, context = UNPACK, 0, 'code'
         elif name == 'renderstring' or (name in ('render', 'compile', 'template', 'compilestring') and owner in TEMPLATE_OWNERS):
             kind, index, context = TEMPLATE, 0, 'code'
+        elif name in XML_PARSERS and self.entities(opened + 1, close):
+            kind, index, context = XXE, 0, 'code'
 
         if kind is None:
             return
@@ -797,6 +813,27 @@ class Script:
 
         if line is not None:
             self.record(kind, self.code[start].line, line)
+
+    def entities(self, start: int, end: int) -> bool:
+        """
+        True when a libxmljs options object between `start` and `end` turns
+        on entity resolution: a `noent` or `replaceEntities` key set to a
+        truthy literal. A missing flag, or one set to `false` or `0`, is the
+        safe default and does not count.
+        """
+
+        at = start
+
+        while at < end:
+            if self.code[at].kind == 'name' and self.code[at].value.lower() in ENTITY_FLAGS and self.is_(at + 1, ':') and at + 2 < end:
+                token = self.code[at + 2]
+
+                if token.value.lower() == 'true' or (token.kind == 'number' and token.value.rstrip('n.0') not in ('', '0x', '0o', '0b')):
+                    return True
+
+            at += 1
+
+        return False
 
     def call_open(self, start: int, end: int) -> int:
         """
