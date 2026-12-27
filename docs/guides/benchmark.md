@@ -58,6 +58,14 @@ reports the traffic a run cost, so a regression shows in the right place:
 - a detector that stops finding a planted weakness drops **recall**;
 - a detector that fires on a hardened twin drops **precision**.
 
+Traffic is attributed per detector, not only in total. The engines run in
+sequence, so the requests made during each engine's run are that engine's alone;
+the report's **Cost by detector** table shows where the request budget goes (the
+signature stage, which probes many well-known paths, dominates it, while the
+behavioural detectors are cheap). The per-detector counts sum to the run's total,
+so the attribution is exact, and a detector that suddenly starts fuzzing far more
+than before shows up against its own name.
+
 ## The targets
 
 `python -m scripts.bench --list` prints the current suite and the exact

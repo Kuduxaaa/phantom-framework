@@ -31,6 +31,7 @@ Commits, all on `kage/evolution`:
 3. `63738965` docs: document the XPath, PHP-eval and XXE benchmark classes and seeds
 4. `bc913b7a` docs: add this change report
 5. `dd6fa82a` feat: render the benchmark scorecard as a self-contained web page
+6. `ada1757d` feat: attribute each benchmark run's requests to the detector that made them
 
 ### New module `backend/app/bench/`
 
@@ -81,6 +82,19 @@ colours, magnitude meters in the sequential blue, ink/surface tokens per mode).
 It is deterministic (reads only card fields, no clock or randomness), so its
 output is unit-tested directly.
 
+### Per-detector cost attribution
+
+The run now attributes requests to the engine that made them, not only in total.
+The runner reads the target's running request count around each engine's run
+(engines run in sequence, so the delta is that engine's alone), and the figures
+aggregate across targets into the `Scorecard` (`by_engine`), the JSON, and both
+reports (a "Cost by detector" table). The attribution is exact — the per-engine
+counts sum to the run's total — and plumbed additively (empty when a direct
+`run_against` caller supplies no counter). On the current suite it shows the
+signature stage is ~81% of all traffic (it probes many well-known paths) while
+every behavioural detector is cheap: the per-detector read that "efficient
+resource use" needs, which the single total could not give.
+
 ### Weakness classes covered (10 across 8 targets)
 
 | CWE | Class | Target |
@@ -129,9 +143,12 @@ needed):
   bounded, planted == 15. **pass**
 - `tests/test_bench_report.py` — the report renderers from synthetic scores: the
   HTML page is complete and self-contained, states every result, pairs status
-  with a glyph, escapes its content and renders identically for one card. **pass**
-  (6 tests)
-- Combined: **31 passed** in ~30 s.
+  with a glyph, escapes its content, renders identically for one card, and shows
+  the per-detector cost table. **pass** (7 tests)
+- `test_bench_suite.py` also asserts the per-detector attribution is exact (the
+  per-engine counts sum to the run's total) and sensible (the crawler does real
+  traffic).
+- Combined: **33 passed** in ~30 s.
 - `python -m scripts.bench --quiet`: `score 100.0/100 (detection 100% = 15/15,
   0 false positive(s), ~9,600 requests, ~33 s)`.
 - `ruff check --select F,E9` on all changed files: clean.
@@ -171,8 +188,10 @@ needed):
   to be partially solved, so a sub-100 score reads as "hard target", not "Phantom
   regressed". Adding such a tier without muddying the 100/100 guarantee of the
   core suite is the open design question.
-- **Per-detector cost attribution.** The run reports total traffic only. Attri-
-  buting requests per engine (snapshotting the client's request count around each
-  engine in the bench runner, no shared-code change) would turn "efficient
-  resource use" from a single number into an actionable per-detector diagnostic.
-  This is the clearest next increment on this branch.
+- **Signature-stage request budget.** The new per-detector cost breakdown shows
+  the signature stage spends ~81% of the suite's requests probing well-known
+  paths. That is this benchmark measuring the native pipeline honestly, not a
+  defect; but it points at a real efficiency lever in the scanner itself
+  (deduplicating or scoping those probes). That work belongs in the scanner, not
+  this harness, and the scanner is another branch's lane — flagged here so the
+  orchestrator can route it.
