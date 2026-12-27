@@ -112,6 +112,12 @@ FETCH_CLASSES = {'url', 'uri'}
 
 UNPACK_CLASSES = {'objectinputstream', 'xmldecoder'}
 
+CARRIER_CLASSES = {'stringreader', 'chararrayreader', 'stringbufferinputstream', 'bufferedreader', 'inputstreamreader', 'linenumberreader', 'pushbackreader', 'bytearrayinputstream'}
+"""
+Readers and streams that only wrap their argument, so request data put
+into one is still request data where the wrapper is used.
+"""
+
 FETCH_CALLS = {'getforobject', 'getforentity', 'postforobject', 'postforentity', 'exchange', 'execute', 'openconnection', 'openstream'}
 
 MAX_FINDINGS = 400
@@ -403,7 +409,7 @@ class Source:
         if new and self.is_(at, '(') and at in self.ends:
             close = self.ends[at]
 
-            if path in FETCH_CLASSES:
+            if path in FETCH_CLASSES or path in CARRIER_CLASSES:
                 line = line if line is not None else self.any(at + 1, close, env)
 
             at = close + 1
@@ -609,6 +615,8 @@ class Source:
             kind, index, context = EL, 0, 'code'
         elif name == 'evaluate' and 'velocity' in owner:
             kind, index, context = TEMPLATE, -1, 'code'
+        elif new and klass == 'template':
+            kind, index, context = TEMPLATE, 1, 'code'
         elif new and klass in UNPACK_CLASSES:
             kind, index, context = UNPACK, 0, 'code'
         elif name == 'fromxml' or (name == 'load' and 'yaml' in path):
@@ -636,7 +644,10 @@ class Source:
 
             return
 
-        chosen = arguments[index] if -len(arguments) <= index < len(arguments) else arguments[0]
+        if not -len(arguments) <= index < len(arguments):
+            return
+
+        chosen = arguments[index]
         line = next((found for a, b in self.split(chosen[0], chosen[1], {'+'}) if (found := self.taint(a, b, env)) is not None and not self.sanitised(a, b, context)), None)
 
         if line is not None:

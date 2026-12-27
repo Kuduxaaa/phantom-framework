@@ -49,6 +49,9 @@ WEAK = {
     'mvel eval':            ('void f(@RequestParam String x) { MVEL.eval(x); }', 'CWE-917'),
     'velocity template':    ('void f(@RequestParam String x) { Velocity.evaluate(ctx, w, "tag", x); }', 'CWE-1336'),
     'velocity engine tmpl': ('void f(@RequestParam String x) { velocityEngine.evaluate(ctx, w, "tag", x); }', 'CWE-1336'),
+    'freemarker reader':    ('void f(@RequestParam String x) throws Exception { new Template("t", new StringReader(x), cfg); }', 'CWE-1336'),
+    'freemarker string':    ('void f(@RequestParam String x) throws Exception { new Template("t", x, cfg); }', 'CWE-1336'),
+    'freemarker wrapped':   ('void f(@RequestParam String x) throws Exception { new Template("t", new BufferedReader(new StringReader(x)), cfg); }', 'CWE-1336'),
 }
 
 SAFE = {
@@ -81,6 +84,9 @@ SAFE = {
     'fixed expression':     'void f() { parser.parseExpression("#{1 + 1}").getValue(); }',
     'map value not el':     'void f(@RequestParam String n) { Object v = map.getValue(); log(v); }',
     'velocity fixed tmpl':  'void f() { Velocity.evaluate(ctx, w, "tag", "$name"); }',
+    'freemarker fixed':     'void f() throws Exception { new Template("t", new StringReader("<#assign x=1>"), cfg); }',
+    'freemarker one arg':   'void f(@RequestParam String x) throws Exception { new Template(x); }',
+    'freemarker clean rdr': 'void f(@RequestParam String x) throws Exception { new Template("t", reader, cfg); }',
     'other evaluate':       'void f(@RequestParam String x) { calculator.evaluate(x); }',
 }
 

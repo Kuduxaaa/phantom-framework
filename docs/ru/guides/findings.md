@@ -325,7 +325,9 @@ Semgrep и другие статические анализаторы), мест
   `new ProcessBuilder`), пути к файлу (`new File`, `Paths.get`),
   перенаправления (`sendRedirect`), writer ответа, движка скриптов (`eval`),
   языка выражений (SpEL или OGNL `parseExpression`, вызов OGNL или MVEL),
-  движка шаблонов (`evaluate` в Velocity),
+  движка шаблонов (`evaluate` в Velocity или `new Template` во FreeMarker,
+  собранный из запроса, в том числе через `StringReader` и другие обёртки;
+  инъекция в шаблон),
   исходящего запроса (`new URL`, вызов `RestTemplate`) или небезопасного
   десериализатора (`new ObjectInputStream`, `new XMLDecoder`, `XStream.fromXML`,
   `load` из SnakeYAML). Экранирование (`HtmlUtils.htmlEscape`, `Encode.forHtml`),
