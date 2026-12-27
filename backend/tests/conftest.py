@@ -170,6 +170,8 @@ def client(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings, factory)) as test_client:
         yield test_client
 
+    asyncio.run(engine.dispose())
+
 
 @pytest.fixture
 def lab_server() -> Iterator[str]:
