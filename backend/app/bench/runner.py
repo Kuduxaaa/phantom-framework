@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from app.bench.serving import serving
 from app.bench.targets import BenchTarget, make_handler
@@ -106,7 +106,7 @@ def builtin_signatures() -> Tuple[Dict, ...]:
     return tuple(entries)
 
 
-async def run_against(base_url: str, engines: Tuple[str, ...] = DEFAULT_ENGINES, *, timeout: int = TIMEOUT, concurrency: int = CONCURRENCY) -> PipelineRun:
+async def run_against(base_url: str, engines: Tuple[str, ...] = DEFAULT_ENGINES, *, timeout: int = TIMEOUT, concurrency: int = CONCURRENCY, seeds: Optional[Dict[str, Tuple]] = None) -> PipelineRun:
     """
     Run the native pipeline against one address and collect its findings.
 
@@ -115,6 +115,9 @@ async def run_against(base_url: str, engines: Tuple[str, ...] = DEFAULT_ENGINES,
         engines: The engine names to run, in order.
         timeout: Per-request timeout in seconds.
         concurrency: Requests in flight at once.
+        seeds: Traffic a real scan would have captured, placed in the scan
+            context's inputs for the detectors that work from recorded
+            requests (today only `xml_points`, for the XXE detector).
     """
 
     findings: List[FindingReport] = []
@@ -124,13 +127,18 @@ async def run_against(base_url: str, engines: Tuple[str, ...] = DEFAULT_ENGINES,
 
         return len(findings)
 
+    inputs: Dict[str, object] = {'signatures': [dict(entry) for entry in builtin_signatures()]}
+
+    for key, value in (seeds or {}).items():
+        inputs[key] = [dict(point) for point in value]
+
     client = ScopedHTTPClient(ScopePolicy.from_rules({'in': ['127.0.0.1']}), timeout=timeout)
     context = ScanContext(
         scan_id   = 0,
         base_url  = base_url,
         config    = {'url': base_url, 'crawl': {}, 'http': {'concurrency': concurrency}, 'signatures': {'selection': 'smart'}},
         http      = client,
-        inputs    = {'signatures': [dict(entry) for entry in builtin_signatures()]},
+        inputs    = inputs,
     )
     context.on_finding = collect
 
@@ -153,11 +161,11 @@ def run_target(target: BenchTarget, engines: Tuple[str, ...] = DEFAULT_ENGINES, 
     handler = make_handler(target)
 
     with serving(target.name, 'vulnerable', handler) as served:
-        vulnerable = asyncio.run(run_against(served.url, engines, timeout=timeout, concurrency=concurrency))
+        vulnerable = asyncio.run(run_against(served.url, engines, timeout=timeout, concurrency=concurrency, seeds=target.seeds))
         vulnerable_requests = served.count()
 
     with serving(target.name, 'hardened', handler) as served:
-        hardened = asyncio.run(run_against(served.url, engines, timeout=timeout, concurrency=concurrency))
+        hardened = asyncio.run(run_against(served.url, engines, timeout=timeout, concurrency=concurrency, seeds=target.seeds))
         hardened_requests = served.count()
 
     return TargetRun(

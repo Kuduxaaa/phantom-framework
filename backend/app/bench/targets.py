@@ -30,7 +30,7 @@ from urllib.parse import unquote
 
 from aiohttp import web
 
-from app.bench.serving import Handler, Served
+from app.bench.serving import BODY_TEXT, Handler, Served
 
 
 # Security headers a well-configured application sets, so the header detector
@@ -61,6 +61,24 @@ TEMPLATE = re.compile(
 # `echo <token>` after a shell separator; the token carries the detector's
 # collapsing construct `$()`, which a real shell removes.
 ECHO = re.compile(r'echo\s+(\S+)')
+
+# An XPath engine's own error text, drawn only when a value closes a quote;
+# it names the engine (libxml/SimpleXML), so the detector rests on the
+# application's words. It carries no SQL wording, so the SQL detector stays
+# silent on the same broken value.
+XPATH_ERROR = (
+    'Warning: SimpleXMLElement::xpath(): xmlXPathEval: evaluation failed in '
+    '/srv/app/lookup.php on line 42'
+)
+
+# `<digits> * <digits>` anywhere in a value; the PHP route evaluates it only
+# when the value is written as PHP (see `_run_php`), never as a bare template
+# expression, so the template detector cannot read its product here.
+PHP_ARITH = re.compile(r'(\d+)\s*\*\s*(\d+)')
+
+# An internal entity declaration in an XML document type; the XXE route
+# resolves each reference to one, as a parser with entity processing left on.
+ENTITY_DECL = re.compile(r'<!ENTITY\s+(\w+)\s+"([^"]*)"\s*>')
 
 
 @dataclass(frozen=True)
@@ -99,12 +117,19 @@ class BenchTarget:
         title: Human name.
         description: What the target is and what it exercises.
         vulns: The planted weaknesses, the ground truth of a run.
+        seeds: Traffic a real scan would have captured, fed to the detectors
+            that work from recorded requests rather than from the crawl. The
+            only key used today is `xml_points` (a tuple of `{method, path,
+            body}` XML requests), which the XXE detector resends; a crawl of a
+            static target cannot discover an XML API on its own, so the point
+            is seeded the way a proxy would have supplied it.
     """
 
     name:        str
     title:       str
     description: str
     vulns:       Tuple[PlantedVuln, ...] = field(default_factory=tuple)
+    seeds:       Dict[str, Tuple[Dict[str, str], ...]] = field(default_factory=dict)
 
     def linked(self) -> List[PlantedVuln]:
         """
@@ -112,9 +137,10 @@ class BenchTarget:
         links so a crawl finds them. Exposure weaknesses are left out: the
         signature detector probes their well-known paths on its own, and a
         link would only advertise a secret the test does not need advertised.
+        XXE is left out too: it is driven by a seeded XML request, not a link.
         """
 
-        return [vuln for vuln in self.vulns if vuln.kind != 'exposure']
+        return [vuln for vuln in self.vulns if vuln.kind not in ('exposure', 'xxe')]
 
 
 def _page(body: str, headers: Dict[str, str]) -> web.Response:
@@ -156,6 +182,51 @@ def _run_shell(value: str) -> Optional[str]:
         return None
 
     return found.group(1).replace('$()', '').replace('``', '')
+
+
+def _run_php(value: str) -> Optional[str]:
+    """
+    The product of an arithmetic expression, when the value is written as PHP
+    the way the detector's shapes are — on its own, inside `print(...)`, or
+    concatenated with `.(...)`. None otherwise, so a bare template expression
+    like `{{1337*1331}}` is not evaluated here and stays the template
+    detector's to find on its own route.
+    """
+
+    found = PHP_ARITH.search(value)
+
+    if found is None:
+        return None
+
+    product = str(int(found.group(1)) * int(found.group(2)))
+    written_as_php = 'print(' in value or '.(' in value or value.strip() == f'{found.group(1)}*{found.group(2)}'
+
+    return product if written_as_php else None
+
+
+def _xpath_error(value: str) -> bool:
+    """
+    Whether a value leaves an XPath string literal unbalanced, which a
+    vulnerable query answers with a parser error. An odd number of single
+    quotes closes the literal the value was placed in; an even number (a
+    balanced `' and '1'='1`) does not.
+    """
+
+    return value.count("'") % 2 == 1
+
+
+def _expand_xml(body: str) -> str:
+    """
+    The XML body with every reference to a declared internal entity resolved
+    to the entity's value, as a parser with entity processing left on would.
+    """
+
+    out = body
+
+    for name, value in ENTITY_DECL.findall(body):
+        out = out.replace(f'&{name};', value)
+
+    return out
 
 
 def _is_metadata(value: str) -> bool:
@@ -249,6 +320,34 @@ def make_handler(target: BenchTarget) -> Handler:
 
             return web.Response(text='Fetched the requested resource.', content_type='text/plain', headers=secure)
 
+        if vuln.kind == 'xpath':
+            # A value that closes a quote draws the XPath engine's own error;
+            # a balanced value does not, and the hardened mode never does. The
+            # value is never reflected raw, so no other detector reads it here.
+            if vulnerable and _xpath_error(value):
+                return web.Response(text=XPATH_ERROR, content_type='text/html', headers=secure)
+
+            return _page(f'<p>Albums tagged {html.escape(value)}</p>', secure)
+
+        if vuln.kind == 'phpi':
+            # An expression written as PHP is evaluated to its product; a bare
+            # template expression or the literal baseline is not, so the
+            # template detector finds nothing to read on this route.
+            product = _run_php(value) if vulnerable else None
+            shown = product if product is not None else html.escape(value)
+
+            return _page(f'<p>Computed: {shown}</p>', secure)
+
+        if vuln.kind == 'xxe':
+            body = request.get(BODY_TEXT, '')
+            # The vulnerable parser resolves declared entities (so a marker the
+            # detector splits across a declaration and a reference comes back
+            # joined); the hardened parser echoes the body with entities left
+            # unresolved, so the marker never forms.
+            resolved = _expand_xml(body) if vulnerable else body
+
+            return web.Response(text=resolved, content_type='application/xml', headers=secure)
+
         if vuln.kind == 'exposure':
             if vulnerable:
                 return web.Response(text=EXPOSED.get(vuln.path, 'secret'), content_type='text/plain', headers=secure)
@@ -327,6 +426,32 @@ TARGETS: Tuple[BenchTarget, ...] = (
             PlantedVuln('CWE-1004', 'headers', 'low', 'The session cookie is missing HttpOnly', '/account'),
             PlantedVuln('CWE-693', 'headers', 'low', 'No Content Security Policy is set', '/account'),
         ),
+    ),
+    BenchTarget(
+        name='xpath-and-eval',
+        title='Catalogue search and calculator',
+        description='A catalogue search whose filter reaches an XPath query, and a calculator that evaluates its input as PHP.',
+        vulns=(
+            PlantedVuln('CWE-643', 'xpath', 'high', 'XPath injection in the genre filter', '/lookup', 'genre', 'rock'),
+            PlantedVuln('CWE-94', 'phpi', 'critical', 'PHP code injection in the expression', '/compute', 'message', 'hello'),
+        ),
+    ),
+    BenchTarget(
+        name='xml-import',
+        title='XML import endpoint',
+        description='An import API that parses posted XML with external-entity processing left on.',
+        vulns=(
+            PlantedVuln('CWE-611', 'xxe', 'high', 'XML external-entity processing in the import body', '/import'),
+        ),
+        seeds={
+            'xml_points': (
+                {
+                    'method': 'POST',
+                    'path':   '/import',
+                    'body':   '<?xml version="1.0"?><order><item>widget</item><qty>3</qty></order>',
+                },
+            ),
+        },
     ),
 )
 

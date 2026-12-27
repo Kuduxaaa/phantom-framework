@@ -44,4 +44,4 @@ def test_the_run_is_bounded_in_traffic(card: Scorecard):
     # A bound, not a target: a sudden jump means a detector started fuzzing far
     # more than before and is worth a look.
     assert card.requests < 20_000
-    assert card.planted == 12
+    assert card.planted == 15
