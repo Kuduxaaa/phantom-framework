@@ -102,9 +102,10 @@ class AutopilotService(BaseService):
     async def create(self, payload: AutopilotCreate) -> AutopilotRead:
         """
         Start a whole assessment: queue a scan of the target (crawler,
-        signatures and, unattended, the research stage when a model is
-        there for it) through the same checks a scan started by hand
-        goes through, then watch it to a report in the background.
+        signatures and, when a model is there for it, the research stage,
+        unattended by default or waiting for approval if `payload.unattended`
+        is off) through the same checks a scan started by hand goes
+        through, then watch it to a report in the background.
 
         Raises:
             NotFoundError: The target does not exist.
@@ -124,7 +125,7 @@ class AutopilotService(BaseService):
 
         config = config.model_copy(update={
             'engines':  engines,
-            'research': config.research.model_copy(update={'unattended': True}),
+            'research': config.research.model_copy(update={'unattended': payload.unattended}),
         })
 
         try:
@@ -149,7 +150,11 @@ class AutopilotService(BaseService):
             'stage':      AutopilotStage.SCAN.value,
             'actor':      'agent' if agent else 'user',
             'agent_id':   principal.agent_id if agent else None,
-            'timeline':   [{'ts': now.isoformat(), 'stage': AutopilotStage.SCAN.value, 'message': f'Started a scan of {target.identifier} (#{scan.id})'}],
+            'unattended': payload.unattended,
+            'timeline':   [
+                {'ts': now.isoformat(), 'stage': AutopilotStage.SCAN.value, 'message': f'Started a scan of {target.identifier} (#{scan.id})'},
+                *([{'ts': now.isoformat(), 'stage': AutopilotStage.SCAN.value, 'message': 'Waiting for your approval on each data-changing test request, in the scan\'s Research tab'}] if not payload.unattended and 'research' in config.engines else []),
+            ],
             'summary':    {},
             'started_at': now,
         })

@@ -10,6 +10,7 @@ import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PTextarea from '@/components/atoms/PTextarea.vue'
+import PToggle from '@/components/atoms/PToggle.vue'
 import { useAutopilotStore } from '@/stores/autopilot'
 import { useTargetsStore } from '@/stores/targets'
 import { hostOfUrl, startUrl } from '@/utils/scanForm'
@@ -21,6 +22,7 @@ const targets = useTargetsStore()
 
 const address = ref<string>('')
 const goal = ref<string>('')
+const unattended = ref<boolean>(true)
 const busy = ref<boolean>(false)
 const error = ref<string | null>(null)
 
@@ -37,7 +39,7 @@ async function start(): Promise<void> {
   try {
     const url = startUrl(address.value)
     const target = targets.named(host.value) ?? await targets.create({ identifier: host.value, target_type: 'WEB' })
-    const run = await autopilot.start(target.id, url, goal.value.trim())
+    const run = await autopilot.start(target.id, url, goal.value.trim(), unattended.value)
 
     address.value = ''
     goal.value = ''
@@ -58,8 +60,12 @@ async function start(): Promise<void> {
       <PButton variant="primary" type="submit" :disabled="busy || !host">{{ busy ? 'Starting…' : 'Run autopilot' }}</PButton>
     </div>
     <PTextarea v-model="goal" :rows="2" placeholder="What to look for, in your own words (optional) — e.g. &quot;Focus on auth and IDOR&quot;" aria-label="Goal" />
+    <label class="p-apform__unattended">
+      <PToggle v-model="unattended" aria-label="Approve test requests on its own" />
+      <span>Approve test requests on its own<small>Off, each data-changing test request waits for your yes in the scan&rsquo;s Research tab instead. The run itself still needs no attention.</small></span>
+    </label>
     <p v-if="error" class="p-apform__error" role="alert">{{ error }}</p>
-    <p v-else>Maps the address, tests it unattended with the research stage on, verifies what it finds on its own, and writes a report — never leaving its scope.</p>
+    <p v-else>Maps the address, tests it with the research stage on, verifies what it finds on its own, and writes a report — never leaving its scope.</p>
   </form>
 </template>
 
@@ -122,6 +128,28 @@ async function start(): Promise<void> {
 
 .p-apform__error {
   color: var(--err);
+}
+
+.p-apform__unattended {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 0 20px;
+  font-size: 13px;
+  color: var(--fg);
+}
+
+.p-apform__unattended > :first-child {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.p-apform__unattended small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-subtle);
 }
 
 @container (max-width: 620px) {

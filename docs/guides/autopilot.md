@@ -1,9 +1,9 @@
 # Autopilot
 
 Give it a target and, if you like, a goal. It starts a scan with the
-[research stage](./scan-research.md) on and unattended, waits for the scan
-to finish, checks what research found on its own before trusting it, and
-writes a [report](./reports.md) from what it proved. One request, one
+[research stage](./scan-research.md) on, waits for the scan to finish,
+checks what research found on its own before trusting it, and writes a
+[report](./reports.md) from what it proved. One request, one
 evidence-backed result.
 
 ## What you see
@@ -11,6 +11,10 @@ evidence-backed result.
 Open **Autopilot** and type an address. A goal is optional: without one it
 looks generally; with one ("Focus on auth and IDOR") the research stage
 reads it as a lead to chase, not an instruction it must obey literally.
+**Approve test requests on its own**, checked by default, lets research
+approve its own data-changing test requests; unchecked, each one instead
+waits for a yes in the scan's [Research tab](./scan-research.md) — the run
+itself still needs no attention either way.
 
 Starting a run resolves or creates a [target](./workspace.md) from the
 address, then shows its page: the goal, a running/paused indicator, and a
@@ -27,11 +31,12 @@ still active cannot be deleted.
 
 ## How it works
 
-1. **Scan.** A scan starts on the target with every engine on, the research
-   stage on, and `config.research.unattended = true` set so it approves its
-   own test requests instead of waiting for someone to answer. If the model
-   needed for research is not connected, the run scans without it rather
-   than fail outright.
+1. **Scan.** A scan starts on the target with every engine on and the
+   research stage on. `config.research.unattended` is set from the run's own
+   toggle: on (the default) it approves its own data-changing test requests;
+   off, each one waits for a yes in the scan's Research tab, the same choice
+   a hand-started scan has. If the model needed for research is not
+   connected, the run scans without it rather than fail outright.
 2. **Verify.** When the scan ends, every finding it produced is checked
    against its own status and confidence, the same bar a human reviewer
    would use: a finding dropped, marked a false positive or still merely
@@ -53,18 +58,19 @@ request budget, and stops at once if the emergency stop is used — which
 cancels every running autopilot task along with scans and recon. A run
 cannot widen its own scope or grant itself a permission it was not given.
 
-It always runs unattended from start to report: there is no per-request
-approval step while it works, and its goal cannot be changed once it has
-started — stop it and start a new run instead. It also has no code
-context yet: it tests the live application in front of it, not a source
-tree.
+The run itself — scanning, verifying and reporting — always proceeds
+without attention; only its research's own test requests can be made to
+wait for a yes, and that choice is fixed for the whole run: its goal, like
+its approval mode, cannot be changed once it has started — stop it and
+start a new run instead. It also has no code context yet: it tests the
+live application in front of it, not a source tree.
 
 ## REST
 
 | Route | Does |
 |---|---|
 | `GET /api/v1/autopilot-runs` | List runs, optionally `?target_id=` |
-| `POST /api/v1/autopilot-runs` | Start one: `{ "target_id", "url"?, "goal"? }` |
+| `POST /api/v1/autopilot-runs` | Start one: `{ "target_id", "url"?, "goal"?, "unattended"? }` (`unattended` defaults to `true`) |
 | `GET /api/v1/autopilot-runs/{id}` | One run |
 | `POST .../{id}/pause`, `.../resume`, `.../stop` | Change its state |
 | `DELETE /api/v1/autopilot-runs/{id}` | Only once it has finished |

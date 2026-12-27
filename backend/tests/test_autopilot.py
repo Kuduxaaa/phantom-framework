@@ -21,6 +21,8 @@ import pytest
 
 from fastapi.testclient import TestClient
 
+from tests.payloads_support import events
+
 
 RUNS = '/api/v1/autopilot-runs'
 
@@ -108,6 +110,41 @@ def test_create_appends_research_and_runs_to_a_report(client: TestClient, worksp
     assert finished['status'] == 'completed' and finished['stage'] == 'done'
     assert finished['report_id'] is not None
     assert client.get(f'/api/v1/reports/{finished["report_id"]}').status_code == 200
+
+
+def test_create_can_wait_for_approval_instead_of_running_unattended(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
+    run = start(client, slow_server, unattended=False)
+
+    assert run['unattended'] is False
+    assert any('Waiting for your approval' in entry['message'] for entry in run['timeline'])
+
+    scan = client.get(f'/api/v1/scans/{run["scan_id"]}').json()
+
+    assert 'research' in scan['config']['engines']
+    assert scan['config']['research']['unattended'] is False
+
+    wait(client, run['id'])
+
+
+def test_every_autopilot_event_is_flat_not_wrapped(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
+    """
+    Both publishers of `autopilot.updated` — the service, on start, pause,
+    resume and stop, and the runtime, on every timeline note and on
+    finishing — must agree on one shape: the run itself as the payload,
+    the way `scan.updated` does, not `{action, run}`.
+    """
+
+    subscription = client.app.state.container.bus.subscribe()
+    run_id = start(client, slow_server, goal='Look at authentication')['id']
+
+    wait(client, run_id)
+
+    seen = [event for event in events(client, subscription) if event['type'] == 'autopilot.updated']
+    subscription.close()
+
+    assert len(seen) >= 2, 'expected events from both the service and the runtime'
+    assert all('id' in event['data'] and 'action' not in event['data'] for event in seen)
+    assert any(event['data']['id'] == run_id and event['data']['status'] == 'completed' for event in seen)
 
 
 def test_create_refuses_a_wildcard_target(client: TestClient, workspace: dict) -> None:

@@ -11,7 +11,7 @@ exactly as for a scan started by hand.
 
 import enum
 
-from sqlalchemy import Boolean, Column, ForeignKey, DateTime, Integer, JSON, String, Text, false
+from sqlalchemy import Boolean, Column, ForeignKey, DateTime, Integer, JSON, String, Text, false, true
 from sqlalchemy.orm import relationship, backref
 
 from app.models.base import BaseModel
@@ -62,6 +62,9 @@ class AutopilotRun(BaseModel):
         stage: Current stage.
         actor: Who started it, `user` or `agent`.
         agent_id: The agent that started it, if one did.
+        unattended: Whether its research approves its own data-changing
+            test requests on its own (the default) or waits for a yes in
+            the scan's Research tab, same as a hand-started scan.
         goal_applied: Whether the goal reached the research stage before
             the scan finished.
         timeline: `[{ts, stage, message}]`, oldest first: what the run did
@@ -85,6 +88,7 @@ class AutopilotRun(BaseModel):
     stage = Column(String(16), nullable=False, default=AutopilotStage.SCAN.value, server_default=AutopilotStage.SCAN.value)
     actor = Column(String(8), nullable=False, default='user', server_default='user')
     agent_id = Column(Integer, ForeignKey('agents.id', ondelete='SET NULL'), nullable=True)
+    unattended = Column(Boolean, nullable=False, default=True, server_default=true())
     goal_applied = Column(Boolean, nullable=False, default=False, server_default=false())
 
     timeline = Column(JSON, nullable=False, default=lambda: [])

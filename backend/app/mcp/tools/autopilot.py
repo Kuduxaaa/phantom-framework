@@ -25,13 +25,16 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('autopilot_start', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def autopilot_start(
         target_id: TargetId,
-        url:       Annotated[Optional[str], Field(description='Start URL; defaults to https://<target>, as scan_start does. Must be in scope.', max_length=2048)] = None,
-        goal:      Annotated[Optional[str], Field(description='What to look for, in plain words, e.g. "Focus on auth and IDOR". Omit to let it decide.', max_length=4000)] = None,
+        url:         Annotated[Optional[str], Field(description='Start URL; defaults to https://<target>, as scan_start does. Must be in scope.', max_length=2048)] = None,
+        goal:        Annotated[Optional[str], Field(description='What to look for, in plain words, e.g. "Focus on auth and IDOR". Omit to let it decide.', max_length=4000)] = None,
+        unattended:  Annotated[bool, Field(description="On (the default), the research approves its own data-changing test requests. Off, each one waits for a yes in the scan's Research tab instead; the run itself still needs no attention.")] = True,
     ) -> Dict[str, Any]:
         """
-        Run a whole, unattended assessment of a target: scan it with the
-        research stage on, verify what it finds independently, then write
-        a pentest report from the proven findings.
+        Run a whole assessment of a target: scan it with the research
+        stage on, verify what it finds independently, then write a
+        pentest report from the proven findings. Unattended by default;
+        off, its data-changing test requests wait for a yes instead of
+        approving themselves.
 
         It never leaves the target's scope and stops at once on Emergency
         Stop. A finding only counts once it is independently re-checked,
@@ -44,7 +47,7 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.autopilot.create(AutopilotCreate(target_id=target_id, url=url, goal=goal))).model_dump(mode='json')
+            return (await services.autopilot.create(AutopilotCreate(target_id=target_id, url=url, goal=goal, unattended=unattended))).model_dump(mode='json')
 
     @toolkit.tool('autopilot_list', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def autopilot_list(

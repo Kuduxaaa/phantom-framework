@@ -564,7 +564,7 @@ export const reconApi = {
 
 export const autopilotApi = {
   list:   (targetId?: number) => http.get<AutopilotRun[]>(`/autopilot-runs`, targetId ? { target_id: targetId } : undefined),
-  start:  (input: { target_id: number; url?: string; goal?: string }) => http.post<AutopilotRun>(`/autopilot-runs`, input),
+  start:  (input: { target_id: number; url?: string; goal?: string; unattended?: boolean }) => http.post<AutopilotRun>(`/autopilot-runs`, input),
   get:    (id: number) => http.get<AutopilotRun>(`/autopilot-runs/${id}`),
   pause:  (id: number) => http.post<AutopilotRun>(`/autopilot-runs/${id}/pause`),
   resume: (id: number) => http.post<AutopilotRun>(`/autopilot-runs/${id}/resume`),

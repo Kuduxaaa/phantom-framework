@@ -2,7 +2,7 @@
 The autopilot executor (`docs/guides/autopilot.md`).
 
 A run drives one scan (crawler, signatures and, when a model is
-connected, the unattended research stage) and watches it to the end. Once
+connected, the research stage) and watches it to the end. Once
 the scan finishes, the run sorts what it found into proven and still
 tentative, and writes both into a report: proven findings get a section
 each, tentative ones a line in Limitations, so nothing proven and nothing
@@ -322,7 +322,7 @@ class AutopilotRuntime:
             if run is None:
                 return
 
-            await self.bus.publish(Event(EVENT, {'action': 'updated', 'run': AutopilotRead.from_entity(run).model_dump(mode='json')}))
+            await self.bus.publish(Event(EVENT, AutopilotRead.from_entity(run).model_dump(mode='json')))
 
     async def recover(self) -> None:
         async with self.sessions() as session:

@@ -81,15 +81,20 @@ const remove = (): Promise<void> => act(async () => {
             <template #icon><PIcon name="report" :size="12" /></template>
             Open the report
           </PButton>
-          <PMoreMenu v-if="!active" label="More">
+          <PMoreMenu v-if="run.scan_id || !active" label="More">
             <DropdownMenuItem v-if="run.scan_id" @select="router.push(`/scans/${run.scan_id}`)"><PIcon name="scan" :size="13" /> Open the scan</DropdownMenuItem>
-            <DropdownMenuItem @select="remove"><PIcon name="trash" :size="13" /> Delete this run</DropdownMenuItem>
+            <DropdownMenuItem v-if="!active" @select="remove"><PIcon name="trash" :size="13" /> Delete this run</DropdownMenuItem>
           </PMoreMenu>
         </div>
       </header>
 
       <p v-if="run.goal" class="p-ap__goal"><strong>Goal</strong> {{ run.goal }}</p>
       <p v-if="run.error" class="p-ap__error" role="alert">{{ run.error }}</p>
+      <p v-if="!run.unattended && active && run.stage === 'scan'" class="p-ap__attended">
+        <PIcon name="clock" :size="14" />
+        Waiting for your approval on data-changing test requests.
+        <button v-if="run.scan_id" type="button" @click="router.push(`/scans/${run.scan_id}`)">Open the scan</button>
+      </p>
 
       <section v-if="run.summary.findings_total || run.stage !== 'scan'" class="p-ap__summary">
         <div>
@@ -184,6 +189,31 @@ const remove = (): Promise<void> => act(async () => {
   margin: 0;
   font-size: 13px;
   color: var(--err);
+}
+
+.p-ap__attended {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+
+.p-ap__attended > svg {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+}
+
+.p-ap__attended button {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
 }
 
 .p-ap__summary {

@@ -72,8 +72,8 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     }
   }
 
-  async function start(targetId: number, url?: string, goal?: string): Promise<AutopilotRun> {
-    const run = await autopilotApi.start({ target_id: targetId, url, goal: goal || undefined })
+  async function start(targetId: number, url?: string, goal?: string, unattended = true): Promise<AutopilotRun> {
+    const run = await autopilotApi.start({ target_id: targetId, url, goal: goal || undefined, unattended })
 
     upsert(run)
 

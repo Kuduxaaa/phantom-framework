@@ -29,6 +29,7 @@ export interface AutopilotRun {
   report_id:         number | null
   goal:              string | null
   goal_applied:      boolean
+  unattended:        boolean
   status:            AutopilotStatus
   stage:             AutopilotStage
   actor:             'user' | 'agent'

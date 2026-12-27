@@ -9,6 +9,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Autopilot
 
+- **Autopilot can wait for your approval instead of running fully on its own.** An **Approve test requests on its own** toggle, checked by default, chooses whether its research stage approves its own data-changing test requests or waits for a yes in the scan's Research tab instead, same as a hand-started scan; the run itself — scanning, verifying, reporting — always needs no attention either way. `unattended` on `POST /autopilot-runs` and `autopilot_start`, shown on the run's page and timeline. See [Autopilot](../guides/autopilot.md).
 - **Autopilot runs a whole assessment from a goal.** Give it a target and, optionally, a goal ("Focus on auth and IDOR"), and it starts a scan with the research stage on and unattended, waits for it to finish, independently re-verifies every finding the way a human reviewer would before trusting it, and writes a pentest report from what it proved; what stayed unconfirmed is listed in the report's Limitations section instead of silently dropped. A run can be paused, resumed or stopped like a scan, stays inside the same scope and engagement gate, and is cancelled by the emergency stop along with everything else. REST `/autopilot-runs`, MCP tools (`autopilot_start`, `autopilot_list`, `autopilot_get`, `autopilot_pause`, `autopilot_resume`, `autopilot_stop`, `autopilot_delete`), and a new Autopilot page. See [Autopilot](../guides/autopilot.md).
 
 ### Agent

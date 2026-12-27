@@ -23,6 +23,7 @@ class AutopilotCreate(Schema):
     target_id: int = Field(ge=1)
     url: Optional[str] = Field(default=None, max_length=2048, description='Start URL; defaults to https://<target>, as scan_start does. Must be in scope.')
     goal: Optional[Goal] = Field(default=None, description='What to focus on, in your own words; told to the research as soon as it starts. Left out, it maps, tests and reports without direction.')
+    unattended: bool = Field(default=True, description="Let the research approve its own data-changing test requests. Off, it waits for a yes in the scan's Research tab instead, same as a hand-started scan; the run itself still needs no attention.")
 
 
 class TimelineEntry(ReadSchema):
@@ -58,6 +59,7 @@ class AutopilotRead(ReadSchema):
     report_id:          Optional[int] = None
     goal:               Optional[str] = None
     goal_applied:       bool = False
+    unattended:         bool = True
     status:             AutopilotStatus
     stage:              AutopilotStage
     actor:               str = 'user'
@@ -88,6 +90,7 @@ class AutopilotRead(ReadSchema):
             report_id          = run.report_id,
             goal               = run.goal,
             goal_applied       = bool(run.goal_applied),
+            unattended         = bool(run.unattended),
             status             = run.status,
             stage              = run.stage,
             actor              = run.actor,
