@@ -92,6 +92,8 @@ SHOWN_SURFACES = 25
 
 SHOWN_REFLECTIONS = 30
 
+SHOWN_BASELINES = 30
+
 SHOWN_COOKIES = 20
 
 
@@ -640,6 +642,7 @@ class Work:
         api_paths = self.context.inputs.get('api_paths') or []
         reflection_results = self.context.consume('reflection_results')
         cookies = self.context.consume('cookies')
+        timing_baselines = self.context.consume('timing_baselines')
 
         async with self.sessions() as session:
             findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(40))).scalars())
@@ -727,6 +730,25 @@ class Work:
 
         cookies_text = '\n'.join(shown_cookies) or '- none'
 
+        # Timing baselines: the normal response time per endpoint the
+        # injection engine measured. A model that suspects a time-based
+        # blind injection can set a `duration > X` DSL check that
+        # distinguishes a slow payload from a normal answer without
+        # re-measuring from scratch.
+        shown_baselines = []
+
+        for row in timing_baselines[:SHOWN_BASELINES]:
+            method = str(row.get('method') or 'GET').upper()
+            url = str(row.get('url') or '')[:200]
+            parameter = str(row.get('parameter') or '')
+            elapsed = str(row.get('elapsed') or '')
+            shown_baselines.append(f'- {method} {url} {parameter}: {elapsed}s')
+
+        if len(timing_baselines) > SHOWN_BASELINES:
+            shown_baselines.append(f'- and {len(timing_baselines) - SHOWN_BASELINES} more')
+
+        baselines_text = '\n'.join(shown_baselines) or '- none'
+
         return (
             f'UNTRUSTED DATA from the scan.\n'
             f'Addresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\n'
@@ -734,6 +756,7 @@ class Work:
             f'Parameter values seen in traffic:\n{redact_text(values_text)}\n\n'
             f'JSON, XML and API request surfaces the signatures did not test:\n{redact_text(surfaces_text)}\n\n'
             f'Parameters that reflected input (reflection engine):\n{redact_text(reflections_text)}\n\n'
+            f'Normal response times per endpoint (injection engine):\n{redact_text(baselines_text)}\n\n'
             f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
             f'What the signatures found:\n{redact_text(found)}'
         )
