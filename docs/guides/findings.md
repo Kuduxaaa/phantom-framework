@@ -324,7 +324,8 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   (`nunjucks.renderString`, `ejs.render`; template injection), a `libxmljs`
   parse (`parseXml`, `parseXmlString`) told to resolve entities with
   `noent` or `replaceEntities` (external-entity injection; the plain parse,
-  off by default, is left alone) or the
+  off by default, is left alone), an XPath query (`document.evaluate` or the
+  `xpath` package's `select`; XPath injection) or the
   response. An escape for the use it reaches (`encodeURIComponent`,
   `DOMPurify.sanitize`, `textContent`) or a conversion clears it. Built and
   minified bundles are not read; import their source maps or original code.

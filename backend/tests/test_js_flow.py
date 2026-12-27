@@ -55,6 +55,8 @@ WEAK = {
     'xxe replace entities':  ('libxml.parseXmlString(req.body.xml, { replaceEntities: true });', 'CWE-611'),
     'xxe noent numeric':     ('libxml.parseXml(req.query.data, { recover: true, noent: 1 });', 'CWE-611'),
     'xxe via variable':      ('const x = req.body.xml; libxml.parseXml(x, { noent: true });', 'CWE-611'),
+    'xpath document eval':   ('document.evaluate("//u[@n=\'" + req.query.n + "\']", doc, null, 0, null);', 'CWE-643'),
+    'xpath select package':  ("const xpath = require('xpath');\nxpath.select(`//a[@id='${req.body.id}']`, doc);", 'CWE-643'),
 }
 
 SAFE = {
@@ -95,6 +97,8 @@ SAFE = {
     'xml noent false':    'libxml.parseXml(req.body, { noent: false });',
     'xml other option':   'libxml.parseXml(req.body, { recover: true });',
     'xml fixed source':   'libxml.parseXml("<a/>", { noent: true });',
+    'xpath fixed query':  'document.evaluate("//user", doc, null, 0, null);',
+    'xpath other owner':  'function h(req) { return calc.evaluate(req.query.n); }',
     'noent on non parser':'thing.configure(req.body, { noent: true });',
 }
 

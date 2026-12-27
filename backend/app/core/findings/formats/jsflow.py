@@ -29,6 +29,8 @@ from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIREC
 
 XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Parse untrusted XML with entity resolution left off: do not pass `noent` or `replaceEntities` to libxmljs, which keeps both off by default.')
 
+XPATH = Kind('XPath injection in source code', 'CWE-643', 'high', 'Do not build the XPath expression from the request; keep the query fixed and bind the value, or match it against a known set first.')
+
 XML_PARSERS = {'parsexml', 'parsexmlstring', 'parsexmlasync'}
 """
 libxmljs parse calls. The library leaves entity resolution off unless an
@@ -792,6 +794,10 @@ class Script:
             kind, index, context = TEMPLATE, 0, 'code'
         elif name in XML_PARSERS and self.entities(opened + 1, close):
             kind, index, context = XXE, 0, 'code'
+        elif name == 'evaluate' and owner == 'document':
+            kind, index, context = XPATH, 0, 'code'
+        elif name in ('select', 'select1') and owner == 'xpath':
+            kind, index, context = XPATH, 0, 'code'
 
         if kind is None:
             return
