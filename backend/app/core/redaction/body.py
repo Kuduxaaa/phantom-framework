@@ -12,7 +12,7 @@ byte per character and only the matched stretches are replaced.
 
 import json
 
-from typing import Optional
+from typing import Any, Optional
 
 from app.core.redaction.spans import find_secrets
 from app.core.redaction.text import placeholder, redact_text
@@ -34,7 +34,7 @@ def is_json(text: str, mime: Optional[str]) -> bool:
     if mime:
         return 'json' in mime.lower()
 
-    return text.lstrip()[:1] in ('{', '[')
+    return text.removeprefix('\ufeff').lstrip()[:1] in ('{', '[')
 
 
 def redact_json(text: str) -> str:
@@ -45,25 +45,38 @@ def redact_json(text: str) -> str:
         text: JSON text.
 
     Returns:
-        Redacted JSON text, the original text when nothing was masked, or
-        the text redaction of it when it does not parse.
+        Redacted JSON text, the original text when no values were masked
+        or discarded, or a text redaction when parsing fails.
     """
 
-    try:
-        document = json.loads(text)
+    source = text.removeprefix('\ufeff')
+    duplicate_keys = False
 
+    def collect_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        nonlocal duplicate_keys
+        fields = dict(pairs)
+        duplicate_keys = duplicate_keys or len(fields) != len(pairs)
+        return fields
+
+    try:
+        document = json.loads(source, object_pairs_hook=collect_object)
     except ValueError:
         return redact_text(text)
 
     redacted = redact_data(document)
-
-    if redacted == document:
+    # The parser discards earlier values for repeated keys. Returning the
+    # original text could restore values that the redactor never saw.
+    if not duplicate_keys and redacted == document:
         return text
 
-    if '\n' in text.strip():
-        return json.dumps(redacted, ensure_ascii=False, indent=2)
+    prefix = '\ufeff' if text.startswith('\ufeff') else ''
+    if '\n' in source.strip():
+        rendered = json.dumps(redacted, ensure_ascii=False, indent=2)
+    else:
+        rendered = json.dumps(redacted, ensure_ascii=False, separators=(',', ':'))
 
-    return json.dumps(redacted, ensure_ascii=False, separators=(',', ':'))
+    # Keep lone surrogates escaped so the result remains UTF-8.
+    return prefix + rendered.encode('utf-8', errors='backslashreplace').decode('utf-8')
 
 
 def redact_body(text: str, mime: Optional[str] = None) -> str:

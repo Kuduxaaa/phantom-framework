@@ -300,3 +300,28 @@ def test_the_cross_origin_policy_is_no_secret() -> None:
 
     assert redact_text(policy) == policy
     assert is_sensitive_header('X-Credentials')
+
+
+def test_json_duplicate_keys_do_not_restore_the_source_text() -> None:
+    body = r'{"user":"reader","nested":{"p\u0061ssword":{"parts":["previous-value"]},"password":""}}'
+    masked = redact_body(body, 'application/json')
+
+    assert json.loads(masked) == {'user': 'reader', 'nested': {'password': ''}}
+    assert 'previous-value' not in masked
+
+
+def test_utf8_bom_does_not_skip_structured_redaction() -> None:
+    body = r'{"user":"reader","p\u0061ssword":{"parts":["sample-value"]}}'.encode('utf-8-sig')
+    masked = redact_bytes(body)
+
+    assert masked.startswith(b'\xef\xbb\xbf')
+    assert b'sample-value' not in masked
+    assert json.loads(masked)['user'] == 'reader'
+
+
+def test_masked_json_preserves_escaped_surrogates() -> None:
+    body = rb'{"note":"\ud800","password":"sample-value"}'
+    masked = redact_bytes(body, 'application/json')
+
+    assert b'sample-value' not in masked
+    assert json.loads(masked)['note'] == '\ud800'

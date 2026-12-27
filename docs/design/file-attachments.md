@@ -35,9 +35,10 @@ copy** (file menu, text and Markdown files) writes a new file next to it,
 exports use; the original keeps its text, revisions and SHA-256. The copy
 records `source = redacted` and `origin = file:<id>`, and the result says
 whether anything was masked. JSON is masked field by field, including
-nested values; JSON Lines uses the same rules for each line. Review the
-copy before sharing. The copy action is available to the user via
-`POST /files/{id}/redacted-copy`.
+nested values; JSON Lines uses the same rules for each line. When the
+same key appears more than once in an object, the masked copy keeps the
+last value and applies redaction to it. Review the copy before sharing.
+The user can create a copy via `POST /files/{id}/redacted-copy`.
 
 For captured HTTP exchanges, use [HAR export](../guides/proxy/har.md) to
 apply redaction to individual headers, URLs and bodies.
