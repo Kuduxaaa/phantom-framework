@@ -91,6 +91,21 @@ def test_a_routes_notes_compare_the_code_to_what_was_reached(client: TestClient,
     ]
 
 
+def test_an_express_project_is_compared_the_same_way(client: TestClient, workspace: dict, osv: dict) -> None:
+    host = target(client, '127.0.0.1')['id']
+    seed_flows(client, [{'host': '127.0.0.1', 'method': 'GET', 'path': '/users'}, {'host': '127.0.0.1', 'method': 'DELETE', 'path': '/gone'}])
+    assert client.post(f'{workspace_url()}/assets/sync').status_code == 200
+
+    project = {'app/server.js': "const express = require('express');\nconst app = express();\napp.get('/users', listUsers);\napp.post('/orders', createOrder);\n"}
+    preview = client.post('/api/v1/findings/source', params={'target_id': host, 'dry_run': True}, files={'file': ('app.zip', archive(project))}).json()
+
+    assert preview['notes'][-3:] == [
+        '2 routes found in the code, 1 already reached by a scan or the proxy',
+        'Not yet reached: POST /orders',
+        'Answered but match no route the check found: DELETE /gone',
+    ]
+
+
 def test_no_route_note_is_said_when_the_code_holds_no_recognised_route(client: TestClient, workspace: dict, osv: dict) -> None:
     host = target(client, '127.0.0.1')['id']
     seed_flows(client, [{'host': '127.0.0.1', 'method': 'GET', 'path': '/x'}])

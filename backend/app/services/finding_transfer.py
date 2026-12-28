@@ -374,10 +374,10 @@ class FindingTransferService(FindingService):
         request data in dangerous calls of its Python, PHP, JavaScript and Java, and packages with known vulnerabilities.
         `commit` names the exact commit this came from, for a Git source;
         left out for an uploaded zip, which has no such thing to cite.
-        When the archive holds Python Flask or FastAPI routes, compares
-        them against what a scan or the proxy has already reached on
-        `target_id` and notes a route not yet reached or an endpoint
-        that matches none the check found.
+        When the archive holds Python Flask/FastAPI or Express routes,
+        compares them against what a scan or the proxy has already
+        reached on `target_id` and notes a route not yet reached or an
+        endpoint that matches none the check found.
 
         Raises:
             PermissionDeniedError: Inside an agent call.
