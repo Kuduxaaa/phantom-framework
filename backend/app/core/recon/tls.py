@@ -1,9 +1,14 @@
 """
 How a TLS service is set up: its certificate, whether it is trusted, the
-protocol versions it accepts and forward secrecy.
+protocol versions it accepts, forward secrecy and whether it still
+accepts a cipher with no encryption or no authentication of the other
+side.
 
-Handshakes only; nothing is sent after them. A version this machine
-cannot offer is unknown, never "not accepted".
+Handshakes only; nothing is sent after them. A version, or a weak
+cipher, this machine cannot itself offer is unknown, never "not
+accepted" — RC4 and (3)DES, for instance, are gone from most current
+OpenSSL builds, so a check for them would read "not accepted" on
+every service, proving nothing.
 """
 
 import asyncio
@@ -25,9 +30,13 @@ from app.core.recon.checks import Check
 
 TIMEOUT = 6.0
 
-HANDSHAKES = 7
+HANDSHAKES = 8
 
 VERSIONS = (('TLS 1.0', ssl.TLSVersion.TLSv1), ('TLS 1.1', ssl.TLSVersion.TLSv1_1), ('TLS 1.2', ssl.TLSVersion.TLSv1_2), ('TLS 1.3', ssl.TLSVersion.TLSv1_3))
+
+WEAK_CIPHERS = (
+    ('null', 'No encryption or no authentication of the other side', 'eNULL:aNULL:EXPORT:@SECLEVEL=0'),
+)
 
 
 @dataclass
@@ -42,6 +51,9 @@ class Tls:
             could not be tried.
         legacy_exchange: Whether a key exchange without forward secrecy is
             accepted.
+        weak_ciphers: The cipher suite negotiated for each `WEAK_CIPHERS`
+            group when offered alone, by its key; None when the service
+            refused all of that group.
     """
 
     certificate:     Certificate
@@ -52,6 +64,7 @@ class Tls:
     why:             Optional[str] = None
     versions:        Dict[str, Optional[bool]] = field(default_factory=dict)
     legacy_exchange: Optional[bool] = None
+    weak_ciphers:    Dict[str, Optional[str]] = field(default_factory=dict)
 
 
 def shake(address: str, port: int, name: Optional[str], context: ssl.SSLContext) -> bytes:
@@ -96,6 +109,23 @@ def accepts(address: str, port: int, name: Optional[str], version: ssl.TLSVersio
         return False
 
     except (OSError, ValueError):
+        return None
+
+
+def weak_cipher(address: str, port: int, name: Optional[str], ciphers: str) -> Optional[str]:
+    """
+    The cipher suite negotiated when only `ciphers` is offered, or None
+    when the service refuses all of them or this machine cannot offer
+    any.
+    """
+
+    try:
+        with socket.create_connection((address, port), timeout=TIMEOUT) as raw, loose(ciphers=ciphers).wrap_socket(raw, server_hostname=name) as secured:
+            negotiated = secured.cipher()
+
+            return negotiated[0] if negotiated else None
+
+    except (ssl.SSLError, ConnectionResetError, OSError, ValueError):
         return None
 
 
@@ -148,6 +178,8 @@ def inspect(address: str, port: int, name: Optional[str]) -> Optional[Tls]:
 
     if found.versions['TLS 1.2']:
         found.legacy_exchange = accepts(address, port, name, ssl.TLSVersion.TLSv1_2, 'kRSA:@SECLEVEL=0')
+
+    found.weak_ciphers = {key: weak_cipher(address, port, name, ciphers) for key, _label, ciphers in WEAK_CIPHERS}
 
     return found
 
@@ -215,6 +247,12 @@ def tls_checks(tls: Tls, host: str, port: int, now: Optional[datetime] = None) -
 
     if tls.legacy_exchange:
         add('secrecy', 'Key exchange without forward secrecy accepted', 'warn', 'Recorded traffic can be read later by whoever gets the server key.', 'low', 'CWE-326', 'Offer ECDHE cipher suites only.')
+
+    labels = {key: label for key, label, _ciphers in WEAK_CIPHERS}
+
+    for key, cipher in tls.weak_ciphers.items():
+        if cipher:
+            add(f'cipher-{key}', f'Weak cipher accepted: {cipher}', 'bad', f'{labels[key]}.', 'medium', 'CWE-327', 'Remove it from the server\'s cipher list; offer AES-GCM or ChaCha20 suites with ECDHE instead.')
 
     return checks or [Check(f'tls.ok:{port}', f'TLS on port {port} is set up well', 'ok', f'{tls.certificate.issuer}, until {expires.date()}', url=url)]
 

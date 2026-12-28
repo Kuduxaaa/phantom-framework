@@ -175,6 +175,28 @@ def test_tls_judges_name_trust_and_versions() -> None:
     assert 'tls.expiry:443' in {check.id for check in tls_checks(good, 'lab.com', 443, datetime(2028, 1, 1, tzinfo=timezone.utc))}
 
 
+def test_a_weak_cipher_accepted_is_flagged_by_name() -> None:
+    """
+    `weak_ciphers` holds the cipher actually negotiated for each group
+    tried alone; one that stayed None asked nothing of the service, so
+    it is not reported as a problem.
+    """
+
+    certificate = Certificate(fingerprint='f', subject='lab.com', issuer='CA', self_signed=False, not_before='2026-01-01T00:00:00+00:00', not_after='2027-06-01T00:00:00+00:00', names=['lab.com'])
+    now = datetime(2026, 12, 24, tzinfo=timezone.utc)
+
+    clean = Tls(certificate=certificate, trusted=True, versions={'TLS 1.2': True}, weak_ciphers={'null': None})
+
+    assert [check.state for check in tls_checks(clean, 'lab.com', 443, now)] == ['ok']
+
+    poor = Tls(certificate=certificate, trusted=True, versions={'TLS 1.2': True}, weak_ciphers={'null': 'ADH-AES256-GCM-SHA384'})
+    found = {check.id: check for check in tls_checks(poor, 'lab.com', 443, now)}
+
+    assert set(found) == {'tls.cipher-null:443'}
+    assert found['tls.cipher-null:443'].state == 'bad'
+    assert 'ADH-AES256-GCM-SHA384' in found['tls.cipher-null:443'].title
+
+
 def test_internal_names_are_not_public() -> None:
     assert is_public_name('shop.example.com')
     assert not any(is_public_name(name) for name in ('127.0.0.1', '::1', 'localhost', 'db.internal', 'app.test', 'printer.local'))
