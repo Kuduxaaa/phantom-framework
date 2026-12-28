@@ -122,3 +122,22 @@ class PostmanImportResult(Schema):
     requests:   int
     preview:    List[str] = Field(default_factory=list)
     collection: Optional[CollectionDetail] = None
+
+
+class GraphQlImportResult(Schema):
+    """
+    What a GraphQL introspection import would create, or created.
+
+    Attributes:
+        dry_run: Whether this was a dry run; `collection` is absent then.
+        operations: Query and mutation root fields read, with a usable
+            selection; one whose return type needs more than this can
+            build is left out.
+        preview: The first request names, in schema order.
+        collection: The collection created, with its requests.
+    """
+
+    dry_run:    bool
+    operations: int
+    preview:    List[str] = Field(default_factory=list)
+    collection: Optional[CollectionDetail] = None

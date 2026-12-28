@@ -7,11 +7,13 @@ from typing import Annotated, List, Optional
 from fastapi import APIRouter, File, Query, Response, UploadFile
 
 from app.api.deps import Collections
+from app.core.collections.graphql_import import MAX_DOCUMENT_BYTES as MAX_GRAPHQL_BYTES
 from app.core.collections.openapi_import import MAX_DOCUMENT_BYTES as MAX_OPENAPI_BYTES
 from app.core.collections.postman_import import MAX_DOCUMENT_BYTES as MAX_POSTMAN_BYTES
 from app.core.exceptions import InvalidValueError
 from app.schemas.collections import (
-    CollectionCreate, CollectionDetail, CollectionExport, OpenApiImportResult, PostmanImportResult, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
+    CollectionCreate, CollectionDetail, CollectionExport, GraphQlImportResult, OpenApiImportResult, PostmanImportResult, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead,
+    ItemUpdate,
 )
 
 
@@ -110,6 +112,41 @@ async def import_postman(
         raise InvalidValueError('The collection is not UTF-8 text') from error
 
     return await collections.import_postman(name, description, content, dry_run)
+
+
+@router.post('/import-graphql', response_model=GraphQlImportResult)
+async def import_graphql(
+    collections: Collections,
+    file:        Annotated[UploadFile, File(description='A GraphQL introspection result, JSON, at most 10 MB.')],
+    name:        str = Query(..., min_length=1, max_length=120),
+    base_url:    str = Query(..., max_length=2048),
+    description: Optional[str] = Query(default=None, max_length=500),
+    dry_run:     bool = False,
+) -> GraphQlImportResult:
+    """
+    Create a collection from a GraphQL introspection result (multipart
+    field `file`): one request definition per query or mutation root
+    field, each a raw POST to `base_url` to fill in and send from
+    Repeater, nothing sent here. A field whose return type needs a
+    selection this cannot build is left out.
+
+    `dry_run=true` only counts the operations and previews their names.
+    `base_url` is always required: an introspection result never
+    carries its own endpoint. Refused (422) with more than 500
+    operations.
+    """
+
+    if file.size is not None and file.size > MAX_GRAPHQL_BYTES:
+        raise InvalidValueError(f'A description is at most {MAX_GRAPHQL_BYTES} bytes', details={'limit': MAX_GRAPHQL_BYTES})
+
+    data = await file.read(MAX_GRAPHQL_BYTES + 1)
+
+    try:
+        content = data.decode('utf-8')
+    except UnicodeDecodeError as error:
+        raise InvalidValueError('The description is not UTF-8 text') from error
+
+    return await collections.import_graphql(name, description, content, base_url, dry_run)
 
 
 @router.get('/{collection_id}', response_model=CollectionDetail)

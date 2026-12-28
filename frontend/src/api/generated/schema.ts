@@ -621,6 +621,10 @@ export interface Body_check_source_api_v1_findings_source_post {
   file: string
 }
 
+export interface Body_import_graphql_api_v1_collections_import_graphql_post {
+  file: string
+}
+
 export interface Body_import_har_api_v1_flows_import_post {
   file: string
 }
@@ -1983,6 +1987,13 @@ export interface GraphGroup {
   id: string
   label: string
   node_count: number
+}
+
+export interface GraphQlImportResult {
+  dry_run: boolean
+  operations: number
+  preview?: string[]
+  collection?: CollectionDetail | null
 }
 
 export interface GraphRead {

@@ -48,7 +48,26 @@ placeholder. Choosing a file (or dropping one) previews the operations
 it found; the base URL comes from the description's first absolute
 `servers[].url` (3.x) or its `schemes`, `host` and `basePath` (2.0),
 unless given under **Base URL**. Nothing is sent: open a definition to
-send it, same as any other. A GraphQL schema is not read yet.
+send it, same as any other.
+
+## Import a GraphQL introspection result
+
+**Import GraphQL…** turns the JSON response of a standard introspection
+query (`{"data": {"__schema": ...}}`, or the `__schema` itself) into a
+new collection: one request definition per query or mutation root
+field, each a `POST` to the endpoint given under **GraphQL endpoint**
+(always required: an introspection result never carries its own). A
+field whose return type is a plain value needs no selection; one
+returning an object gets the smallest selection that reaches a value
+inside it, found by walking the schema one field at a time, and a
+typed placeholder for every argument it must be given. A field whose
+return type never reaches a value this way within a few levels — a
+union with no plain answer among its possibilities, or an object nested
+too deep — is left out rather than sent as a query that would not
+validate; subscriptions are left out entirely, since they run over a
+different transport, not a request this can send. Choosing a file (or
+dropping one) and an endpoint previews the operations it found. Nothing
+is sent: open a definition to send it, same as any other.
 
 ## Import a Postman collection
 
@@ -70,9 +89,10 @@ it, same as any other.
 Agents with `http_evidence.read` list collections and read them with
 credentials masked (`collection_list`, `collection_get`); with
 `http_evidence.update` they create collections, add definitions and
-import an OpenAPI/Swagger description or a Postman collection
-(`collection_create`, `collection_add`, `collection_import_openapi`,
-`collection_import_postman`), recorded with actor "agent". Masked text
+import an OpenAPI/Swagger description, a Postman collection or a
+GraphQL introspection result (`collection_create`, `collection_add`,
+`collection_import_openapi`, `collection_import_postman`,
+`collection_import_graphql`), recorded with actor "agent". Masked text
 is refused, so a definition never stores `••••` in place of a
 credential. Renaming, reordering, deleting, export and JSON import stay
 with the user.
@@ -89,5 +109,6 @@ with the user.
 | `POST /api/v1/collections/import` | Create a collection from an export |
 | `POST /api/v1/collections/import-openapi` | Create a collection from an OpenAPI or Swagger description (multipart `file`; `dry_run` previews) |
 | `POST /api/v1/collections/import-postman` | Create a collection from a Postman collection export (multipart `file`; `dry_run` previews) |
+| `POST /api/v1/collections/import-graphql` | Create a collection from a GraphQL introspection result (multipart `file`, required `base_url`; `dry_run` previews) |
 | `POST /api/v1/collections/{cid}/items` | Add a definition at the end |
 | `PATCH`, `DELETE /api/v1/collections/{cid}/items/{iid}` | Change or move (`position`); remove |

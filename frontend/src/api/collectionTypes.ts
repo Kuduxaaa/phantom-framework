@@ -64,3 +64,10 @@ export interface PostmanImportResult {
   preview:    string[]
   collection: CollectionDetail | null
 }
+
+export interface GraphQlImportResult {
+  dry_run:    boolean
+  operations: number
+  preview:    string[]
+  collection: CollectionDetail | null
+}

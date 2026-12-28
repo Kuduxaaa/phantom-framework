@@ -139,3 +139,25 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return (await services.collections.import_postman(name, description, content, dry_run)).model_dump(mode='json')
+
+    @toolkit.tool('collection_import_graphql', requires=(Resource.HTTP_EVIDENCE, Action.UPDATE))
+    async def collection_import_graphql(
+        name:        Annotated[str, Field(min_length=1, max_length=120)],
+        content:     Annotated[str, Field(max_length=10_000_000, description='A GraphQL introspection result, JSON.')],
+        base_url:    Annotated[str, Field(max_length=2048, description="The GraphQL endpoint; an introspection result never carries its own.")],
+        description: Annotated[Optional[str], Field(max_length=500)] = None,
+        dry_run:     bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Create a collection from a GraphQL introspection result: one
+        request definition per query or mutation root field with a
+        usable selection, nothing sent. dry_run=true only counts the
+        operations and previews their names.
+
+        Returns:
+            {dry_run, operations, preview, collection}; collection is
+            the collection_get shape, absent on a dry run.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.collections.import_graphql(name, description, content, base_url, dry_run)).model_dump(mode='json')

@@ -25,7 +25,7 @@ import type { ScanTraffic, SentRequest } from './trafficTypes'
 import type { TeamAgent, TeamAgentInput } from './teamTypes'
 import type { Observations, TokenChecks } from './observationTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
-import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, OpenApiImportResult, PostmanImportResult, RequestCollection } from './collectionTypes'
+import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, GraphQlImportResult, OpenApiImportResult, PostmanImportResult, RequestCollection } from './collectionTypes'
 import type { FlowClearResult, FlowDeleteResult, ProxyCaInfo, UpstreamProxyInput, UpstreamProxySettings, UpstreamProxyTest } from './proxyTypes'
 import type { ReplaceRule, ReplaceRulesState, ReplaceSample, ReplaceTestResult } from './rewriteTypes'
 import type { OobStatus, OobToken, OobTokenDetail } from './oobTypes'
@@ -136,6 +136,8 @@ export const collectionsApi = {
     http.post<OpenApiImportResult>(`/collections/import-openapi`, fileForm(file), { name, description, base_url: baseUrl, dry_run: dryRun }),
   importPostman: (file: File, name: string, dryRun: boolean, description?: string) =>
     http.post<PostmanImportResult>(`/collections/import-postman`, fileForm(file), { name, description, dry_run: dryRun }),
+  importGraphql: (file: File, name: string, baseUrl: string, dryRun: boolean, description?: string) =>
+    http.post<GraphQlImportResult>(`/collections/import-graphql`, fileForm(file), { name, base_url: baseUrl, description, dry_run: dryRun }),
 }
 
 /**

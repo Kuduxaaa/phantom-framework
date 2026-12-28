@@ -7,12 +7,12 @@
  * Fields a schema adds are allowed: the interface may ignore them.
  */
 
-import type { CollectionItem, OpenApiImportResult, PostmanImportResult, RequestCollection } from './collectionTypes'
+import type { CollectionItem, GraphQlImportResult, OpenApiImportResult, PostmanImportResult, RequestCollection } from './collectionTypes'
 import type { AuthorizationDecision, CodeSource, Engagement, ScopeEntry, SequencerReport } from './types'
 import type { FileAttachment, FileRevision, ResearchFile } from './fileTypes'
 import type {
   AttachmentRead, DecisionRead, EngagementRead, FileRead, FileRevisionRead, ScopeEntryRead, SequencerRead, RequestCollectionRead, CollectionItemRead,
-  OpenApiImportResult as OpenApiImportResultRead, PostmanImportResult as PostmanImportResultRead, CodeSourceRead,
+  OpenApiImportResult as OpenApiImportResultRead, PostmanImportResult as PostmanImportResultRead, GraphQlImportResult as GraphQlImportResultRead, CodeSourceRead,
 } from './generated/schema'
 
 /**
@@ -40,5 +40,6 @@ export type ContractChecks = [
   Expect<Problems<Covered<Omit<CollectionItem, 'settings'>, CollectionItemRead>>>,
   Expect<Problems<Covered<Omit<OpenApiImportResult, 'collection'>, OpenApiImportResultRead>>>,
   Expect<Problems<Covered<Omit<PostmanImportResult, 'collection'>, PostmanImportResultRead>>>,
+  Expect<Problems<Covered<Omit<GraphQlImportResult, 'collection'>, GraphQlImportResultRead>>>,
   Expect<Problems<Covered<CodeSource, CodeSourceRead>>>,
 ]
