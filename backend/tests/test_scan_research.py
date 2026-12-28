@@ -1155,6 +1155,7 @@ def test_a_proof_failure_tells_the_model_which_check_failed_and_the_flow_ids(cli
 
     assert 'status check' in outcome or 'word check' in outcome, 'the error names the failed check'
     assert 'Flows:' in outcome, 'the error includes flow_ids the model can call flow_get on'
+    assert 'try left' in outcome or 'tries left' in outcome, 'the error tells the model how many tries it has left'
 
 
 def test_the_model_can_browse_findings_and_observations_while_testing(client: TestClient, lab: Lab) -> None:

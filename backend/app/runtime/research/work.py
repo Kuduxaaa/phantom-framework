@@ -128,10 +128,12 @@ def told(row: ScanHypothesis) -> str:
     """
     A hypothesis in a line, for a model. A confirmed hypothesis names its
     finding id, so the model can call finding_get to read the proof that
-    worked and apply the same pattern to a related endpoint.
+    worked and apply the same pattern to a related endpoint. The reason is
+    truncated to keep the brief bounded — the full reason is in the UI.
     """
 
-    return f'{row.id}. [{row.state}] {row.statement}' + (f' (finding #{row.finding_id})' if row.finding_id else '') + (f' ({row.reason})' if row.reason else '')
+    reason = f' ({row.reason[:200]})' if row.reason else ''
+    return f'{row.id}. [{row.state}] {row.statement}' + (f' (finding #{row.finding_id})' if row.finding_id else '') + reason
 
 
 class Role:
@@ -492,7 +494,9 @@ class Role:
         self.tries += 1
 
         if self.tries > PROOF_TRIES:
-            raise ValueError('The proof did not hold three times. Decide refuted or inconclusive.')
+            self.done = True
+            raise ValueError('The proof did not hold three times. You must decide refuted or inconclusive — confirmed is no longer an option for this hypothesis.')
+
 
         what, against = described(proof.request), described(proof.control)
         steps = proof.steps or []
@@ -544,13 +548,14 @@ class Role:
         for flow in repeats:
             await self.work.step('repeat', 'Phantom repeated the proof', f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
 
-        await self.work.step('control', 'The control must not pass the same checks', f'{against}: {control.error or control.status_code}. {problem or "The proof holds."} Flows: {", ".join(str(flow.id) for flow in repeats + [control])}', self.row_id, control.id)
+        tries_left = PROOF_TRIES - self.tries
+        tries_note = f' You have {tries_left} try left.' if tries_left == 1 else f' You have {tries_left} tries left.'
+        await self.work.step('control', 'The control must not pass the same checks', f'{against}: {control.error or control.status_code}. {problem or "The proof holds."} Flows: {", ".join(str(flow.id) for flow in repeats + [control])}{tries_note if problem else ""}', self.row_id, control.id)
 
         if problem is not None:
             flow_ids = ', '.join(str(flow.id) for flow in repeats + [control])
-            raise ValueError(f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof.')
-
-        return [*repeats, control]
+            tries_left = PROOF_TRIES - self.tries
+            raise ValueError(f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof. You have {tries_left} try left.' if tries_left == 1 else f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof. You have {tries_left} tries left.')
 
         return [*repeats, control]
 
@@ -1118,7 +1123,10 @@ class Work:
             # endpoint and avoid re-testing a refuted one. One line per
             # hypothesis keeps the token cost bounded.
             rows = await self.rows()
-            others = '\n'.join(told(item) for item in rows if item.id != row.id) or 'None yet.'
+            others_rows = [item for item in rows if item.id != row.id][-15:]
+            others = '\n'.join(told(item) for item in others_rows) or 'None yet.'
+            if len(rows) > 16:
+                others += f'\n- and {len(rows) - 16} more'
             # The model also sees what was already confirmed as a finding,
             # so it does not re-prove what is already on the record.
             async with self.sessions() as session:
