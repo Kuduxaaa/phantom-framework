@@ -140,7 +140,10 @@ Beyond sending requests and reading answers, the research model has:
    the one that must not pass the same checks. The second look also sees the
    crawler's artifacts for the claim's endpoint — forms, parameter values,
    reflection map, timing baselines, signature coverage, cookies — so it can
-   craft a well-formed request of its own to disprove the claim. It sees how
+   craft a well-formed request of its own to disprove the claim. It sees a
+   per-check verification matrix: for each check, whether it held for the
+   request, the repeat, and the control — including callback checks the
+   check cannot evaluate itself (it has no OOB access). It sees how
    many requests the scan has left, so it knows whether it has budget to send
    one. The second look retries on a transient failure (a timeout, a rate
    limit) so a single hiccup does not discard a confirmed finding. The proof
@@ -161,7 +164,9 @@ Beyond sending requests and reading answers, the research model has:
    the model sent, not an empty body. The extractors on each step are
    stored too — the values it captures into named variables, used as
    `{{name}}` in the next step — so the proof's chaining logic is in the
-   record, not just the requests. When the proof has steps, the setup
+   record, not just the requests. The proof's request and control carry
+   their response status codes, so the user sees the outcome alongside the
+   setup. When the proof has steps, the setup
    requests (login, token fetch) are linked to the finding as setup steps,
    so you can click through to the full request/response in the proxy
    history — not just the request and control. Everything else stays in
