@@ -12,7 +12,7 @@ import asyncio
 import json
 import re
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 
 from collections import Counter
 from dataclasses import dataclass, replace
@@ -123,6 +123,26 @@ def now() -> datetime:
 
 def flow_refs(ids: Sequence[int]) -> List[Dict[str, Any]]:
     return [{'kind': 'flow', 'id': flow_id} for flow_id in dict.fromkeys(ids)]
+
+
+def body_of(request: Request) -> Optional[str]:
+    """
+    The body as it goes out — a raw body, or a serialized JSON/form body so
+    the user sees what the model sent. Without this the finding's evidence
+    loses structured bodies (body_json, body_form) the model used to
+    demonstrate the vulnerability.
+    """
+
+    if request.body is not None:
+        return request.body
+
+    if request.body_json is not None:
+        return json.dumps(request.body_json)
+
+    if request.body_form is not None:
+        return urlencode(request.body_form)
+
+    return None
 
 
 def told(row: ScanHypothesis) -> str:
@@ -1414,11 +1434,14 @@ class Work:
 
         if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
             await self.step('verdict', reason, 'confirmed', row.id)
-            await self.record(row, claim, reason, [flow.id for flow in repeated])
+            await self.record(row, claim, reason, [flow.id for flow in repeated], step_flows)
 
-    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[int]) -> None:
+    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[int], step_flows: Sequence[Sequence[Any]] = ()) -> None:
         """
-        Make a proven hypothesis a finding, with its requests linked.
+        Make a proven hypothesis a finding, with its requests linked. The
+        step flows (login, token fetch, resource creation) are linked as
+        setup steps, so the user can click through from the finding to see
+        the full request/response — not just the request and control.
         """
 
         request: Request = claim.proof.request
@@ -1430,15 +1453,15 @@ class Work:
             remediation  = claim.remediation,
             confidence   = 'firm',
             evidence     = {
-                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': None}],
+                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': None, 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
                 'total_matches': 1,
                 'hypothesis_id': row.id,
                 'because':       row.because,
                 'checked':       reason,
                 'expect':        [item.model_dump() for item in claim.proof.expect],
-                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(claim.proof.control.body) if claim.proof.control.body else None},
-                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(step.request.body) if step.request.body else None}} for step in (claim.proof.steps or [])],
-                'flow_ids':      flows,
+                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None},
+                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}} for step in (claim.proof.steps or [])],
+                'flow_ids':      flows + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else flows,
             },
         ))
 
@@ -1456,6 +1479,18 @@ class Work:
 
                 except PhantomError as error:
                     logger.debug('Request %s was not linked to finding %s: %s', flow_id, finding_id, error)
+
+            # Link the setup steps (login, token fetch, resource creation)
+            # so the user can click through from the finding to the full
+            # step request/response — not just the request and control.
+            if any(step_flows):
+                for steps_for in step_flows:
+                    for index, step_flow in enumerate(steps_for, 1):
+                        try:
+                            await links.link(finding_id, step_flow.id, f'Setup step {index}')
+
+                        except PhantomError as error:
+                            logger.debug('Request %s was not linked to finding %s: %s', step_flow.id, finding_id, error)
 
     async def progress(self) -> None:
         rows = await self.rows()
