@@ -134,7 +134,10 @@ Beyond sending requests and reading answers, the research model has:
    and received without leaving the hypothesis.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
-   attached. Everything else stays in the Research tab.
+   attached. Everything else stays in the Research tab. A hypothesis the
+   model cannot settle (it ran out of rounds without deciding) is marked
+   inconclusive and the research moves on — a hard hypothesis does not
+   stop the scan from testing the easier ones that follow.
 
 ## Your say in it
 
