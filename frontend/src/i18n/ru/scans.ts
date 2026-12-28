@@ -162,6 +162,7 @@ const scans: ScansMessages = {
     signaturesText:    'Выполняет выбранные сигнатуры',
     ran:               'Выполнена {count} проверка | Выполнено {count} проверки | Выполнено {count} проверок',
     ranPart:           'Выполнено {done} из {count} | Выполнено {done} из {count} | Выполнено {done} из {count}',
+    confirmed:         '{count} подтверждённая находка | {count} подтверждённые находки | {count} подтверждённых находок',
     ranSoFar:          '{done} из {count} | {done} из {count} | {done} из {count}',
     skippedMany:       'Пропущена {count} проверка. Причины — в разделе «Покрытие». | Пропущено {count} проверки. Причины — в разделе «Покрытие». | Пропущено {count} проверок. Причины — в разделе «Покрытие».',
     skippedBlind:      'Пропущена {count} слепая внеполосная проверка: укажите адрес обратного вызова в Proxy › Callbacks | Пропущено {count} слепые внеполосные проверки: укажите адрес обратного вызова в Proxy › Callbacks | Пропущено {count} слепых внеполосных проверок: укажите адрес обратного вызова в Proxy › Callbacks',
@@ -346,6 +347,7 @@ const scans: ScansMessages = {
       extractors: 'захватывает',
       matrix:     'Проверка по шагам',
       matrixFirst:  'запрос',
+      matrixSecond: 'повтор',
       matrixControl:'контроль',
       types: {
         word:     'содержит текст',

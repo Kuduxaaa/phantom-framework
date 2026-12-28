@@ -1720,13 +1720,29 @@ class Work:
         return await self.summary()
 
     async def summary(self) -> Dict[str, Any]:
-        states = Counter(row.state for row in await self.rows())
+        rows = await self.rows()
+        states = Counter(row.state for row in rows)
+        # Severity breakdown for confirmed hypotheses: 3 critical is a
+        # very different outcome from 3 low, but the summary's confirmed
+        # count alone does not distinguish. Aggregate by severity so any
+        # consumer (the stages UI, the dashboard) can show the weighting.
+        by_severity: Dict[str, int] = {}
+
+        for row in rows:
+            if row.state != 'confirmed':
+                continue
+
+            sev = row.severity.value if hasattr(row.severity, 'value') else str(row.severity or '')
+
+            if sev:
+                by_severity[sev] = by_severity.get(sev, 0) + 1
 
         return {
             'status':       'done',
             'ended':        self.ended,
             'hypotheses':   sum(states.values()),
             'confirmed':    states['confirmed'],
+            'confirmed_by_severity': by_severity,
             'refuted':      states['refuted'],
             'inconclusive': states['inconclusive'],
             'not_tested':   states['open'] + states['needs_input'] + states['testing'] + states['checking'],

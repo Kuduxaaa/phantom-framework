@@ -160,6 +160,7 @@ const scans = {
     signaturesText:    'Runs selected signature checks',
     ran:               '{count} check run | {count} checks run',
     ranPart:           '{done} of {count} check run | {done} of {count} checks run',
+    confirmed:         '{count} confirmed finding | {count} confirmed findings',
     ranSoFar:          '{done} of {count} check | {done} of {count} checks',
     skippedMany:       '{count} check skipped. See Coverage for reasons. | {count} checks skipped. See Coverage for reasons.',
     skippedBlind:      '{count} blind out-of-band check skipped: set a callback address in Proxy › Callbacks to run it | {count} blind out-of-band checks skipped: set a callback address in Proxy › Callbacks to run them',
@@ -344,6 +345,7 @@ const scans = {
       extractors: 'captures',
       matrix:     'Per-check verification',
       matrixFirst:  'request',
+      matrixSecond: 'repeat',
       matrixControl:'control',
       types: {
         word:     'contains the text',

@@ -191,6 +191,11 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     assert (summary['status'], summary['ended'], summary['confirmed'], summary['requests']) == ('done', 'done', 1, 10)
     assert found['requests'] == 10 and found['tokens'] == summary['tokens'] > 0 and found['live'] is False
     assert row['state'] == 'confirmed' and row['reason'] == 'A stranger reads a customer name.'
+    # The summary now carries a severity breakdown for confirmed findings,
+    # so a scan that found 1 critical is distinguishable from one that found
+    # 1 low without opening the Research tab. The hypothesis's severity is
+    # 'high' (the default for the idea() helper).
+    assert summary['confirmed_by_severity'] == {'high': 1}, f'the summary breaks down confirmed by severity: {summary}'
 
     [finding] = site.findings()
     detail = client.get(f'/api/v1/findings/{finding["id"]}').json()

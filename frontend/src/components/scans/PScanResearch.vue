@@ -150,6 +150,7 @@ async function say(): Promise<void> {
                       <li v-for="(row, index) in item.proof.matrix" :key="index">
                         <code>{{ row.check }}</code>
                         <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[0], 'is-no': !row.held[0] }">{{ t('scans.research.proof.matrixFirst') }} {{ row.held[0] ? '✓' : '✗' }}</span>
+                        <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[1], 'is-no': !row.held[1] }">{{ t('scans.research.proof.matrixSecond') }} {{ row.held[1] ? '✓' : '✗' }}</span>
                         <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[2], 'is-no': !row.held[2] }">{{ t('scans.research.proof.matrixControl') }} {{ row.held[2] ? '✓' : '✗' }}</span>
                       </li>
                     </ul>
