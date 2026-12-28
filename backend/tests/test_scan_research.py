@@ -936,6 +936,121 @@ def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: L
     assert '{{tok}}' not in send_steps[1]['outcome'], 'the variable was substituted, not sent literally'
 
 
+def test_a_proof_step_that_changes_data_waits_for_the_user(client: TestClient, lab: Lab) -> None:
+    """
+    A proof step that changes data (e.g. POST /login to establish the
+    session the proof needs) must wait for the user's yes, just like a
+    data-changing test request. Without this the proof's setup steps
+    sail through consent — a safety regression introduced by multi-step
+    proofs.
+    """
+
+    def login_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/login' and request.method == 'POST':
+            response = web.Response(text='logged in', content_type='text/plain')
+            response.set_cookie('session', 'abc123', path='/')
+
+            return response
+
+        if request.path == '/admin':
+            cookie = request.headers.get('Cookie', '')
+
+            if 'session=abc123' in cookie:
+                return web.Response(text='admin panel', content_type='text/plain')
+
+            return web.Response(status=403, text='forbidden')
+
+        return web.Response(text='<a href="/login">login</a><a href="/admin">admin</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), login_lab) as state_lab:
+        site = bench(client, state_lab, **{
+            'look': [idea('The admin panel needs a session', priority=1)],
+            'check': [call('check_verdict', verdict='confirmed', reason='The admin panel is behind a login.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='POST', url=site.url('/login'), body='user=admin', why='Log in to get a session cookie'),
+            call('test_send', method='GET', url=site.url('/admin'), why='See if the session cookie gets us into the admin panel'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The admin panel is behind a login.', impact='Anybody who logs in can reach the admin panel.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': ['admin panel']}],
+                'control': {'method': 'GET', 'url': site.url('/login')},
+                'steps':   [{'request': {'method': 'POST', 'url': site.url('/login'), 'body': 'user=admin'}}],
+            }),
+        ]
+        scan_id = site.start()
+
+        # The first approval is the test_send POST /login. Approve it
+        # so the test can continue.
+        [first] = site.until(scan_id, lambda found: found['approvals'])['approvals']
+        assert 'POST' in first['reason'] and '/login' in first['reason'], 'the first approval is the test POST /login'
+        client.post(f'{BRIDGE}/approvals/{first["id"]}', json={'decision': 'approve'})
+
+        # Wait for the test_send GET /admin and the hypothesis verdict to
+        # finish, then the proof step POST /login waits for its approval.
+        approvals = site.until(scan_id, lambda found: [item for item in found['approvals'] if item['id'] != first['id']])['approvals']
+        proof_approval = approvals[-1]
+        assert 'POST' in proof_approval['reason'] and '/login' in proof_approval['reason'], 'the proof step approval names the data-changing POST /login'
+
+        # Only one POST /login went out (the test one); the proof step is
+        # waiting for its approval.
+        login_count = sum(1 for line in state_lab.requests if line.startswith('POST /login'))
+        assert login_count == 1, 'only the test POST /login went out; the proof step is waiting'
+
+        client.post(f'{BRIDGE}/approvals/{proof_approval["id"]}', json={'decision': 'approve'})
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+
+def test_a_proof_step_extractor_failure_is_a_clear_error_not_a_silent_literal(client: TestClient, lab: Lab) -> None:
+    """
+    When a proof step's extractor fails to capture a value, the next
+    step's request uses {{name}} that no extractor filled. Without this
+    the literal {{name}} is sent, the request draws a 400 or a wrong
+    answer, the proof fails, and the model gets a confusing message
+    ('The request passed its checks 0 of 2 times') instead of a clear
+    error naming the missing variable.
+    """
+
+    def token_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/get-token':
+            return web.Response(text='no token here', content_type='text/plain')
+
+        if request.path == '/use':
+            return web.Response(text=f'used {request.query.get("t", "")}', content_type='text/plain')
+
+        return web.Response(text='<a href="/get-token">get token</a><a href="/use">use it</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), token_lab) as tok_lab:
+        site = bench(client, tok_lab, **{
+            'look': [idea('The token echoes into the next request', priority=1)],
+            'check': [call('check_verdict', verdict='confirmed', reason='The token echoes.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/get-token'), why='Fetch the token (will not match)'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The token echoes.', impact='The token is reflected.', proof={
+                'request': {'method': 'GET', 'url': site.url('/use?t={{tok}}')},
+                'expect':  [{'type': 'word', 'words': ['used']}, {'type': 'status', 'status': [200]}],
+                'control': {'method': 'GET', 'url': site.url('/use')},
+                'steps':   [{'request': {'method': 'GET', 'url': site.url('/get-token')}, 'extractors': [{'name': 'tok', 'type': 'regex', 'regex': ['NO-SUCH-TOKEN-(\\d+)']}]}],
+            }),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    # The proof fails because the extractor did not capture, and the
+    # model gets a clear error, not a silent literal.
+    research = site.research(scan_id)
+    refused = [step for step in research['steps'] if step['kind'] == 'refused']
+
+    assert len(refused) >= 1, 'the missing extractor value was refused, not sent literally'
+    assert 'tok' in (refused[0]['outcome'] or ''), 'the error names the missing variable'
+
+
 def test_the_model_can_encode_values(client: TestClient, lab: Lab) -> None:
     """
     The research model can encode or transform a value with the encode

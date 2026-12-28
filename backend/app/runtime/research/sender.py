@@ -454,18 +454,33 @@ class Sender:
     def _substitute_step(request: Request, variables: Dict[str, str]) -> Request:
         """
         Replace {{name}} in the request with captured values.
-        """
 
-        if not variables:
-            return request
+        Raises:
+            ValueError: A {{name}} is in the request but no extractor
+                captured it. Sending the literal would draw a 400 or a
+                wrong answer, so the caller gets a clear error instead —
+                mirroring the fix in work.py _substituted.
+        """
 
         import re as _re
 
         pattern = _re.compile(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}')
 
+        missing: List[str] = []
+
         def replace_in(value: Any) -> Any:
             if isinstance(value, str):
-                return pattern.sub(lambda match: variables.get(match.group(1), match.group(0)), value)
+                def sub(match: Any) -> str:
+                    name = match.group(1)
+
+                    if name in variables:
+                        return variables[name]
+
+                    missing.append(name)
+
+                    return match.group(0)
+
+                return pattern.sub(sub, value)
 
             if isinstance(value, dict):
                 return {replace_in(k): replace_in(v) for k, v in value.items()}
@@ -475,13 +490,19 @@ class Sender:
 
             return value
 
-        return request.model_copy(update={
+        substituted = request.model_copy(update={
             'url':      replace_in(request.url),
             'headers':  {replace_in(k): replace_in(v) for k, v in request.headers.items()},
             'body':     replace_in(request.body) if request.body is not None else None,
             'body_json': replace_in(request.body_json) if request.body_json is not None else None,
             'body_form': replace_in(request.body_form) if request.body_form is not None else None,
         })
+
+        if missing:
+            unique = sorted(set(missing))
+            raise ValueError(f'{{{unique[0]}}} is not set. The extractor on an earlier step did not capture it, or remove the placeholder.' if len(unique) == 1 else f'{{{", ".join(unique)}}} are not set. The extractors on earlier steps did not capture them, or remove the placeholders.')
+
+        return substituted
 
     def _extract_value(self, extractor: Any, flow: FlowDetail) -> Optional[str]:
         """

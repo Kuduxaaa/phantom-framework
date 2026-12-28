@@ -493,23 +493,51 @@ class Role:
             raise ValueError('The proof did not hold three times. Decide refuted or inconclusive.')
 
         what, against = described(proof.request), described(proof.control)
+        steps = proof.steps or []
+        step_whats = [described(step.request) for step in steps]
 
         try:
             for request in (proof.request, proof.control):
                 await self.work.sender.check(request)
 
-            for step in (proof.steps or []):
+            for step in steps:
                 await self.work.sender.check(step.request)
 
-            if changes_data(proof.request, proof.control):
-                await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice, then {against} once.')
+            # A data-changing step (e.g. POST /login to establish the
+            # session the proof needs) must wait for the user's yes,
+            # just like a data-changing test request. Without this the
+            # proof's setup steps sail through consent.
+            if changes_data(proof.request, proof.control, *(step.request for step in steps)):
+                if step_whats:
+                    await self.approve(f'Repeat the proof of "{self.row.statement}": first {" then ".join(step_whats)} to set up state, then {what} twice, then {against} once.')
+                else:
+                    await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice, then {against} once.')
 
             repeats, control, problem = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
 
         except Refused as error:
-            await self.refused('Repeat the proof', what, error)
+            # Name the request that was actually refused: if a step was
+            # refused, say so — not the final request.
+            refused_what = what
+
+            for index, step in enumerate(steps):
+                try:
+                    await self.work.sender.check(step.request)
+                except Refused:
+                    refused_what = step_whats[index]
+                    break
+
+            await self.refused('Repeat the proof', refused_what, error)
 
             raise
+
+        except ValueError as error:
+            # A missing {{name}} in a step (an extractor that did not
+            # capture) is a clear error, not a silent literal.
+            await self.work.step('refused', 'Repeat the proof', str(error), self.row_id)
+            await self.work.announce()
+
+            raise ValueError(str(error)) from error
 
         for flow in repeats:
             await self.work.step('repeat', 'Phantom repeated the proof', f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
@@ -821,9 +849,18 @@ class Work:
         endpoints = [str(item) for item in self.context.consume('endpoints')]
         forms = self.context.consume('forms')
         parameter_values = self.context.consume('parameter_values')
+        # JSON, XML and API surfaces come from two stores: the runner
+        # supplies historical ones via inputs (requests seen in the
+        # workspace's history), and the crawler publishes the ones it
+        # discovered via artifacts. The xxe engine reads both; the model
+        # must too, or it is blind to XML points the crawler found.
         json_points = self.context.inputs.get('json_points') or []
-        xml_points = self.context.inputs.get('xml_points') or []
+        xml_points = [*self.context.consume('xml_points'), *(self.context.inputs.get('xml_points') or [])]
         api_paths = self.context.inputs.get('api_paths') or []
+        form_defaults = self.context.consume('form_defaults')
+        path_points = self.context.consume('path_points')
+        pages = self.context.consume('pages')
+        files = self.context.consume('files')
         reflection_results = self.context.consume('reflection_results')
         cookies = self.context.consume('cookies')
         timing_baselines = self.context.consume('timing_baselines')
@@ -957,13 +994,62 @@ class Work:
 
         coverage_text = '\n'.join(shown_coverage) or '- none'
 
+        # Form defaults the crawler inferred: the values a browser would
+        # send for a form's fixed controls (a submit button's value, a
+        # select's first option). Without these the model must guess at
+        # what the application accepts, and waste requests probing.
+        shown_defaults = []
+
+        for row in form_defaults[:SHOWN_FORMS]:
+            method = str(row.get('method') or 'GET').upper()
+            path = str(row.get('path') or '')
+            defaults = row.get('defaults') or {}
+            pairs = ', '.join(f'{name}={value}' for name, value in defaults.items()) or '(none)'
+            shown_defaults.append(f'- {method} {path}: {pairs}')
+
+        if len(form_defaults) > SHOWN_FORMS:
+            shown_defaults.append(f'- and {len(form_defaults) - SHOWN_FORMS} more')
+
+        defaults_text = '\n'.join(shown_defaults) or '- none'
+
+        # Path points the crawler found: URL path segments that look
+        # injectable (e.g. /users/123 -> /users/{id}). The reflection and
+        # injection engines probe them; the model should know they exist.
+        shown_path_points = []
+
+        for row in path_points[:SHOWN_SURFACES]:
+            method = str(row.get('method') or 'GET').upper()
+            template = str(row.get('template') or '')
+            parameter = str(row.get('parameter') or '')
+            value = str(row.get('value') or '')[:120]
+            shown_path_points.append(f'- {method} {template} {{{parameter}}} = {value}')
+
+        if len(path_points) > SHOWN_SURFACES:
+            shown_path_points.append(f'- and {len(path_points) - SHOWN_SURFACES} more')
+
+        path_points_text = '\n'.join(shown_path_points) or '- none'
+
+        # Pages the crawler visited (a sample): the pages reflection uses
+        # for header-injection probing. Gives the model the visited-page
+        # context without re-crawling.
+        shown_pages = '\n'.join(f'- {str(page)[:200]}' for page in pages[:SHOWN_ENDPOINTS]) or '- none'
+
+        # Files the crawler noted: uploads, downloads, documents. No
+        # engine consumes them; the model can reason about file-handling
+        # vulnerabilities (LFI, path traversal, file upload).
+        shown_files = '\n'.join(f'- {str(name)[:200]}' for name in files[:SHOWN_ENDPOINTS]) or '- none'
+
         return (
             f'UNTRUSTED DATA from the scan.\n'
             f'Addresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\n'
             f'Forms the crawler found:\n{redact_text(forms_text)}\n\n'
+            f'Defaults the crawler inferred for form controls:\n{redact_text(defaults_text)}\n\n'
             f'Parameter values seen in traffic:\n{redact_text(values_text)}\n\n'
             f'JSON, XML and API request surfaces the signatures did not test:\n{redact_text(surfaces_text)}\n\n'
+            f'Path segments that look injectable:\n{redact_text(path_points_text)}\n\n'
             f'Parameters that reflected input (reflection engine):\n{redact_text(reflections_text)}\n\n'
+            f'Pages the crawler visited (sample):\n{redact_text(shown_pages)}\n\n'
+            f'Files the crawler noted:\n{redact_text(shown_files)}\n\n'
             f'Normal response times per endpoint (injection engine):\n{redact_text(baselines_text)}\n\n'
             f'Signature coverage (what the signatures found and tried):\n{redact_text(coverage_text)}\n\n'
             f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'

@@ -65,10 +65,12 @@ Beyond sending requests and reading answers, the research model has:
   detection library; `recon_list` and `recon_get` read what recon learned;
   `access_check_list` and `access_check_get` read a broken-access matrix.
   They read what the scan found without sending anything.
-- **Scan artifacts.** The model sees the crawler's forms and parameter
-  values, the reflection map, the normal response times per endpoint, the
-  signature coverage, the cookies, and the JSON/XML/API request surfaces
-  the signatures did not test.
+- **Scan artifacts.** The model sees the crawler's forms (with their
+  inferred default values), parameter values, the path segments that look
+  injectable, the pages the crawler visited, the files it noted, the
+  reflection map, the normal response times per endpoint, the signature
+  coverage, the cookies, and the JSON/XML/API request surfaces the
+  signatures did not test.
 
 ## How it works
 
@@ -80,16 +82,17 @@ Beyond sending requests and reading answers, the research model has:
 3. **Prove.** To call something confirmed, the model must hand over a
    request, the checks its answer must pass, and a control request whose
    answer must not pass them. The model is given the crawler's endpoints,
-   the forms it found with their inputs, the parameter values seen in
-   traffic, the JSON/XML/API request surfaces the signatures did not test,
-   the reflection map (which parameters reflected input and how), the
-   normal response times per endpoint, the signature coverage (what ran
-   and what matched), the cookies the session carries, and what the
-   signatures already found. It can also browse the platform's read-only
-   tools: `signature_list` and `signature_get` to read the detection
-   library, `recon_list` and `recon_get` to see what recon learned, and
-   `access_check_list` and `access_check_get` to read a broken-access
-   matrix. The checks are `word`, `status`, `regex`, `size`, `dsl` and
+   the forms it found with their inputs and inferred default values, the
+   parameter values seen in traffic, the path segments that look injectable,
+   the pages the crawler visited, the files it noted, the JSON/XML/API
+   request surfaces the signatures did not test, the reflection map (which
+   parameters reflected input and how), the normal response times per
+   endpoint, the signature coverage (what ran and what matched), the cookies
+   the session carries, and what the signatures already found. It can also
+   browse the platform's read-only tools: `signature_list` and
+   `signature_get` to read the detection library, `recon_list` and
+   `recon_get` to see what recon learned, and `access_check_list` and
+   `access_check_get` to read a broken-access matrix. The checks are `word`, `status`, `regex`, `size`, `dsl` and
    `callback`. Use `dsl` for a timing check (`duration > 5`) to prove a
    blind injection that only answers slowly — time-based SQLi, blind
    command injection — `regex` for an error pattern, `size` for a length
