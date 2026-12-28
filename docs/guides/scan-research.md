@@ -133,12 +133,16 @@ Beyond sending requests and reading answers, the research model has:
    the setup worked — not just the final answer. The second look sees the
    request alongside each response — what was sent vs. what came back — so
    it can judge the proof's logic, including the control's request, which is
-   the one that must not pass the same checks. The proof that backs a
-   confirmed finding is shown in the Research tab: the steps that establish
-   the state (when the proof has them), the request, the expect checks, and
-   the control. Each step in the research log shows the request URL and the
-   request and response body excerpts inline, so you can see what was sent
-   and received without leaving the hypothesis.
+   the one that must not pass the same checks. The second look also sees the
+   crawler's artifacts for the claim's endpoint — forms, parameter values,
+   reflection map, timing baselines, signature coverage, cookies — so it can
+   craft a well-formed request of its own to disprove the claim. The proof
+   that backs a confirmed finding is shown in the Research tab: the steps
+   that establish the state (when the proof has them), the request, the
+   expect checks, and the control. Each step in the research log shows the
+   request URL and the request and response body excerpts inline, and links to
+   the full request/response in the proxy history, so you can see what was
+   sent and received without leaving the hypothesis.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
    attached. The proof's request, control and steps are stored with their
