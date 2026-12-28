@@ -80,10 +80,12 @@ Beyond sending requests and reading answers, the research model has:
 1. **Look.** It reads what the crawler and the signatures found and asks
    for a few pages of its own, then writes down hypotheses.
 2. **Test.** The most promising one goes first. The model sees the other
-   hypotheses and their outcomes, so it can apply a confirmed pattern to a
-   related endpoint and avoid re-testing a refuted one. A result can lead to
-   a new hypothesis: one that follows from it, a narrower one, or another
-   explanation for the same thing.
+   hypotheses and their outcomes (a confirmed one names its finding id), the
+   findings already confirmed, and can browse the scan's findings,
+   observations, signatures, recon and access checks on demand — so it can
+   apply a confirmed pattern to a related endpoint and avoid re-testing a
+   refuted one. A result can lead to a new hypothesis: one that follows from
+   it, a narrower one, or another explanation for the same thing.
 3. **Prove.** To call something confirmed, the model must hand over a
    request, the checks its answer must pass, and a control request whose
    answer must not pass them. The model is given the crawler's endpoints,
