@@ -339,7 +339,11 @@ itself ever reaches disk, in a throwaway file deleted with the clone.
   `LIBXML_NOENT` or `LIBXML_DTDLOAD`; external-entity injection), and for an
   LDAP search filter (`ldap_search`, `ldap_list`, `ldap_read`; LDAP
   injection), and for an XPath query (`SimpleXMLElement::xpath`; XPath
-  injection). Phantom
+  injection). A call like `helper($_GET['q'])` to a plain function the file
+  defines at top level walks `helper`'s own body with its matching
+  parameter seeded, the same cross-function follow Python gets; a method
+  call (`$this->helper(...)`), a value passed through `...$values`, and a
+  name declared more than once at the top level are not followed. Phantom
   remembers what an escape is for:
   `htmlspecialchars` makes a value safe for the page, not for SQL. A cookie or
   a header written into the page is not reported, since another site cannot

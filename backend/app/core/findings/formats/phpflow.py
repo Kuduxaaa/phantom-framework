@@ -3,18 +3,24 @@ Data flow in PHP source (`docs/guides/findings.md`, "Source code"): what a
 request brings, followed inside each function, method and page to a call
 that must not receive it as is. The code is read as text, never run.
 
-As with Python (`pyflow.py`), it reports only what it can follow. A value
-remembers which uses an escape made safe: `htmlspecialchars` clears it for
-the page but not for SQL. A conversion, a check against allowed values or
-an unknown function drops it, so a weakness that spans functions is missed
-rather than guessed.
+A call like `helper($_GET['q'])` to a plain function the file defines at
+top level walks `helper`'s own body with its matching parameter seeded,
+the same cross-function follow `pyflow.py` does for Python; a method call
+(`$this->foo(...)`), one passed through `...$args`, or one into a function
+defined more than once, is not followed.
+
+As with Python, it reports only what it can follow. A value remembers
+which uses an escape made safe: `htmlspecialchars` clears it for the page
+but not for SQL. A conversion, a check against allowed values or an
+unknown function drops it, so a weakness that spans more than this is
+missed rather than guessed.
 """
 
 import re
 
 from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
 
-from app.core.findings.formats.pyflow import CODE, FETCH, READ, REDIRECT, SQL, TEMPLATE, Kind
+from app.core.findings.formats.pyflow import CODE, FETCH, MAX_PROPAGATION_DEPTH, READ, REDIRECT, SQL, TEMPLATE, Kind
 
 
 COMMAND = Kind('Command injection in source code', 'CWE-78', 'high', 'Do not build a shell command from input. If one is needed, pass every value through `escapeshellarg`.')
@@ -359,10 +365,40 @@ class Page:
         self.inner: List[Tuple[str, int, int]] = []
         self.bodies: Dict[int, int] = {}
         self.data = any(token.kind == 'str' and re.match(r'\s*content-type:\s*(application/json|text/plain|text/csv|image/)', token.value, re.I) for token in self.code)
+        self.functions_by_name: Dict[str, Tuple[int, int, List[Optional[str]]]] = {}
+        self.visiting: set = set()
+        self.depth = 0
+
+        classes: List[int] = []
+        ambiguous: set = set()
 
         for index, token in enumerate(self.code):
-            if token.kind == 'name' and token.value.lower() == 'function' and not self.is_(index - 1, '->', '::'):
-                self.declare(index)
+            while classes and index >= classes[-1]:
+                classes.pop()
+
+            word = token.value.lower() if token.kind == 'name' else ''
+
+            if word in ('class', 'interface', 'trait', 'enum') and not self.is_(index - 1, '->', '::'):
+                at = index + 1
+
+                while at < len(self.code) and not self.is_(at, '{', ';'):
+                    at = self.ends[at] if self.is_(at, '(') else at + 1
+
+                if self.is_(at, '{'):
+                    classes.append(self.ends[at])
+            elif word == 'function' and not self.is_(index - 1, '->', '::'):
+                declared = self.declare(index)
+
+                if declared is not None and not classes:
+                    name, pstart, pend, bstart, bend = declared
+
+                    if name in self.functions_by_name:
+                        ambiguous.add(name)
+                    else:
+                        self.functions_by_name[name] = (bstart, bend, self.parameters(pstart, pend))
+
+        for name in ambiguous:
+            del self.functions_by_name[name]
 
     def is_(self, index: int, *values: str) -> bool:
         return 0 <= index < len(self.code) and self.code[index].kind == 'op' and self.code[index].value in values
@@ -370,9 +406,12 @@ class Page:
     def word(self, index: int) -> str:
         return self.code[index].value.lower() if 0 <= index < len(self.code) and self.code[index].kind == 'name' else ''
 
-    def declare(self, index: int) -> None:
+    def declare(self, index: int) -> Optional[Tuple[str, int, int, int, int]]:
         """
-        Set a function's body apart: it is followed on its own.
+        Set a function's body apart: it is followed on its own. Returns
+        its name, the bounds of its parameter list and the bounds of
+        its body, for a plain (non-method) function of that name, so a
+        call to it elsewhere in the file can be resolved and followed.
         """
 
         at = index + 1
@@ -382,6 +421,7 @@ class Page:
             name = self.code[at].value if self.code[at].kind == 'name' else name
             at += 1
 
+        opened = at if self.is_(at, '(') else -1
         at = self.ends.get(at, len(self.code))
 
         while at < len(self.code) and not self.is_(at, '{', ';'):
@@ -390,6 +430,28 @@ class Page:
         if self.is_(at, '{'):
             self.inner.append((f'{name}()' if name else 'a closure', at + 1, self.ends[at]))
             self.bodies[index] = self.ends[at]
+
+            if name and opened >= 0:
+                return name.lower(), opened + 1, self.ends[opened], at + 1, self.ends[at]
+
+        return None
+
+    def parameters(self, start: int, end: int) -> List[Optional[str]]:
+        """
+        A function's own parameter names, in order; `None` for one a
+        call cannot be matched to positionally (collected by `...`).
+        """
+
+        names: List[Optional[str]] = []
+
+        for begin, stop in self.split(start, end, ','):
+            if self.has(begin, stop, {'...'}) >= 0:
+                names.append(None)
+                continue
+
+            names.append(next((self.code[at].value for at in range(begin, stop) if self.code[at].kind == 'var'), None))
+
+        return names
 
     def run(self) -> List[Dict[str, Any]]:
         self.function = 'the page'
@@ -791,6 +853,51 @@ class Page:
                 return
 
             self.report(kind, self.value(*arguments[place], env), line, name)
+        elif name in self.functions_by_name:
+            self.propagate(name, arguments, env)
+
+    def propagate(self, name: str, arguments: List[Tuple[int, int]], env: Env) -> None:
+        """
+        When this call reaches a plain function the file defines, with
+        request data among its arguments, walk that function's body
+        with its matching parameters seeded, the same as pyflow does
+        for Python.
+
+        Guarded against a cycle (a function already being walked higher
+        on this same call chain) and bounded in depth; a finding this
+        finds is stamped with the function it is really in, not the
+        caller, since `self.function` is set for the walk and restored
+        after.
+        """
+
+        if self.depth >= MAX_PROPAGATION_DEPTH or name in self.visiting:
+            return
+
+        start, end, parameters = self.functions_by_name[name]
+        seeded: Env = {}
+
+        for parameter, argument in zip(parameters, arguments):
+            if parameter is None:
+                continue
+
+            pieces = self.value(*argument, env)
+
+            if pieces:
+                seeded[parameter] = pieces
+
+        if not seeded:
+            return
+
+        outer, self.function = self.function, f'{name}()'
+        self.visiting.add(name)
+        self.depth += 1
+
+        try:
+            self.walk(start, end, seeded)
+        finally:
+            self.depth -= 1
+            self.visiting.discard(name)
+            self.function = outer
 
     def scan(self, start: int, end: int, env: Env) -> None:
         """
