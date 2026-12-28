@@ -219,6 +219,11 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     # GET with the method and account suffix baked into the URL.
     assert row['proof']['control']['method'] == 'GET'
     assert ' as ' not in row['proof']['control']['url'], 'the URL does not carry the account suffix'
+    # The proof's request and control now carry their response status codes,
+    # so the user can see the proof's outcome alongside its setup — not just
+    # what was sent.
+    assert row['proof']['request']['status_code'] is not None, 'the proof request status is recorded'
+    assert row['proof']['control']['status_code'] is not None, 'the proof control status is recorded'
 
     checked = site.mind.text('check')
 

@@ -28,9 +28,10 @@ export interface ResearchRef {
 }
 
 export interface ProofRequest {
-  method: string
-  url:    string
-  body:   string | null
+  method:      string
+  url:         string
+  body:        string | null
+  status_code: number | null
 }
 
 export interface ExpectCheck {

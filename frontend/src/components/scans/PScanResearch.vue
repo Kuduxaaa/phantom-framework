@@ -133,7 +133,7 @@ async function say(): Promise<void> {
                   </dd>
                 </template>
                 <dt>{{ t('scans.research.proof.request') }}</dt>
-                <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
+                <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><span v-if="item.proof.request.status_code" class="tok-status" :class="`tok-status-${String(item.proof.request.status_code)[0]}`">{{ item.proof.request.status_code }}</span><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
                 <dt>{{ t('scans.research.proof.expect') }}</dt>
                 <dd>
                   <ul class="p-research__checks">
@@ -141,7 +141,7 @@ async function say(): Promise<void> {
                   </ul>
                 </dd>
                 <dt>{{ t('scans.research.proof.control') }}</dt>
-                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
+                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><span v-if="item.proof.control.status_code" class="tok-status" :class="`tok-status-${String(item.proof.control.status_code)[0]}`">{{ item.proof.control.status_code }}</span><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
               </dl>
             </div>
           </template>

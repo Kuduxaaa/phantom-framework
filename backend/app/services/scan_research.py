@@ -196,9 +196,10 @@ class ScanResearchService(ScanService):
 
         first = matches[0] if isinstance(matches, list) else {}
         request = ProofRequestRead(
-            method = str(first.get('method') or 'GET'),
-            url    = redact_text(str(first.get('url') or '')),
-            body   = redact_text(str(first.get('body') or ''))[:4000] if first.get('body') else None,
+            method      = str(first.get('method') or 'GET'),
+            url         = redact_text(str(first.get('url') or '')),
+            body        = redact_text(str(first.get('body') or ''))[:4000] if first.get('body') else None,
+            status_code = first.get('status_code'),
         )
 
         expect_raw = evidence.get('expect') or []
@@ -225,9 +226,10 @@ class ScanResearchService(ScanService):
         if isinstance(control_data, dict):
             # Newer findings store the control as a dict with method, url, body.
             control = ProofRequestRead(
-                method = str(control_data.get('method') or 'GET'),
-                url    = redact_text(str(control_data.get('url') or '')),
-                body   = redact_text(str(control_data.get('body') or ''))[:4000] if control_data.get('body') else None,
+                method      = str(control_data.get('method') or 'GET'),
+                url         = redact_text(str(control_data.get('url') or '')),
+                body        = redact_text(str(control_data.get('body') or ''))[:4000] if control_data.get('body') else None,
+                status_code = control_data.get('status_code'),
             )
         else:
             # Older findings stored the control as a described string. Fall
@@ -267,6 +269,7 @@ class ScanResearchService(ScanService):
                     method=str(req.get('method') or 'GET'),
                     url=redact_text(str(req.get('url') or '')),
                     body=redact_text(str(req.get('body') or ''))[:4000] if req.get('body') else None,
+                    status_code=item.get('status_code'),
                 ),
                 extractors=extractors,
             ))

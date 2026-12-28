@@ -1513,17 +1513,23 @@ class Work:
 
         if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
             await self.step('verdict', reason, 'confirmed', row.id)
-            await self.record(row, claim, reason, [flow.id for flow in repeated], step_flows)
+            await self.record(row, claim, reason, list(repeated), step_flows)
 
-    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[int], step_flows: Sequence[Sequence[Any]] = ()) -> None:
+    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[Any], step_flows: Sequence[Sequence[Any]] = ()) -> None:
         """
         Make a proven hypothesis a finding, with its requests linked. The
         step flows (login, token fetch, resource creation) are linked as
         setup steps, so the user can click through from the finding to see
         the full request/response — not just the request and control.
+
+        The flows are the repeated request flows (twice) and the control
+        flow; their status codes are stored in the finding's evidence so
+        the user can see what the proof returned, not just what it sent.
         """
 
         request: Request = claim.proof.request
+        request_status = flows[0].status_code if flows else None
+        control_status = flows[2].status_code if len(flows) > 2 else None
         finding_id = await self.context.report(FindingReport(
             title        = row.statement,
             severity     = row.severity,
@@ -1532,15 +1538,15 @@ class Work:
             remediation  = claim.remediation,
             confidence   = 'firm',
             evidence     = {
-                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': None, 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
+                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': request_status, 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
                 'total_matches': 1,
                 'hypothesis_id': row.id,
                 'because':       row.because,
                 'checked':       reason,
                 'expect':        [item.model_dump() for item in claim.proof.expect],
-                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None},
+                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control_status},
                 'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])]} for step in (claim.proof.steps or [])],
-                'flow_ids':      flows + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else flows,
+                'flow_ids':      [flow.id for flow in flows] + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else [flow.id for flow in flows],
             },
         ))
 
@@ -1549,10 +1555,12 @@ class Work:
 
         await self.mark(row.id, ('confirmed',), finding_id=finding_id)
 
+        flow_ids = [flow.id for flow in flows]
+
         async with self.sessions() as session:
             links = FindingRequestService(session, self.runtime.bus)
 
-            for flow_id, note in zip(flows, ('Shows the problem', 'The same again', 'The control')):
+            for flow_id, note in zip(flow_ids, ('Shows the problem', 'The same again', 'The control')):
                 try:
                     await links.link(finding_id, flow_id, note)
 

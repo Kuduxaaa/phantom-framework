@@ -17,12 +17,15 @@ State = Literal['open', 'testing', 'needs_input', 'checking', 'confirmed', 'refu
 
 class ProofRequestRead(ReadSchema):
     """
-    The request of a proof, as the user reads it.
+    The request of a proof, as the user reads it. The status code is
+    what this request returned — so the user can see the proof's outcome
+    alongside its setup, not just what was sent.
     """
 
-    method: str
-    url:    str
-    body:   Optional[str] = None
+    method:      str
+    url:         str
+    body:        Optional[str] = None
+    status_code: Optional[int] = None
 
 
 class ExpectCheckRead(ReadSchema):
