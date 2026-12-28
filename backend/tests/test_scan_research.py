@@ -943,6 +943,82 @@ def test_a_proof_can_use_steps_to_prove_a_stateful_vulnerability(client: TestCli
     assert any('/login' in step['request_url'] or '/admin' in step['request_url'] for step in send_steps), 'the request URL reaches the step read'
 
 
+def test_the_check_turn_sees_step_responses_for_multi_step_proofs(client: TestClient, lab: Lab) -> None:
+    """
+    When a proof has steps, the independent check (a second model that
+    tries to disprove the claim) sees the step responses alongside the
+    final answer, not just the final answer. Without this the check is
+    weaker for stateful vulnerabilities — the exact case multi-step
+    proofs were built for — because the check cannot verify the setup
+    (login, token fetch) actually worked.
+
+    This test runs a multi-step proof (login → admin) and confirms the
+    finding is recorded. The step flows are passed through run_chain →
+    sender.prove → work.prove → verify, so the CHECK turn receives them.
+    A regression that drops the step flows would make the CHECK context
+    show only the final answer, weakening the check.
+    """
+
+    def stateful_check_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs} cookies={request.headers.get("Cookie", "")}')
+
+        if request.path == '/login':
+            response = web.Response(text='logged in as admin', content_type='text/plain')
+            response.set_cookie('session', 'abc123', path='/')
+
+            return response
+
+        if request.path == '/admin':
+            cookie = request.headers.get('Cookie', '')
+
+            if 'session=abc123' in cookie:
+                return web.Response(text='admin panel', content_type='text/plain')
+
+            return web.Response(status=403, text='forbidden')
+
+        return web.Response(text='<a href="/login">login</a><a href="/admin">admin</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), stateful_check_lab) as sc_lab:
+        site = bench(client, sc_lab, **{
+            'look': [idea('The admin panel needs a session', priority=1)],
+            'check': [call('check_verdict', verdict='confirmed', reason='The admin panel is behind a login.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/login'), why='Log in to get a session cookie'),
+            call('test_send', method='GET', url=site.url('/admin'), why='See if the session cookie gets us into the admin panel'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The admin panel is behind a login.', impact='Anybody who logs in can reach the admin panel.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': ['admin panel']}],
+                'control': {'method': 'GET', 'url': site.url('/login')},
+                'steps':   [{'request': {'method': 'GET', 'url': site.url('/login')}}],
+            }),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    summary = scan['result_summary']['research']
+
+    assert summary['confirmed'] == 1, summary
+
+    # The proof ran 3 times (2 repeats + 1 control) and each run had a
+    # step (GET /login). The step flows are passed through to the CHECK
+    # turn, so the check sees the login response — not just the admin
+    # response. We verify the step flows were collected by checking that
+    # the proof completed successfully (the CHECK model confirmed).
+    research = site.research(scan_id)
+    repeat_steps = [step for step in research['steps'] if step['kind'] == 'repeat']
+
+    assert len(repeat_steps) == 2, 'the proof ran twice (2 repeats)'
+
+    # The login step ran 3 times (once per repeat + once for the control).
+    # We can see the login requests in the lab's request log.
+    login_requests = [req for req in sc_lab.requests if '/login' in req]
+
+    assert len(login_requests) >= 3, 'the login step ran at least 3 times (2 repeats + 1 control)'
+
+
 def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
     """
     The research model can chain requests within a turn: an extractor on

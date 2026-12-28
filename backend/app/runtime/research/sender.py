@@ -413,14 +413,16 @@ class Sender:
 
         return name.strip(), cookie_value, cookie_path, max_age, expires
 
-    async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Tuple[List[FlowDetail], FlowDetail, Optional[str]]:
+    async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Tuple[List[FlowDetail], FlowDetail, Optional[str], List[List[FlowDetail]]]:
         """
         Repeat a proof, then its control. When the proof has steps, the
         chain runs before each repeat and before the control, with
         extractors capturing values the next step uses as {{name}}.
 
         Returns:
-            (the repeats, the control, what did not hold or None).
+            (the repeats, the control, what did not hold or None, the
+            step flows per repeat and the control so a second look can
+            verify the setup worked).
 
         Raises:
             Refused: One of them may not go out.
@@ -434,17 +436,20 @@ class Sender:
         def before() -> int:
             return max((len(oob.interactions(token)) for token in callback_tokens), default=0) if callback_tokens and oob is not None else 0
 
-        async def run_chain(final: Request) -> Tuple[FlowDetail, int]:
+        async def run_chain(final: Request) -> Tuple[FlowDetail, int, List[FlowDetail]]:
             """
             Run the step chain (if any) with variable substitution, then
-            the final request. Returns the final flow and the callback
-            count before it.
+            the final request. Returns the final flow, the callback count
+            before it, and the step flows (in order) so a second look can
+            verify the setup worked — not just the final answer.
             """
             variables: Dict[str, str] = {}
+            step_flows: List[FlowDetail] = []
 
             for step in (steps or []):
                 step_request = self._substitute_step(step.request, variables)
                 step_flow = await self.send(step_request, reserve=True)
+                step_flows.append(step_flow)
 
                 for extractor in (step.extractors or []):
                     value = self._extract_value(extractor, step_flow)
@@ -459,18 +464,18 @@ class Sender:
                 for token in callback_tokens:
                     await oob.wait(token, OOB_WAIT)
 
-            return final_flow, count
+            return final_flow, count, step_flows
 
-        repeats = []
+        repeats: List[Tuple[FlowDetail, int, List[FlowDetail]]] = []
 
         for _ in range(REPEATS):
-            flow, count = await run_chain(request)
-            repeats.append((flow, count))
+            flow, count, step_flows = await run_chain(request)
+            repeats.append((flow, count, step_flows))
 
         control_count = before()
-        other_flow, _ = await run_chain(control)
+        other_flow, _, control_steps = await run_chain(control)
 
-        held = [await passes(expect, flow, oob, count) for flow, count in repeats]
+        held = [await passes(expect, flow, oob, count) for flow, count, _ in repeats]
 
         if not all(held):
             # Tell the model which checks did not hold, not just how many
@@ -478,15 +483,15 @@ class Sender:
             # of guessing what went wrong.
             failed = await failed_checks(expect, repeats[-1][0], oob, repeats[-1][1])
             detail = '; '.join(failed) if failed else 'no checks held'
-            return [flow for flow, _ in repeats], other_flow, f'The request passed its checks {sum(held)} of {REPEATS} times: {detail}'
+            return [flow for flow, _, _ in repeats], other_flow, f'The request passed its checks {sum(held)} of {REPEATS} times: {detail}', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
         if other_flow.error or not other_flow.status_code:
-            return [flow for flow, _ in repeats], other_flow, 'The control got no answer, so it shows nothing'
+            return [flow for flow, _, _ in repeats], other_flow, 'The control got no answer, so it shows nothing', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
         if await passes(expect, other_flow, oob, control_count):
-            return [flow for flow, _ in repeats], other_flow, 'The control passed the same checks, so they do not tell the two apart'
+            return [flow for flow, _, _ in repeats], other_flow, 'The control passed the same checks, so they do not tell the two apart', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
-        return [flow for flow, _ in repeats], other_flow, None
+        return [flow for flow, _, _ in repeats], other_flow, None, [step_flows for _, _, step_flows in repeats] + [control_steps]
 
     @staticmethod
     def _substitute_step(request: Request, variables: Dict[str, str]) -> Request:

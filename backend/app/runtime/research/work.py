@@ -16,7 +16,7 @@ import time
 from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Dict, List, Optional, Sequence
+from typing import Any, Awaitable, Dict, List, Optional, Sequence, Tuple
 
 from sqlalchemy import func, select, update
 
@@ -473,19 +473,21 @@ class Role:
 
             return {'recorded': payload.verdict}
 
-        repeated = await self.prove(payload.proof)
+        repeated, step_flows = await self.prove(payload.proof)
         evidence = flow_refs([*payload.evidence, *(flow.id for flow in repeated)])
         await self.work.mark(self.row_id, ('testing',), state='checking', reason=payload.reason, proof=payload.proof.model_dump(), evidence=evidence)
-        self.verdict, self.done = (payload, repeated), True
+        self.verdict, self.done = (payload, repeated, step_flows), True
 
         return {'recorded': 'the proof repeats', 'note': 'It is checked once more, apart from you.'}
 
-    async def prove(self, proof: Proof) -> List[Any]:
+    async def prove(self, proof: Proof) -> Tuple[List[Any], List[List[Any]]]:
         """
         Repeat a proof without the model.
 
         Returns:
-            The repeats and the control.
+            The repeats and the control, and the step flows per repeat
+            and the control (in order) so a second look can verify the
+            setup worked — not just the final answer.
 
         Raises:
             ValueError: It does not hold.
@@ -519,7 +521,7 @@ class Role:
                 else:
                     await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice, then {against} once.')
 
-            repeats, control, problem = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
+            repeats, control, problem, step_flows = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
 
         except Refused as error:
             # Name the request that was actually refused: if a step was
@@ -557,7 +559,7 @@ class Role:
             tries_left = PROOF_TRIES - self.tries
             raise ValueError(f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof. You have {tries_left} try left.' if tries_left == 1 else f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof. You have {tries_left} tries left.')
 
-        return [*repeats, control]
+        return [*repeats, control], step_flows
 
     async def on_check_verdict(self, payload: Any) -> Dict[str, Any]:
         self.verdict, self.done = payload, True
@@ -1160,14 +1162,37 @@ class Work:
             self.current = None
             await self.progress()
 
-    async def verify(self, row: ScanHypothesis, claim: Any, repeated: Sequence[Any]) -> None:
+    async def verify(self, row: ScanHypothesis, claim: Any, repeated: Sequence[Any], step_flows: Sequence[Sequence[Any]] = ()) -> None:
         """
         A second look at a proof that repeats: a conversation that holds
-        the claim, the proof and its answers, and nothing else.
+        the claim, the proof and its answers, and nothing else. When the
+        proof has steps, the step answers are shown alongside the final
+        answer, so the check can verify the setup worked — not just the
+        final response.
         """
 
         names = ('First time', 'Second time', 'Control')
-        answers = '\n\n'.join(f'{name}:\n{json.dumps(shown(flow), default=str)}' for name, flow in zip(names, repeated))
+
+        if step_flows:
+            # Each entry in step_flows is the list of step flows for one
+            # repeat or the control. Show them before the final answer,
+            # so the check sees whether the setup (login, token fetch)
+            # actually worked.
+            parts = []
+
+            for name, flow, steps_for in zip(names, repeated, step_flows):
+                lines = [f'{name}:']
+
+                for index, step_flow in enumerate(steps_for, 1):
+                    lines.append(f'  Step {index}: {json.dumps(shown(step_flow), default=str)}')
+
+                lines.append(f'  Final: {json.dumps(shown(flow), default=str)}')
+                parts.append('\n'.join(lines))
+
+            answers = '\n\n'.join(parts)
+        else:
+            answers = '\n\n'.join(f'{name}:\n{json.dumps(shown(flow), default=str)}' for name, flow in zip(names, repeated))
+
         role = Role(self, CHECK, (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat it allows: {claim.impact}\n'
             f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\n{await self.accounts()}'
