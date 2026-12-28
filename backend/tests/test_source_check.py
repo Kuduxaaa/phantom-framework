@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from app.core.findings.formats import source
 from tests.annotations_support import target
 from tests.test_dependency_check import LOCK, osv
+from tests.test_sbom_check import BOM
 
 
 __all__ = ['osv']
@@ -50,7 +51,7 @@ def test_a_project_is_checked(client: TestClient, workspace: dict, osv: dict) ->
     preview = send(True).json()
 
     assert (preview['valid'], preview['created']) == (4, 0)
-    assert preview['notes'] == ['4 files checked for secrets, 3 packages from 1 lock file', '1 Python files checked for injection and unsafe calls', 'No exact versions in app/requirements.txt']
+    assert preview['notes'] == ['4 files checked for secrets, 3 packages from 1 lock file, 0 bills of materials', '1 Python files checked for injection and unsafe calls', 'No exact versions in app/requirements.txt']
     assert client.get('/api/v1/findings').json() == []
     assert send(False).json()['created'] == 4
     assert send(False).json()['created'] == 0
@@ -65,6 +66,14 @@ def test_a_project_is_checked(client: TestClient, workspace: dict, osv: dict) ->
     }
     assert 'line 2, 4.' in secrets['Secret in source code: AWS key', 'app/settings.py']['description']
     assert KEY not in json.dumps(found) and PASSWORD not in json.dumps(found) and PASSWORD[:4] not in json.dumps(found)
+
+
+def test_a_bill_of_materials_in_the_archive_is_matched(client: TestClient, workspace: dict, osv: dict) -> None:
+    host = target(client, '127.0.0.1')['id']
+    preview = client.post('/api/v1/findings/source', params={'target_id': host}, files={'file': ('app.zip', archive({'app/bom.json': BOM, 'app/main.py': 'x = 1\n'}))}).json()
+
+    assert preview['notes'][0] == '2 files checked for secrets, 3 packages from 0 lock files, 1 bill of materials'
+    assert osv['asked'][:2] == [['@scope/ok', 'lodash', 'old'], ['lodash']]
 
 
 def test_an_archive_that_cannot_be_checked_is_refused(client: TestClient, workspace: dict, osv: dict, monkeypatch: pytest.MonkeyPatch) -> None:

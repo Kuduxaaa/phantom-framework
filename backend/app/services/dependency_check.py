@@ -1,6 +1,7 @@
 """
-Known vulnerabilities of the packages in a lock file, from OSV.dev
-(`docs/guides/findings.md`, "Dependencies").
+Known vulnerabilities of the packages a lock file pins or a bill of
+materials names, from OSV.dev (`docs/guides/findings.md`,
+"Dependencies").
 
 Only package names and versions are sent. One package is one finding
 with all its advisories, and it is tentative: the version is affected,
@@ -17,6 +18,7 @@ import httpx
 from app.core.exceptions import InvalidStateError
 from app.core.findings.cve import normal_cve
 from app.core.findings.formats.lockfiles import Package, packages_of
+from app.core.findings.formats.sbom import packages_of_sbom
 
 
 OSV = 'https://api.osv.dev/v1'
@@ -190,3 +192,15 @@ async def dependency_rows(text: str) -> List[Dict[str, Any]]:
     """
 
     return await package_rows(packages_of(text))
+
+
+async def sbom_rows(text: str) -> List[Dict[str, Any]]:
+    """
+    Finding rows of a bill of materials' affected packages.
+
+    Raises:
+        ValueError: Not a readable bill of materials.
+        InvalidStateError: OSV.dev could not answer.
+    """
+
+    return await package_rows(packages_of_sbom(text))

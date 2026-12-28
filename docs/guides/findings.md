@@ -382,14 +382,20 @@ results of Semgrep or CodeQL.
 
 ### Dependencies
 
-A **Check source code…** check also reads any lock file in the project and
-checks its libraries for known vulnerabilities, as does `POST
-/findings/import` with the `dependencies` format on a lock file by itself
-(REST only, like the rest of finding import). Either way it reads `package-lock.json`,
-`composer.lock`, `poetry.lock`, `uv.lock`, `Cargo.lock` and a
-`requirements.txt` with exact versions, and asks [OSV.dev](https://osv.dev)
-about them. Only package names and versions are sent, never your code.
-Packages from a folder or a Git repository are skipped.
+A **Check source code…** check also reads any lock file or bill of materials
+in the project and checks its libraries for known vulnerabilities, as does
+`POST /findings/import` on either by itself, with the `dependencies` or
+`sbom` format (REST only, like the rest of finding import). A lock file —
+`package-lock.json`, `composer.lock`, `poetry.lock`, `uv.lock`, `Cargo.lock`
+or a `requirements.txt` with exact versions — names npm, Composer, PyPI or
+Cargo packages. A bill of materials — a CycloneDX (`bom.json`, `*.cdx.json`)
+or SPDX (`*.spdx.json`) document, found by its `bomFormat` or `spdxVersion`,
+not by its file name alone — can additionally name Go, Maven, RubyGems and
+NuGet packages, read from each component's own package URL; a component
+with no package URL is left out rather than guessed at. Either way, [OSV.dev](https://osv.dev) is
+asked about the packages found. Only package names and versions are sent,
+never your code. A package from a folder or a Git repository, or one
+a bill of materials names without a package URL, is skipped.
 
 Each affected package becomes one finding with all its advisories and the
 versions that fix them. It is **tentative**, because a version match does not

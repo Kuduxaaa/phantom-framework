@@ -54,7 +54,7 @@ actions in Assets › Discover stay for work across the whole inventory.
 - [x] Keep a local copy of KEV and EPSS that updates on the user's terms and works offline, showing how old it is.
 - [ ] Vulnerable vendors: vendors, products and affected versions, matched to the technologies and assets found in a vault.
 - [x] Read dependencies from lock files and match them through OSV.
-- [ ] Read dependencies from SBOMs.
+- [x] Read dependencies from SBOMs. A CycloneDX or SPDX JSON document is sniffed by its `bomFormat` or `spdxVersion`, not its file name; each component or package is matched to an OSV ecosystem by its own package URL (`npm`, `pypi`, `composer`, `cargo`, plus `golang`, `maven`, `gem` and `nuget`, which a lock file alone never carries), and one without a package URL is left out rather than guessed at. Reaches the same OSV lookup as a lock file, through `POST /findings/import` with `format: "sbom"` by itself or inside a `bom.json`/`*.cdx.json`/`*.spdx.json` found in a checked project; see `test_sbom.py`, `test_sbom_check.py`.
 - [ ] Let the scanner use the model: choose checks by detected product and version, and order work by known exploitation and EPSS.
 - [ ] Keep a version match apart from a proven vulnerability in findings and reports.
 

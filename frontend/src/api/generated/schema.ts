@@ -1711,7 +1711,7 @@ export interface FindingEventRead {
 }
 
 export interface FindingImport {
-  format: 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap' | 'dependencies'
+  format: 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap' | 'dependencies' | 'sbom'
   content: string
   target_id?: number | null
   dry_run?: boolean

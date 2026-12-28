@@ -2,7 +2,8 @@
 A project's source code as a zip (`docs/guides/findings.md`, "Source
 code"): credentials left in its files, request data that reaches a
 dangerous call in its Python (`pyflow.py`), PHP (`phpflow.py`),
-JavaScript (`jsflow.py`) and Java (`javaflow.py`) code, and its lock files.
+JavaScript (`jsflow.py`) and Java (`javaflow.py`) code, and the packages
+its lock files pin or its bills of materials name.
 
 The archive is read in memory, entry by entry and within limits; nothing
 is written to disk or run. A found credential is kept only as a hint of
@@ -24,6 +25,7 @@ from pathlib import PurePosixPath
 from typing import Any, Callable, Dict, Iterator, List, Set, Tuple
 
 from app.core.findings.formats.lockfiles import Package, packages_of
+from app.core.findings.formats.sbom import packages_of_sbom
 from app.core.findings.formats.javaflow import java_flows
 from app.core.findings.formats.jsflow import js_flows
 from app.core.findings.formats.phpflow import php_flows
@@ -43,6 +45,8 @@ MAX_TOTAL = 400 * 1_048_576
 LEFT_OUT = {'node_modules', '.git', 'vendor', 'dist', 'build', '.venv', 'venv', '__pycache__', 'bower_components', 'target'}
 
 LOCKS = re.compile(r'(^|/)(package-lock\.json|npm-shrinkwrap\.json|composer\.lock|poetry\.lock|uv\.lock|cargo\.lock|requirements[^/]*\.txt)$', re.I)
+
+SBOMS = re.compile(r'(^|/)(bom\.json|sbom\.json|[\w.-]+\.cdx\.json|[\w.-]+\.spdx\.json)$', re.I)
 
 TESTS = re.compile(r'(^|/)(tests?|__tests__|specs?|fixtures|testdata|mocks?|__mocks__)/|(^|/)test_[^/]*$|[._-](test|spec)\.[^/]*$', re.I)
 
@@ -88,6 +92,7 @@ class Source:
     checked:   int = 0
     skipped:   int = 0
     locks:     int = 0
+    sboms:     int = 0
     analysed:  Counter = field(default_factory=Counter)
     unparsed:  Counter = field(default_factory=Counter)
     unread:    List[str] = field(default_factory=list)
@@ -238,13 +243,14 @@ def read_source(data: bytes) -> Source:
                 continue
 
             lock = LOCKS.search(path) is not None
+            sbom = not lock and SBOMS.search(path) is not None
 
             try:
-                content = read_entry(archive, entry, MAX_LOCK if lock else MAX_TEXT)
+                content = read_entry(archive, entry, MAX_LOCK if (lock or sbom) else MAX_TEXT)
             except ValueError:
                 found.skipped += 1
 
-                if lock:
+                if lock or sbom:
                     found.unread.append(path)
 
                 continue
@@ -264,6 +270,12 @@ def read_source(data: bytes) -> Source:
                 try:
                     found.packages.update(packages_of(text))
                     found.locks += 1
+                except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
+                    found.unread.append(path)
+            elif sbom:
+                try:
+                    found.packages.update(packages_of_sbom(text))
+                    found.sboms += 1
                 except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
                     found.unread.append(path)
             else:

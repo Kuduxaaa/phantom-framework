@@ -45,7 +45,7 @@ from app.schemas.finding import FindingCreate
 from app.schemas.finding_transfer import MAX_IMPORT_ROWS, ExportReview, ExportReviewItem, FindingImport, FindingImportResult, ImportPreview, ImportRowError
 from app.services.assets.sync_service import AssetSyncService
 from app.services.cve_library import CveLibrary
-from app.services.dependency_check import dependency_rows, package_rows
+from app.services.dependency_check import dependency_rows, package_rows, sbom_rows
 from app.services.finding_service import FindingService, cvss_columns, scope_values
 from app.services.setting_service import SettingService
 from app.services.version_check import version_rows
@@ -263,6 +263,20 @@ class FindingTransferService(FindingService):
         except (ValueError, TypeError, AttributeError) as error:
             raise InvalidValueError(f'Could not read the lock file: {error}', details={'field': 'content'}) from error
 
+    async def sbom(self, payload: FindingImport) -> List[Dict[str, Any]]:
+        """
+        Rows of the vulnerable packages a bill of materials names.
+
+        Raises:
+            InvalidValueError: The text is not a bill of materials.
+            InvalidStateError: OSV.dev could not answer.
+        """
+
+        try:
+            return await sbom_rows(payload.content)
+        except (ValueError, TypeError, AttributeError) as error:
+            raise InvalidValueError(f'Could not read the bill of materials: {error}', details={'field': 'content'}) from error
+
     async def targets(self) -> Dict[str, Target]:
         rows = (await self.session.execute(select(Target))).scalars().all()
 
@@ -339,7 +353,12 @@ class FindingTransferService(FindingService):
 
         user_only('Importing findings')
 
-        rows = await self.dependencies(payload) if payload.format == 'dependencies' else self.parse(payload)
+        if payload.format == 'dependencies':
+            rows = await self.dependencies(payload)
+        elif payload.format == 'sbom':
+            rows = await self.sbom(payload)
+        else:
+            rows = self.parse(payload)
 
         return await self.save(rows, payload.target_id, payload.dry_run)
 
@@ -362,7 +381,7 @@ class FindingTransferService(FindingService):
             raise InvalidValueError(f'Could not check the source code: {error}', details={'field': 'file'}) from error
 
         rows = [*(await package_rows(sorted(found.packages)) if found.packages else []), *found.rows]
-        notes = [f'{found.checked:,} files checked for secrets, {len(found.packages):,} packages from {found.locks} lock {"file" if found.locks == 1 else "files"}']
+        notes = [f'{found.checked:,} files checked for secrets, {len(found.packages):,} packages from {found.locks} lock {"file" if found.locks == 1 else "files"}, {found.sboms} bill{"" if found.sboms == 1 else "s"} of materials']
 
         for language, count in found.analysed.items():
             notes.append(f'{count:,} {language} files checked for injection and unsafe calls')
@@ -370,8 +389,8 @@ class FindingTransferService(FindingService):
         for language, count in found.unparsed.items():
             notes.append(f'{count:,} {language} files could not be parsed and were not checked for weak code')
 
-        if not found.locks:
-            notes.append('No lock file with exact versions, so libraries were not checked')
+        if not found.locks and not found.sboms:
+            notes.append('No lock file or bill of materials with exact versions, so libraries were not checked')
 
         if found.unread:
             notes.append(f'No exact versions in {", ".join(found.unread[:5])}{" and others" if len(found.unread) > 5 else ""}')
