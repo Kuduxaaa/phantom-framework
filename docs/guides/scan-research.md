@@ -84,8 +84,11 @@ Beyond sending requests and reading answers, the research model has:
    findings already confirmed, and can browse the scan's findings,
    observations, signatures, recon and access checks on demand — so it can
    apply a confirmed pattern to a related endpoint and avoid re-testing a
-   refuted one. A result can lead to a new hypothesis: one that follows from
-   it, a narrower one, or another explanation for the same thing.
+   refuted one. Settled hypotheses (confirmed, refuted, inconclusive) are
+   shown first — they carry outcomes the model can learn from — followed by
+   the ones still in progress. A result can lead to a new hypothesis: one
+   that follows from it, a narrower one, or another explanation for the same
+   thing.
 3. **Prove.** To call something confirmed, the model must hand over a
    request, the checks its answer must pass, and a control request whose
    answer must not pass them. The model is given the crawler's endpoints,
