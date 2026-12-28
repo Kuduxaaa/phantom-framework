@@ -1097,6 +1097,7 @@ class Work:
                 'checked':       reason,
                 'expect':        [item.model_dump() for item in claim.proof.expect],
                 'control':       described(claim.proof.control),
+                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(step.request.body) if step.request.body else None}} for step in (claim.proof.steps or [])],
                 'flow_ids':      flows,
             },
         ))

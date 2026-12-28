@@ -12,7 +12,7 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.redaction.text import redact_text
 from app.models import Agent, AgentApproval, AgentConversation, AiUsage, Finding, ProxyFlow, ScanHypothesis, ScanResearchStep
 from app.schemas.scan import ScanConfig
-from app.schemas.scan_research import ExpectCheckRead, HypothesisRead, ProofRead, ProofRequestRead, ResearchStepRead, ScanResearch
+from app.schemas.scan_research import ExpectCheckRead, HypothesisRead, ProofRead, ProofRequestRead, ProofStepRead, ResearchStepRead, ScanResearch
 from app.services.agents.access import refuse_agents
 from app.services.bridge.views import approval_read
 from app.services.scan_service import ScanService
@@ -226,7 +226,23 @@ class ScanResearchService(ScanService):
             body   = None,
         )
 
-        return ProofRead(request=request, expect=expect, control=control)
+        steps_raw = evidence.get('steps') or []
+        steps = []
+
+        for item in steps_raw:
+            if not isinstance(item, dict):
+                continue
+
+            req = item.get('request') or {}
+            steps.append(ProofStepRead(
+                request=ProofRequestRead(
+                    method=str(req.get('method') or 'GET'),
+                    url=redact_text(str(req.get('url') or '')),
+                    body=redact_text(str(req.get('body') or ''))[:4000] if req.get('body') else None,
+                ),
+            ))
+
+        return ProofRead(request=request, expect=expect, control=control, steps=steps)
 
     async def _rows(self, query: Any) -> List[Any]:
         return list((await self.session.execute(query)).scalars())

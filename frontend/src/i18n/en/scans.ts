@@ -337,6 +337,7 @@ const scans = {
       request: 'The request',
       expect:  'What the answer must show',
       control: 'The control (must not show it)',
+      steps:   'Steps before the request',
       negative:'inverted',
       types: {
         word:     'contains the text',

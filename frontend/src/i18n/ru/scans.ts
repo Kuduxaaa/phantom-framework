@@ -339,6 +339,7 @@ const scans: ScansMessages = {
       request: 'Запрос',
       expect:  'Что должно быть в ответе',
       control: 'Контроль (не должен показать это)',
+      steps:   'Шаги перед запросом',
       negative:'инвертировано',
       types: {
         word:     'содержит текст',

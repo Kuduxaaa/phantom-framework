@@ -116,6 +116,14 @@ async function say(): Promise<void> {
             <div class="p-research__proof">
               <h4>{{ t('scans.research.proof.title') }}</h4>
               <dl>
+                <template v-if="item.proof.steps.length">
+                  <dt>{{ t('scans.research.proof.steps') }}</dt>
+                  <dd>
+                    <ol class="p-research__proof-steps">
+                      <li v-for="(step, index) in item.proof.steps" :key="index"><code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code><code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code></li>
+                    </ol>
+                  </dd>
+                </template>
                 <dt>{{ t('scans.research.proof.request') }}</dt>
                 <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
                 <dt>{{ t('scans.research.proof.expect') }}</dt>

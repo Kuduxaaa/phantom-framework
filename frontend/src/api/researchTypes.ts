@@ -45,10 +45,15 @@ export interface ExpectCheck {
   negative: boolean
 }
 
+export interface ProofStep {
+  request: ProofRequest
+}
+
 export interface Proof {
   request: ProofRequest
   expect:  ExpectCheck[]
   control: ProofRequest
+  steps:   ProofStep[]
 }
 
 export interface Hypothesis {

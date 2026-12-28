@@ -41,15 +41,25 @@ class ExpectCheckRead(ReadSchema):
     negative: bool = False
 
 
+class ProofStepRead(ReadSchema):
+    """
+    One step of a multi-step proof, as the user reads it.
+    """
+
+    request: ProofRequestRead
+
+
 class ProofRead(ReadSchema):
     """
     The proof that backs a confirmed finding: the request, the checks on
-    its answer, and the control that must not pass them.
+    its answer, the control that must not pass them, and — when the
+    proof needs state first — the steps that establish it.
     """
 
     request: ProofRequestRead
     expect:  List[ExpectCheckRead]
     control: ProofRequestRead
+    steps:   List[ProofStepRead] = Field(default_factory=list)
 
 
 class ResearchModel(ReadSchema):
