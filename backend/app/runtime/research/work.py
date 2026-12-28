@@ -1085,6 +1085,15 @@ class Work:
         reflection_results = self.context.consume('reflection_results')
         timing_baselines = self.context.consume('timing_baselines')
         path_points = self.context.consume('path_points')
+        # JSON, XML and API surfaces come from two stores, as in material():
+        # the runner supplies historical ones via inputs, the crawler
+        # publishes the ones it discovered via artifacts. Without these
+        # the model is blind to JSON injection, XXE, and API vulnerabilities
+        # during TEST turns — the three classes a research model can find
+        # but a signature engine cannot.
+        json_points = self.context.inputs.get('json_points') or []
+        xml_points = [*self.context.consume('xml_points'), *(self.context.inputs.get('xml_points') or [])]
+        api_paths = self.context.inputs.get('api_paths') or []
 
         # When the hypothesis names a URL, filter forms and parameter
         # values to that path so the model sees the surface that matters
@@ -1138,6 +1147,10 @@ class Work:
             parameter = str(row.get('parameter') or '')
             method = str(row.get('method') or 'GET').upper()
             ref_url = str(row.get('url') or '')[:200]
+
+            if path_filter and path_filter not in ref_url and ref_url not in path_filter:
+                continue
+
             result = str(row.get('result') or '')
             meaning = str(row.get('meaning') or '')[:120]
             shown_reflections.append(f'- {method} {ref_url} {parameter}: {result} — {meaning}')
@@ -1151,6 +1164,10 @@ class Work:
 
         for row in timing_baselines[:SHOWN_BASELINES]:
             base_url = str(row.get('url') or '')[:200]
+
+            if path_filter and path_filter not in base_url and base_url not in path_filter:
+                continue
+
             elapsed = row.get('elapsed') or row.get('duration_ms') or 0
             shown_baselines.append(f'- {base_url}: {elapsed}')
 
@@ -1162,19 +1179,75 @@ class Work:
         shown_path_points = []
 
         for row in path_points[:SHOWN_SURFACES]:
-            shown_path_points.append(f'- {str(row)[:200]}')
+            point = str(row.get('template') or row)[:200]
+
+            if path_filter and path_filter not in point and point not in path_filter:
+                continue
+
+            shown_path_points.append(f'- {point}')
 
             if len(shown_path_points) >= 10:
                 break
 
         path_points_text = '\n'.join(shown_path_points) or '- none'
 
+        # JSON, XML and API request surfaces — the richest injection
+        # surface the signatures cannot test with a fixed payload list.
+        # Bounded to 10 each, filtered by the hypothesis URL when set.
+        shown_json = []
+
+        for point in json_points[:SHOWN_SURFACES]:
+            point_str = str(point)[:200]
+
+            if path_filter and path_filter not in point_str and point_str not in path_filter:
+                continue
+
+            shown_json.append(f'- JSON {point_str}')
+
+            if len(shown_json) >= 10:
+                break
+
+        json_text = '\n'.join(shown_json) or '- none'
+
+        shown_xml = []
+
+        for point in xml_points[:SHOWN_SURFACES]:
+            point_str = str(point)[:200]
+
+            if path_filter and path_filter not in point_str and point_str not in path_filter:
+                continue
+
+            shown_xml.append(f'- XML {point_str}')
+
+            if len(shown_xml) >= 10:
+                break
+
+        xml_text = '\n'.join(shown_xml) or '- none'
+
+        shown_api = []
+
+        for path in api_paths[:SHOWN_SURFACES]:
+            path_str = str(path)[:200]
+
+            if path_filter and path_filter not in path_str and path_str not in path_filter:
+                continue
+
+            shown_api.append(f'- API {path_str}')
+
+            if len(shown_api) >= 10:
+                break
+
+        api_text = '\n'.join(shown_api) or '- none'
+
         return (
             f'\n\nForms on this endpoint:\n{redact_text(forms_text)}\n\n'
             f'Parameter values seen:\n{redact_text(values_text)}\n\n'
             f'Parameters that reflected input:\n{redact_text(reflections_text)}\n\n'
             f'Normal response times:\n{redact_text(baselines_text)}\n\n'
-            f'Path segments that look injectable:\n{redact_text(path_points_text)}'
+            f'Path segments that look injectable:\n{redact_text(path_points_text)}\n\n'
+            f'JSON request surfaces:\n{redact_text(json_text)}\n\n'
+            f'XML request surfaces:\n{redact_text(xml_text)}\n\n'
+            f'API paths:\n{redact_text(api_text)}'
         )
 
     async def look(self) -> int:
