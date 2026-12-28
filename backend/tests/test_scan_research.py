@@ -1157,6 +1157,41 @@ def test_a_proof_failure_tells_the_model_which_check_failed_and_the_flow_ids(cli
     assert 'Flows:' in outcome, 'the error includes flow_ids the model can call flow_get on'
 
 
+def test_the_model_can_browse_findings_and_observations_while_testing(client: TestClient, lab: Lab) -> None:
+    """
+    The model testing a hypothesis can call finding_list and
+    observation_list (read-only browse tools) to reference confirmed
+    findings and scan-level observations on demand. Without this the
+    model could only read specifics if it already knew the ID, which it
+    does not — each turn is a separate conversation with no shared
+    context. The list tools let it discover IDs to pass to the get tools.
+    """
+
+    from app.runtime.research.work import TOOLKITS, TEST
+
+    # The TEST toolkit now includes finding_list and observation_list.
+    test_tools = TOOLKITS[TEST]
+
+    assert 'finding_list' in test_tools, 'the model can browse findings while testing'
+    assert 'observation_list' in test_tools, 'the model can read observations while testing'
+    assert 'signature_list' in test_tools, 'the model can browse signatures while testing'
+    assert 'recon_list' in test_tools, 'the model can browse recon while testing'
+    assert 'access_check_list' in test_tools, 'the model can browse access checks while testing'
+
+    # A scan that calls finding_list and observation_list during testing
+    # completes without error.
+    site = bench(client, lab, look=[idea('The page reflects its input', priority=1)], check=[call('check_verdict', verdict='inconclusive', reason='Nothing to check.')])
+    site.mind.scripts['test'] = [
+        call('finding_list', query=''),
+        call('observation_list'),
+        call('hypothesis_verdict', verdict='inconclusive', reason='The tools are available.', evidence=[]),
+    ]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+
 def test_the_model_can_encode_values(client: TestClient, lab: Lab) -> None:
     """
     The research model can encode or transform a value with the encode

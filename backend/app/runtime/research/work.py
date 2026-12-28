@@ -75,7 +75,7 @@ READING = frozenset({'flow_get', 'flow_body'})
 
 TOOLKITS = {
     LOOK:  READING | {'flow_list', 'flow_hosts', 'observation_list', 'finding_list', 'finding_get', 'asset_search', 'asset_list', 'jwt_check', 'callback_create', 'encode', 'signature_list', 'signature_get', 'recon_list', 'recon_get', 'access_check_list', 'access_check_get'},
-    TEST:  READING | {'flow_list', 'finding_get', 'jwt_check', 'callback_create', 'encode', 'signature_get', 'recon_get', 'access_check_get'},
+    TEST:  READING | {'flow_list', 'finding_list', 'finding_get', 'observation_list', 'jwt_check', 'callback_create', 'encode', 'signature_list', 'signature_get', 'recon_list', 'recon_get', 'access_check_list', 'access_check_get'},
     CHECK: READING | {'callback_create', 'encode', 'signature_get', 'recon_get', 'access_check_get'},
 }
 
@@ -126,10 +126,12 @@ def flow_refs(ids: Sequence[int]) -> List[Dict[str, Any]]:
 
 def told(row: ScanHypothesis) -> str:
     """
-    A hypothesis in a line, for a model.
+    A hypothesis in a line, for a model. A confirmed hypothesis names its
+    finding id, so the model can call finding_get to read the proof that
+    worked and apply the same pattern to a related endpoint.
     """
 
-    return f'{row.id}. [{row.state}] {row.statement}' + (f' ({row.reason})' if row.reason else '')
+    return f'{row.id}. [{row.state}] {row.statement}' + (f' (finding #{row.finding_id})' if row.finding_id else '') + (f' ({row.reason})' if row.reason else '')
 
 
 class Role:
@@ -1117,10 +1119,15 @@ class Work:
             # hypothesis keeps the token cost bounded.
             rows = await self.rows()
             others = '\n'.join(told(item) for item in rows if item.id != row.id) or 'None yet.'
+            # The model also sees what was already confirmed as a finding,
+            # so it does not re-prove what is already on the record.
+            async with self.sessions() as session:
+                findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(20))).scalars())
+            confirmed = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
             role = Role(self, TEST, (
                 f'The scanned address: {self.site.url}\n\nHypothesis {row.id}: {row.statement}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
-                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
+                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
             ), row)
             handle = await self.turn(role, f'Research: {row.statement}')
 
