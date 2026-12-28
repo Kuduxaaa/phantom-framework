@@ -53,7 +53,7 @@ class InjectionEngine(Engine):
 
     name = 'injection'
     title = 'SQL injection'
-    description = 'Sends each parameter the crawl found, and each JSON body field seen in traffic, a quote-closing value and always-true against always-false conditions, and reports where the answers show the value reaching a SQL query.'
+    description = 'Sends each parameter the crawl found, each JSON body field seen in traffic and each cookie the session carries a quote-closing value and always-true against always-false conditions, and reports where the answers show the value reaching a SQL query.'
     consumes = ('endpoints', 'forms', 'form_defaults', 'parameter_values', 'path_points')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
@@ -69,7 +69,7 @@ class InjectionEngine(Engine):
 
         values = {(row['method'], row['path'], row['parameter']): row['value'] for row in context.consume('parameter_values')}
         form_defaults = {(str(row.get('method') or 'GET').upper(), str(row.get('path') or '')): row.get('defaults') or {} for row in context.consume('form_defaults')}
-        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, values, MAX_PARAMETERS, context.consume('path_points'), context.inputs.get('json_points') or [], form_defaults)
+        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, values, MAX_PARAMETERS, context.consume('path_points'), context.inputs.get('json_points') or [], form_defaults, context.cookies())
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)

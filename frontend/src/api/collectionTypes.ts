@@ -50,3 +50,24 @@ export interface CollectionExport {
   description: string | null
   items:       CollectionItemInput[]
 }
+
+export interface OpenApiImportResult {
+  dry_run:    boolean
+  operations: number
+  preview:    string[]
+  collection: CollectionDetail | null
+}
+
+export interface PostmanImportResult {
+  dry_run:    boolean
+  requests:   number
+  preview:    string[]
+  collection: CollectionDetail | null
+}
+
+export interface GraphQlImportResult {
+  dry_run:    boolean
+  operations: number
+  preview:    string[]
+  collection: CollectionDetail | null
+}

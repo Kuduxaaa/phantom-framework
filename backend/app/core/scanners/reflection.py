@@ -11,6 +11,7 @@ a canary that tests the application's output encoding, so a hit means the
 application failed to encode a value, not that anything was executed.
 """
 
+import json
 import secrets
 
 from itertools import zip_longest
@@ -23,6 +24,10 @@ from app.core.signatures.markup import classify, reflections
 PLACEHOLDER = '{{payload}}'
 
 MAX_POINTS = 400
+
+MAX_JSON_FIELDS = 15
+
+JSON_HEADERS = {'Content-Type': 'application/json'}
 
 TELLING = ('runs', 'markup')
 """
@@ -168,6 +173,83 @@ def path_probe_points(points: Iterable[Dict[str, Any]], base_url: str, probe: st
         seen = point['template'].replace(PLACEHOLDER, quote(str(point.get('value') or ''), safe=''))
         place = urlunsplit((root.scheme or 'http', root.netloc, seen, '', ''))
         out.append({'method': point.get('method', 'GET'), 'url': url, 'body': None, 'parameter': point['parameter'], 'place': place})
+
+    return out
+
+
+def json_probe_points(points: Iterable[Dict[str, Any]], base_url: str, probe: str) -> List[Dict[str, Any]]:
+    """
+    One probe per top-level field of a JSON request body seen in
+    traffic: the same method and path, that field carrying the marker
+    and the rest their observed values, so a page's JSON API is
+    checked for reflected input the same way its forms and query
+    parameters are.
+
+    Args:
+        points: JSON requests `{method, path, body}`, the body a flat object.
+        base_url: Address the scan starts from, for host and scheme.
+        probe: The marker to place in the field under test.
+
+    Returns:
+        `{method, url, body, parameter}`.
+    """
+
+    root = urlsplit(base_url)
+    out: List[Dict[str, Any]] = []
+    seen: set = set()
+
+    for point in points or []:
+        body = point.get('body')
+
+        if not isinstance(body, dict):
+            continue
+
+        method = str(point.get('method') or 'POST').upper()
+        path = str(point.get('path') or '/')
+        names = [name for name, value in body.items() if isinstance(value, (str, int, float)) and not isinstance(value, bool)]
+
+        for name in names[:MAX_JSON_FIELDS]:
+            key = (method, path.split('?', 1)[0], name)
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+            out.append({'method': method, 'url': _absolute(root, path), 'body': json.dumps({**body, name: probe}), 'parameter': name})
+
+    return out
+
+
+def cookie_probe_points(cookies: Iterable[Tuple[str, str]], url: str, probe: str) -> List[Dict[str, Any]]:
+    """
+    One probe per cookie the session currently carries: a request to
+    `url` with that cookie's value replaced by the marker, the rest of
+    the jar sent as the session has them. A name seen more than once
+    (the jar can hold the same cookie for more than one path) is
+    tested once.
+
+    Args:
+        cookies: `(name, value)` pairs the session currently carries.
+        url: Address to probe at, normally the scan's own start page.
+        probe: The marker to place in the cookie under test.
+
+    Returns:
+        `{method, url, body, parameter, cookie}`; `cookie` is the
+        whole `Cookie` header text to send in place of the session's
+        own, body is always None.
+    """
+
+    jar = [(name, value) for name, value in cookies if name and value]
+    out: List[Dict[str, Any]] = []
+    seen: set = set()
+
+    for target, _value in jar:
+        if target in seen:
+            continue
+
+        seen.add(target)
+        header = '; '.join(f'{name}={probe if name == target else value}' for name, value in jar)
+        out.append({'method': 'GET', 'url': url, 'body': None, 'parameter': f'cookie:{target}', 'cookie': header})
 
     return out
 

@@ -141,6 +141,7 @@ def finding_head(section: DocSection, number: str) -> str:
         ('CVSS', escape(finding.cvss_score or '')),
         ('Weakness', escape(', '.join(value for value in (finding.cwe_id, finding.cve_id) if value))),
         ('State', state_name(finding.status) if finding.status in RETEST_STATES else ''),
+        ('Confidence', 'Tentative — a suspected lead, not independently proven' if finding.confidence == 'tentative' else ''),
     ]
 
     cells = ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in rows if value)

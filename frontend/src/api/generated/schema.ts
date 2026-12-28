@@ -561,6 +561,44 @@ export interface Authorization {
   note?: string | null
 }
 
+export interface AutopilotCreate {
+  target_id: number
+  url?: string | null
+  goal?: string | null
+  unattended?: boolean
+}
+
+export interface AutopilotRead {
+  id: number
+  target_id: number
+  target_identifier?: string | null
+  scan_id?: number | null
+  report_id?: number | null
+  goal?: string | null
+  goal_applied?: boolean
+  unattended?: boolean
+  status: AutopilotStatus
+  stage: AutopilotStage
+  actor?: string
+  timeline?: TimelineEntry[]
+  summary?: AutopilotSummary
+  error?: string | null
+  started_at?: string | null
+  finished_at?: string | null
+  created_at?: string | null
+}
+
+export type AutopilotStage = 'scan' | 'verify' | 'report' | 'done'
+
+export type AutopilotStatus = 'running' | 'paused' | 'completed' | 'stopped' | 'failed'
+
+export interface AutopilotSummary {
+  findings_total?: number
+  findings_proven?: number
+  findings_tentative?: number
+  checks_skipped?: string[]
+}
+
 export interface Backlinks {
   object: NoteLinkRead
   notes: NoteSummary[]
@@ -583,7 +621,19 @@ export interface Body_check_source_api_v1_findings_source_post {
   file: string
 }
 
+export interface Body_import_graphql_api_v1_collections_import_graphql_post {
+  file: string
+}
+
 export interface Body_import_har_api_v1_flows_import_post {
+  file: string
+}
+
+export interface Body_import_openapi_api_v1_collections_import_openapi_post {
+  file: string
+}
+
+export interface Body_import_postman_api_v1_collections_import_postman_post {
   file: string
 }
 
@@ -887,6 +937,29 @@ export interface ClientInfo {
   version?: string | null
 }
 
+export interface CodeSourceCheck {
+  ref: string
+  target_id: number
+  dry_run?: boolean
+}
+
+export interface CodeSourceCreate {
+  name: string
+  url: string
+  username?: string | null
+  token?: string | null
+  private_key?: string | null
+}
+
+export interface CodeSourceRead {
+  id: number
+  name: string
+  url: string
+  auth?: 'basic' | 'ssh' | null
+  host_key_fingerprint?: string | null
+  created_at: string
+}
+
 export interface CollectionDetail {
   id: number
   name: string
@@ -1166,6 +1239,7 @@ export interface CrawlOptions {
   browser?: boolean
   browser_pages?: number
   menus?: boolean
+  historical?: boolean
 }
 
 export interface CveEntry {
@@ -1642,7 +1716,7 @@ export interface FindingEventRead {
 }
 
 export interface FindingImport {
-  format: 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap' | 'dependencies'
+  format: 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap' | 'dependencies' | 'sbom'
   content: string
   target_id?: number | null
   dry_run?: boolean
@@ -1668,6 +1742,7 @@ export interface FindingLive {
   title?: string
   severity?: string
   status?: string
+  confidence?: string
   cvss_score?: string | null
 }
 
@@ -1913,6 +1988,13 @@ export interface GraphGroup {
   id: string
   label: string
   node_count: number
+}
+
+export interface GraphQlImportResult {
+  dry_run: boolean
+  operations: number
+  preview?: string[]
+  collection?: CollectionDetail | null
 }
 
 export interface GraphRead {
@@ -2779,6 +2861,13 @@ export interface OobTokenRead {
   last_at?: string | null
 }
 
+export interface OpenApiImportResult {
+  dry_run: boolean
+  operations: number
+  preview?: string[]
+  collection?: CollectionDetail | null
+}
+
 export interface OverviewRow {
   program_id: number
   program_name: string
@@ -2937,6 +3026,13 @@ export interface PositionsPreview {
 
 export interface PositionsRequest {
   template: string
+}
+
+export interface PostmanImportResult {
+  dry_run: boolean
+  requests: number
+  preview?: string[]
+  collection?: CollectionDetail | null
 }
 
 export interface PresetCatalog {
@@ -4875,6 +4971,12 @@ export interface TimeMatcher {
   id?: string | null
   above_ms: number
   negate?: boolean
+}
+
+export interface TimelineEntry {
+  ts: string
+  stage: AutopilotStage
+  message: string
 }
 
 export interface TokenCheck {

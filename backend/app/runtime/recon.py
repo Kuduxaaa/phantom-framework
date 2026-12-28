@@ -37,6 +37,8 @@ from app.core.exceptions import PhantomError
 from app.core.recon.archive import archive_url, read_archive
 from app.core.recon.checks import Check
 from app.core.recon.dns_records import ask, read_zone, zone_checks
+from app.core.recon.exposure import exposure_check
+from app.core.recon.libraries import library_checks
 from app.core.recon.names import is_public_name
 from app.core.recon.page import header_checks, page_technologies, page_title
 from app.core.recon.registration import rdap_url, read_registration, registration_checks
@@ -439,7 +441,9 @@ class Run:
             items, _report = parse_nmap(nmap_xml([found]))
             await self.keep('ports', [evidence for _row, evidence, _fields in items], SourceKind.IMPORT)
 
-        return {'address': address, 'checked': len(wanted), 'open': [{'port': port, 'service': service, 'product': found.open.get(port)} for port, service in self.open]}, []
+        checks = [check for port, service in self.open if (check := exposure_check(port, service)) is not None]
+
+        return {'address': address, 'checked': len(wanted), 'open': [{'port': port, 'service': service, 'product': found.open.get(port)} for port, service in self.open]}, checks
 
     async def web(self) -> Tuple[Any, List[Check]]:
         urls: List[List[str]] = [[web_url(WEB_PORTS[service], self.host, port)] for port, service in self.open if service in WEB_PORTS and port != self.port]
@@ -477,6 +481,7 @@ class Run:
                     'technologies': [{'name': item.name, 'version': item.version} for item in technologies],
                 })
                 checks += header_checks(url, flow.status_code, flow.response_headers, technologies)
+                checks += await library_checks(technologies)
                 host = host_draft(self.host)
 
                 if host is not None:

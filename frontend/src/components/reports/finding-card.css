@@ -27,6 +27,13 @@
   color: var(--fg-subtle);
 }
 
+.p-fcard__tag.is-tentative {
+  padding: 1px 6px;
+  border: 1px solid var(--warn);
+  border-radius: var(--r-1);
+  color: var(--warn);
+}
+
 .p-fcard__open,
 .p-fcard__evidence button {
   height: 26px;

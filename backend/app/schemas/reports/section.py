@@ -70,6 +70,7 @@ class FindingLive(ReadSchema):
     title:      str = ''
     severity:   str = 'info'
     status:     str = 'new'
+    confidence: str = 'firm'
     cvss_score: Optional[str] = None
 
 

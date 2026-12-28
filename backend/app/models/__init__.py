@@ -40,6 +40,7 @@ from app.models.browser_step import BrowserStep
 from app.models.team import TeamAgent
 from app.models.scan_research import ScanHypothesis, ScanResearchStep
 from app.models.recon_run import ReconRun, ReconStatus
+from app.models.autopilot_run import AutopilotRun, AutopilotStage, AutopilotStatus, ACTIVE_AUTOPILOT_STATUSES
 from app.models.finding_event import FindingEvent
 from app.models.report_revision import ReportSectionRevision
 from app.models.finding_request import FindingRequest
@@ -50,6 +51,7 @@ from app.models.scan_schedule import ScanSchedule
 from app.models.notification import Notification
 from app.models.asset_graph_view import AssetGraphView
 from app.models.template_repository import TemplateRepository
+from app.models.code_source import CodeSource
 from app.models.cve_record import CveRecord
 from app.models.plugin import InstalledPlugin, PluginCatalog, PluginPublisher
 from app.models.execution_environment import ExecutionEnvironment
@@ -182,9 +184,14 @@ __all__ = [
     'ScanHypothesis',
     'ScanResearchStep',
     'ScanSchedule',
+    'AutopilotRun',
+    'AutopilotStage',
+    'AutopilotStatus',
+    'ACTIVE_AUTOPILOT_STATUSES',
     'Notification',
     'AssetGraphView',
     'TemplateRepository',
+    'CodeSource',
     'CveRecord',
 ]
 

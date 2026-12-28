@@ -127,19 +127,19 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Request collections',
         rest   = (
-            'GET /collections', 'POST /collections', 'POST /collections/import',
+            'GET /collections', 'POST /collections', 'POST /collections/import', 'POST /collections/import-openapi', 'POST /collections/import-postman', 'POST /collections/import-graphql',
             'GET /collections/{collection_id}', 'PATCH /collections/{collection_id}',
             'DELETE /collections/{collection_id}', 'GET /collections/{collection_id}/export',
             'POST /collections/{collection_id}/items', 'PATCH /collections/{collection_id}/items/{item_id}',
             'DELETE /collections/{collection_id}/items/{item_id}',
         ),
-        mcp    = ('collection_list', 'collection_get', 'collection_create', 'collection_add'),
-        gui    = ('collectionsApi.list', 'collectionsApi.create', 'collectionsApi.importOne', 'collectionsApi.get', 'collectionsApi.update', 'collectionsApi.remove', 'collectionsApi.exportOne', 'collectionsApi.addItem', 'collectionsApi.updateItem', 'collectionsApi.removeItem'),
-        tests  = ('test_collections.py',),
+        mcp    = ('collection_list', 'collection_get', 'collection_create', 'collection_add', 'collection_import_openapi', 'collection_import_postman', 'collection_import_graphql'),
+        gui    = ('collectionsApi.list', 'collectionsApi.create', 'collectionsApi.importOne', 'collectionsApi.importOpenApi', 'collectionsApi.importPostman', 'collectionsApi.importGraphql', 'collectionsApi.get', 'collectionsApi.update', 'collectionsApi.remove', 'collectionsApi.exportOne', 'collectionsApi.addItem', 'collectionsApi.updateItem', 'collectionsApi.removeItem'),
+        tests  = ('test_collections.py', 'test_openapi_import.py', 'test_postman_import.py', 'test_graphql_import.py'),
         policy = 'Reading needs http_evidence.read, changing http_evidence.update; agents see credentials masked and cannot store masked text back; nothing is sent from a collection',
         notes  = (
-            ('mcp', 'Agents list, read, create and add; renaming, reordering, deleting and import/export stay with the user'),
-            ('gui', 'Collections tool in Proxy: save a Repeater tab, open a definition as a new tab, reorder, rename, export and import JSON'),
+            ('mcp', 'Agents list, read, create, add and import an OpenAPI/Swagger description, a Postman collection or a GraphQL introspection result; renaming, reordering, deleting and export/JSON-import stay with the user'),
+            ('gui', 'Collections tool in Proxy: save a Repeater tab, open a definition as a new tab, reorder, rename, export, import JSON, import an OpenAPI/Swagger description, a Postman collection or a GraphQL introspection result'),
         ),
     ),
     Capability(
@@ -842,7 +842,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         mcp    = ('recon_start', 'recon_list', 'recon_get', 'recon_cancel', 'recon_finding'),
         gui    = ('reconApi.list', 'reconApi.start', 'reconApi.get', 'reconApi.cancel', 'reconApi.remove', 'reconApi.recordFinding'),
-        tests  = ('test_recon.py', 'test_recon_readers.py', 'recon.spec.ts'),
+        tests  = ('test_recon.py', 'test_recon_readers.py', 'test_recon_libraries.py', 'recon.spec.ts'),
         policy = (
             'Only hosts in scope; public records first, then steps that send traffic, each admitted by scope, excluded networks, engagement rules and the emergency stop; '
             'an agent needs testing.execute and the user\'s approval like a scan; names found are proposals, not permission'
@@ -964,6 +964,19 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: installing detection content is for the user'),),
     ),
     Capability(
+        name   = 'Code sources',
+        rest   = (
+            'GET /code-sources',
+            'POST /code-sources',
+            'POST /code-sources/{source_id}/check',
+            'DELETE /code-sources/{source_id}',
+        ),
+        gui    = ('codeSourcesApi.list', 'codeSourcesApi.add', 'codeSourcesApi.check', 'codeSourcesApi.remove'),
+        tests  = ('test_code_source.py', 'test_git_source.py', 'test_source_check.py'),
+        policy = 'User only; HTTPS only; a credential is encrypted with the configuration key and sent as an HTTP header, never on the command line or in the URL; cloned bare, no working tree, nothing of the repository is ever run',
+        notes  = (('mcp', 'not exposed, like the rest of finding import: checking source code is a user action'),),
+    ),
+    Capability(
         name   = 'Workspace data policy',
         rest   = ('GET /workspace/data-policy', 'PUT /workspace/data-policy'),
         gui    = ('workspaceApi.dataPolicy', 'workspaceApi.setDataPolicy'),
@@ -1003,9 +1016,28 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'phantom://scan/{scan_id}',
         ),
         gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.pause', 'scansApi.resume', 'scansApi.setSession', 'scansApi.cancel', 'scansApi.remove', 'scansApi.traffic', 'scansApi.pageRequests', 'scansApi.compare', 'scansApi.rerun', 'scansApi.schedules', 'scansApi.createSchedule', 'scansApi.updateSchedule', 'scansApi.runSchedule', 'scansApi.deleteSchedule', 'scansApi.retention', 'scansApi.setRetention', 'scansApi.defaults', 'scansApi.setDefaults', 'link:PScanHero:/scans/{}/diagnostics'),
-        tests  = ('test_lifecycle_e2e.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py', 'test_scan_pause.py', 'test_scan_new_session.py', 'test_scan_accounts.py', 'test_scan_defaults.py', 'test_scan_traffic.py', 'scanSite.spec.ts'),
+        tests  = ('test_lifecycle_e2e.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py', 'test_scan_pause.py', 'test_scan_new_session.py', 'test_scan_accounts.py', 'test_scan_defaults.py', 'test_scan_traffic.py', 'test_recon_archive_seed.py', 'scanSite.spec.ts'),
         policy = 'Scope-checked',
         notes  = (('mcp', 'headers and logs redacted; comparing, re-running, changing the session of a running scan, diagnostics, live traffic and schedules are in the interface (scan_start re-runs through the same checks; agents never set up repeated testing)'),),
+    ),
+    Capability(
+        name   = 'Autopilot (run a whole assessment from a goal)',
+        rest   = (
+            'GET /autopilot-runs',
+            'POST /autopilot-runs',
+            'GET /autopilot-runs/{run_id}',
+            'POST /autopilot-runs/{run_id}/goal',
+            'POST /autopilot-runs/{run_id}/pause',
+            'POST /autopilot-runs/{run_id}/resume',
+            'POST /autopilot-runs/{run_id}/stop',
+            'DELETE /autopilot-runs/{run_id}',
+        ),
+        mcp    = (
+            'autopilot_start', 'autopilot_list', 'autopilot_get', 'autopilot_redirect', 'autopilot_pause', 'autopilot_resume', 'autopilot_stop', 'autopilot_delete',
+        ),
+        gui    = ('autopilotApi.list', 'autopilotApi.start', 'autopilotApi.get', 'autopilotApi.redirect', 'autopilotApi.pause', 'autopilotApi.resume', 'autopilotApi.stop', 'autopilotApi.remove'),
+        tests  = ('test_autopilot.py', 'test_autopilot_e2e.py'),
+        policy = 'Scope-checked; runs through the same engagement gate as a scan',
     ),
     Capability(
         name   = 'Scan research (hypotheses a model tests during a scan)',
@@ -1141,9 +1173,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_duplicates', 'finding_request_link', 'finding_delete',
             'phantom://findings',
         ),
-        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history', 'findingsApi.duplicates', 'findingsApi.merge', 'findingsApi.split', 'findingsApi.checkVersions', 'findingsApi.requests', 'findingsApi.linkRequest', 'findingsApi.unlinkRequest', 'findingsApi.retest', 'link:PFindingRequests:/findings/{}/bundle'),
-        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py', 'test_finding_duplicates.py', 'test_finding_transfer.py', 'test_source_check.py', 'test_version_check.py', 'test_finding_normalization.py', 'test_finding_requests.py', 'test_finding_retest.py', 'test_evidence_provenance.py', 'test_finding_bundle.py'),
-        notes  = (('mcp', 'evidence and PoC redacted; duplicate candidates readable, merge and split are user decisions; import and export are user actions; agents link requests, the interface lists and unlinks them; retest is a user action, agents replay the request'), ('gui', 'CVSS row with a v3.1 metric picker; findings are read on their target, in a scan and in the Overview; import, export and the duplicates list are REST and MCP only')),
+        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history', 'findingsApi.duplicates', 'findingsApi.merge', 'findingsApi.split', 'findingsApi.checkVersions', 'findingsApi.checkSource', 'findingsApi.requests', 'findingsApi.linkRequest', 'findingsApi.unlinkRequest', 'findingsApi.retest', 'link:PFindingRequests:/findings/{}/bundle'),
+        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py', 'test_finding_duplicates.py', 'test_finding_transfer.py', 'test_source_check.py', 'test_version_check.py', 'test_finding_normalization.py', 'test_finding_requests.py', 'test_finding_retest.py', 'test_evidence_provenance.py', 'test_finding_bundle.py', 'test_dependency_check.py', 'test_sbom.py', 'test_sbom_check.py'),
+        notes  = (('mcp', 'evidence and PoC redacted; duplicate candidates readable, merge and split are user decisions; import and export are user actions; agents link requests, the interface lists and unlinks them; retest is a user action, agents replay the request'), ('gui', "CVSS row with a v3.1 metric picker; findings are read on their target, in a scan and in the Overview; checking versions or source code has a button on the target's page (Check source code\u2026), with a dry-run preview for source code; bulk import, export and the duplicates list are REST and MCP only")),
     ),
     Capability(
         name     = 'Live updates',

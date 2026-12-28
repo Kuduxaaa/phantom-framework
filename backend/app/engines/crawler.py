@@ -116,11 +116,15 @@ class CrawlerEngine(Engine):
 
         seen = await self._pages(context, options)
         known = context.inputs.get('known', [])
+        archived = context.inputs.get('archived', [])
 
         if known:
             await context.log(f'Starting also from {len(known)} pages of this site in your history')
 
-        result = await crawler.crawl(context.base_url, seeds=[*(seen.urls if seen else []), *known], forms=seen.forms if seen else None)
+        if archived:
+            await context.log(f'Starting also from {len(archived)} address{"" if len(archived) == 1 else "es"} a public web archive remembers')
+
+        result = await crawler.crawl(context.base_url, seeds=[*(seen.urls if seen else []), *known, *archived], forms=seen.forms if seen else None)
         endpoints = result.get('injection_paths', [])
 
         context.publish('endpoints', endpoints)

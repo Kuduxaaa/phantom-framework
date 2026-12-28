@@ -120,6 +120,6 @@ def test_deleted_objects_read_as_missing(client: TestClient, workspace: dict) ->
     after = get_report(client, report['id'])
     preview = call(client, 'GET', f'{url}/render')['content']
 
-    assert sections_of(after, 'finding')[0]['finding'] == {'id': data['high']['id'], 'exists': False, 'title': '', 'severity': 'info', 'status': 'new', 'cvss_score': None}
+    assert sections_of(after, 'finding')[0]['finding'] == {'id': data['high']['id'], 'exists': False, 'title': '', 'severity': 'info', 'status': 'new', 'confidence': 'firm', 'cvss_score': None}
     assert after['sections'][0]['links'][0]['exists'] is False
     assert 'no longer exists' in preview and '(removed note)' in preview

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
  * The live finding inside its report section, as plain document text:
- * severity, status, CVSS as stored, CWE / CVE and asset, description,
- * steps to reproduce, remediation, the evidence requests (each opens
- * in History) and the scanner matches that ship as proof, as many as
- * the report holds, secrets masked. It is read
- * from the finding on every view, so it is edited there. Rejected and
- * unconfirmed findings are called out, a deleted one is shown missing.
+ * severity, status, confidence, CVSS as stored, CWE / CVE and asset,
+ * description, steps to reproduce, remediation, the evidence requests
+ * (each opens in History) and the scanner matches that ship as proof,
+ * as many as the report holds, secrets masked. It is read
+ * from the finding on every view, so it is edited there. A tentative
+ * finding carries a tag of its own, next to severity and status;
+ * rejected and unconfirmed findings are called out, a deleted one is
+ * shown missing.
  */
 
 import { computed } from 'vue'
@@ -19,6 +21,7 @@ import { useOpenObject } from '@/composables/useOpenObject'
 import { useFindingsStore } from '@/stores/findings'
 import type { EvidenceMatch, FindingStatus } from '@/types'
 import { parseMarkdown } from '@/utils/notes/markdown'
+import { confidenceLabel } from '@/utils/findingView'
 import { findingReview, stepsMarkdown } from '@/utils/reports/finding'
 import { maskText, maskUrl } from '@/utils/secrets'
 
@@ -57,6 +60,7 @@ const noLinks = new Map()
     <header class="p-fcard__head">
       <PSeverityBadge :level="live.severity as 'info'" size="lg" />
       <PStatusPill :status="status" />
+      <span v-if="live.confidence === 'tentative'" class="p-fcard__tag is-tentative">{{ confidenceLabel('tentative') }}</span>
       <span v-if="live.cvss_score" class="p-fcard__tag">CVSS {{ live.cvss_score }}</span>
       <span v-if="full?.cwe_id" class="p-fcard__tag">{{ full.cwe_id }}</span>
       <span v-if="full?.cve_id" class="p-fcard__tag">{{ full.cve_id }}</span>

@@ -276,29 +276,76 @@ the default target they belong to.
 
 ### Source code
 
-**Import › Code** takes a zip of a project (at most 30 MB) and looks for three
-things: **secrets** left in its files, **unsafe use of input** in its Python,
-PHP, JavaScript and Java code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
-kept, unpacked to disk or run, and the code never leaves your computer.
+A target's **More › Check source code…** takes a zip of a project (at most 30
+MB) and looks for three things: **secrets** left in its files, **unsafe use
+of input** in its Python, PHP, JavaScript and Java code and **libraries**
+with known vulnerabilities in its lock files. The archive is read in memory:
+it is not kept, unpacked to disk or run, and the code never leaves your
+computer. Choosing a file previews what it found before anything is saved.
+
+When the code names its own routes in a way the check recognises — Python
+with a Flask or FastAPI decorator (`@app.route(...)`, `@app.get(...)`,
+`@router.api_route(...)` with a literal `methods=`), or JavaScript/
+TypeScript with a call on an Express app or router made in the same file
+(`const app = express(); app.get('/path', handler)`) — it also compares
+them against what a scan or the proxy has already reached on the chosen
+target, and notes a route not yet reached or an endpoint that answers but
+matches no route in the code. A route named dynamically, a decorator or
+call this does not recognise, an Express router received only as a
+function's own parameter, and every other language are left out rather
+than guessed at; the note says nothing at all when no route was read, so
+silence never reads as full coverage.
+
+The same checks run on a Git repository, from the modal's **Git repository**
+tab: add one inline, pick a branch, tag or commit, and it previews before
+saving, the same as a zip. The repository is cloned bare and without a
+working tree into a throwaway folder that is deleted once the ref is read,
+so no hook, build step or other file of it ever runs. Behind the scenes,
+`POST /code-sources` saves a repository and `POST /code-sources/{id}/check`
+reads one ref of it exactly like an uploaded zip. A branch or tag is also
+resolved to the one commit it names at the time of the check, and a finding
+read from that code cites it, since a branch can move later and a report
+should say exactly what was read.
+
+A repository is reached over HTTPS or SSH. An HTTPS one takes a username and
+a token or password, for a private repository, sent as HTTP Basic. An SSH
+one — `ssh://user@host/path`, or the scp-style `user@host:path` — takes a
+private key instead. Either credential is kept encrypted with the
+configuration key and never shown again; a credential for the wrong
+transport (a private key on an `https://` URL, say) is silently ignored,
+so give the one that matches the URL.
+
+The first time an SSH repository is checked, Phantom asks the host for its
+key (`ssh-keyscan`) and pins it to that repository — trust on first use.
+Every later check verifies the connection against that same pinned key and
+refuses to proceed if it ever changes, rather than silently trusting a new
+one; a repository added over HTTPS has no host key to pin. Only the key
+itself ever reaches disk, in a throwaway file deleted with the clone.
 
 - Known credential formats (private keys, AWS, GitHub, GitLab, Slack, Stripe,
   Google and OpenAI keys, JWTs) and random-looking values given to a name such as
   `password` or `api_key`.
 - One finding for each secret in a file, with its lines. Only its first and
   last characters are kept. A secret in a test is reported as info.
-- In Python, a value from a request is followed inside each function to a
-  call that must not receive it as is: SQL built from text, a shell command,
+- In Python, a value from a request is followed inside each function, and
+  into a plain function of the same file it is passed to, to a call that
+  must not receive it as is: SQL built from text, a shell command,
   `eval`, unsafe deserialization, a file path, an outgoing request, a
   template, a redirect, an LDAP search filter (`search_s`, `search_ext_s`;
   LDAP injection), an XPath query (an `.xpath()` call, as in `lxml` or
   Scrapy; XPath injection), or XML parsed with `lxml` (`etree`/`objectify`
   `fromstring`, `XML`, `parse`), whose parser resolves entities and loads
   DTDs by default (external-entity injection); the safe stdlib `xml` parser
-  of the same name is told apart by the import and not reported. A value
-  converted with `int`, checked against a
+  of the same name is told apart by the import and not reported. A call
+  like `helper(request.args["q"])` walks `helper`'s own body with its
+  matching parameter seeded as tainted, across as many such calls as it
+  takes to reach the dangerous one; a method call (`self.helper(...)`) and
+  a value forwarded through `*args`/`**kwargs` are not followed, so this
+  covers a plain function calling another plain function, not every way
+  code can hand a value on. A value converted with `int`, checked against a
   list or passed through a function Phantom does not know is dropped, so
-  what is reported is usually real and a weakness that spans functions is
-  missed.
+  what is reported is usually real and a weakness that spans more than this
+  is missed.
 - In PHP the same is done for each function, method and page, also for
   `include`, for output into the page (cross-site scripting) and for a
   template built from request data at run time (`Twig\Environment::createTemplate`,
@@ -308,7 +355,11 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   `LIBXML_NOENT` or `LIBXML_DTDLOAD`; external-entity injection), and for an
   LDAP search filter (`ldap_search`, `ldap_list`, `ldap_read`; LDAP
   injection), and for an XPath query (`SimpleXMLElement::xpath`; XPath
-  injection). Phantom
+  injection). A call like `helper($_GET['q'])` to a plain function the file
+  defines at top level walks `helper`'s own body with its matching
+  parameter seeded, the same cross-function follow Python gets; a method
+  call (`$this->helper(...)`), a value passed through `...$values`, and a
+  name declared more than once at the top level are not followed. Phantom
   remembers what an escape is for:
   `htmlspecialchars` makes a value safe for the page, not for SQL. A cookie or
   a header written into the page is not reported, since another site cannot
@@ -327,8 +378,14 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   off by default, is left alone), an XPath query (`document.evaluate` or the
   `xpath` package's `select`; XPath injection) or the
   response. An escape for the use it reaches (`encodeURIComponent`,
-  `DOMPurify.sanitize`, `textContent`) or a conversion clears it. Built and
-  minified bundles are not read; import their source maps or original code.
+  `DOMPurify.sanitize`, `textContent`) or a conversion clears it. A call like
+  `helper(req.query.id)` to a plain function or a named arrow the file
+  defines at top level walks `helper`'s own body with its matching
+  parameter seeded, the same cross-function follow Python and PHP get; a
+  method call (`this.helper(...)`, `obj.helper(...)`), a rest or
+  destructured parameter, and a name declared more than once at the top
+  level are not followed. Built and minified bundles are not read; import
+  their source maps or original code.
 - In Java, a parameter bound to the request (`@RequestParam`, `@PathVariable`,
   `@RequestBody`, `@RequestHeader`, `@CookieValue`) or what a request object
   yields (`request.getParameter`, `getHeader`, `getQueryString`, `getReader`)
@@ -357,12 +414,20 @@ results of Semgrep or CodeQL.
 
 ### Dependencies
 
-**Import › Code** also takes one lock file and checks the libraries of a project for known
-vulnerabilities. It reads `package-lock.json`, `composer.lock`,
-`poetry.lock`, `uv.lock`, `Cargo.lock` and a `requirements.txt` with exact
-versions, and asks [OSV.dev](https://osv.dev) about them. Only package names
-and versions are sent, never your code. Packages from a folder or a Git
-repository are skipped.
+A **Check source code…** check also reads any lock file or bill of materials
+in the project and checks its libraries for known vulnerabilities, as does
+`POST /findings/import` on either by itself, with the `dependencies` or
+`sbom` format (REST only, like the rest of finding import). A lock file —
+`package-lock.json`, `composer.lock`, `poetry.lock`, `uv.lock`, `Cargo.lock`
+or a `requirements.txt` with exact versions — names npm, Composer, PyPI or
+Cargo packages. A bill of materials — a CycloneDX (`bom.json`, `*.cdx.json`)
+or SPDX (`*.spdx.json`) document, found by its `bomFormat` or `spdxVersion`,
+not by its file name alone — can additionally name Go, Maven, RubyGems and
+NuGet packages, read from each component's own package URL; a component
+with no package URL is left out rather than guessed at. Either way, [OSV.dev](https://osv.dev) is
+asked about the packages found. Only package names and versions are sent,
+never your code. A package from a folder or a Git repository, or one
+a bill of materials names without a package URL, is skipped.
 
 Each affected package becomes one finding with all its advisories and the
 versions that fix them. It is **tentative**, because a version match does not

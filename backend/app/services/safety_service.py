@@ -63,6 +63,7 @@ class SafetyService(BaseService):
             'access':   self.container.access.cancel_all(),
             'recon':    await self.container.recon.cancel_all(),
             'browser':  await self.container.drive.halt(),
+            'autopilot': await self.container.autopilot.cancel_all(),
         }
 
         return await self.container.safety.halt(reason, stopped)

@@ -4,13 +4,43 @@ score, overdue and accepted findings, the twelve-week trend, remediation
 progress, coverage and scope, and its Markdown export.
 """
 
-from datetime import date, timedelta
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+from typing import Optional
 
 from fastapi.testclient import TestClient
 
+from app.services.executive_summary import ExecutiveSummaryService
 from tests.annotations_support import workspace_url
 from tests.notes_support import run_sql
 from tests.reports_support import call, finding, target
+
+
+@dataclass
+class FindingStub:
+    id:         int
+    created_at: Optional[datetime]
+
+
+def test_trend_buckets_by_a_utc_today_not_a_locally_ahead_one() -> None:
+    """
+    `today` must be a UTC date (`trend`'s own docstring): a finding made
+    moments ago has a `created_at` close to UTC now, so a `today` from a
+    zone that runs ahead of UTC can already be Monday while UTC is still
+    Sunday of the week before, putting the finding a week off from the
+    server's own "this week". Caught live on a Phantom instance in
+    UTC+4: `ExecutiveSummaryService.summary()` passed a local `today` to
+    `trend()` while every finding's week came from `as_date()`, which is
+    always UTC.
+    """
+    created = datetime(2026, 12, 27, 23, 0, tzinfo=timezone.utc)
+    finding = FindingStub(id=1, created_at=created)
+
+    wrong = ExecutiveSummaryService.trend([finding], {}, date(2026, 12, 28))
+    assert wrong[-1].opened == 0 and wrong[-2].opened == 1
+
+    right = ExecutiveSummaryService.trend([finding], {}, date(2026, 12, 27))
+    assert right[-1].opened == 1
 
 
 def test_the_summary_counts_risk_progress_coverage_and_scope(client: TestClient, workspace: dict) -> None:

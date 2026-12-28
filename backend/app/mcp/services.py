@@ -16,6 +16,7 @@ from app.services.sequencer_service import SequencerService
 from app.services.annotations import AnnotationServices
 from app.services.bridge import BridgeServices
 from app.services.assets import AssetServices
+from app.services.autopilot_service import AutopilotService
 from app.services.capture import RetentionService
 from app.services.access import AccessService
 from app.services.browser_drive import BrowserDriveService
@@ -145,6 +146,16 @@ class Services:
         """
 
         return ScanService(self.session, self.container.bus, self.container.runner, self.container.registry)
+
+    @property
+    def autopilot(self) -> AutopilotService:
+        """
+        Autopilot run use cases.
+        """
+
+        return AutopilotService(
+            self.session, self.container.bus, self.container.runner, self.container.registry, self.container.autopilot,
+        )
 
     @property
     def sandbox(self) -> SandboxService:

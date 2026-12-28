@@ -51,6 +51,7 @@ under the same policy as the proxy.
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
 | `crawl.menus` | `true` | Also post the choices of a form that is only a menu, to read the pages it opens, see [Engines](#engines). **Open the pages of menus** in the new-scan form. On by default; turn it off where an extra POST could do harm |
 | `crawl.api_metadata` | `true` | Also ask at the usual locations for an API description (`/openapi.json`, `/swagger.json`, `/v3/api-docs`) and for `/robots.txt` and `/sitemap.xml`, and follow the addresses they name |
+| `crawl.historical` | `true` | Also start from the addresses the target's most recent finished [recon](recon.md) run found in a public web archive, reaching pages nothing on the live site still links to |
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
 | `research.max_requests`, `max_minutes`, `max_tokens` | `200`, `45`, `1000000` | How far [research](./scan-research.md#limits) may go |
 | `research.unattended` | `false` | Approve the research's data-changing test requests automatically, so a scan finishes with nobody watching ([Research](./scan-research.md#your-say-in-it)) |
@@ -71,11 +72,15 @@ each parameter the crawl found and reads the answer: a value that comes back
 unescaped where a browser would run it is reported `high`, one that only
 adds markup `medium`, and a value the application encodes is not reported.
 It also marks identifier-like path segments (a number, UUID, hash or
-letter-and-digit token, as in `/user/7`, not a plain route word), and it
-places the marker in request headers an application often echoes (`Referer`,
-`User-Agent`, `X-Forwarded-For`, `X-Forwarded-Host`, `Origin`). The marker
-carries angle brackets and quotes but nothing that executes, so a hit proves
-the application failed to encode its output.
+letter-and-digit token, as in `/user/7`, not a plain route word), each
+top-level field of a JSON request body seen in the proxy traffic
+(captured or imported), each cookie the scan's own session currently
+carries (the rest of the jar sent as it is, so only the cookie under
+test changes), and request headers an application often echoes
+(`Referer`, `User-Agent`, `X-Forwarded-For`, `X-Forwarded-Host`,
+`Origin`). The marker carries angle brackets and quotes but nothing
+that executes, so a hit proves the application failed to encode its
+output.
 
 ### Security headers
 
@@ -102,13 +107,33 @@ comes back as the original for the true condition and changes for the false
 one. An identifier-like path segment (a number, UUID, hash or
 letter-and-digit token, as in `/product/42`), a value a REST route often
 puts straight into a query, is tested the same way, while a plain route word
-is left alone. Each top-level
-field of a JSON request body seen in the proxy traffic (captured or imported)
-is tested in its own request too, the other fields left as observed, so the
-engine reaches a JSON API and not only query parameters and forms. The comparison
-removes the sent text and long digit runs first, so a parameter that merely
-echoes its value, or a page that changes on its own, is not mistaken for a
-hole. Nothing is read or written from the database.
+is left alone. Each top-level field of a JSON request body seen in the proxy
+traffic (captured or imported) is tested in its own request too, the other
+fields left as observed, and so is each cookie the scan's own session
+currently carries, the rest of the jar sent as it is, against the scan's base
+address — so the engine reaches a JSON API and a session's own cookies, not
+only query parameters and forms. The comparison removes the sent text and
+long digit runs first, so a parameter that merely echoes its value, or a page
+that changes on its own, is not mistaken for a hole. Nothing is read or
+written from the database.
+
+### NoSQL injection
+
+The NoSQL-injection engine is the scanner's own check for a JSON request
+body field reaching a MongoDB-style query; it needs no signature. For each
+top-level field of a JSON body seen in the proxy traffic (captured or
+imported) it sends the field's own value, then replaces it with a query
+operator instead of data: `{"$ne": null}`, which almost any value the field
+could hold answers true, against `{"$eq": <a value nothing has>}`, which
+nothing answers true. A field that steers a filter answers the two
+operators differently from each other and the first the same as the field's
+own value — a login that accepts `{"$ne": null}` in place of a username
+without ever checking the password it was given is the classic case. A
+malformed `$regex` (an unbalanced parenthesis) is also sent on its own; a
+database error it draws that the field's own value does not is reported the
+same way a SQL error is. This covers only a JSON body's own field; a
+query-string or form field tested as an operator needs an application's own
+array/bracket convention, which is not covered yet.
 
 ### Open redirect
 
@@ -401,7 +426,11 @@ is for you only (`GET|PUT /scan-retention`).
   it off where a wrong POST could do harm. A menu
   that was left alone is named in the scan's log. For other cases, browse it once through the proxy
   and the scan starts from those pages too, or add the `research` engine,
-  which navigates like a person. Discovered parameters become injection
+  which navigates like a person. With `crawl.historical` on, the crawler also
+  starts from the addresses the target's most recent finished [recon](recon.md)
+  run found in a public web archive: a page an old link, a removed feature or
+  a past version left behind, which nothing on the live site links to
+  anymore, but which may still answer. Discovered parameters become injection
   points: payload-driven signatures are also sent against the target's own
   inputs.
 - **Signature engine.** Runs YAML signatures: requests, matchers,

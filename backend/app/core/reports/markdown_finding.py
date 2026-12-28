@@ -198,8 +198,9 @@ def references(finding: FindingData) -> List[str]:
 def facts(finding: FindingData) -> str:
     """
     What is known about the finding, one line each: severity, scores and
-    weakness, a state other than open, and where it is. Fields without a
-    value are left out.
+    weakness, a state other than open, a tentative confidence, and where
+    it is. Fields without a value are left out — a `firm` or `certain`
+    confidence says nothing a reader would not already assume.
     """
 
     asset = finding.affected_url or finding.target
@@ -208,6 +209,7 @@ def facts(finding: FindingData) -> str:
     lines = [
         ('Severity', severity_name(finding.severity) + (f' (CVSS {finding.cvss_score})' if finding.cvss_score else '')),
         ('State', state_name(finding.status) if finding.status in RETEST_STATES else ''),
+        ('Confidence', 'Tentative — a suspected lead (such as a version match), not independently proven' if finding.confidence == 'tentative' else ''),
         ('Weakness', ', '.join(value for value in (finding.cwe_id, finding.cve_id) if value)),
         ('Where', f'{code(asset)}{parameter}' if asset else ''),
     ]

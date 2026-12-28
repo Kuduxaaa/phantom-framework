@@ -41,6 +41,16 @@ SERVICES = (
     Service('Help Scout', ('helpscoutdocs.com',), 'No settings were found for this company:'),
     Service('Helpjuice', ('helpjuice.com',), "We could not find what you're looking for."),
     Service('ngrok', ('ngrok.io', 'ngrok-free.app'), 'ERR_NGROK_3200'),
+    Service('Heroku', ('herokuapp.com',), "There's nothing here, yet."),
+    Service('Shopify', ('myshopify.com',), 'Sorry, this shop is currently unavailable.'),
+    Service('Tumblr', ('tumblr.com',), "Whatever you were looking for doesn't currently exist at this address"),
+    Service('Fastly', ('fastly.net',), 'Fastly error: unknown domain:'),
+    Service('Zendesk', ('zendesk.com',), 'Help Center Closed'),
+    Service('UserVoice', ('uservoice.com',), 'This UserVoice subdomain is currently available!'),
+    Service('Webflow', ('webflow.io',), "The page you are looking for doesn't exist or has been moved."),
+    Service('Statuspage', ('statuspage.io',), 'You are being'),
+    Service('Unbounce', ('unbouncepages.com',), 'The requested URL was not found on this server.'),
+    Service('Campaign Monitor', ('createsend.com',), 'Trying to access your account?'),
 )
 
 

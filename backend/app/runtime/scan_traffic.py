@@ -39,7 +39,7 @@ Answers that make an address a signature guessed a page of the site.
 """
 
 
-CHECKS = frozenset({'reflection', 'injection', 'redirect', 'traversal', 'ssti'})
+CHECKS = frozenset({'reflection', 'injection', 'nosqli', 'redirect', 'traversal', 'ssti'})
 """
 Stages that only test what the crawl found. An address of theirs that is
 not known yet carries a test value in its path, so it is no page.

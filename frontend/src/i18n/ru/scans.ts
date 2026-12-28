@@ -144,6 +144,7 @@ const scans: ScansMessages = {
     reflection: 'Отражённый ввод',
     headers:    'Заголовки безопасности',
     injection:  'SQL-инъекции',
+    nosqli:     'NoSQL-инъекции',
     redirect:   'Открытые перенаправления',
     traversal:  'Обход каталогов',
     ssti:       'Инъекции в шаблоны',

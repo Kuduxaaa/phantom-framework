@@ -25,7 +25,7 @@ import type { ScanTraffic, SentRequest } from './trafficTypes'
 import type { TeamAgent, TeamAgentInput } from './teamTypes'
 import type { Observations, TokenChecks } from './observationTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
-import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
+import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, GraphQlImportResult, OpenApiImportResult, PostmanImportResult, RequestCollection } from './collectionTypes'
 import type { FlowClearResult, FlowDeleteResult, ProxyCaInfo, UpstreamProxyInput, UpstreamProxySettings, UpstreamProxyTest } from './proxyTypes'
 import type { ReplaceRule, ReplaceRulesState, ReplaceSample, ReplaceTestResult } from './rewriteTypes'
 import type { OobStatus, OobToken, OobTokenDetail } from './oobTypes'
@@ -37,6 +37,7 @@ import type {
 import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
 import type { AccessCheck, AccessCheckCreate, AccessCheckSummary, AccessCheckUpdate, AccessExpectation, AccessFinding, AccessPreview, AccessRow, AccessSelection } from './accessTypes'
 import type { ReconFinding, ReconRun, ReconSummary } from './reconTypes'
+import type { AutopilotRun } from './autopilotTypes'
 import type {
   AgentRead, AuditPage, AuditQuery, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate, AuditIntegrity,
 } from './connectionsTypes'
@@ -66,7 +67,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanChanges, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, CveEntry, CveLibrary, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanChanges, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CodeSource, CveData, CveEntry, CveLibrary, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureBulkAction, SignatureMatch, SignaturePage, SignatureTarget,
@@ -131,6 +132,12 @@ export const collectionsApi = {
   updateItem: (id: number, itemId: number, input: Partial<CollectionItemInput> & { position?: number }) =>
     http.patch<CollectionItem>(`/collections/${id}/items/${itemId}`, input),
   removeItem: (id: number, itemId: number) => http.delete(`/collections/${id}/items/${itemId}`),
+  importOpenApi: (file: File, name: string, dryRun: boolean, description?: string, baseUrl?: string) =>
+    http.post<OpenApiImportResult>(`/collections/import-openapi`, fileForm(file), { name, description, base_url: baseUrl, dry_run: dryRun }),
+  importPostman: (file: File, name: string, dryRun: boolean, description?: string) =>
+    http.post<PostmanImportResult>(`/collections/import-postman`, fileForm(file), { name, description, dry_run: dryRun }),
+  importGraphql: (file: File, name: string, baseUrl: string, dryRun: boolean, description?: string) =>
+    http.post<GraphQlImportResult>(`/collections/import-graphql`, fileForm(file), { name, base_url: baseUrl, description, dry_run: dryRun }),
 }
 
 /**
@@ -308,8 +315,17 @@ export const findingsApi = {
   merge: (id: number, intoId: number) => http.post<Finding>(`/findings/${id}/merge`, { into_id: intoId }),
   split: (id: number) => http.post<Finding>(`/findings/${id}/split`),
   checkVersions: (targetId: number) => http.post<FindingImportResult>(`/findings/versions`, {}, { target_id: targetId, dry_run: false }),
+  checkSource: (file: File, targetId: number, dryRun: boolean) => http.post<FindingImportResult>(`/findings/source`, fileForm(file), { target_id: targetId, dry_run: dryRun }),
   batch: (input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity']; assignee?: string }) =>
     http.post<{ updated: number }>(`/findings/batch`, input),
+}
+
+export const codeSourcesApi = {
+  list: () => http.get<CodeSource[]>('/code-sources'),
+  add: (input: { name: string; url: string; username?: string; token?: string; private_key?: string }) => http.post<CodeSource>('/code-sources', input),
+  check: (id: number, ref: string, targetId: number, dryRun: boolean) =>
+    http.post<FindingImportResult>(`/code-sources/${id}/check`, { ref, target_id: targetId, dry_run: dryRun }),
+  remove: (id: number) => http.delete(`/code-sources/${id}`),
 }
 
 export const scansApi = {
@@ -559,6 +575,17 @@ export const reconApi = {
   cancel: (id: number) => http.post<ReconRun>(`/recon/${id}/cancel`),
   remove: (id: number) => http.delete(`/recon/${id}`),
   recordFinding: (id: number, check: string) => http.post<ReconFinding>(`/recon/${id}/findings`, { check }),
+}
+
+export const autopilotApi = {
+  list:   (targetId?: number) => http.get<AutopilotRun[]>(`/autopilot-runs`, targetId ? { target_id: targetId } : undefined),
+  start:  (input: { target_id: number; url?: string; goal?: string; unattended?: boolean }) => http.post<AutopilotRun>(`/autopilot-runs`, input),
+  get:    (id: number) => http.get<AutopilotRun>(`/autopilot-runs/${id}`),
+  redirect: (id: number, goal: string | null) => http.post<AutopilotRun>(`/autopilot-runs/${id}/goal`, { goal }),
+  pause:  (id: number) => http.post<AutopilotRun>(`/autopilot-runs/${id}/pause`),
+  resume: (id: number) => http.post<AutopilotRun>(`/autopilot-runs/${id}/resume`),
+  stop:   (id: number) => http.post<AutopilotRun>(`/autopilot-runs/${id}/stop`),
+  remove: (id: number) => http.delete(`/autopilot-runs/${id}`),
 }
 
 export const accessApi = {

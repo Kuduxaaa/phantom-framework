@@ -17,7 +17,12 @@ from urllib.parse import quote
 
 PINNED = re.compile(r'^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*===?\s*([A-Za-z0-9][A-Za-z0-9.!+_-]*)\s*(?:[;\\#].*)?$')
 
-PURL = {'npm': 'npm', 'PyPI': 'pypi', 'Packagist': 'composer', 'crates.io': 'cargo'}
+PURL = {'npm': 'npm', 'PyPI': 'pypi', 'Packagist': 'composer', 'crates.io': 'cargo', 'Go': 'golang', 'Maven': 'maven', 'RubyGems': 'gem', 'NuGet': 'nuget'}
+"""
+OSV's ecosystem name for each package URL type this reads. A lock file
+only ever pins the first four; a bill of materials (`formats/sbom.py`)
+can also carry the rest.
+"""
 
 
 @dataclass(frozen=True, order=True)

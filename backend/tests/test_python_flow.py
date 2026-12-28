@@ -98,3 +98,54 @@ def test_a_row_names_both_lines_and_masks_secrets() -> None:
     assert (row['title'], row['affected_url'], row['affected_parameter'], row['confidence']) == ('SQL injection in source code', 'app/views.py', 'view()', 'tentative')
     assert 'line 4: `db.execute` receives the value read on line 3' in row['description'] and 'line 5' in row['description']
     assert row['poc'].startswith('3: q = request.args') and token not in str(row)
+
+
+def test_a_value_passed_to_a_module_level_function_is_followed() -> None:
+    text = f'{FLASK}def view():\n    q = request.args["q"]\n    helper(q)\n\ndef helper(value):\n    db.execute("select " + value)\n'
+    found = python_flows(text)
+
+    assert [(item['kind'].cwe, item['function'], item['line'], item['source']) for item in found] == [('CWE-89', 'helper()', 7, 3)]
+
+
+def test_the_helper_is_not_flagged_when_nothing_tainted_reaches_it() -> None:
+    text = 'def view():\n    q = "fixed"\n    helper(q)\n\ndef helper(value):\n    db.execute("select " + value)\n'
+
+    assert python_flows(text) == []
+
+
+def test_a_keyword_argument_is_matched_to_its_parameter() -> None:
+    text = f'{FLASK}def view():\n    q = request.args["q"]\n    helper(value=q)\n\ndef helper(value):\n    db.execute("select " + value)\n'
+
+    assert [item['kind'].cwe for item in python_flows(text)] == ['CWE-89']
+
+
+def test_a_starred_argument_breaks_positional_correspondence() -> None:
+    text = f'{FLASK}def view():\n    q = request.args["q"]\n    extra = [1]\n    helper(*extra, q)\n\ndef helper(a, b):\n    db.execute("select " + b)\n'
+
+    assert python_flows(text) == []
+
+
+def test_a_method_call_is_not_followed_into_its_class() -> None:
+    text = f'{FLASK}class V:\n    def view(self):\n        q = request.args["q"]\n        self.helper(q)\n\n    def helper(self, value):\n        db.execute("select " + value)\n'
+
+    assert python_flows(text) == []
+
+
+def test_propagation_crosses_more_than_one_call() -> None:
+    text = f'{FLASK}def view():\n    q = request.args["q"]\n    helper1(q)\n\ndef helper1(value):\n    helper2(value)\n\ndef helper2(x):\n    db.execute("select " + x)\n'
+    found = python_flows(text)
+
+    assert [(item['kind'].cwe, item['function']) for item in found] == [('CWE-89', 'helper2()')]
+
+
+def test_a_self_recursive_helper_does_not_hang_and_still_reports_its_own_sink() -> None:
+    text = f'{FLASK}def view():\n    q = request.args["q"]\n    helper(q, 0)\n\ndef helper(value, n):\n    if n > 3:\n        db.execute("select " + value)\n    else:\n        helper(value, n + 1)\n'
+    found = python_flows(text)
+
+    assert [(item['kind'].cwe, item['function']) for item in found] == [('CWE-89', 'helper()')]
+
+
+def test_a_name_defined_twice_at_module_level_is_not_guessed_at() -> None:
+    text = f'{FLASK}def view():\n    q = request.args["q"]\n    helper(q)\n\ndef helper(value):\n    db.execute("select " + value)\n\ndef helper(value):\n    pass\n'
+
+    assert python_flows(text) == []

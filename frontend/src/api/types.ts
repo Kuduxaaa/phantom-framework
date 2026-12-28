@@ -520,7 +520,7 @@ export interface DuplicateGroup {
   findings:   Finding[]
 }
 
-export type FindingImportFormat = 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap' | 'dependencies'
+export type FindingImportFormat = 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap' | 'dependencies' | 'sbom'
 
 export interface FindingImportInput {
   format:     FindingImportFormat
@@ -537,8 +537,18 @@ export interface FindingImportResult {
   errors:      { row: number; reason: string }[]
   error_count: number
   preview:     { row: number; title: string; severity: string; target: string; existing: boolean }[]
+  fresh:       { row: number; title: string; severity: string; target: string; returned: boolean }[]
   notes:       string[]
   dry_run:     boolean
+}
+
+export interface CodeSource {
+  id:                    number
+  name:                  string
+  url:                   string
+  auth:                  'basic' | 'ssh' | null
+  host_key_fingerprint:  string | null
+  created_at:            string
 }
 
 export interface FindingRequestItem {

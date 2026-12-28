@@ -9,16 +9,20 @@ Definitions are never sent from here: opening one makes a Repeater tab,
 where scope, the engagement rules and the emergency stop apply.
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import delete, func, select
 
 from app.core.agents.context import current_principal, require
 from app.core.agents.permissions import Action, Resource
+from app.core.collections.graphql_import import collection_items as graphql_collection_items
+from app.core.collections.openapi_import import collection_items as openapi_collection_items
+from app.core.collections.postman_import import collection_items as postman_collection_items
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.models import RequestCollection, RequestCollectionItem
 from app.schemas.collections import (
-    EXPORT_FORMAT, CollectionCreate, CollectionDetail, CollectionExport, RequestCollectionRead, CollectionUpdate, ItemInput, CollectionItemRead, ItemUpdate,
+    EXPORT_FORMAT, CollectionCreate, CollectionDetail, CollectionExport, GraphQlImportResult, OpenApiImportResult, PostmanImportResult, RequestCollectionRead, CollectionUpdate, ItemInput,
+    CollectionItemRead, ItemUpdate,
 )
 from app.schemas.repeater.fields import TabSettings
 from app.services.base import BaseService
@@ -30,6 +34,8 @@ EVENT = 'collection.updated'
 MAX_COLLECTIONS = 200
 
 MAX_ITEMS = 500
+
+PREVIEW_OPERATIONS = 20
 
 
 def actor() -> str:
@@ -257,3 +263,91 @@ class CollectionService(BaseService):
         await self.changed(created.id, 'imported')
 
         return await self.read(await self.owned(created.id))
+
+    async def import_openapi(self, name: str, description: Optional[str], content: str, base_url: Optional[str], dry_run: bool) -> OpenApiImportResult:
+        """
+        Create a collection from an OpenAPI or Swagger description: one
+        request definition per operation, or preview it with `dry_run`.
+
+        Raises:
+            InvalidValueError: Not a description, no base URL, too many
+                operations, or (when not a dry run) too many collections.
+        """
+
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
+
+        items = openapi_collection_items(content, base_url)
+        preview = [item.name for item in items[:PREVIEW_OPERATIONS]]
+
+        if dry_run:
+            return OpenApiImportResult(dry_run=True, operations=len(items), preview=preview)
+
+        created = await self.create(CollectionCreate(name=name, description=description))
+
+        for index, item in enumerate(items):
+            self.session.add(RequestCollectionItem(collection_id=created.id, position=index, actor=actor(), **item_values(item)))
+
+        await self.commit()
+        await self.changed(created.id, 'imported')
+
+        return OpenApiImportResult(dry_run=False, operations=len(items), preview=preview, collection=await self.get(created.id))
+
+    async def import_postman(self, name: str, description: Optional[str], content: str, dry_run: bool) -> PostmanImportResult:
+        """
+        Create a collection from a Postman collection export: one request
+        definition per request item, folders read recursively, or
+        preview it with `dry_run`.
+
+        Raises:
+            InvalidValueError: Not a collection, a request's url is not
+                an absolute http(s) one, too many requests, or (when not
+                a dry run) too many collections.
+        """
+
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
+
+        items = postman_collection_items(content)
+        preview = [item.name for item in items[:PREVIEW_OPERATIONS]]
+
+        if dry_run:
+            return PostmanImportResult(dry_run=True, requests=len(items), preview=preview)
+
+        created = await self.create(CollectionCreate(name=name, description=description))
+
+        for index, item in enumerate(items):
+            self.session.add(RequestCollectionItem(collection_id=created.id, position=index, actor=actor(), **item_values(item)))
+
+        await self.commit()
+        await self.changed(created.id, 'imported')
+
+        return PostmanImportResult(dry_run=False, requests=len(items), preview=preview, collection=await self.get(created.id))
+
+    async def import_graphql(self, name: str, description: Optional[str], content: str, base_url: str, dry_run: bool) -> GraphQlImportResult:
+        """
+        Create a collection from a GraphQL introspection result: one
+        request definition per query or mutation root field with a
+        usable selection, or preview it with `dry_run`.
+
+        Raises:
+            InvalidValueError: Not an introspection result, no base
+                URL, too many operations, or (when not a dry run) too
+                many collections.
+        """
+
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
+
+        items = graphql_collection_items(content, base_url)
+        preview = [item.name for item in items[:PREVIEW_OPERATIONS]]
+
+        if dry_run:
+            return GraphQlImportResult(dry_run=True, operations=len(items), preview=preview)
+
+        created = await self.create(CollectionCreate(name=name, description=description))
+
+        for index, item in enumerate(items):
+            self.session.add(RequestCollectionItem(collection_id=created.id, position=index, actor=actor(), **item_values(item)))
+
+        await self.commit()
+        await self.changed(created.id, 'imported')
+
+        return GraphQlImportResult(dry_run=False, operations=len(items), preview=preview, collection=await self.get(created.id))

@@ -142,6 +142,7 @@ const scans = {
     reflection: 'Reflected input',
     headers:    'Security headers',
     injection:  'SQL injection',
+    nosqli:     'NoSQL injection',
     redirect:   'Open redirect',
     traversal:  'Path traversal',
     ssti:       'Template injection',

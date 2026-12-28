@@ -41,6 +41,7 @@ import PLinkToFindingModal from '@/components/findings/PLinkToFindingModal.vue'
 import PExportReview from '@/components/molecules/PExportReview.vue'
 import { useExportReviewStore } from '@/stores/exportReview'
 import PNewSignatureModal from '@/components/organisms/PNewSignatureModal.vue'
+import PSourceCheckModal from '@/components/targets/PSourceCheckModal.vue'
 import PTagManager from '@/components/annotations/PTagManager.vue'
 import PShortcutsSheet from '@/components/organisms/PShortcutsSheet.vue'
 import PHaltBanner from '@/components/organisms/PHaltBanner.vue'
@@ -259,6 +260,7 @@ function skipToContent(): void {
         <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PLinkToFindingModal v-if="ui.dialog?.name === 'linkFinding'" :open="true" :flow-ids="(ui.dialog.props.flowIds as number[]) ?? []" :label="ui.dialog.props.label as string" @update:open="closeDialog" />
         <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+        <PSourceCheckModal v-if="ui.dialog?.name === 'sourceCheck'" :open="true" :target-id="(ui.dialog.props.targetId as number)" @update:open="closeDialog" />
         <PTagManager v-if="ui.dialog?.name === 'tags'" :open="true" @update:open="closeDialog" />
         <PShortcutsSheet v-if="ui.dialog?.name === 'shortcuts'" :open="true" @update:open="closeDialog" />
 

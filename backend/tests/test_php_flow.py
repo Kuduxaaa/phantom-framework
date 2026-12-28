@@ -95,6 +95,65 @@ def test_what_was_made_safe_is_not_reported(name: str) -> None:
     assert [(item['line'], item['kind'].cwe) for item in php_flows(f'<?php\n{SAFE[name]}\n')] == []
 
 
+def test_a_value_passed_to_a_plain_function_is_followed() -> None:
+    code = "function helper($value) { global $c; mysqli_query($c, 'SELECT ' . $value); }\n$q = $_GET['q'];\nhelper($q);"
+    found = php_flows(f'<?php\n{code}\n')
+
+    assert [(item['kind'].cwe, item['function']) for item in found] == [('CWE-89', 'helper()')]
+
+
+def test_the_helper_is_not_flagged_when_nothing_tainted_reaches_it() -> None:
+    code = "function helper($value) { global $c; mysqli_query($c, 'SELECT ' . $value); }\nhelper('fixed');"
+
+    assert php_flows(f'<?php\n{code}\n') == []
+
+
+def test_a_method_call_is_not_followed_into_its_class() -> None:
+    code = "class V { function view() { $q = $_GET['q']; $this->helper($q); } function helper($value) { global $c; mysqli_query($c, 'SELECT ' . $value); } }"
+
+    assert php_flows(f'<?php\n{code}\n') == []
+
+
+def test_propagation_crosses_more_than_one_call() -> None:
+    code = (
+        "function helper1($value) { helper2($value); }\n"
+        "function helper2($x) { global $c; mysqli_query($c, 'SELECT ' . $x); }\n"
+        "$q = $_GET['q'];\nhelper1($q);"
+    )
+    found = php_flows(f'<?php\n{code}\n')
+
+    assert [(item['kind'].cwe, item['function']) for item in found] == [('CWE-89', 'helper2()')]
+
+
+def test_a_self_recursive_helper_does_not_hang_and_still_reports_its_own_sink() -> None:
+    code = (
+        "function helper($value, $n) {\n"
+        "  global $c;\n"
+        "  if ($n > 3) { mysqli_query($c, 'SELECT ' . $value); }\n"
+        "  else { helper($value, $n + 1); }\n"
+        "}\n$q = $_GET['q'];\nhelper($q, 0);"
+    )
+    found = php_flows(f'<?php\n{code}\n')
+
+    assert [(item['kind'].cwe, item['function']) for item in found] == [('CWE-89', 'helper()')]
+
+
+def test_a_variadic_parameter_is_not_followed() -> None:
+    code = "function helper(...$values) { global $c; mysqli_query($c, 'SELECT ' . $values[0]); }\n$q = $_GET['q'];\nhelper($q);"
+
+    assert php_flows(f'<?php\n{code}\n') == []
+
+
+def test_a_name_defined_twice_is_not_guessed_at() -> None:
+    code = (
+        "function helper($value) { global $c; mysqli_query($c, 'SELECT ' . $value); }\n"
+        "function helper($value) {}\n"
+        "$q = $_GET['q'];\nhelper($q);"
+    )
+
+    assert php_flows(f'<?php\n{code}\n') == []
+
+
 def test_a_project_names_the_lines_and_counts_what_it_could_not_read() -> None:
     found = read_source(archive({
         'web/item.php':   "<h1>Item</h1>\n<?php\nfunction item($db) {\n    $id = $_GET['id'];\n\n    return $db->query('SELECT * FROM t WHERE id = ' . $id);\n}\n",

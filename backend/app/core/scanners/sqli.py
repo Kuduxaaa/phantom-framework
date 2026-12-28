@@ -152,7 +152,13 @@ def _json_body(body: Dict[str, Any], name: str, value: str) -> str:
     return json.dumps({**body, name: value})
 
 
-def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int, path_points: Any = (), json_points: Any = (), form_defaults: Any = None) -> List[Dict[str, Any]]:
+def _cookie_header(jar: List[Tuple[str, str]], target: str, value: str) -> str:
+    return '; '.join(f'{name}={value if name == target else current}' for name, current in jar)
+
+
+def plan(
+    endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int, path_points: Any = (), json_points: Any = (), form_defaults: Any = None, cookies: Any = (),
+) -> List[Dict[str, Any]]:
     """
     One test per parameter the crawl found, each built around the value the
     crawl saw in that parameter.
@@ -164,7 +170,9 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
     same way, injected into the path. Each top-level field of a JSON request
     body seen in traffic is tested in its own body, the other fields left as
     observed, so the scanner reaches an application's JSON API, not only its
-    query parameters and forms.
+    query parameters and forms. Each cookie the session currently carries is
+    tested too, the rest of the jar sent as it is, against the scan's base
+    address.
 
     Args:
         endpoints: Injection paths like `/search?q={{payload}}`.
@@ -176,6 +184,7 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
             the template a path with `{{payload}}` for the segment.
         json_points: JSON requests `{method, path, body}`, the body a flat
             object, from captured traffic.
+        cookies: `(name, value)` pairs the session currently carries.
 
     Returns:
         `{method, parameter, affected_url, value, requests}`, where requests
@@ -251,6 +260,33 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
                 'requests':     requests,
                 'timing':       timing,
             })
+
+    jar = [(name, value) for name, value in cookies if name and value]
+    seen: set = set()
+
+    for target, value in jar:
+        if target in seen or len(out) >= limit:
+            continue
+
+        seen.add(target)
+        requests = {'base': {'url': base_url, 'body': None, 'headers': {'Cookie': _cookie_header(jar, target, value)}}}
+
+        for label, add in SUFFIXES:
+            requests[label] = {'url': base_url, 'body': None, 'headers': {'Cookie': _cookie_header(jar, target, f'{value}{add}')}}
+
+        timing = [
+            {'slow': {'url': base_url, 'body': None, 'headers': {'Cookie': _cookie_header(jar, target, f'{value}{slow}')}}, 'control': {'url': base_url, 'body': None, 'headers': {'Cookie': _cookie_header(jar, target, f'{value}{ctrl}')}}}
+            for _label, slow, ctrl in TIMINGS
+        ]
+
+        out.append({
+            'method':       'GET',
+            'parameter':    f'cookie:{target}',
+            'affected_url': base_url,
+            'value':        value,
+            'requests':     requests,
+            'timing':       timing,
+        })
 
     return out
 

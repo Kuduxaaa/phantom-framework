@@ -291,6 +291,21 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   workstation's own API or `/mcp` on this machine, by any address or
   name that resolves to it.
 - Docker Compose deployment, loopback-only by default.
+- **Autopilot** (migrations `38fc9aad12bc`, `b0da18b96a33`): a run takes a
+  target, an optional URL and goal, starts a scan with the research stage
+  on, waits for it to finish, independently re-verifies every finding
+  against its status and confidence, and writes a PENTEST report from
+  what it proved; the report's limitations section lists what it could
+  not confirm and which checks were skipped. Whether research approves
+  its own data-changing test requests or waits for a yes in the scan's
+  Research tab is the run's own choice (`unattended`, on by default); the
+  run itself always needs no attention either way. A run can be paused,
+  resumed, stopped or deleted once finished, stays inside the same scope
+  and engagement gate as an ordinary scan, and is cancelled by Emergency
+  Stop. REST `/autopilot-runs`, MCP tools (`autopilot_start`,
+  `autopilot_list`, `autopilot_get`, `autopilot_pause`,
+  `autopilot_resume`, `autopilot_stop`, `autopilot_delete`), and a page
+  at Autopilot. See `docs/guides/autopilot.md`.
 
 ---
 
@@ -340,6 +355,13 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 - [x] Scans can be paused and resumed: a paused scan stops before its next
       request and keeps its worker; a pause lasts until Phantom stops
       (`test_scan_pause.py`, `docs/guides/scans.md`).
+- [ ] Autopilot can wait for a yes on each of its research's data-changing
+      test requests instead of approving them on its own, but that is an
+      all-or-nothing choice made once, before the run starts, not a
+      per-action distinction between destructive and harmless ones; it has
+      no code context (it tests the live application only, not a reviewed
+      source tree), and its goal and approval mode cannot be changed once
+      a run has started; see `docs/guides/autopilot.md`.
 
 ---
 

@@ -22,9 +22,10 @@ interface Props {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  open:   []
-  rescan: []
-  scan:   []
+  open:        []
+  rescan:      []
+  scan:        []
+  checkSource: []
 }>()
 
 const targets = useTargetsStore()
@@ -65,6 +66,7 @@ async function remove(): Promise<void> {
     <div v-else key="actions" class="p-target-hero__actions">
       <PMoreMenu>
         <DropdownMenuItem v-if="scanned" @select="emit('rescan')">Re-scan</DropdownMenuItem>
+        <DropdownMenuItem @select="emit('checkSource')">Check source code…</DropdownMenuItem>
         <DropdownMenuItem @select="confirming = true">Delete target…</DropdownMenuItem>
       </PMoreMenu>
       <PButton v-if="canOpen" variant="secondary" @click="emit('open')">

@@ -24,6 +24,9 @@ import { onMenuKey } from '@/utils/menuKey'
 import { requestCollectionMenu, type CollectionRowAction } from '@/utils/menus/collection'
 import { counted } from '@/utils/scanView'
 import PCollectionItems from './PCollectionItems.vue'
+import PImportGraphqlModal from './PImportGraphqlModal.vue'
+import PImportOpenApiModal from './PImportOpenApiModal.vue'
+import PImportPostmanModal from './PImportPostmanModal.vue'
 
 const emit = defineEmits<{ opened: [] }>()
 
@@ -39,6 +42,9 @@ const renaming = ref<number | null>(null)
 const renameText = ref<string>('')
 const confirming = ref<number | null>(null)
 const picker = ref<HTMLInputElement | null>(null)
+const importingOpenApi = ref<boolean>(false)
+const importingPostman = ref<boolean>(false)
+const importingGraphql = ref<boolean>(false)
 
 const menuItems = requestCollectionMenu()
 
@@ -142,6 +148,21 @@ function importFile(event: Event): Promise<void> {
   })
 }
 
+function onOpenApiImported(row: RequestCollection): void {
+  openId.value = row.id
+  void attempt(load)
+}
+
+function onPostmanImported(row: RequestCollection): void {
+  openId.value = row.id
+  void attempt(load)
+}
+
+function onGraphqlImported(row: RequestCollection): void {
+  openId.value = row.id
+  void attempt(load)
+}
+
 function saveTab(): Promise<void> {
   return attempt(async () => {
     const tab = repeater.activeDetail
@@ -229,6 +250,9 @@ onUnmounted(stop)
       <div class="p-collections__foot">
         <PButton variant="ghost" size="sm" @click="picker?.click()">Import JSON…</PButton>
         <input ref="picker" type="file" accept="application/json,.json" hidden @change="importFile" />
+        <PButton variant="ghost" size="sm" @click="importingOpenApi = true">Import OpenAPI…</PButton>
+        <PButton variant="ghost" size="sm" @click="importingPostman = true">Import Postman…</PButton>
+        <PButton variant="ghost" size="sm" @click="importingGraphql = true">Import GraphQL…</PButton>
       </div>
     </aside>
 
@@ -248,6 +272,10 @@ onUnmounted(stop)
       <p v-else class="p-collections__empty is-main">Collections keep requests you send again and again: a login, the API calls of a feature, a test sequence. Name a new one under New collection.</p>
     </section>
   </div>
+
+  <PImportOpenApiModal v-model:open="importingOpenApi" @imported="onOpenApiImported" />
+  <PImportPostmanModal v-model:open="importingPostman" @imported="onPostmanImported" />
+  <PImportGraphqlModal v-model:open="importingGraphql" @imported="onGraphqlImported" />
 </template>
 
 <style scoped src="./collections.css"></style>

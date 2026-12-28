@@ -114,6 +114,12 @@ Both formats render the same sections. Finding sections are numbered
   with their headers, bodies decoded. Headers are cut to 4,000
   characters and a body to 3,000, with a line saying how many are left
   out; a binary body is named by its size and type.
+- A finding recorded as **tentative** (a suspected lead, such as a
+  version match, not independently proven) carries a Confidence line of
+  its own among its facts, in every format and on the standalone HTML/PDF
+  page; a `firm` or `certain` finding is unchanged, since there is
+  nothing notable to add. The report editor's own card for a finding
+  tags a tentative one the same way, next to its severity and status.
 - References become the text a reader sees (alias, else label, else
   `(removed kind)`); code is left as written.
 - **Markdown** starts with a YAML front matter (title, template, status,

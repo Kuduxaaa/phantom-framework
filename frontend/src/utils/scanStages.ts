@@ -25,7 +25,7 @@ const CHECKS = 'checks'
  * share one stage: each is short, and a column for every one leaves no
  * room for a name.
  */
-export const BUILT_IN = ['reflection', 'headers', 'injection', 'redirect', 'traversal', 'ssti', 'cmdi', 'phpi', 'xpathi', 'xxe', 'ssrf'] as const
+export const BUILT_IN = ['reflection', 'headers', 'injection', 'nosqli', 'redirect', 'traversal', 'ssti', 'cmdi', 'phpi', 'xpathi', 'xxe', 'ssrf'] as const
 
 export type BuiltIn = typeof BUILT_IN[number]
 

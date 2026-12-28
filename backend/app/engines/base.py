@@ -143,6 +143,18 @@ class ScanContext:
 
         return list(self.artifacts.get(kind, []))
 
+    def cookies(self) -> List[Tuple[str, str]]:
+        """
+        `(name, value)` pairs the scan's HTTP client currently carries
+        in its session jar, so an engine can test a cookie's value the
+        same way it tests a parameter's. Empty for an `http` that
+        tracks no session cookies (most test doubles).
+        """
+
+        jar = getattr(self.http, 'session_cookies', None)
+
+        return [(cookie.name, cookie.value) for cookie in jar.jar] if jar is not None else []
+
 
 class Engine(ABC):
     """

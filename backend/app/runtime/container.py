@@ -20,6 +20,7 @@ from app.engines import engine_registry
 from app.engines.registry import EngineRegistry
 from app.models import current_workspace
 from app.runtime.agents import AgentRuntime
+from app.runtime.autopilot import AutopilotRuntime
 from app.runtime.bridge import BridgeRuntime
 from app.runtime.browser import BrowserRuntime
 from app.runtime.browser_drive import BrowserDriveRuntime
@@ -70,6 +71,7 @@ class Container:
         recon: The recon runs being carried out.
         oob: Out-of-band callback tokens and the interactions they got.
         sandbox: The containers the agent's external tools run in.
+        autopilot: The autopilot runs going on this workstation.
     """
 
     settings:        Settings
@@ -77,6 +79,7 @@ class Container:
     bus:             EventBus
     registry:        EngineRegistry
     runner:          ScanRunner
+    autopilot:       AutopilotRuntime
     proxy:           ProxyRuntime
     intruder:        IntruderRuntime
     access:          AccessRuntime
@@ -173,6 +176,7 @@ class Container:
         providers = ProviderRuntime(session_factory, bus, agents, bridge, settings)
         runner.research = ResearchRuntime(session_factory, bus, settings, providers, agents, safety, engagement)
         browser = BrowserRuntime(settings.BROWSER_DIR, settings.BROWSER_EXECUTABLE, settings.BROWSER_HEADLESS, proxy)
+        autopilot = AutopilotRuntime(session_factory, bus, runner, engine_registry)
 
         return cls(
             settings        = settings,
@@ -195,6 +199,7 @@ class Container:
             drive           = BrowserDriveRuntime(browser, proxy, bus, safety),
             oob             = oob,
             sandbox         = SandboxRuntime(settings),
+            autopilot       = autopilot,
         )
 
     async def start(self) -> None:
@@ -228,6 +233,7 @@ class Container:
         await self.intruder.recover()
         await self.access.recover()
         await self.recon.recover()
+        await self.autopilot.recover()
         await self.bridge.start()
         await self.providers.start()
 
@@ -241,6 +247,7 @@ class Container:
         await self.providers.stop()
         await self.bridge.stop()
         await self.repeater.close()
+        await self.autopilot.close()
         await self.recon.close()
         await self.access.close()
         await self.intruder.close()

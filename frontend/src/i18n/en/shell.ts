@@ -21,6 +21,7 @@ const shell = {
     proxy:      'Proxy',
     targets:    'Targets',
     scans:      'Scans',
+    autopilot:  'Autopilot',
     assets:     'Assets',
     recon:      'Recon',
     browser:    'Browser',
@@ -54,7 +55,7 @@ const shell = {
     resume:   'Resume active work',
     resumed:  'Active work allowed again; paused attacks stay paused',
     stop:     'Stop all active work',
-    stopSub:  'Cancel scans and recon, pause attacks, cancel sends',
+    stopSub:  'Cancel scans, recon and autopilot runs, pause attacks, cancel sends',
     stopped:  'Everything active was stopped',
   },
 

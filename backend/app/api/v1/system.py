@@ -109,9 +109,9 @@ async def halt_state(container: ContainerDep) -> Dict[str, Any]:
 @router.post('/halt')
 async def halt(request: Request, payload: HaltRequest, session: SessionDep, container: ContainerDep) -> Dict[str, Any]:
     """
-    Stop all active work now (user only): cancel scans, pause Intruder
-    attacks, cancel Repeater sends, and refuse new active work until
-    resumed. Announces `safety.halt`.
+    Stop all active work now (user only): cancel scans and autopilot
+    runs, pause Intruder attacks, cancel Repeater sends, and refuse new
+    active work until resumed. Announces `safety.halt`.
     """
 
     refuse_agents(request, 'The emergency stop')

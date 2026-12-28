@@ -119,6 +119,99 @@ def test_what_was_made_safe_is_not_reported(name: str) -> None:
     assert js_flows(SAFE[name]) == []
 
 
+def test_a_value_passed_to_a_plain_function_is_followed() -> None:
+    code = "function helper(value) { db.query('select ' + value); }\nconst q = req.query.id;\nhelper(q);\n"
+    item, = js_flows(code)
+
+    assert (item['kind'].cwe, item['function']) == ('CWE-89', 'helper()')
+
+
+def test_a_value_passed_to_a_named_arrow_is_followed() -> None:
+    code = "const helper = (value, other) => { db.query('select ' + value); };\nconst q = req.query.id;\nhelper(q, 1);\n"
+    item, = js_flows(code)
+
+    assert (item['kind'].cwe, item['function']) == ('CWE-89', 'helper()')
+
+
+def test_the_helper_is_not_flagged_when_nothing_tainted_reaches_it() -> None:
+    code = "function helper(value) { db.query('select ' + value); }\nhelper('safe');\n"
+
+    assert js_flows(code) == []
+
+
+def test_a_method_call_is_not_followed_into_its_class() -> None:
+    code = "class C { helper(value) { db.query('select ' + value); } }\nconst q = req.query.id;\nconst c = new C();\nc.helper(q);\n"
+
+    assert js_flows(code) == []
+
+
+def test_propagation_crosses_more_than_one_call() -> None:
+    code = "function inner(value) { db.query('select ' + value); }\nfunction outer(value) { inner(value); }\nconst q = req.query.id;\nouter(q);\n"
+    item, = js_flows(code)
+
+    assert (item['kind'].cwe, item['function']) == ('CWE-89', 'inner()')
+
+
+def test_a_self_recursive_helper_does_not_hang_and_still_reports_its_own_sink() -> None:
+    code = (
+        "function helper(value, n) { if (n > 3) { db.query('select ' + value); } else { helper(value, n + 1); } }\n"
+        "const q = req.query.id;\nhelper(q, 0);\n"
+    )
+    item, = js_flows(code)
+
+    assert (item['kind'].cwe, item['function']) == ('CWE-89', 'helper()')
+
+
+def test_a_rest_parameter_is_not_followed() -> None:
+    code = "function helper(...values) { db.query('select ' + values[0]); }\nconst q = req.query.id;\nhelper(q);\n"
+
+    assert js_flows(code) == []
+
+
+def test_a_destructured_parameter_is_not_followed() -> None:
+    code = "function helper({ value }) { db.query('select ' + value); }\nconst q = req.query.id;\nhelper({ value: q });\n"
+
+    assert js_flows(code) == []
+
+
+def test_a_name_defined_twice_is_not_guessed_at() -> None:
+    code = (
+        "function helper(value) { db.query('select ' + value); }\n"
+        "function helper(value) { return value; }\n"
+        "const q = req.query.id;\nhelper(q);\n"
+    )
+
+    assert js_flows(code) == []
+
+
+def test_a_finding_inside_a_named_function_is_attributed_to_it() -> None:
+    code = "function helper() { const q = req.query.id; db.query('select ' + q); }\nhelper();\n"
+    item, = js_flows(code)
+
+    assert item['function'] == 'helper()'
+
+
+def test_a_statement_right_after_a_function_with_no_semicolon_is_still_read() -> None:
+    code = "function noop() { return 1; }\nconst q = req.query.id;\ndb.query('select ' + q);\n"
+    item, = js_flows(code)
+
+    assert (item['kind'].cwe, item['function']) == ('CWE-89', 'the module')
+
+
+def test_a_typescript_return_type_does_not_hide_the_function_or_its_body() -> None:
+    code = "function helper(value: string): Promise<void> { db.query('select ' + value); }\nconst q = req.query.id;\nhelper(q);\n"
+    item, = js_flows(code)
+
+    assert (item['kind'].cwe, item['function']) == ('CWE-89', 'helper()')
+
+
+def test_an_overload_signature_with_no_body_is_not_confused_with_a_later_one() -> None:
+    code = "function helper(value: string): void;\nfunction other() { const q = req.query.id; db.query('select ' + q); }\nother();\n"
+    item, = js_flows(code)
+
+    assert (item['kind'].cwe, item['function']) == ('CWE-89', 'other()')
+
+
 def test_a_typescript_source_is_analysed_and_a_built_bundle_is_left_out() -> None:
     found = read_source(archive({
         'src/view.ts':        'export function render(hash: string): void {\n    const q = location.hash;\n\n    document.getElementById("out").innerHTML = q;\n}\n',
