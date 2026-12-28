@@ -5,12 +5,16 @@ Every request passes the same checks in the same order, whatever the
 model says: the scan's bounds, never the workstation itself, the scan's
 own limits, and the user's yes for a method that changes data. Then it
 goes out as a replay, so the emergency stop, the engagement rules and the
-request history hold as for any other. Redirects are not followed.
+request history hold as for any other. Redirects are followed when the
+model asks, each hop scope-checked.
 """
 
+import json
+import re
+import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from app.core.pacing import Pace
 from app.core.exceptions import PhantomError
@@ -18,10 +22,10 @@ from app.core.intruder.request import host_of
 from app.core.redaction import redact_flow, redact_text
 from app.core.redaction.patterns import is_sensitive_header
 from app.core.research.functions import SAFE_METHODS, Request
-from app.core.research.proof import Expect, passes
+from app.core.research.proof import Expect, failed_checks, passed_checks, passes
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
-from app.core.sessions.profile import ProfileValues, apply_profile
+from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile, matching_cookies, parse_cookie_header
 from app.core.sign_out import signs_out
 from app.engines.http import address_key
 from app.mcp.guards import refuse_workstation_control
@@ -34,6 +38,11 @@ from app.services.session_profile_service import SessionProfileService
 BODY_SHOWN = 6_000
 
 REPEATS = 2
+
+OOB_WAIT = 6.0
+"""
+Seconds to wait for out-of-band callbacks after a proof request.
+"""
 
 RESERVED = REPEATS + 1
 """
@@ -61,6 +70,7 @@ class Site:
         headers: The user's extra headers.
         avoid: Addresses known to end the scan's session.
         agent: An agent started the scan, not the user.
+        oob: Out-of-band callback store, when callbacks are available.
     """
 
     scan_id:    int
@@ -76,6 +86,7 @@ class Site:
     unattended: bool = False
     seen:       Optional[Callable[[FlowDetail], Awaitable[None]]] = None
     pace:       Optional[Pace] = None
+    oob:        Any = None
 
 
 def shown(flow: FlowDetail) -> Dict[str, Any]:
@@ -114,6 +125,11 @@ class Sender:
         self.limit = limit
         self.sent = 0
         self.flows: Set[int] = set()
+        # Cookie jar per account: cookies the target set during research
+        # are kept and sent back with the next request of the same account,
+        # so the model does not have to read Set-Cookie and add a Cookie
+        # header itself.
+        self.cookie_jar: Dict[str, List[JarCookie]] = {}
 
     @property
     def left(self) -> int:
@@ -185,11 +201,48 @@ class Sender:
         profile_id = self.site.profile_id if own else None if request.account == 'none' else int(request.account)
 
         if profile_id is None:
-            return headers
+            return self._with_jar(headers, request.account, url)
 
         parts = urlsplit(url)
 
-        return apply_profile(headers, parts.hostname or '', parts.path or '/', await self.account(profile_id))
+        return self._with_jar(apply_profile(headers, parts.hostname or '', parts.path or '/', await self.account(profile_id)), request.account, url)
+
+    def _with_jar(self, headers: List[Tuple[str, str]], account: str, url: str) -> List[Tuple[str, str]]:
+        """
+        Merge the cookies the target set during research into the Cookie
+        header, so the model does not have to manage cookies itself.
+        """
+
+        jar = self.cookie_jar.get(account)
+
+        if not jar:
+            return headers
+
+        parts = urlsplit(url)
+        host = parts.hostname or ''
+        path = parts.path or '/'
+        matched = matching_cookies(jar, host, path)
+
+        if not matched:
+            return headers
+
+        names = {cookie.name for cookie in matched}
+        existing: List[Tuple[str, str]] = []
+        result: List[Tuple[str, str]] = []
+
+        for name, value in headers:
+            if name.lower() == 'cookie':
+                existing.extend(parse_cookie_header(value))
+            else:
+                result.append((name, value))
+
+        kept = [(name, value) for name, value in existing if name not in names]
+        merged = kept + [(cookie.name, cookie.value) for cookie in matched]
+
+        if merged:
+            result.append(('Cookie', '; '.join(f'{name}={value}' for name, value in merged)))
+
+        return result
 
     async def account(self, profile_id: int) -> ProfileValues:
         async with self.runtime.sessions() as session:
@@ -198,6 +251,36 @@ class Sender:
 
             except PhantomError as error:
                 raise Refused(f'Account {profile_id}: {error.message}') from error
+
+    def _encoded(self, request: Request, headers: List[Tuple[str, str]]) -> Tuple[Optional[str], List[Tuple[str, str]]]:
+        """
+        The body and headers as they go out, with structured bodies
+        serialized and their Content-Type set when the model did not.
+        """
+
+        if request.body is not None:
+            return request.body, headers
+
+        names = {name.lower(): index for index, (name, _value) in enumerate(headers)}
+
+        def set_header(name: str, value: str) -> None:
+            index = names.get(name.lower())
+
+            if index is not None:
+                headers[index] = (name, value)
+            else:
+                headers.append((name, value))
+                names[name.lower()] = len(headers) - 1
+
+        if request.body_json is not None:
+            set_header('Content-Type', 'application/json')
+            return json.dumps(request.body_json), headers
+
+        if request.body_form is not None:
+            set_header('Content-Type', 'application/x-www-form-urlencoded')
+            return urlencode(request.body_form), headers
+
+        return None, headers
 
     async def send(self, request: Request, reserve: bool = False) -> FlowDetail:
         """
@@ -221,7 +304,8 @@ class Sender:
         self.sent += 1
 
         try:
-            payload = ReplayRequest(method=request.method, url=url, headers=headers, body=request.body, timeout=self.site.timeout)
+            body, headers = self._encoded(request, headers)
+            payload = ReplayRequest(method=request.method, url=url, headers=headers, body=body, timeout=self.site.timeout, follow_redirects=request.follow_redirects)
 
             async with self.runtime.sessions() as session:
                 flow = await ProxyService(session, self.runtime.bus, self.runtime.safety, self.runtime.engagement).replay(payload)
@@ -236,33 +320,280 @@ class Sender:
         if self.site.seen is not None:
             await self.site.seen(flow)
 
+        # Capture cookies the target set, so the next request of the same
+        # account carries them without the model adding a Cookie header.
+        self._capture_cookies(flow, request.account)
+
         return flow
 
-    async def prove(self, request: Request, control: Request, expect: List[Expect]) -> Tuple[List[FlowDetail], FlowDetail, Optional[str]]:
+    def _capture_cookies(self, flow: FlowDetail, account: str) -> None:
         """
-        Repeat a proof, then its control.
+        Parse Set-Cookie headers from the answer and store the cookies in
+        the per-account jar, scoped by the request host and the cookie's
+        path. A cookie is unique by (name, domain, path), as a browser
+        keeps same-name cookies from different paths; a cookie that
+        already exists for the same (name, domain, path) is replaced. A
+        cookie the server deletes (Max-Age=0 or an Expires in the past)
+        is removed from the jar — only the matching (name, domain, path),
+        not every cookie of that name.
+        """
+
+        if not flow.response_headers:
+            return
+
+        parts = urlsplit(flow.url)
+        host = parts.hostname or ''
+        path = parts.path or '/'
+
+        jar = self.cookie_jar.setdefault(account, [])
+
+        for name, value in flow.response_headers:
+            if name.lower() != 'set-cookie':
+                continue
+
+            cookie_name, cookie_value, cookie_path, max_age, expires = self._parse_set_cookie(value, path)
+
+            if not cookie_name:
+                continue
+
+            # The server asked to delete the cookie: remove only the
+            # matching (name, domain, path), not every cookie of that
+            # name — a browser keeps same-name cookies from other paths.
+            if max_age == 0 or (expires is not None and expires <= time.time()):
+                jar[:] = [cookie for cookie in jar if not (cookie.name == cookie_name and cookie.domain == host and cookie.path == cookie_path)]
+
+                continue
+
+            jar[:] = [cookie for cookie in jar if not (cookie.name == cookie_name and cookie.domain == host and cookie.path == cookie_path)]
+            jar.append(JarCookie(name=cookie_name, value=cookie_value, domain=host, path=cookie_path, host_only=True))
+
+    @staticmethod
+    def _parse_set_cookie(value: str, default_path: str) -> Tuple[str, str, str, int, Optional[float]]:
+        """
+        Parse a Set-Cookie header into (name, value, path, max_age, expires).
+
+        max_age is -1 when not set, 0 when the server deletes the cookie.
+        expires is the absolute time (seconds since epoch) when not set
+        is None.
+        """
+
+        parts = value.split(';')
+        first = parts[0].strip() if parts else ''
+        name, sep, rest = first.partition('=')
+
+        if not name:
+            return '', '', default_path, -1, None
+
+        cookie_value = rest if sep else ''
+        cookie_path = default_path
+        max_age = -1
+        expires: Optional[float] = None
+
+        for attr in parts[1:]:
+            attr = attr.strip()
+
+            if attr.lower().startswith('path='):
+                cookie_path = attr[5:] or '/'
+
+            elif attr.lower().startswith('max-age='):
+                try:
+                    max_age = int(attr[8:])
+                except ValueError:
+                    pass
+
+            elif attr.lower().startswith('expires='):
+                try:
+                    from email.utils import parsedate_to_datetime
+
+                    dt = parsedate_to_datetime(attr[8:])
+                    expires = dt.timestamp() if dt else None
+                except (ValueError, TypeError, OSError):
+                    pass
+
+        return name.strip(), cookie_value, cookie_path, max_age, expires
+
+    async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Tuple[List[Tuple[FlowDetail, int, List[FlowDetail]]], FlowDetail, int, Optional[str], List[List[FlowDetail]]]:
+        """
+        Repeat a proof, then its control. When the proof has steps, the
+        chain runs before each repeat and before the control, with
+        extractors capturing values the next step uses as {{name}}.
 
         Returns:
-            (the repeats, the control, what did not hold or None).
+            (the repeats as (flow, before_count, step_flows) tuples, the
+            control flow, the control's before count, what did not hold
+            or None, the step flows per repeat and the control so a
+            second look can verify the setup worked).
+
+        The before counts are the OOB interaction counts at the time
+        each request was sent, so callback checks only count interactions
+        that arrived AFTER the request. They are returned (not discarded)
+        so verify() can build an accurate per-check matrix for the CHECK
+        model — including callback checks it cannot evaluate itself.
 
         Raises:
             Refused: One of them may not go out.
         """
 
-        repeats = [await self.send(request, reserve=True) for _ in range(REPEATS)]
-        other = await self.send(control, reserve=True)
-        held = [passes(expect, flow) for flow in repeats]
+        # Snapshot the interaction count before each send, so a callback
+        # check only counts interactions that arrived after the request.
+        oob = self.runtime.oob
+        callback_tokens = [check.callback for check in expect if check.type == 'callback' and check.callback]
+
+        def before() -> int:
+            return max((len(oob.interactions(token)) for token in callback_tokens), default=0) if callback_tokens and oob is not None else 0
+
+        async def run_chain(final: Request) -> Tuple[FlowDetail, int, List[FlowDetail]]:
+            """
+            Run the step chain (if any) with variable substitution, then
+            the final request. Returns the final flow, the callback count
+            before it, and the step flows (in order) so a second look can
+            verify the setup worked — not just the final answer.
+            """
+            variables: Dict[str, str] = {}
+            step_flows: List[FlowDetail] = []
+
+            for step in (steps or []):
+                step_request = self._substitute_step(step.request, variables)
+                step_flow = await self.send(step_request, reserve=True)
+                step_flows.append(step_flow)
+
+                for extractor in (step.extractors or []):
+                    value = self._extract_value(extractor, step_flow)
+
+                    if value is not None:
+                        variables[extractor.name] = value
+
+            count = before()
+            final_flow = await self.send(self._substitute_step(final, variables), reserve=True)
+
+            if callback_tokens and oob is not None:
+                for token in callback_tokens:
+                    await oob.wait(token, OOB_WAIT)
+
+            return final_flow, count, step_flows
+
+        repeats: List[Tuple[FlowDetail, int, List[FlowDetail]]] = []
+
+        for _ in range(REPEATS):
+            flow, count, step_flows = await run_chain(request)
+            repeats.append((flow, count, step_flows))
+
+        control_count = before()
+        other_flow, _, control_steps = await run_chain(control)
+
+        held = [await passes(expect, flow, oob, count) for flow, count, _ in repeats]
 
         if not all(held):
-            return repeats, other, f'The request passed its checks {sum(held)} of {REPEATS} times'
+            # Tell the model which checks did not hold, not just how many
+            # times the request passed — so it can fix the proof instead
+            # of guessing what went wrong.
+            failed = await failed_checks(expect, repeats[-1][0], oob, repeats[-1][1])
+            detail = '; '.join(failed) if failed else 'no checks held'
+            return repeats, other_flow, control_count, f'The request passed its checks {sum(held)} of {REPEATS} times: {detail}', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
-        if other.error or not other.status_code:
-            return repeats, other, 'The control got no answer, so it shows nothing'
+        if other_flow.error or not other_flow.status_code:
+            return repeats, other_flow, control_count, 'The control got no answer, so it shows nothing', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
-        if passes(expect, other):
-            return repeats, other, 'The control passed the same checks, so they do not tell the two apart'
+        if await passes(expect, other_flow, oob, control_count):
+            passed = await passed_checks(expect, other_flow, oob, control_count)
+            detail = '; '.join(passed) if passed else 'all checks held'
+            return repeats, other_flow, control_count, f'The control passed the same checks: {detail}. Change the control so it differs in what the claim is about, so it does not pass them.', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
-        return repeats, other, None
+        return repeats, other_flow, control_count, None, [step_flows for _, _, step_flows in repeats] + [control_steps]
+
+    @staticmethod
+    def _substitute_step(request: Request, variables: Dict[str, str]) -> Request:
+        """
+        Replace {{name}} in the request with captured values.
+
+        Raises:
+            ValueError: A {{name}} is in the request but no extractor
+                captured it. Sending the literal would draw a 400 or a
+                wrong answer, so the caller gets a clear error instead —
+                mirroring the fix in work.py _substituted.
+        """
+
+        import re as _re
+
+        pattern = _re.compile(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}')
+
+        missing: List[str] = []
+
+        def replace_in(value: Any) -> Any:
+            if isinstance(value, str):
+                def sub(match: Any) -> str:
+                    name = match.group(1)
+
+                    if name in variables:
+                        return variables[name]
+
+                    missing.append(name)
+
+                    return match.group(0)
+
+                return pattern.sub(sub, value)
+
+            if isinstance(value, dict):
+                return {replace_in(k): replace_in(v) for k, v in value.items()}
+
+            if isinstance(value, list):
+                return [replace_in(item) for item in value]
+
+            return value
+
+        substituted = request.model_copy(update={
+            'url':      replace_in(request.url),
+            'headers':  {replace_in(k): replace_in(v) for k, v in request.headers.items()},
+            'body':     replace_in(request.body) if request.body is not None else None,
+            'body_json': replace_in(request.body_json) if request.body_json is not None else None,
+            'body_form': replace_in(request.body_form) if request.body_form is not None else None,
+        })
+
+        if missing:
+            unique = sorted(set(missing))
+            raise ValueError(f'{{{unique[0]}}} is not set. The extractor on an earlier step did not capture it, or remove the placeholder.' if len(unique) == 1 else f'{{{", ".join(unique)}}} are not set. The extractors on earlier steps did not capture them, or remove the placeholders.')
+
+        return substituted
+
+    def _extract_value(self, extractor: Any, flow: FlowDetail) -> Optional[str]:
+        """
+        Run one extractor on one flow and return the captured value.
+        """
+
+        answer = shown(flow)
+        body = answer.get('body') or ''
+        headers = {name.lower(): value for name, value in (answer.get('headers') or [])}
+
+        if extractor.type == 'regex':
+            for pattern in extractor.regex:
+                match = re.search(pattern, body[:100_000], re.MULTILINE)
+
+                if match:
+                    return match.group(1) if match.groups() else match.group(0)
+
+        elif extractor.type == 'header':
+            return headers.get(extractor.header.lower() if extractor.header else '')
+
+        elif extractor.type == 'json':
+            try:
+                data = json.loads(body) if body else {}
+            except (ValueError, TypeError):
+                return None
+
+            for path in extractor.json_path:
+                current: Any = data
+
+                for part in path.split('.'):
+                    if isinstance(current, dict) and part in current:
+                        current = current[part]
+                    else:
+                        current = None
+                        break
+
+                if current is not None:
+                    return str(current)
+
+        return None
 
 
 def changes_data(*requests: Request) -> bool:

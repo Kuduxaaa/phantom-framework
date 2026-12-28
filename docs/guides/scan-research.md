@@ -33,22 +33,153 @@ The scan's page has a **Research** tab:
 These are short reasons the model states for the record, not a transcript
 of its thinking.
 
+## What the model can do
+
+Beyond sending requests and reading answers, the research model has:
+
+- **Structured bodies.** `body_json` sends a JSON body with
+  `Content-Type: application/json`; `body_form` sends a URL-encoded form.
+  The model does not have to hand-roll JSON or form bodies.
+- **Redirect following.** `follow_redirects` follows up to 5 redirects,
+  each hop scope-checked, so the model can validate where an open redirect
+  lands and reach content behind a redirect chain.
+- **Request chaining.** A request can carry `extractors` (regex, header,
+  json) that capture a value from one answer into a named variable. The
+  next request in the same turn uses `{{name}}` in its URL, headers or
+  body. This lets the model test CSRF-protected endpoints, multi-step
+  flows, and stateful vulnerabilities.
+- **Cookie jar.** Cookies the target sets are kept for the account the
+  model sends as, and the next request carries them. The model does not
+  need to read `Set-Cookie` and add a `Cookie` header itself — the
+  cookie jar carries the session. When the server deletes a cookie
+  (`Max-Age=0` or an `Expires` in the past, as on a logout), the jar
+  drops it, so the model does not keep sending a session the server
+  revoked.
+- **Multi-step proofs.** A proof can carry `steps`: a chain of requests
+  that establishes the state the proof needs (log in, get a token)
+  before the final request that shows the problem. The chain runs before
+  each repeat and before the control; the last step's answer is what
+  the expect checks run on. This lets the model prove stateful
+  vulnerabilities it can now find behind authentication.
+- **Encoding helpers.** The `encode` function transforms a value: base64,
+  URL-encode, hex, a hash (md5, sha1, sha256), or a random canary. The
+  model does not have to hand-roll serialization.
+- **Platform tools.** `signature_list` and `signature_get` browse the
+  detection library; `recon_list` and `recon_get` read what recon learned;
+  `access_check_list` and `access_check_get` read a broken-access matrix.
+  They read what the scan found without sending anything.
+- **Scan artifacts.** The model sees the crawler's forms (with their
+  inferred default values), parameter values, the path segments that look
+  injectable, the pages the crawler visited, the files it noted, the
+  reflection map, the normal response times per endpoint, the signature
+  coverage, the cookies, and the JSON/XML/API request surfaces the
+  signatures did not test.
+
 ## How it works
 
 1. **Look.** It reads what the crawler and the signatures found and asks
-   for a few pages of its own, then writes down hypotheses.
-2. **Test.** The most promising one goes first. A result can lead to a new
-   hypothesis: one that follows from it, a narrower one, or another
-   explanation for the same thing.
+   for a few pages of its own, then writes down hypotheses. The findings
+   already confirmed are shown (via the scan artifacts), and the prompt tells
+   the model it can call `finding_get` to read the proof that worked. For each
+   confirmed finding, it considers whether the same vulnerability applies to
+   a related endpoint, parameter, or encoding — and adds it as a hypothesis
+   that follows from the confirmed one. A confirmed finding's variants are
+   sharp, not vague.
+2. **Test.** The most promising one goes first. The model sees the other
+   hypotheses and their outcomes — each with its endpoint URL, and a confirmed
+   one names its finding id — the findings already confirmed, the crawler's
+   forms and parameter values for the endpoint under test, the reflection map,
+   the normal response times, the JSON, XML and API request surfaces the
+   signatures did not test, the path segments that look injectable, the form
+   defaults the crawler inferred, the cookies the session carries, and the
+   signature coverage (what already ran and what matched) — all filtered to
+   the endpoint under test — and the hypothesis's severity and priority, so it
+   can calibrate proof rigor — and can browse the scan's findings,
+   observations, signatures, recon and access checks on demand — so it can
+   apply a confirmed pattern to a related endpoint and avoid re-testing a
+   refuted one. The prompt tells it to: call `finding_get` on a confirmed
+   hypothesis to read the proof that worked, and use the findings list to
+   avoid re-proving what is already on the record. Settled hypotheses
+   (confirmed, refuted, inconclusive) are shown first — they carry outcomes
+   the model can learn from — followed by the ones still in progress. A
+   result can lead to a new hypothesis: one that follows from it, a narrower
+   one, or another explanation for the same thing.
 3. **Prove.** To call something confirmed, the model must hand over a
-   request, what its answer must contain, and a control request whose
-   answer must not contain it. Phantom sends the proof twice and the
-   control once and compares the answers itself. Then the model is asked
-   again, in a separate conversation that sees the evidence and not the
-   earlier reasoning, to find another explanation.
+   request, the checks its answer must pass, and a control request whose
+   answer must not pass them. The model is given the crawler's endpoints,
+   the forms it found with their inputs and inferred default values, the
+   parameter values seen in traffic, the path segments that look injectable,
+   the pages the crawler visited, the files it noted, the JSON/XML/API
+   request surfaces the signatures did not test, the reflection map (which
+   parameters reflected input and how), the normal response times per
+   endpoint, the signature coverage (what ran and what matched), the cookies
+   the session carries, and what the signatures already found. It can also
+   browse the platform's read-only tools: `signature_list` and
+   `signature_get` to read the detection library, `recon_list` and
+   `recon_get` to see what recon learned, and `access_check_list` and
+   `access_check_get` to read a broken-access matrix. The checks are `word`, `status`, `regex`, `size`, `dsl` and
+   `callback`. Use `dsl` for a timing check (`duration > 5`) to prove a
+   blind injection that only answers slowly — time-based SQLi, blind
+   command injection — `regex` for an error pattern, `size` for a length
+   difference, `callback` for a blind vulnerability that calls back (SSRF,
+   XXE, command injection). Mint a callback URL with `callback_create`, put
+   it in a request; if the target reaches it, the `callback` check holds.
+   A `regex` is bounded and checked for catastrophic backtracking before
+   it runs, so a target's page cannot slow the workstation down. Phantom
+   sends the proof twice and the control once and compares the answers
+   itself. The model has 3 tries to get a proof right; each failure tells
+   it which check did not hold, the flow_ids to examine, and how many tries
+   it has left. After 3 failures the model must decide refuted or
+   inconclusive. Then the model is asked again, in a separate conversation that
+   sees the evidence and not the earlier reasoning, to find another
+   explanation. When the proof has steps, the second look sees each step's
+   response (the setup requests) before the final answer, so it can verify
+   the setup worked — not just the final answer. The second look sees the
+   request alongside each response — what was sent vs. what came back — so
+   it can judge the proof's logic, including the control's request, which is
+   the one that must not pass the same checks. The second look also sees the
+   crawler's artifacts for the claim's endpoint — forms, parameter values,
+   reflection map, timing baselines, signature coverage, cookies — so it can
+   craft a well-formed request of its own to disprove the claim. It sees a
+   per-check verification matrix: for each check, whether it held for the
+   request, the repeat, and the control — including callback checks the
+   check cannot evaluate itself (it has no OOB access). The matrix uses
+   the real OOB interaction counts captured at the time each request was
+   sent, so callback checks discriminate correctly: a request that
+   triggers a callback counts as holding, a control that doesn't counts
+   as not holding — even though the OOB store already has an interaction
+   from the request. It sees how
+   many requests the scan has left, so it knows whether it has budget to send
+   one. The second look retries on a transient failure (a timeout, a rate
+   limit) so a single hiccup does not discard a confirmed finding. The proof
+   that backs a confirmed finding is shown in the Research tab: the steps that
+   establish the state (when the proof has them), the request, the expect
+   checks, and the control. Each step in the research log shows the request
+   URL with its HTTP status code and response duration, the request and
+   response body excerpts inline, and links to the full request/response in
+   the proxy history, so you can see what was sent and received without
+   leaving the hypothesis. When a proof has steps, each step's extractors
+   are shown too — the values it captures into named variables, used as
+   `{{name}}` in the next step — so the chaining logic is visible and the
+   proof is reproducible from the finding alone.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
-   attached. Everything else stays in the Research tab.
+   attached. The proof's request, control and steps are stored with their
+   bodies — structured bodies (JSON, form) are serialized so you see what
+   the model sent, not an empty body. The extractors on each step are
+   stored too — the values it captures into named variables, used as
+   `{{name}}` in the next step — so the proof's chaining logic is in the
+   record, not just the requests. The proof's request, control and steps
+   carry their response status codes, so the user sees the outcome alongside
+   the setup — including what each setup step returned. When the proof has
+   steps, the setup
+   requests (login, token fetch) are linked to the finding as setup steps,
+   so you can click through to the full request/response in the proxy
+   history — not just the request and control. Everything else stays in
+   the Research tab. A hypothesis the model cannot settle (it ran out of
+   rounds without deciding) is marked inconclusive and the research moves
+   on — a hard hypothesis does not stop the scan from testing the easier
+   ones that follow.
 
 ## Your say in it
 

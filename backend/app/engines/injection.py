@@ -13,7 +13,7 @@ reported as SQL injection. Nothing is read or written from the database.
 import asyncio
 import time
 
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from app.core.scanners import timing
 from app.core.scanners.sqli import SUFFIXES, plan, verdict
@@ -55,6 +55,7 @@ class InjectionEngine(Engine):
     title = 'SQL injection'
     description = 'Sends each parameter the crawl found, each JSON body field seen in traffic and each cookie the session carries a quote-closing value and always-true against always-false conditions, and reports where the answers show the value reaching a SQL query.'
     consumes = ('endpoints', 'forms', 'form_defaults', 'parameter_values', 'path_points')
+    produces = ('timing_baselines',)
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -74,6 +75,7 @@ class InjectionEngine(Engine):
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
         state = {'checked': 0, 'error': 0, 'boolean': 0, 'time': 0}
+        baselines: List[Dict[str, Any]] = []
 
         await context.log(f'Testing {len(items)} parameters for database injection')
         await context.progress(self.name, 0, len(items))
@@ -127,6 +129,19 @@ class InjectionEngine(Engine):
             baseline = await send(item['method'], requests['base'])
             answers = dict(zip(LABELS, await asyncio.gather(*(send(item['method'], requests[label]) for label in LABELS))))
 
+            # Record the baseline response time for this parameter, so the
+            # research model knows what a normal answer takes and can set a
+            # `duration > X` DSL check that distinguishes a slow payload.
+            elapsed = baseline.get('elapsed') or 0.0
+
+            if elapsed:
+                baselines.append({
+                    'method':    item['method'],
+                    'url':       item['affected_url'],
+                    'parameter': item['parameter'],
+                    'elapsed':   round(elapsed, 3),
+                })
+
             return verdict(baseline, answers, item['value'])
 
         async def check(item: Dict[str, Any]) -> None:
@@ -165,6 +180,13 @@ class InjectionEngine(Engine):
             ))
 
         await asyncio.gather(*(check(item) for item in items))
+
+        # Publish the timing baselines for the research engine: the normal
+        # response time per endpoint the injection engine measured, so the
+        # model can set a `duration > X` DSL check that distinguishes a slow
+        # payload from a normal answer without re-measuring from scratch.
+        context.publish('timing_baselines', baselines)
+
         await context.log(f'SQL injection: {state["error"]} by error, {state["boolean"]} by true/false, {state["time"]} by time delay, in {state["checked"]} parameters')
 
         return state

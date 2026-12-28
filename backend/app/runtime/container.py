@@ -174,7 +174,7 @@ class Container:
 
         runner.pages = PageCrawlRuntime(settings.BROWSER_EXECUTABLE, proxy, safety)
         providers = ProviderRuntime(session_factory, bus, agents, bridge, settings)
-        runner.research = ResearchRuntime(session_factory, bus, settings, providers, agents, safety, engagement)
+        runner.research = ResearchRuntime(session_factory, bus, settings, providers, agents, safety, engagement, oob=oob)
         browser = BrowserRuntime(settings.BROWSER_DIR, settings.BROWSER_EXECUTABLE, settings.BROWSER_HEADLESS, proxy)
         autopilot = AutopilotRuntime(session_factory, bus, runner, engine_registry)
 

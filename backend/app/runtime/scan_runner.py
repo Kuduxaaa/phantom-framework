@@ -746,6 +746,7 @@ class ScanRunner:
                     unattended = bool(config.get('research', {}).get('unattended')),
                     seen       = traffic.flow,
                     avoid      = http.avoid,
+                    oob        = self.oob if self.oob is not None and self.oob.available else None,
                 )
                 context.inputs['research'] = partial(self.research.run, work)
 

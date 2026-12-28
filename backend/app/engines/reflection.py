@@ -14,7 +14,7 @@ The outcome is classified by the same rules signatures use
 
 import asyncio
 
-from typing import Any, Dict
+from typing import Any, Dict, List
 from urllib.parse import urlsplit
 
 from app.core.scanners.reflection import JSON_HEADERS, cookie_probe_points, json_probe_points, marker, path_probe_points, path_verdict, probe_points, verdict
@@ -113,6 +113,7 @@ class ReflectionEngine(Engine):
     title = 'Reflected input'
     description = 'Places a harmless marker in each parameter the crawl found, each JSON body field and cookie the session carries, and in request headers such as Referer and User-Agent, and reports where the answer reflects it into the page unescaped.'
     consumes = ('endpoints', 'forms', 'form_defaults', 'path_points', 'pages')
+    produces = ('reflection_results',)
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -151,6 +152,7 @@ class ReflectionEngine(Engine):
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
         state = {'checked': 0, 'runs': 0, 'markup': 0}
+        reflections: List[Dict[str, Any]] = []
 
         await context.log(f'Checking {len(points)} parameters for reflected input')
         await context.progress(self.name, 0, len(points))
@@ -190,7 +192,21 @@ class ReflectionEngine(Engine):
                 evidence           = {'reflection': {'parameter': point['parameter'], 'method': point['method'], 'url': point['url'], 'result': result, 'excerpt': excerpt(str(response.get('body') or ''), probe)}},
             ))
 
+            reflections.append({
+                'parameter': point['parameter'],
+                'method':     point['method'],
+                'url':        point['url'].split('?', 1)[0],
+                'result':     result,
+                'meaning':    meaning,
+            })
+
         await asyncio.gather(*(check(point) for point in points), return_exceptions=False)
+
+        # Publish a reflection map for the research engine: which parameters
+        # reflected the marker and how, so the model can reason about XSS
+        # leads the scanner already found without re-discovering them.
+        context.publish('reflection_results', reflections)
+
         await context.log(f'Reflected input: {state["runs"]} that run, {state["markup"]} that add markup, in {state["checked"]} parameters')
 
         return state

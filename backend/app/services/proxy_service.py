@@ -301,12 +301,13 @@ class ProxyService(BaseService):
         request_headers = [(name, value) for name, value in payload.headers if name.lower() != 'content-length']
 
         call = ReplayCall(
-            method  = payload.method.upper(),
-            url     = url,
-            headers = request_headers,
-            wire    = wire_header_pairs(request_headers),
-            body    = body,
-            timeout = payload.timeout,
+            method           = payload.method.upper(),
+            url              = url,
+            headers          = request_headers,
+            wire             = wire_header_pairs(request_headers),
+            body             = body,
+            timeout          = payload.timeout,
+            follow_redirects = payload.follow_redirects,
         )
 
         body_limit = await CaptureService(self.session, self.bus).body_limit()

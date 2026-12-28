@@ -27,6 +27,51 @@ export interface ResearchRef {
   id:   number
 }
 
+export interface ProofRequest {
+  method:      string
+  url:         string
+  body:        string | null
+  status_code: number | null
+}
+
+export interface ExpectCheck {
+  type:     'word' | 'status' | 'regex' | 'size' | 'dsl' | 'callback'
+  part:     'body' | 'header' | 'all' | null
+  words:    string[]
+  status:   number[]
+  regex:    string[]
+  size:     number[]
+  dsl:      string[]
+  callback: string | null
+  negative: boolean
+}
+
+export interface Extractor {
+  name:      string
+  type:      'regex' | 'header' | 'json'
+  regex:     string[]
+  header:    string | null
+  json_path: string[]
+}
+
+export interface ProofStep {
+  request:    ProofRequest
+  extractors: Extractor[]
+}
+
+export interface CheckResult {
+  check: string
+  held:  boolean[]
+}
+
+export interface Proof {
+  request: ProofRequest
+  expect:  ExpectCheck[]
+  control: ProofRequest
+  steps:   ProofStep[]
+  matrix:  CheckResult[]
+}
+
 export interface Hypothesis {
   id:         number
   statement:  string
@@ -44,17 +89,24 @@ export interface Hypothesis {
   question:   string | null
   answer:     string | null
   finding_id: number | null
+  proof:      Proof | null
   created_at: string | null
 }
 
 export interface ResearchStep {
-  id:            number
-  hypothesis_id: number | null
-  kind:          'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick'
-  why:           string
-  outcome:       string | null
-  flow_id:       number | null
-  created_at:    string | null
+  id:               number
+  hypothesis_id:    number | null
+  kind:             'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick' | 'callback'
+  why:              string
+  outcome:          string | null
+  flow_id:          number | null
+  request_method:   string | null
+  request_url:      string | null
+  request_excerpt:  string | null
+  response_status:  number | null
+  response_duration_ms: number | null
+  response_excerpt: string | null
+  created_at:       string | null
 }
 
 export interface ScanResearch {

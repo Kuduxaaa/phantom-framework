@@ -88,6 +88,17 @@ function outcome(name: string, summary: ScanRecord['summary'], progress: Progres
       : tn('scans.stage.ran', checks)
   }
 
+  if (name === 'research') {
+    const r = summary?.research as { confirmed?: number; confirmed_by_severity?: Record<string, number> } | undefined
+
+    if (r?.confirmed !== undefined) {
+      const bySev = r.confirmed_by_severity ?? {}
+      const parts = Object.entries(bySev).map(([sev, count]) => `${count} ${sev}`).join(', ')
+
+      return parts ? `${r.confirmed} confirmed (${parts})` : tn('scans.stage.confirmed', r.confirmed)
+    }
+  }
+
   return null
 }
 

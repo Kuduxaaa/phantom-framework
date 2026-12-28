@@ -10,7 +10,7 @@
 
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import type { Hypothesis } from '@/api/researchTypes'
+import type { ExpectCheck, Hypothesis, Proof } from '@/api/researchTypes'
 import PAgentRefChip from '@/components/agent/PAgentRefChip.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -39,6 +39,30 @@ const usage = computed<string>(() => t('scans.research.usage', { requests: data.
 const named = (id: number): string => data.value.hypotheses.find((item) => item.id === id)?.statement ?? `#${id}`
 
 const refs = (item: Hypothesis) => [...item.basis, ...item.evidence].filter((ref, place, all) => all.findIndex((other) => other.kind === ref.kind && other.id === ref.id) === place)
+
+function expectSummary(check: ExpectCheck): string {
+  const label = t(`scans.research.proof.types.${check.type}`)
+  let values = ''
+
+  if (check.type === 'word' && check.words.length) {
+    values = check.words.join(', ')
+  } else if (check.type === 'status' && check.status.length) {
+    values = check.status.join(', ')
+  } else if (check.type === 'regex' && check.regex.length) {
+    values = check.regex.join(', ')
+  } else if (check.type === 'size' && check.size.length) {
+    values = check.size.join(', ')
+  } else if (check.type === 'dsl' && check.dsl.length) {
+    values = check.dsl.join(', ')
+  } else if (check.type === 'callback' && check.callback) {
+    values = check.callback
+  }
+
+  const inverted = check.negative ? ` (${t('scans.research.proof.negative')})` : ''
+  const part = check.part && check.part !== 'body' ? ` [${check.part}]` : ''
+
+  return `${label}: ${values}${part}${inverted}`
+}
 
 async function say(): Promise<void> {
   if (text.value.trim() && await props.research.say(text.value.trim())) {
@@ -79,6 +103,8 @@ async function say(): Promise<void> {
             <dt>{{ t('scans.research.because') }}</dt><dd>{{ item.because }}</dd>
             <dt>{{ t('scans.research.confirmIf') }}</dt><dd>{{ item.confirm_if }}</dd>
             <dt>{{ t('scans.research.refuteIf') }}</dt><dd>{{ item.refute_if }}</dd>
+            <template v-if="item.url"><dt>{{ t('scans.research.address') }}</dt><dd><code class="p-research__proof-line">{{ plainRefs(item.url) }}</code></dd></template>
+            <template v-if="item.priority"><dt>{{ t('scans.research.priority') }}</dt><dd>{{ item.priority }}</dd></template>
             <template v-if="item.question"><dt>{{ t('scans.research.asked') }}</dt><dd>{{ item.question }}</dd></template>
             <template v-if="item.answer"><dt>{{ t('scans.research.answered') }}</dt><dd>{{ item.answer }}</dd></template>
             <template v-if="item.reason"><dt>{{ t('scans.research.verdict') }}</dt><dd>{{ item.reason }}</dd></template>
@@ -88,12 +114,70 @@ async function say(): Promise<void> {
             </template>
           </dl>
 
+          <template v-if="item.proof">
+            <div class="p-research__proof">
+              <h4>{{ t('scans.research.proof.title') }}</h4>
+              <dl>
+                <template v-if="item.proof.steps.length">
+                  <dt>{{ t('scans.research.proof.steps') }}</dt>
+                  <dd>
+                    <ol class="p-research__proof-steps">
+                      <li v-for="(step, index) in item.proof.steps" :key="index">
+                        <code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code>
+                        <span v-if="step.request.status_code" class="tok-status" :class="`tok-status-${String(step.request.status_code)[0]}`">{{ step.request.status_code }}</span>
+                        <code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code>
+                        <ul v-if="step.extractors.length" class="p-research__extractors">
+                          <li v-for="ext in step.extractors" :key="ext.name"><code>→ {{ ext.name }}</code> <small>{{ t('scans.research.proof.extractorTypes.' + ext.type) }}: {{ ext.type === 'regex' ? ext.regex.join(', ') : ext.type === 'header' ? ext.header : ext.json_path.join(', ') }}</small></li>
+                        </ul>
+                      </li>
+                    </ol>
+                  </dd>
+                </template>
+                <dt>{{ t('scans.research.proof.request') }}</dt>
+                <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><span v-if="item.proof.request.status_code" class="tok-status" :class="`tok-status-${String(item.proof.request.status_code)[0]}`">{{ item.proof.request.status_code }}</span><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
+                <dt>{{ t('scans.research.proof.expect') }}</dt>
+                <dd>
+                  <ul class="p-research__checks">
+                    <li v-for="(check, index) in item.proof.expect" :key="index"><code>{{ expectSummary(check) }}</code></li>
+                  </ul>
+                </dd>
+                <dt>{{ t('scans.research.proof.control') }}</dt>
+                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><span v-if="item.proof.control.status_code" class="tok-status" :class="`tok-status-${String(item.proof.control.status_code)[0]}`">{{ item.proof.control.status_code }}</span><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
+                <template v-if="item.proof.matrix.length">
+                  <dt>{{ t('scans.research.proof.matrix') }}</dt>
+                  <dd>
+                    <ul class="p-research__matrix">
+                      <li v-for="(row, index) in item.proof.matrix" :key="index">
+                        <code>{{ row.check }}</code>
+                        <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[0], 'is-no': !row.held[0] }">{{ t('scans.research.proof.matrixFirst') }} {{ row.held[0] ? '✓' : '✗' }}</span>
+                        <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[1], 'is-no': !row.held[1] }">{{ t('scans.research.proof.matrixSecond') }} {{ row.held[1] ? '✓' : '✗' }}</span>
+                        <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[2], 'is-no': !row.held[2] }">{{ t('scans.research.proof.matrixControl') }} {{ row.held[2] ? '✓' : '✗' }}</span>
+                      </li>
+                    </ul>
+                  </dd>
+                </template>
+              </dl>
+            </div>
+          </template>
+
           <template v-if="stepsOf(data, item.id).length">
             <h4>{{ t('scans.research.steps') }}</h4>
             <ul>
               <li v-for="step in stepsOf(data, item.id)" :key="step.id" :class="`is-${step.kind}`">
                 <b>{{ t(`scans.research.step.${step.kind}`) }}</b>
                 <p>{{ plainRefs(step.why) }}<code v-if="step.outcome && step.kind !== 'verdict'">{{ step.outcome }}</code></p>
+                <template v-if="step.request_url || step.response_excerpt">
+                  <div class="p-research__step-bodies">
+                    <div class="p-research__step-line">
+                      <RouterLink v-if="step.flow_id && step.request_url" :to="{ path: '/proxy', query: { flow: String(step.flow_id) } }" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</RouterLink>
+                      <code v-else-if="step.request_url" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</code>
+                      <span v-if="step.response_status" class="tok-status" :class="`tok-status-${String(step.response_status)[0]}`">{{ step.response_status }}</span>
+                      <span v-if="step.response_duration_ms !== null" class="p-research__step-duration">{{ (step.response_duration_ms / 1000).toFixed(2) }}s</span>
+                    </div>
+                    <code v-if="step.request_excerpt" class="p-research__step-body">{{ step.request_excerpt.slice(0, 500) }}</code>
+                    <code v-if="step.response_excerpt" class="p-research__step-body">{{ step.response_excerpt.slice(0, 500) }}</code>
+                  </div>
+                </template>
               </li>
             </ul>
           </template>
@@ -308,6 +392,175 @@ async function say(): Promise<void> {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg-faint);
+}
+
+.p-research__proof {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-3);
+  background: var(--hover);
+}
+
+.p-research__proof h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-research__proof dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.p-research__proof dt {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--fg-faint);
+}
+
+.p-research__proof dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.p-research__proof-line {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-subtle);
+  white-space: pre-wrap;
+}
+
+.p-research__proof-body {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-faint);
+  white-space: pre-wrap;
+  max-height: 200px;
+  overflow: auto;
+}
+
+.p-research__extractors {
+  margin: 2px 0 0 0;
+  padding-left: 16px;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.p-research__extractors li {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-faint);
+}
+
+.p-research__extractors code {
+  color: var(--accent);
+}
+
+.p-research__matrix {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.p-research__matrix li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.p-research__matrix code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-subtle);
+}
+
+.p-research__matrix-flow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: var(--r-2);
+}
+
+.p-research__matrix-flow.is-yes {
+  color: var(--success, #2a7);
+  background: var(--success-bg, rgba(34,170,119,0.12));
+}
+
+.p-research__matrix-flow.is-no {
+  color: var(--danger, #c33);
+  background: var(--danger-bg, rgba(204,51,51,0.12));
+}
+}
+
+.p-research__checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.p-research__checks code {
+  display: inline;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-subtle);
+}
+
+.p-research__step-bodies {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  padding-left: 0;
+}
+
+.p-research__step-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.p-research__step-request {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  white-space: pre-wrap;
+}
+
+a.p-research__step-request:hover {
+  text-decoration: underline;
+}
+
+.p-research__step-duration {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.p-research__step-body {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow: auto;
+  padding: 4px 6px;
+  border-radius: var(--r-2);
+  background: var(--hover);
 }
 
 .p-research__more footer {

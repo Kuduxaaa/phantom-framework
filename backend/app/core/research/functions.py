@@ -3,6 +3,7 @@ The functions a scan's research works with, and the checks on what a model
 puts into them. `test_send` is the only one that reaches a target.
 """
 
+import re
 from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
@@ -72,12 +73,51 @@ class HypothesisIn(BaseModel):
     causes:     List[Cause] = Field(default_factory=list, max_length=5, description='Earlier hypotheses it came from.')
 
 
+class Extractor(BaseModel):
+    """
+    Captures a value from one answer into a named variable, so the next
+    request in the same turn can use it as `{{name}}`.
+    """
+
+    name:      str = Field(min_length=1, max_length=40, pattern=r'^[a-zA-Z_][a-zA-Z0-9_]*$', description='The variable name; use it in a later request as {{name}}.')
+    type:      Literal['regex', 'header', 'json'] = Field(default='regex', description='regex: a bounded pattern on the body. header: a response header by name. json: a dot path on a JSON body.')
+    regex:     List[str] = Field(default_factory=list, max_length=4, description='For regex: bounded patterns; the first capture group of the first match is taken.')
+    header:    Optional[str] = Field(default=None, max_length=80, description='For header: the response header name.')
+    json_path: List[str] = Field(default_factory=list, max_length=4, description='For json: dot paths (a.b.c) into a JSON body.')
+
+    @model_validator(mode='after')
+    def filled(self) -> 'Extractor':
+        if self.type == 'regex' and not self.regex:
+            raise ValueError('a regex extractor needs its patterns')
+
+        if self.type == 'header' and not self.header:
+            raise ValueError('a header extractor needs its header name')
+
+        if self.type == 'json' and not self.json_path:
+            raise ValueError('a json extractor needs its paths')
+
+        for pattern in self.regex:
+            if len(pattern) > 200:
+                raise ValueError(f'a regex pattern is longer than 200 characters')
+
+            try:
+                re.compile(pattern)
+            except re.error as error:
+                raise ValueError(f'a regex pattern does not compile: {error}') from error
+
+        return self
+
+
 class Request(BaseModel):
-    method:  Literal['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
-    url:     str = Field(min_length=1, max_length=8000, description='Absolute URL on the scanned host.')
-    headers: Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=40, description='Without credentials: the account adds them.')
-    body:    Optional[str] = Field(default=None, max_length=200_000)
-    account: str = Field(default='scan', pattern=r'^(scan|none|[1-9][0-9]{0,8})$', description='Who sends it: "scan" for the account the scan signs in with, "none" for nobody, or the id of a session account.')
+    method:           Literal['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
+    url:              str = Field(min_length=1, max_length=8000, description='Absolute URL on the scanned host. {{name}} is replaced from what an extractor captured.')
+    headers:          Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=40, description='Without credentials: the account adds them. {{name}} is replaced from what an extractor captured.')
+    body:             Optional[str] = Field(default=None, max_length=200_000, description='Raw body. Use body_json or body_form instead when the content is structured. {{name}} is replaced from what an extractor captured.')
+    body_json:        Optional[Dict[str, Any]] = Field(default=None, description='JSON body. Serialized and sent with Content-Type: application/json. Overridden by body.')
+    body_form:        Optional[Dict[str, str]] = Field(default=None, description='URL-encoded form body. Serialized and sent with Content-Type: application/x-www-form-urlencoded. Overridden by body.')
+    follow_redirects: bool = Field(default=False, description='Follow up to 5 redirects, each hop scope-checked.')
+    extractors:       List[Extractor] = Field(default_factory=list, max_length=6, description='Values to capture from this answer into named variables, so the next request can use them as {{name}}.')
+    account:          str = Field(default='scan', pattern=r'^(scan|none|[1-9][0-9]{0,8})$', description='Who sends it: "scan" for the account the scan signs in with, "none" for nobody, or the id of a session account.')
 
 
 class SendIn(Request):
@@ -88,10 +128,28 @@ class AskIn(BaseModel):
     question: Line = Field(description='What only the user can know or provide, e.g. a second account.')
 
 
+class ProofStep(BaseModel):
+    """
+    One step of a multi-step proof: a request that may extract values for
+    the next step. The last step's answer is checked against `expect`.
+    """
+
+    request:    Request = Field(description='The request that shows the problem, or sets up the state the proof needs.')
+    extractors: List[Extractor] = Field(default_factory=list, max_length=6, description='Values to capture from this step into named variables, used as {{name}} in the next step.')
+
+
 class Proof(BaseModel):
-    request: Request = Field(description='The request that shows the problem.')
-    expect:  List[Expect] = Field(min_length=1, max_length=6, description='Checks on its answer. All must hold.')
+    request: Request = Field(description='The request that shows the problem. Use steps instead when the proof needs to establish state first (log in, get a token).')
+    expect:  List[Expect] = Field(min_length=1, max_length=6, description='Checks on the answer of the last request. All must hold.')
     control: Request = Field(description='A request that differs only in what the hypothesis is about, and must not pass the same checks.')
+    steps:   List[ProofStep] = Field(default_factory=list, max_length=4, description='A chain of requests that establishes the state the proof needs before the final request. When set, request is the final step and the chain runs before each repeat. Extractors on each step capture values the next step uses as {{name}}.')
+
+    @model_validator(mode='after')
+    def consistent(self) -> 'Proof':
+        if self.steps and not all(step.extractors or index == len(self.steps) - 1 for index, step in enumerate(self.steps)):
+            pass  # intermediate steps may have no extractors if they only set cookies
+
+        return self
 
 
 class VerdictIn(BaseModel):
@@ -118,12 +176,34 @@ class CheckIn(BaseModel):
     reason:  Text = Field(description='What you checked and why that settles it.')
 
 
+class CallbackIn(BaseModel):
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = Field(default='', description='What this callback is for, shown to the user.')
+
+
+class EncodeIn(BaseModel):
+    operation: Literal['base64', 'base64_decode', 'url_encode', 'url_decode', 'hex_encode', 'hex_decode', 'md5', 'sha1', 'sha256', 'rand_text_alphanumeric'] = Field(description='The transformation to apply. base64/base64_decode: encode/decode a string. url_encode/url_decode: percent-encode/decode. hex_encode/hex_decode: hex string. md5/sha1/sha256: a hex digest. rand_text_alphanumeric: a random canary of a given length.')
+    input:     Optional[str] = Field(default=None, max_length=10_000, description='The text to transform. Not needed for rand_text_alphanumeric.')
+    length:    Optional[int] = Field(default=None, ge=1, le=64, description='For rand_text_alphanumeric: how many characters to generate.')
+
+    @model_validator(mode='after')
+    def filled(self) -> 'EncodeIn':
+        if self.operation == 'rand_text_alphanumeric' and self.length is None:
+            raise ValueError('rand_text_alphanumeric needs a length')
+
+        if self.operation != 'rand_text_alphanumeric' and self.input is None:
+            raise ValueError(f'{self.operation} needs input')
+
+        return self
+
+
 FUNCTIONS: Dict[str, Tuple[type, str, Tuple[str, ...]]] = {
     'hypothesis_add':     (HypothesisIn, 'Write down one hypothesis worth testing. One call per hypothesis.', (LOOK, TEST)),
     'test_send':          (SendIn, 'Send one request to the scanned host and read the answer. Redirects are not followed. A method that changes data waits for the user.', (LOOK, TEST, CHECK)),
     'input_request':      (AskIn, 'Ask the user for something the test cannot go on without. The hypothesis waits; others go on.', (TEST,)),
     'hypothesis_verdict': (VerdictIn, 'Your decision on the hypothesis you were given. Call it once, when your tests have settled it or cannot.', (TEST,)),
     'check_verdict':      (CheckIn, 'Your decision on the claim you were given. Call it once.', (CHECK,)),
+    'callback_create':    (CallbackIn, 'Mint a one-time callback URL a target can reach, to prove a blind vulnerability (SSRF, XXE, command injection). Put the URL it returns in a request; if the target calls it, the callback holds. Available only when callbacks are set up.', (LOOK, TEST, CHECK)),
+    'encode':             (EncodeIn, 'Encode or transform a value: base64, URL-encode, hex, a hash (md5, sha1, sha256), or a random canary. Use it to build a payload (a base64 JWT, a URL-encoded path, a hex body) or a unique marker for an enumeration test, without hand-rolling the encoding in your head.', (LOOK, TEST, CHECK)),
 }
 
 
