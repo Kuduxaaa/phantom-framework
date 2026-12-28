@@ -9,8 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.reports import limits
+from tests.annotations_support import target
 from tests.payloads_support import events
-from tests.reports_support import call, create_report, engagement, get_report, report_url, reports_url, sections_of
+from tests.reports_support import call, create_report, engagement, finding, get_report, report_url, reports_url, sections_of
 
 
 def test_templates_list_every_template_with_required_sections(client: TestClient, workspace: dict) -> None:
@@ -55,11 +56,25 @@ def test_create_from_template_builds_sections_from_chosen_findings(client: TestC
     assert kinds == ['summary', 'scope', 'methodology', 'findings', 'finding', 'finding', 'limitations', 'remediation', 'retest', 'custom', 'appendix']
     assert [section['finding_id'] for section in findings] == [data['high']['id'], data['low']['id']]
     assert findings[0]['title'] == 'Stored XSS in comments' and findings[0]['finding']['severity'] == 'high'
+    assert findings[0]['finding']['confidence'] == 'firm'
     assert '**In scope**\n\n- `127.0.0.1`' in scope['body']
     assert sections_of(report, 'custom')[0]['note_id'] == data['note']['id'] and sections_of(report, 'custom')[0]['title'] == 'XSS notes'
     assert sections_of(report, 'retest')[0]['included'] is False
     assert (report['meta']['client'], report['meta']['version'], report['meta']['tester']) == ('ACME', '1.0', None) and report['branding']['accent_color'] == '#224466'
     assert report['finding_count'] == 2 and report['section_count'] == 11 and report['locked'] is False
+
+
+def test_a_tentative_findings_confidence_is_carried_live(client: TestClient, workspace: dict) -> None:
+    """
+    A finding recorded as tentative (a suspected lead, not yet proven)
+    keeps that confidence in its report section's live finding state.
+    """
+
+    owner = target(client, '127.0.0.1')
+    lead = finding(client, owner['id'], title='Outdated jQuery', severity='low', confidence='tentative')
+    report = create_report(client, template='pentest', finding_ids=[lead['id']])
+
+    assert sections_of(report, 'finding')[0]['finding']['confidence'] == 'tentative'
 
 
 def test_evidence_is_chosen_or_discovered_from_notes(client: TestClient, workspace: dict) -> None:

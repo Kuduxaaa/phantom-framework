@@ -6,6 +6,8 @@ references made readable, finding sections, the safe HTML converter
 
 import re
 
+from dataclasses import replace
+
 import pytest
 
 from app.core.reports import DocSection, EvidenceData, FindingData, RenderOptions, ReportDocument, ReportView, render_html, render_markdown
@@ -84,6 +86,19 @@ def test_executive_view_keeps_summary_and_tables_only() -> None:
 
     assert '## Summary' in text and '**1 finding:** 1 high.' in text and not text.startswith('---')
     assert 'Methodology' not in text and 'Detailed findings' not in text and 'Sources' not in text
+
+
+def test_a_firm_finding_carries_no_confidence_line() -> None:
+    assert 'Confidence' not in render_markdown(document())
+
+
+def test_a_tentative_finding_is_marked_not_independently_proven() -> None:
+    base = document()
+    sections = [replace(section, finding=replace(section.finding, confidence='tentative')) if section.id == 3 else section for section in base.sections]
+
+    text = render_markdown(replace(base, sections=sections))
+
+    assert '**Confidence:** Tentative — a suspected lead' in text and 'not independently proven' in text
 
 
 def test_raw_keeps_reference_syntax_and_missing_objects_are_marked() -> None:
@@ -189,6 +204,16 @@ def test_the_page_lays_out_what_the_markdown_says() -> None:
     assert '<div class="is-high"><b>1</b><span>High</span></div>' in page and '1 finding:' not in page
     assert '<td><span class="badge is-high">High</span></td>' in page and '<dt>CVSS</dt><dd>8.1</dd>' in page
     assert '<strong>Severity:</strong>' not in page and page.count('>Stored XSS</h3>') == 1
+    assert '<dt>Confidence</dt>' not in page
+
+
+def test_the_page_also_marks_a_tentative_finding() -> None:
+    base = document()
+    sections = [replace(section, finding=replace(section.finding, confidence='tentative')) if section.id == 3 else section for section in base.sections]
+
+    page = render_html(replace(base, sections=sections))
+
+    assert '<dt>Confidence</dt><dd>Tentative — a suspected lead, not independently proven</dd>' in page
 
 
 def test_fixes_are_listed_most_severe_first() -> None:

@@ -101,6 +101,7 @@ def finding_data(finding_id: int, finding: Optional[Finding]) -> FindingData:
         title              = text.title,
         severity           = finding.severity.value,
         status             = finding.status.value,
+        confidence         = finding.confidence,
         cvss_score         = finding.cvss_score,
         cwe_id             = finding.cwe_id,
         cve_id             = finding.cve_id,

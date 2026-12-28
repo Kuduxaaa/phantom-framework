@@ -1742,6 +1742,7 @@ export interface FindingLive {
   title?: string
   severity?: string
   status?: string
+  confidence?: string
   cvss_score?: string | null
 }
 

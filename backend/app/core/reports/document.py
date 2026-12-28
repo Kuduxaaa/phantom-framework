@@ -28,6 +28,7 @@ class FindingData:
     title:              str = ''
     severity:           str = 'info'
     status:             str = 'new'
+    confidence:         str = 'firm'
     cvss_score:         Optional[str] = None
     cwe_id:             Optional[str] = None
     cve_id:             Optional[str] = None
