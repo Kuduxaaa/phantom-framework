@@ -453,6 +453,10 @@ async function say(): Promise<void> {
   white-space: pre-wrap;
 }
 
+a.p-research__step-request:hover {
+  text-decoration: underline;
+}
+
 .p-research__step-body {
   font-family: var(--font-mono);
   font-size: 11px;

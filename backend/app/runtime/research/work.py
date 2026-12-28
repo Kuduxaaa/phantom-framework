@@ -54,6 +54,8 @@ _VAR = re.compile(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}')
 
 PROOF_TRIES = 3
 
+CHECK_TRIES = 2
+
 FAILURES = 4
 
 CLOSING_ROUNDS = 3
@@ -1487,6 +1489,19 @@ class Work:
         ), row)
         handle = await self.turn(role, f'Check: {row.statement}')
         judged = role.verdict
+
+        # Retry the CHECK turn on transient failures (timeout, rate limit,
+        # malformed tool call) — a single hiccup should not discard a
+        # confirmed finding. Mirrors the TEST turn's PROOF_TRIES recovery.
+        for attempt in range(1, CHECK_TRIES):
+            if judged is not None:
+                break
+
+            tries_left = CHECK_TRIES - attempt
+            await self.step('check', 'The check failed without a decision, retrying', f'Attempt {attempt} of {CHECK_TRIES}. {handle.failure or "No decision"}. {tries_left} try left.', row.id)
+            handle = await self.turn(role, f'Check: {row.statement}')
+            judged = role.verdict
+
         verdict, reason = (judged.verdict, judged.reason) if judged is not None else ('inconclusive', handle.failure or 'The check ended without a decision')
 
         if verdict != 'confirmed':

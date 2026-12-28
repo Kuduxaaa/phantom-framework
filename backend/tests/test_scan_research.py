@@ -1678,3 +1678,29 @@ def test_the_second_look_prompts_for_variants_of_confirmed_findings(client: Test
     assert 'confirmed finding' in second_look.lower(), 'the second look asks about confirmed findings'
     assert 'related endpoint' in second_look.lower(), 'the second look asks about variants on related endpoints'
     assert 'follows from' in second_look.lower(), 'the second look says to add a hypothesis that follows from the confirmed one'
+
+
+def test_a_transient_check_failure_retries_and_does_not_discard_a_confirmed_finding(client: TestClient, lab: Lab) -> None:
+    """
+    A single transient CHECK turn failure (timeout, rate limit, malformed
+    tool call) should not discard a confirmed finding. The CHECK turn now
+    retries up to CHECK_TRIES times — the first failure is logged as a
+    step, and the second attempt decides. Without this a single hiccup
+    demoted a confirmed finding to inconclusive.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[say('Nothing to say'), call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    # The finding was confirmed — the first CHECK turn failed (said
+    # 'Nothing to say' without a check_verdict), the retry succeeded.
+    research = site.research(scan_id)
+    [row] = research['hypotheses']
+    assert row['state'] == 'confirmed', 'the finding was confirmed after a retry, not demoted to inconclusive'
