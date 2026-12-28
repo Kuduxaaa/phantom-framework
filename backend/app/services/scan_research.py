@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
 from app.core.redaction.text import redact_text
-from app.models import Agent, AgentApproval, AgentConversation, AiUsage, Finding, ScanHypothesis, ScanResearchStep
+from app.models import Agent, AgentApproval, AgentConversation, AiUsage, Finding, ProxyFlow, ScanHypothesis, ScanResearchStep
 from app.schemas.scan import ScanConfig
 from app.schemas.scan_research import ExpectCheckRead, HypothesisRead, ProofRead, ProofRequestRead, ResearchStepRead, ScanResearch
 from app.services.agents.access import refuse_agents
@@ -55,6 +55,12 @@ class ScanResearchService(ScanService):
         finding_ids = [row.finding_id for row in rows if row.finding_id is not None]
         findings = {row.id: row for row in (await self._rows(select(Finding).where(Finding.id.in_(finding_ids))))} if finding_ids else {}
 
+        # Load the flows the steps reference, so the user can see the
+        # request and response bodies that back each step — not just a
+        # one-line outcome.
+        flow_ids = [step.flow_id for step in steps if step.flow_id is not None]
+        flows = {row.id: row for row in (await self._rows(select(ProxyFlow).where(ProxyFlow.id.in_(flow_ids))))} if flow_ids else {}
+
         return ScanResearch(
             scan_id      = scan_id,
             live         = live,
@@ -63,7 +69,7 @@ class ScanResearchService(ScanService):
             tokens       = int(tokens),
             max_tokens   = options.max_tokens,
             hypotheses   = [self._shown(row, live, findings.get(row.finding_id) if row.finding_id is not None else None) for row in rows],
-            steps        = [ResearchStepRead.model_validate(step) for step in reversed(steps)],
+            steps        = [self._step_read(step, flows.get(step.flow_id) if step.flow_id is not None else None) for step in reversed(steps)],
             approvals    = [approval_read(row, public) for row in approvals],
         )
 
@@ -123,6 +129,28 @@ class ScanResearchService(ScanService):
         self.session.expire_all()
 
         return await self.overview(scan_id)
+
+    @staticmethod
+    def _step_read(step: ScanResearchStep, flow: Optional[ProxyFlow] = None) -> ResearchStepRead:
+        """
+        A step with the request and response body excerpts when it sent one.
+        """
+
+        read = ResearchStepRead.model_validate(step)
+
+        if flow is None:
+            return read
+
+        request_body = getattr(flow, 'request_body', None)
+        response_body = getattr(flow, 'response_body', None)
+
+        return read.model_copy(update={
+            'request_method':   flow.method,
+            'request_url':      redact_text(flow.path + (('?' + flow.query) if flow.query else '')),
+            'request_excerpt':  redact_text(str(request_body.content[:2000])) if request_body and getattr(request_body, 'encoding', '') == 'utf-8' and request_body.content else None,
+            'response_status':  flow.status_code,
+            'response_excerpt': redact_text(str(response_body.content[:2000])) if response_body and getattr(response_body, 'encoding', '') == 'utf-8' and response_body.content else None,
+        })
 
     @staticmethod
     def _shown(row: ScanHypothesis, live: bool, finding: Optional[Finding] = None) -> HypothesisRead:

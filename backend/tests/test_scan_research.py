@@ -871,6 +871,15 @@ def test_a_proof_can_use_steps_to_prove_a_stateful_vulnerability(client: TestCli
 
     assert summary['confirmed'] == 1, summary
 
+    # The step that sent a request carries the request URL and the
+    # response body excerpt, so the user can see what was actually sent
+    # and received — not just a status code.
+    research = site.research(scan_id)
+    send_steps = [step for step in research['steps'] if step['kind'] == 'send' and step.get('request_url')]
+
+    assert len(send_steps) >= 1, 'at least one step carries the request URL'
+    assert any('/login' in step['request_url'] or '/admin' in step['request_url'] for step in send_steps), 'the request URL reaches the step read'
+
 
 def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
     """

@@ -136,6 +136,13 @@ async function say(): Promise<void> {
               <li v-for="step in stepsOf(data, item.id)" :key="step.id" :class="`is-${step.kind}`">
                 <b>{{ t(`scans.research.step.${step.kind}`) }}</b>
                 <p>{{ plainRefs(step.why) }}<code v-if="step.outcome && step.kind !== 'verdict'">{{ step.outcome }}</code></p>
+                <template v-if="step.request_url || step.response_excerpt">
+                  <div class="p-research__step-bodies">
+                    <code v-if="step.request_url" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</code>
+                    <code v-if="step.request_excerpt" class="p-research__step-body">{{ step.request_excerpt.slice(0, 500) }}</code>
+                    <code v-if="step.response_excerpt" class="p-research__step-body">{{ step.response_excerpt.slice(0, 500) }}</code>
+                  </div>
+                </template>
               </li>
             </ul>
           </template>
@@ -419,6 +426,32 @@ async function say(): Promise<void> {
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--fg-subtle);
+}
+
+.p-research__step-bodies {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  padding-left: 0;
+}
+
+.p-research__step-request {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  white-space: pre-wrap;
+}
+
+.p-research__step-body {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow: auto;
+  padding: 4px 6px;
+  border-radius: var(--r-2);
+  background: var(--hover);
 }
 
 .p-research__more footer {

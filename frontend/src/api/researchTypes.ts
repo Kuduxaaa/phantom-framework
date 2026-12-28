@@ -73,13 +73,18 @@ export interface Hypothesis {
 }
 
 export interface ResearchStep {
-  id:            number
-  hypothesis_id: number | null
-  kind:          'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick'
-  why:           string
-  outcome:       string | null
-  flow_id:       number | null
-  created_at:    string | null
+  id:               number
+  hypothesis_id:    number | null
+  kind:             'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick'
+  why:              string
+  outcome:          string | null
+  flow_id:          number | null
+  request_method:   string | null
+  request_url:      string | null
+  request_excerpt:  string | null
+  response_status:  number | null
+  response_excerpt: string | null
+  created_at:       string | null
 }
 
 export interface ScanResearch {

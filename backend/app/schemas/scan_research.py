@@ -110,6 +110,11 @@ class ResearchStepRead(ReadSchema):
     why:           str
     outcome:       Optional[str] = None
     flow_id:       Optional[int] = None
+    request_method:  Optional[str] = None
+    request_url:     Optional[str] = None
+    request_excerpt: Optional[str] = None
+    response_status: Optional[int] = None
+    response_excerpt: Optional[str] = None
     created_at:    Optional[UTCDateTime] = None
 
 
