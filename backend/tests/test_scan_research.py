@@ -249,6 +249,115 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     assert any(item['operation'] == 'test_send' and item['object_refs']['scan_id'] == scan_id for item in rows)
 
 
+def test_an_objective_steers_the_look_and_the_test_but_not_the_check(client: TestClient, lab: Lab) -> None:
+    """
+    A research objective reaches the looking and the testing, so the model
+    hunts toward it, but never the independent check, which must judge the
+    proof on its own.
+    """
+
+    aim = 'Find whether one customer can read another customer invoice'
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(),
+    ]
+    scan_id = site.start(research={'objective': aim})
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan['error_message']
+
+    summary = scan['result_summary']['research']
+
+    assert summary['objective'] == aim and summary['confirmed'] == 1
+    assert site.research(scan_id)['objective'] == aim, 'the REST research view carries the objective'
+    assert tool(client, 'scan_research', scan_id=scan_id)['objective'] == aim, 'an agent reading the research sees the objective'
+    assert aim in site.mind.text('look'), 'the objective should steer what is looked for'
+    assert aim in site.mind.text('test'), 'the objective should steer the test'
+    assert aim not in site.mind.text('check'), 'the independent check must not see the objective'
+
+
+def test_without_an_objective_the_research_stays_open_ended(client: TestClient, lab: Lab) -> None:
+    """
+    No objective means no objective line anywhere, and the summary records
+    it as empty: an open-ended scan is unchanged.
+    """
+
+    site = bench(client, lab, look=[idea()])
+    site.mind.scripts['test'] = [call('hypothesis_verdict', verdict='inconclusive', reason='Enough.')]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['result_summary']['research']['objective'] == ''
+    assert 'The objective for this research' not in site.mind.text('look')
+    assert 'The objective for this research' not in site.mind.text('test')
+
+
+def test_a_follow_up_is_given_the_requests_its_parent_rested_on(client: TestClient, lab: Lab) -> None:
+    """
+    A hypothesis that follows from another is told, in its lineage, the
+    requests that settled the earlier one, and that it can read them with
+    flow_get, so a chain carries its evidence and not only its words.
+    """
+
+    def refute_with_flow(request: Any) -> List[Any]:
+        text = '\n'.join(message.text or '' for message in request.messages)
+        flow = int(text.split('"flow_id": ')[1].split(',')[0].split('}')[0].strip())
+
+        return call('hypothesis_verdict', verdict='refuted', reason='Only samples, not a leak.', evidence=[flow])
+
+    site = bench(client, lab, look=[idea(), say()])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='Look at an invoice'),
+        idea('The invoice page can be changed'),
+        lambda request: refute_with_flow(request),
+        call('hypothesis_verdict', verdict='inconclusive', reason='Not pursued.'),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+    first, second = site.research(scan_id)['hypotheses']
+
+    assert first['state'] == 'refuted' and second['causes'] == [{'hypothesis_id': first['id'], 'relation': 'follows'}]
+
+    brief = site.mind.text('test', 3)
+
+    assert 'its requests: flow' in brief, 'the follow-up is given the requests its parent rested on'
+    assert 'read any request named here with flow_get' in brief
+
+
+def test_an_objective_lets_the_research_keep_looking(client: TestClient, lab: Lab) -> None:
+    """
+    An open-ended scan stops looking for new leads after three passes; a
+    scan with an objective keeps reflecting toward it for longer, bounded
+    by the same request, time and token limits.
+    """
+
+    # Each look turn adds one lead then ends (an idea is a tool call, a
+    # plain answer ends the turn), so the number of leads is the number of
+    # look turns the cap allowed.
+    looks: List[Any] = []
+
+    for number in range(8):
+        looks += [idea(f'Lead number {number}'), say()]
+
+    settled = call('hypothesis_verdict', verdict='inconclusive', reason='Checked, nothing there.')
+    site = bench(client, lab)
+
+    site.mind.scripts['look'] = list(looks)
+    site.mind.scripts['test'] = [settled for _ in range(8)]
+    directed_scan = site.start(research={'objective': 'Hunt for broken access control'})
+
+    assert site.ended(directed_scan)['status'] == 'completed'
+    assert len(site.research(directed_scan)['hypotheses']) == 6
+
+    site.mind.scripts['look'] = list(looks)
+    site.mind.scripts['test'] = [settled for _ in range(8)]
+    open_scan = site.start()
+
+    assert site.ended(open_scan)['status'] == 'completed'
+    assert len(site.research(open_scan)['hypotheses']) == 3
+
+
 def test_a_second_look_can_overrule_a_proof(client: TestClient, lab: Lab) -> None:
     site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='refuted', reason='These are public samples.')])
     site.mind.scripts['test'] = [site.confirm()]

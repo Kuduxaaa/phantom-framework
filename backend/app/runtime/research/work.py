@@ -48,6 +48,15 @@ MAX_HYPOTHESES = 40
 
 MAX_LOOKS = 3
 
+DIRECTED_LOOKS = 6
+"""
+How many times a scan looks for what to test next. An open-ended scan
+stops at MAX_LOOKS so it does not wander; a scan with an objective keeps
+reflecting toward it for longer, since the objective itself bounds the
+wandering the lower cap guards against. Both stay inside the scan's
+request, time and token limits.
+"""
+
 LOOK_REQUESTS = 25
 
 # {{name}} substitution for request chaining within a turn.
@@ -699,7 +708,7 @@ class Work:
     The research of one running scan.
     """
 
-    def __init__(self, runtime: Any, site: Site, context: ScanContext, provider: AiProvider, model: Optional[str], limits: Limits, oob: Any = None):
+    def __init__(self, runtime: Any, site: Site, context: ScanContext, provider: AiProvider, model: Optional[str], limits: Limits, objective: str = '', oob: Any = None):
         self.runtime = runtime
         self.sessions = runtime.sessions
         self.site = site
@@ -708,6 +717,8 @@ class Work:
         self.agent_id = provider.agent_id
         self.model = model
         self.limits = limits
+        self.objective = objective.strip()
+        self.max_looks = DIRECTED_LOOKS if self.objective else MAX_LOOKS
         self.sender = Sender(runtime, site, limits.requests)
         self.deadline = time.monotonic() + limits.minutes * 60
         self.nudge = asyncio.Event()
@@ -1410,6 +1421,22 @@ class Work:
             f'Files the crawler noted:\n{redact_text(files_text)}'
         )
 
+    def aim(self) -> str:
+        """
+        The user's objective for this research, when one is set: a line
+        that points the looking and the testing at it. The independent
+        check never sees it, so what proves a claim stays its own
+        question.
+        """
+
+        if not self.objective:
+            return ''
+
+        return (
+            f'\n\nThe objective for this research: {self.objective}\n'
+            'Prefer what bears on it. A clearly serious issue outside it is still worth a note, but do not drift into unrelated work.'
+        )
+
     async def look(self) -> int:
         """
         Let the model form hypotheses.
@@ -1421,7 +1448,7 @@ class Work:
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
         ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? For each confirmed finding, consider whether the same vulnerability applies to a related endpoint, parameter, or encoding — if so, add it as a hypothesis that follows from the confirmed one. Add it, naming the hypotheses it came from. If not, say so and stop.'
-        role = Role(self, LOOK, f'The scanned address: {self.site.url}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
         await self.progress()
@@ -1433,7 +1460,9 @@ class Work:
 
     async def lineage(self, row: ScanHypothesis) -> str:
         """
-        The hypotheses this one came from, back to the first.
+        The hypotheses this one came from, back to the first, each with
+        the requests its verdict rested on so a test can build on what an
+        earlier one already found (read them with flow_get).
         """
 
         known = {item.id: item for item in await self.rows()}
@@ -1447,7 +1476,16 @@ class Work:
                 found[item.id] = item
                 ahead.extend(cause['hypothesis_id'] for cause in item.causes)
 
-        return '\n\nIt came from:\n' + '\n'.join(told(item) for _id, item in sorted(found.items())) if found else ''
+        if not found:
+            return ''
+
+        lines = []
+
+        for _id, item in sorted(found.items()):
+            flows = [str(ref['id']) for ref in (item.evidence or []) if ref.get('kind') == 'flow']
+            lines.append(told(item) + (f' — its requests: flow {", ".join(flows)}' if flows else ''))
+
+        return '\n\nIt came from:\n' + '\n'.join(lines) + '\n\nYou can read any request named here with flow_get to build on what an earlier test found.'
 
     async def settle(self, row: ScanHypothesis) -> None:
         """
@@ -1492,7 +1530,7 @@ class Work:
             # one request at a time. Each section is bounded to 10 items.
             test_material = await self.test_material(row.url)
             role = Role(self, TEST, (
-                f'The scanned address: {self.site.url}\n\nHypothesis {row.id}: {row.statement}\nSeverity: {row.severity}\nPriority: {row.priority}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
+                f'The scanned address: {self.site.url}{self.aim()}\n\nHypothesis {row.id}: {row.statement}\nSeverity: {row.severity}\nPriority: {row.priority}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
                 + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
             ), row)
@@ -1745,7 +1783,7 @@ class Work:
             if looks and await self.answered():
                 continue
 
-            if looks >= MAX_LOOKS and not self.steered:
+            if looks >= self.max_looks and not self.steered:
                 break
 
             self.steered = False
@@ -1779,6 +1817,7 @@ class Work:
         return {
             'status':       'done',
             'ended':        self.ended,
+            'objective':    self.objective,
             'hypotheses':   sum(states.values()),
             'confirmed':    states['confirmed'],
             'confirmed_by_severity': by_severity,

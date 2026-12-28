@@ -103,7 +103,9 @@ Beyond sending requests and reading answers, the research model has:
    (confirmed, refuted, inconclusive) are shown first — they carry outcomes
    the model can learn from — followed by the ones still in progress. A
    result can lead to a new hypothesis: one that follows from it, a narrower
-   one, or another explanation for the same thing.
+   one, or another explanation for the same thing. A hypothesis that follows
+   from another is given the requests the earlier one rested on, so it can
+   build on what was already shown rather than start over.
 3. **Prove.** To call something confirmed, the model must hand over a
    request, the checks its answer must pass, and a control request whose
    answer must not pass them. The model is given the crawler's endpoints,
@@ -207,6 +209,19 @@ checked against the scope, the engagement rules and the emergency stop, and
 credentials are never sent. Each auto-approval is recorded in the
 hypothesis's steps.
 
+### Point it at something
+
+Give the research an **objective** — an access boundary, a class of bug, an
+area of the site — under **More options** (or `config.research.objective`),
+and it hunts toward that: the objective steers which hypotheses it writes
+down and which leads it follows, while a clearly serious issue outside it
+is still worth a note. Leave it empty for an open-ended scan. A directed
+scan also keeps looking for new leads over more rounds than an open-ended
+one, which stops sooner to avoid wandering; both stay inside the same
+request, time and token limits. The objective never reaches the
+independent proof check, so what confirms a claim stays its own question.
+The scan's summary records it under `result_summary.research.objective`.
+
 ## What it cannot do
 
 - Leave the site being scanned. Every request passes the same gate as the
@@ -239,6 +254,7 @@ Change them under **More options**. In the API, name `research` in
 | `max_requests` | `200` | 20 to 5000 |
 | `max_minutes` | `45` | 1 to 1440 |
 | `max_tokens` | `1000000` | 10,000 to 50,000,000 |
+| `objective` | _(none)_ | up to 2000 characters |
 
 A scan started by an agent, or run on an execution environment, has no
 research.
