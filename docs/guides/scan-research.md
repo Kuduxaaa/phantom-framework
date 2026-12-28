@@ -109,7 +109,10 @@ Beyond sending requests and reading answers, the research model has:
    A `regex` is bounded and checked for catastrophic backtracking before
    it runs, so a target's page cannot slow the workstation down. Phantom
    sends the proof twice and the control once and compares the answers
-   itself. Then the model is asked again, in a separate conversation that
+   itself. The model has 3 tries to get a proof right; each failure tells
+   it which check did not hold, the flow_ids to examine, and how many tries
+   it has left. After 3 failures the model must decide refuted or
+   inconclusive. Then the model is asked again, in a separate conversation that
    sees the evidence and not the earlier reasoning, to find another
    explanation. The proof that backs a confirmed finding is shown in the
    Research tab: the steps that establish the state (when the proof has
