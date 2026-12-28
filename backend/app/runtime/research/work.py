@@ -1417,7 +1417,7 @@ class Work:
             # one request at a time. Each section is bounded to 10 items.
             test_material = await self.test_material(row.url)
             role = Role(self, TEST, (
-                f'The scanned address: {self.site.url}\n\nHypothesis {row.id}: {row.statement}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
+                f'The scanned address: {self.site.url}\n\nHypothesis {row.id}: {row.statement}\nSeverity: {row.severity}\nPriority: {row.priority}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
                 + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
             ), row)

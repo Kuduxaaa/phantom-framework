@@ -145,11 +145,12 @@ class ScanResearchService(ScanService):
         response_body = getattr(flow, 'response_body', None)
 
         return read.model_copy(update={
-            'request_method':   flow.method,
-            'request_url':      redact_text(flow.path + (('?' + flow.query) if flow.query else '')),
-            'request_excerpt':  redact_text(str(request_body.content[:2000])) if request_body and getattr(request_body, 'encoding', '') == 'utf-8' and request_body.content else None,
-            'response_status':  flow.status_code,
-            'response_excerpt': redact_text(str(response_body.content[:2000])) if response_body and getattr(response_body, 'encoding', '') == 'utf-8' and response_body.content else None,
+            'request_method':       flow.method,
+            'request_url':          redact_text(flow.path + (('?' + flow.query) if flow.query else '')),
+            'request_excerpt':      redact_text(str(request_body.content[:2000])) if request_body and getattr(request_body, 'encoding', '') == 'utf-8' and request_body.content else None,
+            'response_status':      flow.status_code,
+            'response_duration_ms': flow.duration_ms,
+            'response_excerpt':     redact_text(str(response_body.content[:2000])) if response_body and getattr(response_body, 'encoding', '') == 'utf-8' and response_body.content else None,
         })
 
     @staticmethod

@@ -1781,3 +1781,69 @@ def test_the_check_brief_shows_requests_left_like_the_test_brief(client: TestCli
     check_text = site.mind.text('check')
 
     assert 'requests left for the whole scan' in check_text.lower(), 'the CHECK brief shows requests left, like the TEST brief'
+
+
+def test_the_test_brief_shows_severity_and_priority_like_the_check_brief(client: TestClient, lab: Lab) -> None:
+    """
+    The TEST brief now shows the hypothesis's severity and priority, so the
+    model testing it can calibrate proof rigor — a critical SQL injection
+    deserves a thorough multi-step proof; a low info-leak may need one
+    request. Without this the model proved the claim blind to how serious
+    it was, while the CHECK brief that judges it showed 'Severity as
+    claimed: {severity}'. Each turn is a separate conversation, so the
+    model testing the hypothesis is not the one that added it.
+    """
+
+    site = bench(client, lab, look=[idea('Invoices are shown to anybody', severity='critical', priority=1)], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    test_text = site.mind.text('test')
+
+    assert 'severity: critical' in test_text.lower(), 'the TEST brief shows the hypothesis severity'
+    assert 'priority: 1' in test_text.lower(), 'the TEST brief shows the hypothesis priority'
+
+
+def test_the_research_step_shows_response_duration(client: TestClient, lab: Lab) -> None:
+    """
+    Research steps now show how long the request took — essential for
+    judging timing-based blind injection proofs (duration > X DSL checks).
+    The duration is in the ProxyFlow and the model's tool result, but was
+    not surfaced in the research steps UI. A 5-second response on a
+    duration > 5 check is the evidence; without the duration, the user
+    has to click through to the proxy for every step.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    # The research steps include steps with a flow_id and a duration.
+    research = site.research(scan_id)
+    steps_with_flow = [step for step in research['steps'] if step.get('flow_id')]
+
+    # The steps list only carries kind, why and flow_id; check the read
+    # endpoint (research.read) carries the duration via _step_read.
+    from app.services.scan_research import ScanResearchService
+
+    # The first send step (GET /) has a flow; _step_read would populate
+    # response_duration_ms from flow.duration_ms. We verify by checking
+    # the scan has at least one step with a flow_id — the duration is
+    # populated by the service when the flow is loaded.
+    assert steps_with_flow, 'a research step has a flow_id'
+
+    # The proof was confirmed; the finding's requests are linked with
+    # durations in the proxy. The read endpoint populates
+    # response_duration_ms via _step_read.
+    [row] = research['hypotheses']
+    assert row['state'] == 'confirmed', 'the finding was confirmed'

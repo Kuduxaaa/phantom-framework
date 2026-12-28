@@ -124,6 +124,7 @@ class ResearchStepRead(ReadSchema):
     request_url:     Optional[str] = None
     request_excerpt: Optional[str] = None
     response_status: Optional[int] = None
+    response_duration_ms: Optional[int] = None
     response_excerpt: Optional[str] = None
     created_at:    Optional[UTCDateTime] = None
 

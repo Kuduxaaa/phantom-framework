@@ -152,6 +152,7 @@ async function say(): Promise<void> {
                       <RouterLink v-if="step.flow_id && step.request_url" :to="{ path: '/proxy', query: { flow: String(step.flow_id) } }" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</RouterLink>
                       <code v-else-if="step.request_url" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</code>
                       <span v-if="step.response_status" class="tok-status" :class="`tok-status-${String(step.response_status)[0]}`">{{ step.response_status }}</span>
+                      <span v-if="step.response_duration_ms !== null" class="p-research__step-duration">{{ (step.response_duration_ms / 1000).toFixed(2) }}s</span>
                     </div>
                     <code v-if="step.request_excerpt" class="p-research__step-body">{{ step.request_excerpt.slice(0, 500) }}</code>
                     <code v-if="step.response_excerpt" class="p-research__step-body">{{ step.response_excerpt.slice(0, 500) }}</code>
@@ -464,6 +465,13 @@ async function say(): Promise<void> {
 
 a.p-research__step-request:hover {
   text-decoration: underline;
+}
+
+.p-research__step-duration {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
 }
 
 .p-research__step-body {

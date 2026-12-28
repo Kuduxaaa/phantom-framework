@@ -88,6 +88,7 @@ export interface ResearchStep {
   request_url:      string | null
   request_excerpt:  string | null
   response_status:  number | null
+  response_duration_ms: number | null
   response_excerpt: string | null
   created_at:       string | null
 }
