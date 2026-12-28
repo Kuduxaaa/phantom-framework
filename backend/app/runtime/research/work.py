@@ -1345,15 +1345,8 @@ class Work:
 
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
-        # The model needs the confirmed findings' details (title, severity,
-        # affected URL) to identify variants — the ask message tells it to
-        # find variants of confirmed findings, but without the finding details
-        # it cannot see what to vary. Mirrors the TEST brief's findings list.
-        async with self.sessions() as session:
-            findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(20))).scalars())
-        confirmed = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
         ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? For each confirmed finding, consider whether the same vulnerability applies to a related endpoint, parameter, or encoding — if so, add it as a hypothesis that follows from the confirmed one. Add it, naming the hypotheses it came from. If not, say so and stop.'
-        role = Role(self, LOOK, f'The scanned address: {self.site.url}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\nFindings already confirmed:\n{redact_text(confirmed)}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
         await self.progress()

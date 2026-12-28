@@ -1709,14 +1709,25 @@ def test_a_transient_check_failure_retries_and_does_not_discard_a_confirmed_find
 def test_the_look_brief_includes_findings_and_the_prompt_mentions_finding_get(client: TestClient, lab: Lab) -> None:
     """
     The LOOK turn is where the model forms new hypotheses, including
-    variants of confirmed findings. The brief now includes the
-    findings list (title, severity, affected URL) and the prompt
-    mentions finding_list/finding_get, so the model can see what to
-    vary and read the proof that worked. Without this the ask
-    message told the model to find variants but gave it no finding
-    details to identify them.
+    variants of confirmed findings. The brief includes the findings
+    list (via material()'s 'What the signatures found:' section), and
+    the prompt mentions finding_list/finding_get, so the model can
+    see what to vary and read the proof that worked. Without this
+    the ask message told the model to find variants but gave it no
+    finding details to identify them.
     """
 
+    from app.core.research.text import role_text
+
+    # The LOOK prompt mentions finding_list/finding_get so the model
+    # knows it can read the proof that worked.
+    prompt = role_text('look')
+
+    assert 'finding_get' in prompt, 'the LOOK prompt mentions finding_get'
+    assert 'finding_list' in prompt, 'the LOOK prompt mentions finding_list'
+
+    # The LOOK brief includes the findings list via material()'s
+    # 'What the signatures found:' section.
     site = bench(client, lab, look=[idea(), say()])
     site.mind.scripts['test'] = [
         call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
@@ -1728,7 +1739,7 @@ def test_the_look_brief_includes_findings_and_the_prompt_mentions_finding_get(cl
 
     second_look = site.mind.text('look', 2)
 
-    assert 'findings already confirmed' in second_look.lower(), 'the second LOOK brief includes the findings list'
+    assert 'what the signatures found' in second_look.lower(), 'the LOOK brief includes the findings list via material()'
 
 
 def test_told_includes_the_hypothesis_url() -> None:
