@@ -214,6 +214,11 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     assert row['proof']['expect'][1]['type'] == 'word'
     assert 'customer-2' in row['proof']['expect'][1]['words']
     assert '/invoices?id=9' in row['proof']['control']['url']
+    # The control is stored as a dict with method, url and body — not a
+    # described string — so the UI shows the real request, not a hardcoded
+    # GET with the method and account suffix baked into the URL.
+    assert row['proof']['control']['method'] == 'GET'
+    assert ' as ' not in row['proof']['control']['url'], 'the URL does not carry the account suffix'
 
     checked = site.mind.text('check')
 

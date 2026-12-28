@@ -219,12 +219,24 @@ class ScanResearchService(ScanService):
                 negative = bool(item.get('negative')),
             ))
 
-        control_desc = str(evidence.get('control') or '')
-        control = ProofRequestRead(
-            method = 'GET',
-            url    = redact_text(control_desc) or '',
-            body   = None,
-        )
+        control_data = evidence.get('control') or {}
+
+        if isinstance(control_data, dict):
+            # Newer findings store the control as a dict with method, url, body.
+            control = ProofRequestRead(
+                method = str(control_data.get('method') or 'GET'),
+                url    = redact_text(str(control_data.get('url') or '')),
+                body   = redact_text(str(control_data.get('body') or ''))[:4000] if control_data.get('body') else None,
+            )
+        else:
+            # Older findings stored the control as a described string. Fall
+            # back to the legacy display so a confirmed finding from before
+            # the fix still shows something.
+            control = ProofRequestRead(
+                method = 'GET',
+                url    = redact_text(str(control_data or '')),
+                body   = None,
+            )
 
         steps_raw = evidence.get('steps') or []
         steps = []

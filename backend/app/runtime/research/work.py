@@ -1240,7 +1240,7 @@ class Work:
                 'because':       row.because,
                 'checked':       reason,
                 'expect':        [item.model_dump() for item in claim.proof.expect],
-                'control':       described(claim.proof.control),
+                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(claim.proof.control.body) if claim.proof.control.body else None},
                 'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(step.request.body) if step.request.body else None}} for step in (claim.proof.steps or [])],
                 'flow_ids':      flows,
             },
