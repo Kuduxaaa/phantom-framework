@@ -78,14 +78,16 @@ Beyond sending requests and reading answers, the research model has:
 ## How it works
 
 1. **Look.** It reads what the crawler and the signatures found and asks
-   for a few pages of its own, then writes down hypotheses. For each confirmed
-   finding, it considers whether the same vulnerability applies to a related
-   endpoint, parameter, or encoding — and adds it as a hypothesis that follows
-   from the confirmed one. A confirmed finding's variants are sharp, not
-   vague.
+   for a few pages of its own, then writes down hypotheses. It sees the
+   findings already confirmed (title, severity, affected URL) and can call
+   `finding_get` to read the proof that worked. For each confirmed finding,
+   it considers whether the same vulnerability applies to a related endpoint,
+   parameter, or encoding — and adds it as a hypothesis that follows from
+   the confirmed one. A confirmed finding's variants are sharp, not vague.
 2. **Test.** The most promising one goes first. The model sees the other
-   hypotheses and their outcomes (a confirmed one names its finding id), the
-   findings already confirmed, the crawler's forms and parameter values for
+   hypotheses and their outcomes — each with its endpoint URL, and a confirmed
+   one names its finding id — the findings already confirmed, the crawler's
+   forms and parameter values for
    the endpoint under test, the reflection map, the normal response times,
    the JSON, XML and API request surfaces the signatures did not test, the
    path segments that look injectable, the form defaults the crawler inferred,
