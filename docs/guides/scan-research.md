@@ -33,6 +33,33 @@ The scan's page has a **Research** tab:
 These are short reasons the model states for the record, not a transcript
 of its thinking.
 
+## What the model can do
+
+Beyond sending requests and reading answers, the research model has:
+
+- **Structured bodies.** `body_json` sends a JSON body with
+  `Content-Type: application/json`; `body_form` sends a URL-encoded form.
+  The model does not have to hand-roll JSON or form bodies.
+- **Redirect following.** `follow_redirects` follows up to 5 redirects,
+  each hop scope-checked, so the model can validate where an open redirect
+  lands and reach content behind a redirect chain.
+- **Request chaining.** A request can carry `extractors` (regex, header,
+  json) that capture a value from one answer into a named variable. The
+  next request in the same turn uses `{{name}}` in its URL, headers or
+  body. This lets the model test CSRF-protected endpoints, multi-step
+  flows, and stateful vulnerabilities.
+- **Encoding helpers.** The `encode` function transforms a value: base64,
+  URL-encode, hex, a hash (md5, sha1, sha256), or a random canary. The
+  model does not have to hand-roll serialization.
+- **Platform tools.** `signature_list` and `signature_get` browse the
+  detection library; `recon_list` and `recon_get` read what recon learned;
+  `access_check_list` and `access_check_get` read a broken-access matrix.
+  They read what the scan found without sending anything.
+- **Scan artifacts.** The model sees the crawler's forms and parameter
+  values, the reflection map, the normal response times per endpoint, the
+  signature coverage, the cookies, and the JSON/XML/API request surfaces
+  the signatures did not test.
+
 ## How it works
 
 1. **Look.** It reads what the crawler and the signatures found and asks
@@ -45,19 +72,27 @@ of its thinking.
    answer must not pass them. The model is given the crawler's endpoints,
    the forms it found with their inputs, the parameter values seen in
    traffic, the JSON/XML/API request surfaces the signatures did not test,
-   and what the signatures already found. The checks are `word`, `status`,
-   `regex`, `size`, `dsl` and `callback`. Use `dsl` for a timing check (`duration > 5`)
-   to prove a blind injection that only answers slowly — time-based SQLi,
-   blind command injection — `regex` for an error pattern, `size` for a
-   length difference, `callback` for a blind vulnerability that calls back
-   (SSRF, XXE, command injection). Mint a callback URL with
-   `callback_create`, put it in a request; if the target reaches it, the
-   `callback` check holds. A `regex` is bounded and checked for catastrophic
-   backtracking before it runs, so a target's page cannot slow the
-   workstation down. Phantom sends the proof twice and the control once
-   and compares the answers itself. Then the model is asked again, in a
-   separate conversation that sees the evidence and not the earlier
-   reasoning, to find another explanation.
+   the reflection map (which parameters reflected input and how), the
+   normal response times per endpoint, the signature coverage (what ran
+   and what matched), the cookies the session carries, and what the
+   signatures already found. It can also browse the platform's read-only
+   tools: `signature_list` and `signature_get` to read the detection
+   library, `recon_list` and `recon_get` to see what recon learned, and
+   `access_check_list` and `access_check_get` to read a broken-access
+   matrix. The checks are `word`, `status`, `regex`, `size`, `dsl` and
+   `callback`. Use `dsl` for a timing check (`duration > 5`) to prove a
+   blind injection that only answers slowly — time-based SQLi, blind
+   command injection — `regex` for an error pattern, `size` for a length
+   difference, `callback` for a blind vulnerability that calls back (SSRF,
+   XXE, command injection). Mint a callback URL with `callback_create`, put
+   it in a request; if the target reaches it, the `callback` check holds.
+   A `regex` is bounded and checked for catastrophic backtracking before
+   it runs, so a target's page cannot slow the workstation down. Phantom
+   sends the proof twice and the control once and compares the answers
+   itself. Then the model is asked again, in a separate conversation that
+   sees the evidence and not the earlier reasoning, to find another
+   explanation. The proof that backs a confirmed finding is shown in the
+   Research tab: the request, the expect checks, and the control.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
    attached. Everything else stays in the Research tab.
