@@ -1852,6 +1852,30 @@ def test_the_control_passes_error_names_which_checks_held(client: TestClient, la
     assert 'word check found' in control_text.lower(), 'the error names which check the control passed (word)'
 
 
+def test_the_check_brief_includes_a_per_check_pass_fail_matrix(client: TestClient, lab: Lab) -> None:
+    """
+    The CHECK brief now includes a per-check pass/fail matrix — so the
+    CHECK model sees which checks discriminate the request from the
+    control at a glance, including callback checks it cannot evaluate
+    itself (no OOB access). Without this the model had to manually
+    evaluate each check against each response, and could not evaluate
+    callback checks at all.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    check_text = site.mind.text('check')
+
+    assert 'per-check verification' in check_text.lower(), 'the CHECK brief includes a per-check verification matrix'
+    assert 'first' in check_text.lower() and 'control' in check_text.lower(), 'the matrix names the flows (first, control)'
+
+
 def test_the_test_brief_shows_severity_and_priority_like_the_check_brief(client: TestClient, lab: Lab) -> None:
     """
     The TEST brief now shows the hypothesis's severity and priority, so the

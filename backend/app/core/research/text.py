@@ -44,6 +44,7 @@ Now: settle the one hypothesis you are given.
     CHECK: """
 Now: check one claim, on your own. You see the claim, the proof Phantom repeated and the answers, not how it was found. Try to disprove it.
 - Phantom already established that the proof repeats and its control does not. Your question is whether it means what the claim says.
+- You see a per-check verification matrix: for each check, whether it held for the first request, the second request, and the control. Use it to judge whether the checks discriminate — a check that holds for the request and the control does not tell them apart. Callback checks are evaluated by Phantom (you cannot see the OOB store yourself); trust the matrix for those.
 - When the proof has steps, you see each step's response (setup requests like login or token fetch) before the final answer. Verify the setup worked — a login that returned 401, or a token that was not captured, means the proof does not establish what it claims.
 - Look for the dull explanation first: public data, the same account, a cached or generic page, text that is escaped where it appears.
 - Send a request of your own when it would settle that. You have the endpoint's forms, parameter values, reflection map, timing baselines, and signature coverage — use them to craft a well-formed request that would disprove the claim.

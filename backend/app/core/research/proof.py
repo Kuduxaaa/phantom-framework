@@ -194,6 +194,31 @@ async def passed_checks(expect: Sequence[Expect], flow: Any, oob: Any = None, be
     return lines
 
 
+async def check_matrix(expect: Sequence[Expect], flows: Sequence[Any], oob: Any = None, before: Sequence[int] = ()) -> List[Dict[str, Any]]:
+    """
+    For each check, whether it held for each flow. The CHECK model sees
+    which checks discriminate the request from the control at a glance —
+    including callback checks it cannot evaluate itself (no OOB access).
+    """
+
+    matrix: List[Dict[str, Any]] = []
+
+    for check in expect:
+        row = {'check': _describe_check(check), 'held': []}
+
+        for index, flow in enumerate(flows):
+            count = before[index] if index < len(before) else 0
+
+            if flow is None or flow.error or not flow.status_code:
+                row['held'].append(False)
+            else:
+                row['held'].append(await _check_one(check, answer_of(flow), oob, count))
+
+        matrix.append(row)
+
+    return matrix
+
+
 def _describe_check(check: Expect) -> str:
     """
     One line describing what a check expected, for the failure message.

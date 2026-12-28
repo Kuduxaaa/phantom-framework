@@ -27,6 +27,7 @@ from app.core.events import Event
 from app.core.exceptions import InvalidStateError, PhantomError
 from app.core.redaction import redact_text
 from app.core.research.functions import CHECK, LOOK, MAX_ADDED, SAFE_METHODS, TEST, Proof, Request, parsed, specs
+from app.core.research.proof import check_matrix
 from app.core.research.text import role_text
 from app.core.team.duties import READ
 from app.engines.base import FindingReport, ScanContext
@@ -1484,9 +1485,15 @@ class Work:
             answers = '\n\n'.join(f'{name} ({desc}):\n{json.dumps(shown(flow), default=str)}' for name, flow, desc in zip(names, repeated, descs))
 
         test_material = await self.test_material(row.url)
+        # Build the per-check pass/fail matrix so the CHECK model sees which
+        # checks discriminate the request from the control at a glance —
+        # including callback checks it cannot evaluate itself (no OOB access).
+        # The `repeated` sequence is [request, request, control].
+        matrix = await check_matrix(claim.proof.expect, repeated, self.oob, [0, 0, 0])
+        matrix_text = '\n'.join(f'- {row["check"]}: first {"yes" if row["held"][0] else "no"}, second {"yes" if row["held"][1] else "no"}, control {"yes" if row["held"][2] else "no"}' for row in matrix) or '- no checks'
         role = Role(self, CHECK, (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat it allows: {claim.impact}\n'
-            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\n{test_material}\n\n{await self.accounts()}\n\nRequests left for the whole scan: {self.sender.left}'
+            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\n{test_material}\n\n{await self.accounts()}\n\nRequests left for the whole scan: {self.sender.left}'
         ), row)
         handle = await self.turn(role, f'Check: {row.statement}')
         judged = role.verdict
