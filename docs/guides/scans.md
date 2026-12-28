@@ -72,11 +72,15 @@ each parameter the crawl found and reads the answer: a value that comes back
 unescaped where a browser would run it is reported `high`, one that only
 adds markup `medium`, and a value the application encodes is not reported.
 It also marks identifier-like path segments (a number, UUID, hash or
-letter-and-digit token, as in `/user/7`, not a plain route word), and it
-places the marker in request headers an application often echoes (`Referer`,
-`User-Agent`, `X-Forwarded-For`, `X-Forwarded-Host`, `Origin`). The marker
-carries angle brackets and quotes but nothing that executes, so a hit proves
-the application failed to encode its output.
+letter-and-digit token, as in `/user/7`, not a plain route word), each
+top-level field of a JSON request body seen in the proxy traffic
+(captured or imported), each cookie the scan's own session currently
+carries (the rest of the jar sent as it is, so only the cookie under
+test changes), and request headers an application often echoes
+(`Referer`, `User-Agent`, `X-Forwarded-For`, `X-Forwarded-Host`,
+`Origin`). The marker carries angle brackets and quotes but nothing
+that executes, so a hit proves the application failed to encode its
+output.
 
 ### Security headers
 
@@ -103,13 +107,15 @@ comes back as the original for the true condition and changes for the false
 one. An identifier-like path segment (a number, UUID, hash or
 letter-and-digit token, as in `/product/42`), a value a REST route often
 puts straight into a query, is tested the same way, while a plain route word
-is left alone. Each top-level
-field of a JSON request body seen in the proxy traffic (captured or imported)
-is tested in its own request too, the other fields left as observed, so the
-engine reaches a JSON API and not only query parameters and forms. The comparison
-removes the sent text and long digit runs first, so a parameter that merely
-echoes its value, or a page that changes on its own, is not mistaken for a
-hole. Nothing is read or written from the database.
+is left alone. Each top-level field of a JSON request body seen in the proxy
+traffic (captured or imported) is tested in its own request too, the other
+fields left as observed, and so is each cookie the scan's own session
+currently carries, the rest of the jar sent as it is, against the scan's base
+address — so the engine reaches a JSON API and a session's own cookies, not
+only query parameters and forms. The comparison removes the sent text and
+long digit runs first, so a parameter that merely echoes its value, or a page
+that changes on its own, is not mistaken for a hole. Nothing is read or
+written from the database.
 
 ### Open redirect
 

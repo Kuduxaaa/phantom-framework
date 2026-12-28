@@ -391,6 +391,74 @@ def test_the_engine_finds_sql_injection_in_a_json_body_field() -> None:
     assert 'application/json' in lab.content_types
 
 
+def test_a_session_cookie_is_injected_leaving_the_rest_of_the_jar() -> None:
+    from app.core.scanners.sqli import plan
+
+    items = plan([], [], 'http://x.test/', {}, 60, cookies=[('session', 'abc123'), ('locale', 'en')])
+
+    assert {item['parameter'] for item in items} == {'cookie:session', 'cookie:locale'}
+
+    session = next(item for item in items if item['parameter'] == 'cookie:session')
+    assert session['affected_url'] == 'http://x.test/'
+    assert session['requests']['base']['headers']['Cookie'] == 'session=abc123; locale=en'
+    assert session['requests']['true']['headers']['Cookie'] == "session=abc123' AND '1'='1; locale=en"
+    assert session['requests']['true']['url'] == 'http://x.test/' and session['requests']['true']['body'] is None
+
+
+class _FakeCookie:
+    def __init__(self, name: str, value: str) -> None:
+        self.name = name
+        self.value = value
+
+
+class _FakeJar:
+    def __init__(self, pairs) -> None:
+        self.jar = [_FakeCookie(name, value) for name, value in pairs]
+
+
+class CookieSqlLab:
+    """
+    The session cookie reaches a query: a quote draws a MySQL error, an
+    always-true condition returns the account page and an always-false
+    one does not.
+    """
+
+    def __init__(self) -> None:
+        self.session_cookies = _FakeJar([('session', 'abc123')])
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import parse_qsl
+
+        value = dict(parse_qsl((headers or {}).get('Cookie', '').replace('; ', '&'), keep_blank_values=True)).get('session', '')
+
+        if value.endswith("'") and value.count("'") % 2 == 1:
+            return answer('Warning: you have an error in your SQL syntax near "\'"')
+
+        if value in ('abc123', "abc123' AND '1'='1", 'abc123 AND 1=1'):
+            return answer('<h1>Account</h1><p>Welcome back</p>')
+
+        return answer('<h1>Not found</h1>')
+
+
+def test_the_engine_finds_sql_injection_in_a_cookie() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=CookieSqlLab(), on_finding=sink,
+        artifacts={'endpoints': [], 'forms': []},
+    )
+
+    asyncio.run(InjectionEngine().run(context))
+
+    assert [(r.affected_url, r.affected_parameter, r.cwe_id) for r in found] == [('http://lab.test/', 'cookie:session', 'CWE-89')]
+
+
 def test_a_true_false_split_survives_per_request_tokens() -> None:
     content = '<h1>Widget</h1><p>In stock, ships today to your address</p>' * 2
     token = lambda n: f'<input name="csrf" value="{n * 40}">'

@@ -246,3 +246,137 @@ def test_the_engine_reports_reflected_xss_from_a_request_header() -> None:
 
     assert [r.affected_parameter for r in found] == ['header:Referer']
     assert found[0].cwe_id == 'CWE-79'
+
+
+def test_json_probe_points_vary_one_field_at_a_time() -> None:
+    from app.core.scanners.reflection import json_probe_points
+
+    points = json_probe_points([{'method': 'POST', 'path': '/api/search', 'body': {'q': 'book', 'limit': 10, 'admin': True}}], 'http://shop.test/', 'PROBE')
+
+    assert {point['parameter'] for point in points} == {'q', 'limit'}  # a bool field is not a text parameter to test
+
+    q = next(point for point in points if point['parameter'] == 'q')
+    assert q['method'] == 'POST' and q['url'] == 'http://shop.test/api/search'
+    assert q['body'] == '{"q": "PROBE", "limit": 10, "admin": true}'
+
+
+def test_json_probe_points_ignores_a_non_object_body() -> None:
+    from app.core.scanners.reflection import json_probe_points
+
+    assert json_probe_points([{'method': 'POST', 'path': '/x', 'body': 'not-an-object'}], 'http://shop.test/', 'PROBE') == []
+
+
+def test_cookie_probe_points_vary_one_cookie_leaving_the_rest() -> None:
+    from app.core.scanners.reflection import cookie_probe_points
+
+    points = cookie_probe_points([('session', 'abc123'), ('locale', 'en'), ('empty', '')], 'http://shop.test/account', 'PROBE')
+
+    assert {point['parameter'] for point in points} == {'cookie:session', 'cookie:locale'}  # a cookie with no value is not tested
+
+    session = next(point for point in points if point['parameter'] == 'cookie:session')
+    assert session['cookie'] == 'session=PROBE; locale=en'
+    assert session['method'] == 'GET' and session['url'] == 'http://shop.test/account' and session['body'] is None
+
+    locale = next(point for point in points if point['parameter'] == 'cookie:locale')
+    assert locale['cookie'] == 'session=abc123; locale=PROBE'
+
+
+def test_cookie_probe_points_tests_a_repeated_name_once() -> None:
+    from app.core.scanners.reflection import cookie_probe_points
+
+    points = cookie_probe_points([('session', 'a'), ('session', 'b')], 'http://shop.test/', 'PROBE')
+
+    assert len(points) == 1
+
+
+class CookieReflectLab:
+    """
+    Reflects the session cookie's value into the page unescaped, kept
+    apart from any other cookie the jar carries.
+    """
+
+    def __init__(self) -> None:
+        self.session_cookies = _FakeJar([('session', 'abc123'), ('theme', 'dark')])
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import parse_qsl
+
+        pairs = dict(parse_qsl((headers or {}).get('Cookie', '').replace('; ', '&'), keep_blank_values=True))
+        value = pairs.get('session', '')
+
+        return {'status_code': 200, 'url': url, 'headers': HTML, 'body': f'<html><body><p>Welcome back {value}</p></body></html>'}
+
+
+class _FakeCookie:
+    def __init__(self, name: str, value: str) -> None:
+        self.name = name
+        self.value = value
+
+
+class _FakeJar:
+    def __init__(self, pairs) -> None:
+        self.jar = [_FakeCookie(name, value) for name, value in pairs]
+
+
+def test_the_engine_reports_reflected_xss_from_a_cookie() -> None:
+    import asyncio
+
+    from app.engines.base import FindingReport, ScanContext
+    from app.engines.reflection import ReflectionEngine
+
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=CookieReflectLab(), on_finding=sink,
+        artifacts={'endpoints': [], 'forms': []},
+    )
+
+    asyncio.run(ReflectionEngine().run(context))
+
+    assert [r.affected_parameter for r in found] == ['cookie:session']
+    assert found[0].cwe_id == 'CWE-79' and found[0].affected_url == 'http://lab.test/'
+
+
+class JsonReflectLab:
+    """
+    Reflects a JSON body's `name` field into the page unescaped.
+    """
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        import json as _json
+
+        value = str((_json.loads(body) if body else {}).get('name', ''))
+
+        return {'status_code': 200, 'url': url, 'headers': HTML, 'body': f'<html><body><p>Hello {value}</p></body></html>'}
+
+
+def test_the_engine_reports_reflected_xss_in_a_json_body_field() -> None:
+    import asyncio
+
+    from app.engines.base import FindingReport, ScanContext
+    from app.engines.reflection import ReflectionEngine
+
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=JsonReflectLab(), on_finding=sink,
+        artifacts={'endpoints': [], 'forms': []},
+        inputs={'json_points': [{'method': 'POST', 'path': '/api/profile', 'body': {'name': 'Ann'}}]},
+    )
+
+    asyncio.run(ReflectionEngine().run(context))
+
+    assert [(r.affected_url, r.affected_parameter) for r in found] == [('http://lab.test/api/profile', 'name')]
+    assert found[0].cwe_id == 'CWE-79'

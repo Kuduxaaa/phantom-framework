@@ -17,12 +17,19 @@ import asyncio
 from typing import Any, Dict
 from urllib.parse import urlsplit
 
-from app.core.scanners.reflection import marker, path_probe_points, path_verdict, probe_points, verdict
+from app.core.scanners.reflection import JSON_HEADERS, cookie_probe_points, json_probe_points, marker, path_probe_points, path_verdict, probe_points, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
 
 
 FORM = {'Content-Type': 'application/x-www-form-urlencoded'}
+
+GENERIC_KINDS = ('path', 'header', 'cookie', 'json')
+"""
+Kinds read by `path_verdict`'s plain marker-presence check rather than
+`verdict`'s parameter-correlated one: none of them is a query or form
+parameter `reflections()` knows how to match a value back to.
+"""
 
 REQUEST_HEADERS = ('Referer', 'User-Agent', 'X-Forwarded-For', 'X-Forwarded-Host', 'Origin')
 
@@ -104,7 +111,7 @@ class ReflectionEngine(Engine):
 
     name = 'reflection'
     title = 'Reflected input'
-    description = 'Places a harmless marker in each parameter the crawl found, and in request headers such as Referer and User-Agent, and reports where the answer reflects it into the page unescaped.'
+    description = 'Places a harmless marker in each parameter the crawl found, each JSON body field and cookie the session carries, and in request headers such as Referer and User-Agent, and reports where the answer reflects it into the page unescaped.'
     consumes = ('endpoints', 'forms', 'form_defaults', 'path_points', 'pages')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
@@ -126,6 +133,20 @@ class ReflectionEngine(Engine):
             point['kind'] = 'path'
 
         points += paths
+
+        jsons = json_probe_points(context.inputs.get('json_points') or [], context.base_url, probe)
+
+        for point in jsons:
+            point['kind'] = 'json'
+
+        points += jsons
+
+        cookie_points = cookie_probe_points(context.cookies(), context.base_url, probe)
+
+        for point in cookie_points:
+            point['kind'] = 'cookie'
+
+        points += cookie_points
         points += [{'method': 'GET', 'url': page, 'body': None, 'kind': 'header', 'header': name, 'parameter': f'header:{name}'} for page in header_pages(context.base_url, context.consume('pages')) for name in REQUEST_HEADERS]
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
@@ -138,10 +159,14 @@ class ReflectionEngine(Engine):
             async with semaphore:
                 if point.get('kind') == 'header':
                     response = await context.http.request('GET', point['url'], headers={point['header']: probe})
+                elif point.get('kind') == 'cookie':
+                    response = await context.http.request('GET', point['url'], headers={'Cookie': point['cookie']})
+                elif point.get('kind') == 'json':
+                    response = await context.http.request(point['method'], point['url'], headers=JSON_HEADERS, body=point['body'])
                 else:
                     response = await context.http.request(point['method'], point['url'], headers=FORM if point['body'] is not None else None, body=point['body'])
 
-                hit = verdict(point, response, probe) if point.get('kind') not in ('path', 'header') else path_verdict(response, probe)
+                hit = path_verdict(response, probe) if point.get('kind') in GENERIC_KINDS else verdict(point, response, probe)
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(points))
