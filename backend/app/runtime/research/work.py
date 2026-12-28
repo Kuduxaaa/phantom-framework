@@ -1296,6 +1296,14 @@ class Work:
         """
 
         names = ('First time', 'Second time', 'Control')
+        # Show the request alongside the response, so the check can verify
+        # what was sent vs. what came back — not just the response. The
+        # control's request is the one that must NOT pass the same checks,
+        # so the check needs to see it to judge whether the proof's logic
+        # holds.
+        request_desc = described(claim.proof.request)
+        control_desc = described(claim.proof.control)
+        descs = (request_desc, request_desc, control_desc)
 
         if any(step_flows):
             # Each entry in step_flows is the list of step flows for one
@@ -1304,8 +1312,8 @@ class Work:
             # actually worked.
             parts = []
 
-            for name, flow, steps_for in zip(names, repeated, step_flows):
-                lines = [f'{name}:']
+            for name, flow, steps_for, desc in zip(names, repeated, step_flows, descs):
+                lines = [f'{name} ({desc}):']
 
                 for index, step_flow in enumerate(steps_for, 1):
                     lines.append(f'  Step {index}: {json.dumps(shown(step_flow), default=str)}')
@@ -1315,7 +1323,7 @@ class Work:
 
             answers = '\n\n'.join(parts)
         else:
-            answers = '\n\n'.join(f'{name}:\n{json.dumps(shown(flow), default=str)}' for name, flow in zip(names, repeated))
+            answers = '\n\n'.join(f'{name} ({desc}):\n{json.dumps(shown(flow), default=str)}' for name, flow, desc in zip(names, repeated, descs))
 
         role = Role(self, CHECK, (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat it allows: {claim.impact}\n'
