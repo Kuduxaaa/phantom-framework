@@ -123,13 +123,15 @@ Beyond sending requests and reading answers, the research model has:
    sees the evidence and not the earlier reasoning, to find another
    explanation. When the proof has steps, the second look sees each step's
    response (the setup requests) before the final answer, so it can verify
-   the setup worked — not just the final answer. The proof that backs a
+   the setup worked — not just the final answer. The second look sees the
+   request alongside each response — what was sent vs. what came back — so
+   it can judge the proof's logic, including the control's request, which is
+   the one that must not pass the same checks. The proof that backs a
    confirmed finding is shown in the Research tab: the steps that establish
-   the state (when the proof has
-   them), the request, the expect checks, and the control. Each step in
-   the research log shows the request URL and the request and response
-   body excerpts inline, so you can see what was sent and received
-   without leaving the hypothesis.
+   the state (when the proof has them), the request, the expect checks, and
+   the control. Each step in the research log shows the request URL and the
+   request and response body excerpts inline, so you can see what was sent
+   and received without leaving the hypothesis.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
    attached. Everything else stays in the Research tab.
