@@ -81,12 +81,14 @@ Beyond sending requests and reading answers, the research model has:
    for a few pages of its own, then writes down hypotheses.
 2. **Test.** The most promising one goes first. The model sees the other
    hypotheses and their outcomes (a confirmed one names its finding id), the
-   findings already confirmed, and can browse the scan's findings,
-   observations, signatures, recon and access checks on demand — so it can
-   apply a confirmed pattern to a related endpoint and avoid re-testing a
-   refuted one. The prompt tells it to: call `finding_get` on a confirmed
-   hypothesis to read the proof that worked, and use the findings list to
-   avoid re-proving what is already on the record. Settled hypotheses
+   findings already confirmed, the crawler's forms and parameter values for
+   the endpoint under test, the reflection map, the normal response times,
+   and the path segments that look injectable — and can browse the scan's
+   findings, observations, signatures, recon and access checks on demand —
+   so it can apply a confirmed pattern to a related endpoint and avoid
+   re-testing a refuted one. The prompt tells it to: call `finding_get` on a
+   confirmed hypothesis to read the proof that worked, and use the findings
+   list to avoid re-proving what is already on the record. Settled hypotheses
    (confirmed, refuted, inconclusive) are shown first — they carry outcomes
    the model can learn from — followed by the ones still in progress. A
    result can lead to a new hypothesis: one that follows from it, a narrower
