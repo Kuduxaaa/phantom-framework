@@ -1114,6 +1114,9 @@ class Work:
         json_points = self.context.inputs.get('json_points') or []
         xml_points = [*self.context.consume('xml_points'), *(self.context.inputs.get('xml_points') or [])]
         api_paths = self.context.inputs.get('api_paths') or []
+        form_defaults = self.context.consume('form_defaults')
+        cookies = self.context.consume('cookies')
+        signature_coverage = self.context.consume('signature_coverage')
 
         # When the hypothesis names a URL, filter forms and parameter
         # values to that path so the model sees the surface that matters
@@ -1259,6 +1262,62 @@ class Work:
 
         api_text = '\n'.join(shown_api) or '- none'
 
+        # Form defaults the crawler inferred: the values a browser would
+        # send for a form's fixed controls. Without these the model must
+        # guess at what the application accepts, and waste requests probing.
+        shown_defaults = []
+
+        for row in form_defaults[:SHOWN_FORMS]:
+            method = str(row.get('method') or 'GET').upper()
+            path = str(row.get('path') or '')
+
+            if path_filter and path_filter not in path and path not in path_filter:
+                continue
+
+            defaults = row.get('defaults') or {}
+            pairs = ', '.join(f'{name}={value}' for name, value in defaults.items()) or '(none)'
+            shown_defaults.append(f'- {method} {path}: {pairs}')
+
+            if len(shown_defaults) >= 10:
+                break
+
+        defaults_text = '\n'.join(shown_defaults) or '- none'
+
+        # Cookies the crawler saw: the session's cookies. Without these
+        # the model can't reason about session-based vulnerabilities
+        # (CSRF, session fixation, auth bypass) while testing.
+        shown_cookies = []
+
+        for cookie in cookies[:SHOWN_COOKIES]:
+            shown_cookies.append(f'- {str(cookie)[:200]}')
+
+            if len(shown_cookies) >= 10:
+                break
+
+        cookies_text = '\n'.join(shown_cookies) or '- none'
+
+        # Signature coverage: which signatures ran and what they found
+        # (matched, clean, skipped). The model can see what already ran
+        # and did not match, instead of re-running the same payloads.
+        matched = [row for row in signature_coverage if row.get('outcome') == 'matched']
+        clean = [row for row in signature_coverage if row.get('outcome') == 'clean']
+        skipped = [row for row in signature_coverage if row.get('outcome') in ('skipped', 'error')]
+
+        shown_coverage = []
+
+        for row in matched[:SHOWN_COVERAGE_MATCHED]:
+            shown_coverage.append(f'- {row.get("id", "")}: {row.get("name", "")} ({row.get("severity", "")}) — MATCHED')
+
+            if len(shown_coverage) >= 10:
+                break
+
+        shown_coverage.append(f'- {len(clean)} signatures ran clean (no match)')
+
+        if skipped:
+            shown_coverage.append(f'- {len(skipped)} skipped or errored')
+
+        coverage_text = '\n'.join(shown_coverage) or '- none'
+
         return (
             f'\n\nForms on this endpoint:\n{redact_text(forms_text)}\n\n'
             f'Parameter values seen:\n{redact_text(values_text)}\n\n'
@@ -1267,7 +1326,10 @@ class Work:
             f'Path segments that look injectable:\n{redact_text(path_points_text)}\n\n'
             f'JSON request surfaces:\n{redact_text(json_text)}\n\n'
             f'XML request surfaces:\n{redact_text(xml_text)}\n\n'
-            f'API paths:\n{redact_text(api_text)}'
+            f'API paths:\n{redact_text(api_text)}\n\n'
+            f'Form defaults the crawler inferred:\n{redact_text(defaults_text)}\n\n'
+            f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
+            f'Signature coverage (what already ran):\n{redact_text(coverage_text)}'
         )
 
     async def look(self) -> int:
