@@ -285,30 +285,36 @@ def _describe_check_neutral(check: Expect) -> str:
     correctly whether the check held or not. Without this the matrix says
     'word check did not find admin: first yes' which is contradictory and
     means the opposite of what it says.
+
+    For a negative check (inverted), the description says 'not' so the
+    matrix reads correctly: 'word check not for admin: first yes' means
+    the word was NOT found (the check held because it is inverted).
     """
+
+    negate = 'not ' if check.negative else ''
 
     if check.type == 'word':
         words = ', '.join(repr(word) for word in check.words)
-        return f'word check for {words}'
+        return f'word check {negate}for {words}'
 
     if check.type == 'status':
         statuses = ', '.join(str(code) for code in check.status)
-        return f'status check for {statuses}'
+        return f'status check {negate}for {statuses}'
 
     if check.type == 'regex':
-        return 'regex check'
+        return f'regex check {negate}' if check.negative else 'regex check'
 
     if check.type == 'size':
         sizes = ', '.join(str(size) for size in check.size)
-        return f'size check for {sizes}'
+        return f'size check {negate}for {sizes}'
 
     if check.type == 'dsl':
-        return 'dsl check'
+        return f'dsl check {negate}' if check.negative else 'dsl check'
 
     if check.type == 'callback':
-        return 'callback check'
+        return f'callback check {negate}' if check.negative else 'callback check'
 
-    return f'{check.type} check'
+    return f'{check.type} check {negate}'.rstrip()
 
 
 async def _check_one(check: Expect, response: Dict[str, Any], oob: Any = None, before: int = 0) -> bool:
