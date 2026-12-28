@@ -18,7 +18,7 @@ appears as soon as it ends.
 | Subdomains | No | Names from public certificates and common names that resolve |
 | Archive | No | Addresses public archives remember; ones like backups and configuration files come first |
 | Ports | Yes | Which common ports are open, or only the port you named |
-| Website | Yes | Status, title, technologies with the versions they show, security headers |
+| Website | Yes | Status, title, technologies with the versions they show, security headers, a known advisory for jQuery or Bootstrap at that version |
 | TLS | Yes | Whether the certificate is trusted, its names, dates and key, accepted protocol versions, forward secrecy |
 | Live names | Yes | The front page of up to 20 names in scope, and names open to takeover |
 
@@ -61,6 +61,12 @@ Elasticsearch, etcd, a kubelet, CouchDB, ZooKeeper, VNC or Telnet — most
 of which ship with no authentication by default. The port being open is
 certain; whether it still asks for a credential this scan never tried is
 not, so it is a lead to check, not a finished finding.
+
+**A known-vulnerable library** is suspected too. jQuery and Bootstrap are
+published to npm under the same code Website reads a version from, so
+that version is asked about on OSV.dev; a listed advisory is a version
+match, not proof the page reaches the weak code. Other technologies
+Website fingerprints are not checked this way yet.
 
 ### Subdomains
 

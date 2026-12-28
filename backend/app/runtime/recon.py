@@ -38,6 +38,7 @@ from app.core.recon.archive import archive_url, read_archive
 from app.core.recon.checks import Check
 from app.core.recon.dns_records import ask, read_zone, zone_checks
 from app.core.recon.exposure import exposure_check
+from app.core.recon.libraries import library_checks
 from app.core.recon.names import is_public_name
 from app.core.recon.page import header_checks, page_technologies, page_title
 from app.core.recon.registration import rdap_url, read_registration, registration_checks
@@ -480,6 +481,7 @@ class Run:
                     'technologies': [{'name': item.name, 'version': item.version} for item in technologies],
                 })
                 checks += header_checks(url, flow.status_code, flow.response_headers, technologies)
+                checks += await library_checks(technologies)
                 host = host_draft(self.host)
 
                 if host is not None:

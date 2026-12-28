@@ -842,7 +842,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         mcp    = ('recon_start', 'recon_list', 'recon_get', 'recon_cancel', 'recon_finding'),
         gui    = ('reconApi.list', 'reconApi.start', 'reconApi.get', 'reconApi.cancel', 'reconApi.remove', 'reconApi.recordFinding'),
-        tests  = ('test_recon.py', 'test_recon_readers.py', 'recon.spec.ts'),
+        tests  = ('test_recon.py', 'test_recon_readers.py', 'test_recon_libraries.py', 'recon.spec.ts'),
         policy = (
             'Only hosts in scope; public records first, then steps that send traffic, each admitted by scope, excluded networks, engagement rules and the emergency stop; '
             'an agent needs testing.execute and the user\'s approval like a scan; names found are proposals, not permission'
