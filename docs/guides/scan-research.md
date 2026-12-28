@@ -150,12 +150,18 @@ Beyond sending requests and reading answers, the research model has:
    URL with its HTTP status code and response duration, the request and
    response body excerpts inline, and links to the full request/response in
    the proxy history, so you can see what was sent and received without
-   leaving the hypothesis.
+   leaving the hypothesis. When a proof has steps, each step's extractors
+   are shown too — the values it captures into named variables, used as
+   `{{name}}` in the next step — so the chaining logic is visible and the
+   proof is reproducible from the finding alone.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
    attached. The proof's request, control and steps are stored with their
    bodies — structured bodies (JSON, form) are serialized so you see what
-   the model sent, not an empty body. When the proof has steps, the setup
+   the model sent, not an empty body. The extractors on each step are
+   stored too — the values it captures into named variables, used as
+   `{{name}}` in the next step — so the proof's chaining logic is in the
+   record, not just the requests. When the proof has steps, the setup
    requests (login, token fetch) are linked to the finding as setup steps,
    so you can click through to the full request/response in the proxy
    history — not just the request and control. Everything else stays in
