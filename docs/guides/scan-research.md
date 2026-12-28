@@ -83,16 +83,18 @@ Beyond sending requests and reading answers, the research model has:
    hypotheses and their outcomes (a confirmed one names its finding id), the
    findings already confirmed, the crawler's forms and parameter values for
    the endpoint under test, the reflection map, the normal response times,
-   and the path segments that look injectable — and can browse the scan's
-   findings, observations, signatures, recon and access checks on demand —
-   so it can apply a confirmed pattern to a related endpoint and avoid
-   re-testing a refuted one. The prompt tells it to: call `finding_get` on a
-   confirmed hypothesis to read the proof that worked, and use the findings
-   list to avoid re-proving what is already on the record. Settled hypotheses
-   (confirmed, refuted, inconclusive) are shown first — they carry outcomes
-   the model can learn from — followed by the ones still in progress. A
-   result can lead to a new hypothesis: one that follows from it, a narrower
-   one, or another explanation for the same thing.
+   the JSON, XML and API request surfaces the signatures did not test, and
+   the path segments that look injectable — all filtered to the endpoint
+   under test — and can browse the scan's findings, observations, signatures,
+   recon and access checks on demand — so it can apply a confirmed pattern
+   to a related endpoint and avoid re-testing a refuted one. The prompt tells
+   it to: call `finding_get` on a confirmed hypothesis to read the proof
+   that worked, and use the findings list to avoid re-proving what is already
+   on the record. Settled hypotheses (confirmed, refuted, inconclusive) are
+   shown first — they carry outcomes the model can learn from — followed by
+   the ones still in progress. A result can lead to a new hypothesis: one
+   that follows from it, a narrower one, or another explanation for the same
+   thing.
 3. **Prove.** To call something confirmed, the model must hand over a
    request, the checks its answer must pass, and a control request whose
    answer must not pass them. The model is given the crawler's endpoints,
