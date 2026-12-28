@@ -412,16 +412,23 @@ class Sender:
 
         return name.strip(), cookie_value, cookie_path, max_age, expires
 
-    async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Tuple[List[FlowDetail], FlowDetail, Optional[str], List[List[FlowDetail]]]:
+    async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Tuple[List[Tuple[FlowDetail, int, List[FlowDetail]]], FlowDetail, int, Optional[str], List[List[FlowDetail]]]:
         """
         Repeat a proof, then its control. When the proof has steps, the
         chain runs before each repeat and before the control, with
         extractors capturing values the next step uses as {{name}}.
 
         Returns:
-            (the repeats, the control, what did not hold or None, the
-            step flows per repeat and the control so a second look can
-            verify the setup worked).
+            (the repeats as (flow, before_count, step_flows) tuples, the
+            control flow, the control's before count, what did not hold
+            or None, the step flows per repeat and the control so a
+            second look can verify the setup worked).
+
+        The before counts are the OOB interaction counts at the time
+        each request was sent, so callback checks only count interactions
+        that arrived AFTER the request. They are returned (not discarded)
+        so verify() can build an accurate per-check matrix for the CHECK
+        model — including callback checks it cannot evaluate itself.
 
         Raises:
             Refused: One of them may not go out.
@@ -482,17 +489,17 @@ class Sender:
             # of guessing what went wrong.
             failed = await failed_checks(expect, repeats[-1][0], oob, repeats[-1][1])
             detail = '; '.join(failed) if failed else 'no checks held'
-            return [flow for flow, _, _ in repeats], other_flow, f'The request passed its checks {sum(held)} of {REPEATS} times: {detail}', [step_flows for _, _, step_flows in repeats] + [control_steps]
+            return repeats, other_flow, control_count, f'The request passed its checks {sum(held)} of {REPEATS} times: {detail}', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
         if other_flow.error or not other_flow.status_code:
-            return [flow for flow, _, _ in repeats], other_flow, 'The control got no answer, so it shows nothing', [step_flows for _, _, step_flows in repeats] + [control_steps]
+            return repeats, other_flow, control_count, 'The control got no answer, so it shows nothing', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
         if await passes(expect, other_flow, oob, control_count):
             passed = await passed_checks(expect, other_flow, oob, control_count)
             detail = '; '.join(passed) if passed else 'all checks held'
-            return [flow for flow, _, _ in repeats], other_flow, f'The control passed the same checks: {detail}. Change the control so it differs in what the claim is about, so it does not pass them.', [step_flows for _, _, step_flows in repeats] + [control_steps]
+            return repeats, other_flow, control_count, f'The control passed the same checks: {detail}. Change the control so it differs in what the claim is about, so it does not pass them.', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
-        return [flow for flow, _, _ in repeats], other_flow, None, [step_flows for _, _, step_flows in repeats] + [control_steps]
+        return repeats, other_flow, control_count, None, [step_flows for _, _, step_flows in repeats] + [control_steps]
 
     @staticmethod
     def _substitute_step(request: Request, variables: Dict[str, str]) -> Request:

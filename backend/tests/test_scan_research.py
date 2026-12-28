@@ -1029,6 +1029,65 @@ def test_the_check_turn_sees_step_responses_for_multi_step_proofs(client: TestCl
     assert len(login_requests) >= 3, 'the login step ran at least 3 times (2 repeats + 1 control)'
 
 
+def test_a_multi_step_proof_records_each_step_status_code_in_the_finding(client: TestClient, lab: Lab) -> None:
+    """
+    A multi-step proof's finding evidence now stores each setup step's
+    response status code alongside its request — so the user can verify
+    the setup worked from the finding alone, not just what the request
+    and control returned. Without this the step status codes were dropped
+    on the floor; the user saw login returned 401 only by cross-referencing
+    the research steps section.
+    """
+
+    def stateful_step_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs} cookies={request.headers.get("Cookie", "")}')
+
+        if request.path == '/login':
+            response = web.Response(text='logged in as admin', content_type='text/plain')
+            response.set_cookie('session', 'abc123', path='/')
+
+            return response
+
+        if request.path == '/admin':
+            cookie = request.headers.get('Cookie', '')
+
+            if 'session=abc123' in cookie:
+                return web.Response(text='admin panel', content_type='text/plain')
+
+            return web.Response(status=403, text='forbidden')
+
+        return web.Response(text='<a href="/login">login</a><a href="/admin">admin</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), stateful_step_lab) as step_lab:
+        site = bench(client, step_lab, **{
+            'look': [idea('The admin panel needs a session', priority=1)],
+            'check': [call('check_verdict', verdict='confirmed', reason='The admin panel is behind a login.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/login'), why='Log in to get a session cookie'),
+            call('test_send', method='GET', url=site.url('/admin'), why='See if the session cookie gets us into the admin panel'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The admin panel is behind a login.', impact='Anybody who logs in can reach the admin panel.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': ['admin panel']}],
+                'control': {'method': 'GET', 'url': site.url('/login')},
+                'steps':   [{'request': {'method': 'GET', 'url': site.url('/login')}}],
+            }),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    research = site.research(scan_id)
+    [row] = research['hypotheses']
+
+    # The step's status code is now stored in the finding evidence and
+    # surfaced in the proof read — the login step returned 200.
+    assert row['proof'] is not None, 'the proof reaches the hypothesis read'
+    assert len(row['proof']['steps']) == 1, 'the proof has one step'
+    assert row['proof']['steps'][0]['request']['status_code'] == 200, 'the login step status code is recorded (200)'
+
+
 def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
     """
     The research model can chain requests within a turn: an extractor on
@@ -1874,6 +1933,83 @@ def test_the_check_brief_includes_a_per_check_pass_fail_matrix(client: TestClien
 
     assert 'per-check verification' in check_text.lower(), 'the CHECK brief includes a per-check verification matrix'
     assert 'first' in check_text.lower() and 'control' in check_text.lower(), 'the matrix names the flows (first, control)'
+
+
+def test_the_per_check_matrix_uses_real_oob_counts_for_callback_checks(client: TestClient, lab: Lab) -> None:
+    """
+    For a callback proof (blind SSRF, blind XXE, blind command injection),
+    the per-check matrix must use the real OOB interaction counts captured
+    at the time each request was sent — not [0, 0, 0]. Without the real
+    counts, the matrix shows the control as PASSING the callback check
+    (because len(interactions) > 0 is true after the request already
+    triggered one), so the CHECK model sees a matrix that says the proof
+    does not discriminate — and may reject a valid blind vulnerability.
+
+    This test runs a callback proof where the request triggers the
+    callback and the control does not. The matrix must show the control
+    as NOT passing the callback check — 'control no' for the callback
+    row. With the old [0, 0, 0] bug, the matrix would show 'control yes'.
+    """
+
+    def ssrf_shop(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/fetch':
+            url = request.query.get('url', '')
+
+            # A lab that reaches the callback URL a model gives it.
+            if url.startswith('https://phantom.example.com/api/v1/oob/'):
+                token = url.rsplit('/', 1)[1]
+                client.app.state.container.oob.record(Interaction(
+                    token=token, protocol='https', method='GET', path='/',
+                    headers=(('Host', 'phantom.example.com'),), body='', remote='127.0.0.1', at=time.time(),
+                ))
+
+            return web.Response(text='ok')
+
+        return web.Response(text='<a href="/fetch?url=https://x.test">fetch</a>', content_type='text/html')
+
+    client.app.state.container.oob.public_url = 'https://phantom.example.com'
+    token = client.app.state.container.oob.mint('ssrf proof')
+    callback_url = f'https://phantom.example.com/api/v1/oob/{token}'
+
+    with serving(Lab(mode='shop'), ssrf_shop) as ssrf_lab:
+        site = Bench(client, ssrf_lab, {'look': [idea('The url parameter fetches any address', priority=1)], 'check': [call('check_verdict', verdict='confirmed', reason='The target fetched the callback URL.')]})
+        fetch_url = site.url(f'/fetch?url={callback_url}')
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=fetch_url, why='See whether the target fetches the callback'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The target fetched the callback URL.', impact='An attacker reaches internal services.', proof={
+                'request': {'method': 'GET', 'url': fetch_url},
+                'expect':  [{'type': 'callback', 'callback': token}],
+                'control': {'method': 'GET', 'url': site.url('/fetch?url=https://example.com')},
+            }),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    check_text = site.mind.text('check')
+
+    # The matrix must show the callback check holding for the request
+    # ('first yes', 'second yes') and NOT for the control ('control no').
+    # With the old [0, 0, 0] bug, the control would show 'yes' because
+    # len(interactions) > 0 is true after the request already triggered one.
+    assert 'per-check verification' in check_text.lower(), 'the CHECK brief includes a per-check verification matrix'
+    assert 'callback' in check_text.lower(), 'the matrix shows the callback check'
+
+    # Find the callback row in the matrix and verify the control did NOT pass.
+    # The matrix rows start with '- ' (e.g. '- callback check reached: first yes, second yes, control no'),
+    # while the proof JSON also contains 'callback' — filter for the matrix rows only.
+    matrix_lines = [line for line in check_text.splitlines() if line.strip().startswith('-') and 'callback' in line.lower()]
+
+    assert matrix_lines, 'the matrix has a callback row'
+
+    callback_row = matrix_lines[0].lower()
+
+    assert 'first yes' in callback_row, 'the request triggered the callback (first yes)'
+    assert 'second yes' in callback_row, 'the request triggered the callback (second yes)'
+    assert 'control no' in callback_row, 'the control did NOT trigger the callback (control no), so the matrix uses real OOB counts'
 
 
 def test_the_test_brief_shows_severity_and_priority_like_the_check_brief(client: TestClient, lab: Lab) -> None:

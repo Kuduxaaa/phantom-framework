@@ -124,6 +124,7 @@ async function say(): Promise<void> {
                     <ol class="p-research__proof-steps">
                       <li v-for="(step, index) in item.proof.steps" :key="index">
                         <code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code>
+                        <span v-if="step.request.status_code" class="tok-status" :class="`tok-status-${String(step.request.status_code)[0]}`">{{ step.request.status_code }}</span>
                         <code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code>
                         <ul v-if="step.extractors.length" class="p-research__extractors">
                           <li v-for="ext in step.extractors" :key="ext.name"><code>→ {{ ext.name }}</code> <small>{{ t('scans.research.proof.extractorTypes.' + ext.type) }}: {{ ext.type === 'regex' ? ext.regex.join(', ') : ext.type === 'header' ? ext.header : ext.json_path.join(', ') }}</small></li>
