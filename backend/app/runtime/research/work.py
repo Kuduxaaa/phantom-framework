@@ -54,7 +54,7 @@ _VAR = re.compile(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}')
 
 PROOF_TRIES = 3
 
-FAILURES = 2
+FAILURES = 4
 
 CLOSING_ROUNDS = 3
 

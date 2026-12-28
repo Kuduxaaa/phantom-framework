@@ -1607,3 +1607,47 @@ def test_the_model_can_encode_values(client: TestClient, lab: Lab) -> None:
     scan = site.ended(scan_id)
 
     assert scan['status'] == 'completed', scan.get('error_message')
+
+
+def test_two_undecided_test_turns_do_not_halt_the_whole_research(client: TestClient, lab: Lab) -> None:
+    """
+    Two consecutive undecided TEST turns should not halt the entire
+    research — the model might struggle with a hard hypothesis (complex
+    auth bypass, tricky SSRF timing) but succeed on the next one. With
+    FAILURES=2 the research halted after 2 undecided turns, leaving all
+    remaining open hypotheses untested. The threshold is now 4, so 2
+    consecutive failures are tolerated and the 3rd hypothesis is tested.
+    """
+
+    def silent_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        return web.Response(text='ok', content_type='text/plain')
+
+    with serving(Lab(mode='shop'), silent_lab) as sl:
+        site = bench(client, sl, **{
+            'look': [idea('First hypothesis', priority=1), idea('Second hypothesis', priority=2), idea('Third hypothesis', priority=3)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        # The first two TEST turns end without a verdict (the model sends a
+        # request but runs out of rounds without deciding). The third TEST
+        # turn decides inconclusive. With FAILURES=2 this would halt the
+        # research after the second turn; with FAILURES=4 the third is tested.
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/'), why='See something'),
+            # No verdict — turn ends undecided
+            call('test_send', method='GET', url=site.url('/'), why='See something'),
+            # No verdict — turn ends undecided
+            call('hypothesis_verdict', verdict='inconclusive', reason='Nothing to test.', evidence=[]),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    # The research completed (not failed) and all three hypotheses were
+    # settled — the third was tested after two consecutive undecided turns.
+    assert scan['status'] == 'completed', scan.get('error_message')
+    summary = scan['result_summary']['research']
+    assert summary['status'] != 'failed', 'the research did not halt after two undecided turns'
+    research = site.research(scan_id)
+    verdicts = [step for step in research['steps'] if step['kind'] == 'verdict']
+    assert len(verdicts) >= 1, 'at least the third hypothesis was settled'
