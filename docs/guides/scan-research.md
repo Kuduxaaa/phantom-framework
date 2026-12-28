@@ -102,7 +102,11 @@ Beyond sending requests and reading answers, the research model has:
    itself. Then the model is asked again, in a separate conversation that
    sees the evidence and not the earlier reasoning, to find another
    explanation. The proof that backs a confirmed finding is shown in the
-   Research tab: the request, the expect checks, and the control.
+   Research tab: the steps that establish the state (when the proof has
+   them), the request, the expect checks, and the control. Each step in
+   the research log shows the request URL and the request and response
+   body excerpts inline, so you can see what was sent and received
+   without leaving the hypothesis.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
    attached. Everything else stays in the Research tab.
