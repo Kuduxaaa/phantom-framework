@@ -790,6 +790,68 @@ def test_the_model_keeps_cookies_the_target_sets(client: TestClient, lab: Lab) -
     assert '200' in send_steps[1]['outcome'], 'the cookie jar carried the session cookie (200, not 403)'
 
 
+def test_the_cookie_jar_drops_a_cookie_the_server_deletes(client: TestClient, lab: Lab) -> None:
+    """
+    When the server deletes a cookie (Set-Cookie with Max-Age=0 or an
+    Expires in the past), the cookie jar removes it, so the model does
+    not keep sending a session the server just revoked. Without this a
+    logout endpoint would set the session cookie to empty, the jar
+    would store the empty value, and the next request would carry
+    'session=' — confusing and wrong.
+    """
+
+    def logout_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs} cookies={request.headers.get("Cookie", "")}')
+
+        if request.path == '/login':
+            response = web.Response(text='logged in', content_type='text/plain')
+            response.set_cookie('session', 'abc123', path='/')
+
+            return response
+
+        if request.path == '/logout':
+            response = web.Response(text='logged out', content_type='text/plain')
+            response.set_cookie('session', '', path='/', max_age=0)
+
+            return response
+
+        if request.path == '/protected':
+            cookie = request.headers.get('Cookie', '')
+
+            if 'session=abc123' in cookie:
+                return web.Response(text='welcome', content_type='text/plain')
+
+            return web.Response(status=403, text='forbidden')
+
+        return web.Response(text='<a href="/login">login</a><a href="/logout">logout</a><a href="/protected">protected</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), logout_lab) as out_lab:
+        site = Bench(client, out_lab, {
+            'look': [idea('The protected page needs a session', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/login'), why='Log in to get a session cookie'),
+            call('test_send', method='GET', url=site.url('/logout'), why='Log out to delete the session cookie'),
+            call('test_send', method='GET', url=site.url('/protected'), why='See if the session cookie was dropped'),
+            call('hypothesis_verdict', verdict='inconclusive', reason='The cookie jar dropped the session.', evidence=[]),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    steps = site.research(scan_id)['steps']
+    send_steps = [step for step in steps if step['kind'] == 'send']
+
+    assert len(send_steps) >= 3, 'three sends were made'
+
+    # The third request reached /protected without the session cookie —
+    # the logout deleted it from the jar, so the answer is 403, not 200.
+    protected_step = next(step for step in send_steps if '/protected' in step['outcome'])
+    assert '403' in protected_step['outcome'], 'the cookie jar dropped the deleted session (403, not 200)'
+
+
 def test_a_missing_variable_is_a_clear_error_not_a_silent_literal(client: TestClient, lab: Lab) -> None:
     """
     When a request uses {{name}} but no extractor captured it, the model

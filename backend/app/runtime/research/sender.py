@@ -11,6 +11,7 @@ model asks, each hop scope-checked.
 
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlencode, urlsplit
@@ -329,7 +330,10 @@ class Sender:
         """
         Parse Set-Cookie headers from the answer and store the cookies in
         the per-account jar, scoped by the request host and the cookie's
-        path. A cookie that already exists by name is replaced.
+        path. A cookie that already exists by name is replaced. A cookie
+        the server deletes (Max-Age=0 or an Expires in the past) is
+        removed from the jar, so the model does not keep sending a
+        session the server just revoked.
         """
 
         if not flow.response_headers:
@@ -340,26 +344,34 @@ class Sender:
         path = parts.path or '/'
 
         jar = self.cookie_jar.setdefault(account, [])
-        existing = {cookie.name for cookie in jar}
 
         for name, value in flow.response_headers:
             if name.lower() != 'set-cookie':
                 continue
 
-            cookie_name, cookie_value, cookie_path = self._parse_set_cookie(value, path)
+            cookie_name, cookie_value, cookie_path, max_age, expires = self._parse_set_cookie(value, path)
 
             if not cookie_name:
                 continue
 
-            if cookie_name in existing:
+            # The server asked to delete the cookie: remove it from the
+            # jar and do not store the empty/deleted value.
+            if max_age == 0 or (expires is not None and expires <= time.time()):
                 jar[:] = [cookie for cookie in jar if cookie.name != cookie_name]
 
+                continue
+
+            jar[:] = [cookie for cookie in jar if cookie.name != cookie_name]
             jar.append(JarCookie(name=cookie_name, value=cookie_value, domain=host, path=cookie_path, host_only=True))
 
     @staticmethod
-    def _parse_set_cookie(value: str, default_path: str) -> Tuple[str, str, str]:
+    def _parse_set_cookie(value: str, default_path: str) -> Tuple[str, str, str, int, Optional[float]]:
         """
-        Parse a Set-Cookie header into (name, value, path).
+        Parse a Set-Cookie header into (name, value, path, max_age, expires).
+
+        max_age is -1 when not set, 0 when the server deletes the cookie.
+        expires is the absolute time (seconds since epoch) when not set
+        is None.
         """
 
         parts = value.split(';')
@@ -367,10 +379,12 @@ class Sender:
         name, sep, rest = first.partition('=')
 
         if not name:
-            return '', '', default_path
+            return '', '', default_path, -1, None
 
         cookie_value = rest if sep else ''
         cookie_path = default_path
+        max_age = -1
+        expires: Optional[float] = None
 
         for attr in parts[1:]:
             attr = attr.strip()
@@ -378,7 +392,22 @@ class Sender:
             if attr.lower().startswith('path='):
                 cookie_path = attr[5:] or '/'
 
-        return name.strip(), cookie_value, cookie_path
+            elif attr.lower().startswith('max-age='):
+                try:
+                    max_age = int(attr[8:])
+                except ValueError:
+                    pass
+
+            elif attr.lower().startswith('expires='):
+                try:
+                    from email.utils import parsedate_to_datetime
+
+                    dt = parsedate_to_datetime(attr[8:])
+                    expires = dt.timestamp() if dt else None
+                except (ValueError, TypeError, OSError):
+                    pass
+
+        return name.strip(), cookie_value, cookie_path, max_age, expires
 
     async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Tuple[List[FlowDetail], FlowDetail, Optional[str]]:
         """
