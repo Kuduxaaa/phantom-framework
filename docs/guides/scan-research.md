@@ -51,7 +51,10 @@ Beyond sending requests and reading answers, the research model has:
 - **Cookie jar.** Cookies the target sets are kept for the account the
   model sends as, and the next request carries them. The model does not
   need to read `Set-Cookie` and add a `Cookie` header itself — the
-  cookie jar carries the session.
+  cookie jar carries the session. When the server deletes a cookie
+  (`Max-Age=0` or an `Expires` in the past, as on a logout), the jar
+  drops it, so the model does not keep sending a session the server
+  revoked.
 - **Multi-step proofs.** A proof can carry `steps`: a chain of requests
   that establishes the state the proof needs (log in, get a token)
   before the final request that shows the problem. The chain runs before
