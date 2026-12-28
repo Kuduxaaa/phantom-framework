@@ -311,19 +311,25 @@ itself ever reaches disk, in a throwaway file deleted with the clone.
   `password` or `api_key`.
 - One finding for each secret in a file, with its lines. Only its first and
   last characters are kept. A secret in a test is reported as info.
-- In Python, a value from a request is followed inside each function to a
-  call that must not receive it as is: SQL built from text, a shell command,
+- In Python, a value from a request is followed inside each function, and
+  into a plain function of the same file it is passed to, to a call that
+  must not receive it as is: SQL built from text, a shell command,
   `eval`, unsafe deserialization, a file path, an outgoing request, a
   template, a redirect, an LDAP search filter (`search_s`, `search_ext_s`;
   LDAP injection), an XPath query (an `.xpath()` call, as in `lxml` or
   Scrapy; XPath injection), or XML parsed with `lxml` (`etree`/`objectify`
   `fromstring`, `XML`, `parse`), whose parser resolves entities and loads
   DTDs by default (external-entity injection); the safe stdlib `xml` parser
-  of the same name is told apart by the import and not reported. A value
-  converted with `int`, checked against a
+  of the same name is told apart by the import and not reported. A call
+  like `helper(request.args["q"])` walks `helper`'s own body with its
+  matching parameter seeded as tainted, across as many such calls as it
+  takes to reach the dangerous one; a method call (`self.helper(...)`) and
+  a value forwarded through `*args`/`**kwargs` are not followed, so this
+  covers a plain function calling another plain function, not every way
+  code can hand a value on. A value converted with `int`, checked against a
   list or passed through a function Phantom does not know is dropped, so
-  what is reported is usually real and a weakness that spans functions is
-  missed.
+  what is reported is usually real and a weakness that spans more than this
+  is missed.
 - In PHP the same is done for each function, method and page, also for
   `include`, for output into the page (cross-site scripting) and for a
   template built from request data at run time (`Twig\Environment::createTemplate`,

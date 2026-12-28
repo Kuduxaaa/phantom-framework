@@ -1,12 +1,23 @@
 """
 Data flow in Python source (`docs/guides/findings.md`, "Source code"):
-what a request brings, followed inside each function to a call that must
-not receive it as is. The code is parsed, never run.
+what a request brings, followed inside each function, and into a plain
+module-level function it is passed to, to a call that must not receive
+it as is. The code is parsed, never run.
+
+A call like `helper(request.args["q"])` walks `helper`'s own body with
+its matching parameter seeded as tainted, so a handler that forwards
+the value to a function it defines is not missed just because that
+function never names `request` itself; a value returned from a tainted
+call, a method call (`self.foo(...)`), or one passed through `*args`
+or `**kwargs`, is not followed. The source stays whichever line the
+caller's own value came from, however many calls it crossed to get
+there.
 
 It reports only what it can follow. A value is dropped when it passes a
 conversion (`int`), an escape, a check against a list of allowed values or
-an unknown function, so a weakness that spans functions is missed rather
-than guessed. Every result names the line of the call and of the source.
+an unknown function, so a weakness that spans more than this is missed
+rather than guessed. Every result names the line of the call and of the
+source.
 """
 
 import ast
@@ -36,6 +47,13 @@ HTTP_METHODS = {'get', 'post', 'put', 'patch', 'delete', 'head', 'request', 'str
 FRAMEWORKS = {'flask', 'fastapi', 'starlette', 'django', 'rest_framework', 'aiohttp', 'sanic', 'quart', 'bottle', 'litestar', 'werkzeug', 'falcon', 'tornado', 'pyramid'}
 
 SUBPROCESS = {'run', 'call', 'check_call', 'check_output', 'Popen'}
+
+MAX_PROPAGATION_DEPTH = 20
+"""
+Calls followed from a handler into a function it defines, at most.
+Plain code never nests this deep; the cap is only so a cycle this
+module's own guard somehow missed cannot recurse forever.
+"""
 
 
 @dataclass(frozen=True)
@@ -254,12 +272,19 @@ class Flow:
     One function: names that hold request data, with the line it came from.
     """
 
-    def __init__(self, function: Function, handler: bool, foreign: bool = False, xml: tuple = (frozenset(), frozenset())):
+    def __init__(
+        self, function: Function, handler: bool, foreign: bool = False, xml: tuple = (frozenset(), frozenset()),
+        functions_by_name: Optional[Dict[str, Function]] = None, visiting: Optional[set] = None, depth: int = 0,
+    ):
         self.handler = handler
+        self.foreign = foreign
         self.found: List[Dict[str, Any]] = []
         self.requests = set()
         self.clients = set()
         self.xml_modules, self.xml_functions = xml
+        self.functions_by_name = functions_by_name or {}
+        self.visiting = set() if visiting is None else visiting
+        self.depth = depth
         parameters = [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs]
         used = {(item.value.id, item.attr) for item in ast.walk(function) if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name)}
 
@@ -501,6 +526,43 @@ class Flow:
         if line is not None:
             self.found.append({'kind': kind, 'line': call.lineno, 'source': line, 'call': name or last})
 
+    def propagate(self, call: ast.Call, env: Env) -> None:
+        """
+        When this call reaches a plain function this module defines at
+        top level, and a tainted argument is passed to it, walk that
+        function's body with its matching parameters seeded as tainted.
+
+        Guarded against a cycle (a function already being walked higher
+        on this same call chain) and bounded in depth; a finding this
+        finds is stamped with the function it is really in, not this
+        one, so a report never names the wrong function.
+        """
+
+        if self.depth >= MAX_PROPAGATION_DEPTH or not isinstance(call.func, ast.Name):
+            return
+
+        target = self.functions_by_name.get(call.func.id)
+
+        if target is None or id(target) in self.visiting:
+            return
+
+        seeded = tainted_parameters(call, target, env, self.taint)
+
+        if not seeded:
+            return
+
+        self.visiting.add(id(target))
+
+        try:
+            nested = Flow(target, False, self.foreign, (self.xml_modules, self.xml_functions), self.functions_by_name, self.visiting, self.depth + 1)
+            nested.env.update(seeded)
+            nested.walk(target.body, nested.env)
+
+            for item in nested.found:
+                self.found.append({**item, 'function': item.get('function') or f'{target.name}()'})
+        finally:
+            self.visiting.discard(id(target))
+
     def calls(self, node: ast.AST, env: Env) -> None:
         """
         Check every call of an expression, without entering definitions.
@@ -527,6 +589,7 @@ class Flow:
 
         if isinstance(node, ast.Call):
             self.sink(node, env)
+            self.propagate(node, env)
 
         for child in ast.iter_child_nodes(node):
             self.calls(child, env)
@@ -630,6 +693,60 @@ def functions(tree: ast.AST, handler: bool = False) -> Iterable[tuple]:
             yield from functions(node, handler)
 
 
+def tainted_parameters(call: ast.Call, target: Function, env: Env, taint: Any) -> Dict[str, int]:
+    """
+    `{parameter name: source line}` for each of `target`'s own
+    parameters a tainted argument of `call` would bind, matched the way
+    Python itself binds them: position first, then keyword. A `*args`
+    spread breaks the positional correspondence from that point on, so
+    nothing past it is guessed at; a `**kwargs` spread is skipped the
+    same way.
+    """
+
+    seeded: Dict[str, int] = {}
+    positional = [*target.args.posonlyargs, *target.args.args]
+
+    for index, arg in enumerate(call.args):
+        if isinstance(arg, ast.Starred) or index >= len(positional):
+            break
+
+        if (line := taint(arg, env)) is not None:
+            seeded[positional[index].arg] = line
+
+    for keyword in call.keywords:
+        if keyword.arg is None:
+            continue
+
+        if (line := taint(keyword.value, env)) is not None:
+            seeded[keyword.arg] = line
+
+    return seeded
+
+
+def module_functions(tree: ast.Module) -> Dict[str, Function]:
+    """
+    Plain, module-level functions by name, for a call elsewhere in the
+    file to resolve to. A name defined more than once is left out of
+    the map rather than guessed at: at runtime a call reaches whichever
+    definition ran last, which this does not try to work out.
+    """
+
+    by_name: Dict[str, Function] = {}
+    ambiguous: set = set()
+
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name in by_name:
+                ambiguous.add(node.name)
+
+            by_name[node.name] = node
+
+    for name in ambiguous:
+        del by_name[name]
+
+    return by_name
+
+
 def python_flows(text: str) -> List[Dict[str, Any]]:
     """
     Request data that reaches a dangerous call, in line order.
@@ -642,10 +759,11 @@ def python_flows(text: str) -> List[Dict[str, Any]]:
         tree = ast.parse(text)
         foreign = own_request(tree)
         xml = xml_sinks(tree)
+        by_name = module_functions(tree)
         found: Dict[tuple, Dict[str, Any]] = {}
 
         for function, handler in functions(tree):
-            flow = Flow(function, handler, foreign, xml)
+            flow = Flow(function, handler, foreign, xml, functions_by_name=by_name)
 
             if not (flow.requests or flow.env or handler):
                 continue
@@ -653,7 +771,7 @@ def python_flows(text: str) -> List[Dict[str, Any]]:
             flow.walk(function.body, flow.env)
 
             for item in flow.found:
-                found.setdefault((item['line'], item['kind']), {**item, 'function': f'{function.name}()'})
+                found.setdefault((item['line'], item['kind']), {**item, 'function': item.get('function') or f'{function.name}()'})
     except (SyntaxError, ValueError, RecursionError, MemoryError) as error:
         raise ValueError('not readable Python') from error
 

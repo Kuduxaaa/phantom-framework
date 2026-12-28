@@ -40,7 +40,7 @@ actions in Assets › Discover stay for work across the whole inventory.
 - [x] The same for PHP: functions, methods and pages, with escapes that count only for the use they are made for.
 - [x] The same for JavaScript and TypeScript: DOM-based cross-site scripting and open redirect in the browser, and request data to shell, SQL, files and the response on a server.
 - [x] The same for Java: a bound parameter or a request getter to SQL, a shell command, a file, a redirect, the response writer, a script engine or an outgoing request.
-- [ ] Static analysis across functions.
+- [x] Static analysis across functions. — Python only so far: a value passed to a plain function defined at module level in the same file walks that function's body with its matching parameter seeded as tainted, across as many such calls as it takes to reach a dangerous one, cycle-guarded and depth-bounded (`app/core/findings/formats/pyflow.py`'s `propagate`/`tainted_parameters`/`module_functions`; `test_python_flow.py`). A method call (`self.helper(...)`), a value forwarded through `*args`/`**kwargs`, and a call into another file are not followed; PHP, JavaScript/TypeScript and Java stay function-local.
 - [ ] Map routes, parameters and permission checks in the code to the endpoints, parameters and requests captured by the proxy and the scanner.
 - [ ] Let static results direct dynamic testing: a suspected sink becomes a targeted check on the endpoint that reaches it.
 - [ ] Let dynamic evidence return to the code: a confirmed finding names the handler and line behind it, and a refuted suspicion is recorded with its reason.
