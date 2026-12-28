@@ -1460,6 +1460,43 @@ def test_the_model_can_encode_values(client: TestClient, lab: Lab) -> None:
     assert 'encode' in {spec.name for spec in specs('test')}
     assert 'encode' in {spec.name for spec in specs('check')}
 
+
+def test_the_test_prompt_tells_the_model_to_cross_reference_other_hypotheses_and_findings() -> None:
+    """
+    The TEST brief includes the other hypotheses' outcomes and the
+    findings already confirmed, but the model also needs the prompt to
+    tell it to use them. Without the instruction the context is wasted —
+    the model sees 'Other hypotheses:' and 'Findings already confirmed:'
+    but does not know it should cross-reference them.
+    """
+
+    from app.core.research.text import role_text
+
+    prompt = role_text('test')
+
+    assert 'other hypotheses' in prompt.lower(), 'the TEST prompt tells the model it sees other hypotheses'
+    assert 'finding_get' in prompt, 'the TEST prompt tells the model to call finding_get to read the proof that worked'
+    assert 'refuted' in prompt.lower(), 'the TEST prompt tells the model to avoid re-testing a refuted pattern'
+    assert 'findings list' in prompt.lower(), 'the TEST prompt tells the model to avoid re-proving what is already on the record'
+
+
+def test_the_check_prompt_explains_step_responses_for_multi_step_proofs() -> None:
+    """
+    The CHECK prompt tells the model that for multi-step proofs it sees
+    each step's response before the final answer, and that it should
+    verify the setup worked. Without this the CHECK model sees step
+    responses but does not know to check them.
+    """
+
+    from app.core.research.text import role_text
+
+    prompt = role_text('check')
+
+    assert 'steps' in prompt.lower(), 'the CHECK prompt mentions steps'
+    assert 'setup' in prompt.lower(), 'the CHECK prompt tells the model to verify the setup worked'
+
+
+def test_the_model_can_encode_values(client: TestClient, lab: Lab) -> None:
     # The encode function works: base64, md5, and a random canary.
     from app.core.research.functions import parsed
 

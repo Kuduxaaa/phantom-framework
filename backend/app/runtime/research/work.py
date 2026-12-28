@@ -1182,7 +1182,7 @@ class Work:
 
         names = ('First time', 'Second time', 'Control')
 
-        if step_flows:
+        if any(step_flows):
             # Each entry in step_flows is the list of step flows for one
             # repeat or the control. Show them before the final answer,
             # so the check sees whether the setup (login, token fetch)
