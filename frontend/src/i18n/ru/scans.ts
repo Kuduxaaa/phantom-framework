@@ -387,6 +387,7 @@ const scans: ScansMessages = {
       relay:    'Агент сказал',
       note:     'Вы сказали',
       pick:     'Вы выбрали',
+      callback: 'Создан коллбек',
     },
   },
 }

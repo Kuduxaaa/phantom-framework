@@ -2114,6 +2114,32 @@ def test_the_test_brief_shows_severity_and_priority_like_the_check_brief(client:
     assert 'priority: 1' in test_text.lower(), 'the TEST brief shows the hypothesis priority'
 
 
+def test_the_test_brief_includes_pages_and_files_the_crawler_found(client: TestClient, lab: Lab) -> None:
+    """
+    The TEST brief's test_material now includes the pages the crawler visited
+    and the files it noted — so the model in a TEST turn can test
+    file-handling vulnerabilities (LFI, path traversal, file upload) without
+    re-discovering them one request at a time. Each turn is a separate
+    conversation, so the model in a TEST turn has no memory of the LOOK
+    turn's material(). Without this the model formed a file-handling
+    hypothesis in the LOOK turn but could not see the files list when
+    testing it.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    test_text = site.mind.text('test')
+
+    assert 'Pages the crawler visited' in test_text, 'the TEST brief includes the pages the crawler visited'
+    assert 'Files the crawler noted' in test_text, 'the TEST brief includes the files the crawler noted'
+
+
 def test_the_research_step_shows_response_duration(client: TestClient, lab: Lab) -> None:
     """
     Research steps now show how long the request took — essential for

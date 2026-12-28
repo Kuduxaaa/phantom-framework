@@ -385,6 +385,7 @@ const scans = {
       relay:    'The agent said',
       note:     'You said',
       pick:     'You chose',
+      callback: 'Minted a callback',
     },
   },
 }

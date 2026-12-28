@@ -1154,6 +1154,8 @@ class Work:
         form_defaults = self.context.consume('form_defaults')
         cookies = self.context.consume('cookies')
         signature_coverage = self.context.consume('signature_coverage')
+        pages = self.context.consume('pages')
+        files = self.context.consume('files')
 
         # When the hypothesis names a URL, filter forms and parameter
         # values to that path so the model sees the surface that matters
@@ -1357,6 +1359,41 @@ class Work:
 
         coverage_text = '\n'.join(shown_coverage) or '- none'
 
+        # Pages the crawler visited and files it noted — the model needs
+        # these to test file-handling vulnerabilities (LFI, path traversal,
+        # file upload) without re-discovering them one request at a time.
+        # Each turn is a separate conversation, so the model in a TEST turn
+        # has no memory of the LOOK turn's material().
+        shown_pages = []
+
+        for page in pages[:SHOWN_ENDPOINTS]:
+            page_str = str(page)[:200]
+
+            if path_filter and path_filter not in page_str and page_str not in path_filter:
+                continue
+
+            shown_pages.append(f'- {page_str}')
+
+            if len(shown_pages) >= 10:
+                break
+
+        pages_text = '\n'.join(shown_pages) or '- none'
+
+        shown_files = []
+
+        for name in files[:SHOWN_ENDPOINTS]:
+            name_str = str(name)[:200]
+
+            if path_filter and path_filter not in name_str and name_str not in path_filter:
+                continue
+
+            shown_files.append(f'- {name_str}')
+
+            if len(shown_files) >= 10:
+                break
+
+        files_text = '\n'.join(shown_files) or '- none'
+
         return (
             f'\n\nForms on this endpoint:\n{redact_text(forms_text)}\n\n'
             f'Parameter values seen:\n{redact_text(values_text)}\n\n'
@@ -1368,7 +1405,9 @@ class Work:
             f'API paths:\n{redact_text(api_text)}\n\n'
             f'Form defaults the crawler inferred:\n{redact_text(defaults_text)}\n\n'
             f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
-            f'Signature coverage (what already ran):\n{redact_text(coverage_text)}'
+            f'Signature coverage (what already ran):\n{redact_text(coverage_text)}\n\n'
+            f'Pages the crawler visited:\n{redact_text(pages_text)}\n\n'
+            f'Files the crawler noted:\n{redact_text(files_text)}'
         )
 
     async def look(self) -> int:
