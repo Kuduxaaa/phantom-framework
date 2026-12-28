@@ -136,12 +136,14 @@ Beyond sending requests and reading answers, the research model has:
    the one that must not pass the same checks. The second look also sees the
    crawler's artifacts for the claim's endpoint — forms, parameter values,
    reflection map, timing baselines, signature coverage, cookies — so it can
-   craft a well-formed request of its own to disprove the claim. The proof
-   that backs a confirmed finding is shown in the Research tab: the steps
-   that establish the state (when the proof has them), the request, the
-   expect checks, and the control. Each step in the research log shows the
-   request URL and the request and response body excerpts inline, and links to
-   the full request/response in the proxy history, so you can see what was
+   craft a well-formed request of its own to disprove the claim. The second
+   look retries on a transient failure (a timeout, a rate limit) so a single
+   hiccup does not discard a confirmed finding. The proof that backs a
+   confirmed finding is shown in the Research tab: the steps that establish
+   the state (when the proof has them), the request, the expect checks, and
+   the control. Each step in the research log shows the request URL with its
+   HTTP status code, the request and response body excerpts inline, and links
+   to the full request/response in the proxy history, so you can see what was
    sent and received without leaving the hypothesis.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
