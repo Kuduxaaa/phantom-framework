@@ -1125,10 +1125,19 @@ class Work:
             # endpoint and avoid re-testing a refuted one. One line per
             # hypothesis keeps the token cost bounded.
             rows = await self.rows()
-            others_rows = [item for item in rows if item.id != row.id][-15:]
+            # Prioritize settled hypotheses (confirmed/refuted/inconclusive)
+            # over open ones: the model needs outcomes to cross-reference —
+            # a confirmed pattern to apply, a refuted one to avoid. The
+            # most recent settled 10 plus the most recent active 5 keeps
+            # the brief bounded while preserving root context that [-15:]
+            # alone would drop on a large scan.
+            settled = [item for item in rows if item.id != row.id and item.state in SETTLED]
+            active = [item for item in rows if item.id != row.id and item.state not in SETTLED]
+            others_rows = (settled[-10:] + active[-5:])[-15:]
             others = '\n'.join(told(item) for item in others_rows) or 'None yet.'
-            if len(rows) > 16:
-                others += f'\n- and {len(rows) - 16} more'
+            hidden = len(rows) - 1 - len(others_rows)
+            if hidden > 0:
+                others += f'\n- and {hidden} more'
             # The model also sees what was already confirmed as a finding,
             # so it does not re-prove what is already on the record.
             async with self.sessions() as session:
