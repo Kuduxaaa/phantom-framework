@@ -1651,3 +1651,30 @@ def test_two_undecided_test_turns_do_not_halt_the_whole_research(client: TestCli
     research = site.research(scan_id)
     verdicts = [step for step in research['steps'] if step['kind'] == 'verdict']
     assert len(verdicts) >= 1, 'at least the third hypothesis was settled'
+
+
+def test_the_second_look_prompts_for_variants_of_confirmed_findings(client: TestClient, lab: Lab) -> None:
+    """
+    The second LOOK turn's ask message tells the model to consider
+    variants of confirmed findings — the same vulnerability on a
+    related endpoint, parameter, or encoding. Without this the model
+    is caught between the LOOK prompt's 'be selective' and the TEST
+    prompt's 'apply the pattern' — and the LOOK prompt wins because
+    it runs first. The ask message now guides the model to add
+    variant hypotheses that follow from confirmed ones.
+    """
+
+    site = bench(client, lab, look=[idea(), say()])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='Look at another invoice'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    site.mind.scripts['check'] = [call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    second_look = site.mind.text('look', 2)
+
+    assert 'confirmed finding' in second_look.lower(), 'the second look asks about confirmed findings'
+    assert 'related endpoint' in second_look.lower(), 'the second look asks about variants on related endpoints'
+    assert 'follows from' in second_look.lower(), 'the second look says to add a hypothesis that follows from the confirmed one'

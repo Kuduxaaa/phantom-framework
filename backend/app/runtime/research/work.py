@@ -1280,7 +1280,7 @@ class Work:
 
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
-        ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? Add it, naming the hypotheses it came from. If not, say so and stop.'
+        ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? For each confirmed finding, consider whether the same vulnerability applies to a related endpoint, parameter, or encoding — if so, add it as a hypothesis that follows from the confirmed one. Add it, naming the hypotheses it came from. If not, say so and stop.'
         role = Role(self, LOOK, f'The scanned address: {self.site.url}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
