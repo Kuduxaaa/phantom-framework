@@ -12,6 +12,7 @@ import pytest
 from app.core.assets.certificates import Certificate
 from app.core.recon.archive import read_archive
 from app.core.recon.dns_records import dmarc_check, read_zone, spf_check, spf_lookup_check, spf_lookup_count, spf_record_of, zone_checks
+from app.core.recon.exposure import exposure_check
 from app.core.recon.names import is_public_name
 from app.core.recon.page import header_checks, page_technologies, page_title
 from app.core.recon.registration import read_registration, registration_checks
@@ -184,6 +185,27 @@ def test_more_takeover_services_are_each_a_lead_on_their_own_tell(cname, body) -
 
     assert found is not None and found.suspected
     assert takeover_check('app.lab.com', cname, True, 'Welcome to our site') is None
+
+
+@pytest.mark.parametrize('port, service', [(6379, 'redis'), (27017, 'mongodb'), (2375, 'docker'), (11211, 'memcached'), (9200, 'elasticsearch')])
+def test_an_exposed_service_is_a_suspected_lead(port, service) -> None:
+    """
+    A port that answers as one of the services that should rarely be
+    reachable at all is a suspected lead, by its exact port and name;
+    a name that does not match what is listed there is not reported,
+    and nor is an ordinary web port.
+    """
+
+    found = exposure_check(port, service)
+
+    assert found is not None and found.suspected and found.id == f'exposure:{port}' and found.severity == 'high'
+    assert exposure_check(port, 'unknown') is None
+
+
+def test_telnet_is_a_lighter_lead_than_a_credential_free_data_store() -> None:
+    assert exposure_check(23, 'telnet').severity == 'medium'
+    assert exposure_check(80, 'http') is None
+    assert exposure_check(2376, 'docker-tls') is None
 
 
 def test_tls_judges_name_trust_and_versions() -> None:

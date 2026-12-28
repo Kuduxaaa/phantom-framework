@@ -54,6 +54,14 @@ to a hosted service, and either the service says that nobody claims it or
 the name it points to is gone. Only claiming it, with permission, proves
 it.
 
+**An exposed service** is also *suspected*. Ports learns when one of the
+open ports answers as a service that should rarely be reachable from
+outside at all — Redis, MongoDB, the Docker API, Memcached,
+Elasticsearch, etcd, a kubelet, CouchDB, ZooKeeper, VNC or Telnet — most
+of which ship with no authentication by default. The port being open is
+certain; whether it still asks for a credential this scan never tried is
+not, so it is a lead to check, not a finished finding.
+
 ### Subdomains
 
 Each name shows its address, what it answered and whether it was
