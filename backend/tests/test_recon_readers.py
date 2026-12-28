@@ -161,6 +161,31 @@ def test_takeover_is_a_lead_only_with_evidence() -> None:
     assert takeover_check('app.lab.com', 'other.lab.com', False, None) is None
 
 
+@pytest.mark.parametrize('cname, body', [
+    ('lab.herokuapp.com', "There's nothing here, yet."),
+    ('lab.myshopify.com', 'Sorry, this shop is currently unavailable.'),
+    ('lab.tumblr.com', "Whatever you were looking for doesn't currently exist at this address"),
+    ('lab.fastly.net', 'Fastly error: unknown domain: lab.com'),
+    ('lab.zendesk.com', 'Help Center Closed'),
+    ('lab.uservoice.com', 'This UserVoice subdomain is currently available!'),
+    ('lab.webflow.io', "The page you are looking for doesn't exist or has been moved."),
+    ('lab.statuspage.io', 'You are being redirected'),
+    ('lab.unbouncepages.com', 'The requested URL was not found on this server.'),
+    ('lab.createsend.com', 'Trying to access your account?'),
+])
+def test_more_takeover_services_are_each_a_lead_on_their_own_tell(cname, body) -> None:
+    """
+    Each service added beside the original set is matched by its own
+    CNAME suffix and recognised by the exact text its page shows for a
+    name nobody claims.
+    """
+
+    found = takeover_check('app.lab.com', cname, True, f'<html><body>{body}</body></html>')
+
+    assert found is not None and found.suspected
+    assert takeover_check('app.lab.com', cname, True, 'Welcome to our site') is None
+
+
 def test_tls_judges_name_trust_and_versions() -> None:
     certificate = Certificate(fingerprint='f', subject='lab.com', issuer='CA', self_signed=False, not_before='2026-01-01T00:00:00+00:00', not_after='2027-06-01T00:00:00+00:00', names=['lab.com', '*.lab.com'])
     now = datetime(2026, 12, 24, tzinfo=timezone.utc)
