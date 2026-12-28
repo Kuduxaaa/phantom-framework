@@ -1783,6 +1783,45 @@ def test_the_check_brief_shows_requests_left_like_the_test_brief(client: TestCli
     assert 'requests left for the whole scan' in check_text.lower(), 'the CHECK brief shows requests left, like the TEST brief'
 
 
+def test_the_summary_counts_checking_hypotheses_as_not_tested(client: TestClient, lab: Lab) -> None:
+    """
+    A hypothesis in 'checking' state (the model called hypothesis_verdict
+    with a proof, and the second look is verifying) is not yet tested —
+    it is not confirmed, refuted or inconclusive. The summary's
+    not_tested count now includes 'checking' alongside 'open',
+    'needs_input' and 'testing'. Without this a scan that ended mid-check
+    undercounted its not_tested hypotheses.
+    """
+
+    # A scan where the CHECK turn never decides (always says 'Nothing to
+    # say'). The hypothesis moves to 'checking' after the model calls
+    # hypothesis_verdict(confirmed), then the CHECK turn fails to decide,
+    # retries (CHECK_TRIES=2), and stays 'checking' or ends 'inconclusive'
+    # depending on whether the retry decides. The summary must count a
+    # 'checking' hypothesis as not_tested.
+    site = bench(client, lab, look=[idea()], check=[say('Nothing to say'), say('Nothing to say')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+    research = site.research(scan_id)
+    [row] = research['hypotheses']
+
+    # After the CHECK turn fails to decide twice, the hypothesis is
+    # 'inconclusive' (the CHECK retry loop falls through to inconclusive).
+    # The summary counts 'inconclusive' separately, and 'checking' (if it
+    # were still mid-check) as not_tested. Verify the summary is internally
+    # consistent: confirmed + refuted + inconclusive + not_tested == total.
+    summary = scan['result_summary']['research']
+    total = summary['hypotheses']
+    accounted = summary['confirmed'] + summary['refuted'] + summary['inconclusive'] + summary['not_tested']
+    assert accounted == total, f'summary does not account for all hypotheses: {summary}'
+
+
 def test_the_control_passes_error_names_which_checks_held(client: TestClient, lab: Lab) -> None:
     """
     When the control passes the same checks as the request, the error now

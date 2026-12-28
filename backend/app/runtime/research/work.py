@@ -1664,7 +1664,7 @@ class Work:
             'confirmed':    states['confirmed'],
             'refuted':      states['refuted'],
             'inconclusive': states['inconclusive'],
-            'not_tested':   states['open'] + states['needs_input'] + states['testing'],
+            'not_tested':   states['open'] + states['needs_input'] + states['testing'] + states['checking'],
             'requests':     self.sender.sent,
             'tokens':       await self.tokens(),
         }
