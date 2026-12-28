@@ -1759,3 +1759,25 @@ def test_told_includes_the_hypothesis_url() -> None:
     assert '/admin' in line, 'told() includes the hypothesis URL'
     assert 'finding #5' in line, 'told() still names the finding id'
     assert '[confirmed]' in line, 'told() still shows the state'
+
+
+def test_the_check_brief_shows_requests_left_like_the_test_brief(client: TestClient, lab: Lab) -> None:
+    """
+    The CHECK brief now shows 'Requests left for the whole scan' so the
+    check model knows whether it has budget to send its own request —
+    matching the TEST brief. Without this the CHECK model could not
+    tell whether the scan was about to end, and might start a request
+    it cannot finish.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    check_text = site.mind.text('check')
+
+    assert 'requests left for the whole scan' in check_text.lower(), 'the CHECK brief shows requests left, like the TEST brief'

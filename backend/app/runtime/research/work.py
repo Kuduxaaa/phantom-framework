@@ -1486,7 +1486,7 @@ class Work:
         test_material = await self.test_material(row.url)
         role = Role(self, CHECK, (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat it allows: {claim.impact}\n'
-            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\n{test_material}\n\n{await self.accounts()}'
+            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\n{test_material}\n\n{await self.accounts()}\n\nRequests left for the whole scan: {self.sender.left}'
         ), row)
         handle = await self.turn(role, f'Check: {row.statement}')
         judged = role.verdict
