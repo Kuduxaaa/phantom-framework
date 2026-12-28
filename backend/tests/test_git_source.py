@@ -52,14 +52,24 @@ def repo(tmp_path):
 
 
 async def test_a_branch_a_tag_and_a_commit_are_each_read(repo: dict) -> None:
-    head, new_key = await clone_and_archive(repo['uri'], 'main')
+    head, new_key, head_commit = await clone_and_archive(repo['uri'], 'main')
     assert read_source(head).rows == [] and new_key is None
 
-    tagged, _ = await clone_and_archive(repo['uri'], 'v1')
+    tagged, _, tagged_commit = await clone_and_archive(repo['uri'], 'v1')
     assert read_source(tagged).rows == []
+    assert tagged_commit == head_commit, 'the tag points at the same commit main is on'
 
-    first, _ = await clone_and_archive(repo['uri'], repo['first'])
+    first, _, first_commit = await clone_and_archive(repo['uri'], repo['first'])
     assert [row['title'] for row in read_source(first).rows] == ['Secret in source code: AWS key']
+    assert first_commit == repo['first']
+
+
+async def test_the_resolved_commit_is_cited_in_a_finding_read_from_it(repo: dict) -> None:
+    data, _, commit = await clone_and_archive(repo['uri'], repo['first'])
+    row = read_source(data, commit).rows[0]
+
+    assert row['commit'] == commit
+    assert f'at commit `{commit}`' in row['description']
 
 
 async def test_an_unknown_ref_is_refused(repo: dict) -> None:

@@ -289,7 +289,10 @@ saving, the same as a zip. The repository is cloned bare and without a
 working tree into a throwaway folder that is deleted once the ref is read,
 so no hook, build step or other file of it ever runs. Behind the scenes,
 `POST /code-sources` saves a repository and `POST /code-sources/{id}/check`
-reads one ref of it exactly like an uploaded zip.
+reads one ref of it exactly like an uploaded zip. A branch or tag is also
+resolved to the one commit it names at the time of the check, and a finding
+read from that code cites it, since a branch can move later and a report
+should say exactly what was read.
 
 A repository is reached over HTTPS or SSH. An HTTPS one takes a username and
 a token or password, for a private repository, sent as HTTP Basic. An SSH

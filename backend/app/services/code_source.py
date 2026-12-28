@@ -138,10 +138,10 @@ class CodeSourceService(BaseService):
         auth = (credential.username, credential.token) if credential and credential.kind == 'basic' and credential.username and credential.token else None
         ssh_key = credential.private_key if credential and credential.kind == 'ssh' else None
 
-        data, new_host_key = await fetch_archive(row.url, ref, auth, ssh_key, row.host_key)
+        data, new_host_key, commit = await fetch_archive(row.url, ref, auth, ssh_key, row.host_key)
 
         if new_host_key:
             row.host_key = new_host_key
             await self.commit()
 
-        return await FindingTransferService(self.session, self.bus).source(data, target_id, dry_run)
+        return await FindingTransferService(self.session, self.bus).source(data, target_id, dry_run, commit=commit)

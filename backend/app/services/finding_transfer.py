@@ -332,7 +332,12 @@ class FindingTransferService(FindingService):
         values['app_version'] = settings.VERSION
 
         if row.get('code'):
-            values['evidence'] = {'code': {'place': values['affected_url']}}
+            evidence_code: Dict[str, Any] = {'place': values['affected_url']}
+
+            if row.get('commit'):
+                evidence_code['commit'] = row['commit']
+
+            values['evidence'] = {'code': evidence_code}
 
         values['confidence'] = choice(row.get('confidence'), CONFIDENCE, 'firm', 'confidence')
 
@@ -362,10 +367,12 @@ class FindingTransferService(FindingService):
 
         return await self.save(rows, payload.target_id, payload.dry_run)
 
-    async def source(self, data: bytes, target_id: int, dry_run: bool) -> FindingImportResult:
+    async def source(self, data: bytes, target_id: int, dry_run: bool, commit: Optional[str] = None) -> FindingImportResult:
         """
         Record what a project archive holds: credentials left in its code,
         request data in dangerous calls of its Python, PHP, JavaScript and Java, and packages with known vulnerabilities.
+        `commit` names the exact commit this came from, for a Git source;
+        left out for an uploaded zip, which has no such thing to cite.
 
         Raises:
             PermissionDeniedError: Inside an agent call.
@@ -376,7 +383,7 @@ class FindingTransferService(FindingService):
         user_only('Checking source code')
 
         try:
-            found = await asyncio.to_thread(read_source, data)
+            found = await asyncio.to_thread(read_source, data, commit)
         except ValueError as error:
             raise InvalidValueError(f'Could not check the source code: {error}', details={'field': 'file'}) from error
 

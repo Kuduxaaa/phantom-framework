@@ -23,6 +23,8 @@ KEY = 'AKIA' + 'Q7RT2MZX9WLB4KPD'
 
 HOST_KEY = 'example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
 
+COMMIT = 'a' * 40
+
 
 def archive(files: dict) -> bytes:
     data = io.BytesIO()
@@ -47,7 +49,7 @@ def fetched(monkeypatch: pytest.MonkeyPatch):
     async def fake(url, ref, auth=None, ssh_key=None, host_key=None):
         calls.append({'url': url, 'ref': ref, 'auth': auth, 'ssh_key': ssh_key, 'host_key': host_key})
 
-        return archive({'app.py': f"KEY = '{KEY}'\n"}), (HOST_KEY if ssh_key is not None and host_key is None else None)
+        return archive({'app.py': f"KEY = '{KEY}'\n"}), (HOST_KEY if ssh_key is not None and host_key is None else None), COMMIT
 
     monkeypatch.setattr(code_source_module, 'fetch_archive', fake)
 
@@ -117,7 +119,11 @@ def test_checking_reaches_the_project_pipeline_with_the_right_ref_and_credential
 
     confirmed = client.post(f'/api/v1/code-sources/{created["id"]}/check', json={'ref': 'v2.0.0', 'target_id': host, 'dry_run': False}).json()
     assert confirmed['created'] == 1
-    assert client.get('/api/v1/findings').json()[0]['affected_url'] == 'app.py'
+
+    finding = client.get('/api/v1/findings').json()[0]
+    assert finding['affected_url'] == 'app.py'
+    assert finding['evidence']['code'] == {'place': 'app.py', 'commit': COMMIT}
+    assert f'at commit `{COMMIT}`' in finding['description']
 
 
 def test_checking_a_public_source_passes_no_credential(client: TestClient, workspace: dict, fetched: list) -> None:

@@ -22,7 +22,7 @@ import zlib
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from typing import Any, Callable, Dict, Iterator, List, Set, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Set, Tuple
 
 from app.core.findings.formats.lockfiles import Package, packages_of
 from app.core.findings.formats.sbom import packages_of_sbom
@@ -141,7 +141,17 @@ def secrets_in(text: str) -> Iterator[Tuple[str, str, int]]:
             yield 'value', value, start
 
 
-def secret_rows(path: str, text: str) -> List[Dict[str, Any]]:
+def at_commit(commit: Optional[str]) -> str:
+    """
+    A trailing sentence naming the commit the code was read at, or
+    nothing when the archive did not come from one ref of a Git
+    repository (an uploaded zip has no such thing to cite).
+    """
+
+    return f' The checked code was at commit `{commit}`.' if commit else ''
+
+
+def secret_rows(path: str, text: str, commit: Optional[str] = None) -> List[Dict[str, Any]]:
     """
     One row for each distinct credential of a file, with every line it is on.
     """
@@ -158,14 +168,15 @@ def secret_rows(path: str, text: str) -> List[Dict[str, Any]]:
         'affected_url':       path,
         'affected_parameter': hint(value),
         'cwe_id':             HARDCODED_CWE,
-        'description':        f'`{path}` holds a credential on line {", ".join(map(str, lines[:20]))}. Everyone who can read the code or its history can use it. Whether it still works was not checked.',
+        'description':        f'`{path}` holds a credential on line {", ".join(map(str, lines[:20]))}. Everyone who can read the code or its history can use it. Whether it still works was not checked.' + at_commit(commit),
         'remediation':        'Revoke the credential and issue a new one, then read it from the environment or a secret store. Deleting the line is not enough: it stays in the repository history.',
         'confidence':         'tentative',
         'code':               True,
+        'commit':             commit,
     } for (kind, value), lines in found.items()]
 
 
-def flow_rows(path: str, text: str, flows: Callable[[str], List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+def flow_rows(path: str, text: str, flows: Callable[[str], List[Dict[str, Any]]], commit: Optional[str] = None) -> List[Dict[str, Any]]:
     """
     One row for each kind of weakness in each function of a file.
 
@@ -185,11 +196,12 @@ def flow_rows(path: str, text: str, flows: Callable[[str], List[Dict[str, Any]]]
         'affected_url':       path,
         'affected_parameter': function,
         'cwe_id':             kind.cwe,
-        'description':        f'In `{path}`, `{function}` passes request data to a call that must not receive it as is:\n\n' + '\n'.join(f'- line {item["line"]}: `{item["call"]}` receives the value read on line {item["source"]}' for item in items[:20]) + '\n\nThis was read from the code, not tried on the running application.',
+        'description':        f'In `{path}`, `{function}` passes request data to a call that must not receive it as is:\n\n' + '\n'.join(f'- line {item["line"]}: `{item["call"]}` receives the value read on line {item["source"]}' for item in items[:20]) + '\n\nThis was read from the code, not tried on the running application.' + at_commit(commit),
         'poc':                redact_text('\n'.join(f'{number}: {lines[number - 1].strip()[:300]}' for number in sorted({line for item in items[:20] for line in (item['source'], item['line'])}))),
         'remediation':        kind.remediation,
         'confidence':         'tentative',
         'code':               True,
+        'commit':             commit,
     } for (kind, function), items in found.items()]
 
 
@@ -213,9 +225,12 @@ def read_entry(archive: zipfile.ZipFile, entry: zipfile.ZipInfo, limit: int) -> 
     return data
 
 
-def read_source(data: bytes) -> Source:
+def read_source(data: bytes, commit: Optional[str] = None) -> Source:
     """
-    Check a project archive.
+    Check a project archive. `commit` names the exact commit it was read
+    at, when it came from one ref of a Git repository rather than an
+    uploaded zip, so a finding from the code can cite it alongside its
+    file and line.
 
     Raises:
         ValueError: Not a zip, too many or too large files, or nothing
@@ -279,13 +294,13 @@ def read_source(data: bytes) -> Source:
                 except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
                     found.unread.append(path)
             else:
-                found.rows.extend(secret_rows(path[:1000], text))
+                found.rows.extend(secret_rows(path[:1000], text, commit))
 
                 language, flows = FLOWS.get(PurePosixPath(path.lower()).suffix, ('', None))
 
                 if flows is not None and not TESTS.search(path) and not BUILT.search(path):
                     try:
-                        found.rows.extend(flow_rows(path[:1000], text, flows))
+                        found.rows.extend(flow_rows(path[:1000], text, flows, commit))
                         found.analysed[language] += 1
                     except ValueError:
                         found.unparsed[language] += 1

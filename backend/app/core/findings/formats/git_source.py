@@ -1,7 +1,10 @@
 """
 A project's source code fetched from a Git repository over HTTPS or
 SSH, read as a zip exactly like an uploaded one (`source.py`): one
-commit, tag or branch, nothing else of the repository's history.
+commit, tag or branch, nothing else of the repository's history. The
+ref is also resolved to the one commit it names at the time of the
+fetch, so a finding read from this code can cite that commit alongside
+its file and line, even when the ref given was a branch that can move.
 
 The repository is cloned bare (no working tree) into a throwaway
 directory and deleted once its archive is read; no hook, build script or
@@ -241,9 +244,10 @@ async def ssh_env(tmp: str, url: str, private_key: Optional[str], host_key: Opti
     return {'GIT_SSH_COMMAND': ' '.join(shlex.quote(part) for part in command)}, (None if host_key else pinned)
 
 
-async def fetch_archive(url: str, ref: str, auth: Optional[Tuple[str, str]] = None, ssh_key: Optional[str] = None, host_key: Optional[str] = None) -> Tuple[bytes, Optional[str]]:
+async def fetch_archive(url: str, ref: str, auth: Optional[Tuple[str, str]] = None, ssh_key: Optional[str] = None, host_key: Optional[str] = None) -> Tuple[bytes, Optional[str], str]:
     """
-    `(zip bytes of one ref, a newly pinned host key or None)`.
+    `(zip bytes of one ref, a newly pinned host key or None, the exact
+    commit that ref resolved to)`.
 
     Raises:
         InvalidValueError: Not an HTTPS or SSH URL, the repository or
@@ -257,7 +261,7 @@ async def fetch_archive(url: str, ref: str, auth: Optional[Tuple[str, str]] = No
     return await clone_and_archive(url, ref, auth, ssh_key, host_key)
 
 
-async def clone_and_archive(url: str, ref: str, auth: Optional[Tuple[str, str]] = None, ssh_key: Optional[str] = None, host_key: Optional[str] = None) -> Tuple[bytes, Optional[str]]:
+async def clone_and_archive(url: str, ref: str, auth: Optional[Tuple[str, str]] = None, ssh_key: Optional[str] = None, host_key: Optional[str] = None) -> Tuple[bytes, Optional[str], str]:
     """
     The Git mechanics behind `fetch_archive`, without its transport
     gate: a lower-level seam so the gate can be tested in isolation and
@@ -286,6 +290,12 @@ async def clone_and_archive(url: str, ref: str, auth: Optional[Tuple[str, str]] 
             raise InvalidValueError('The repository is larger than 500 MB', details={'url': url})
 
         try:
+            # A symbolic ref (a branch or an annotated tag) is resolved to
+            # the one commit it names right alongside the archive read, so
+            # both fail together with the same "not a ref" message, and a
+            # finding from this check can cite exactly what was read rather
+            # than the name the user typed, which can move later.
+            commit = (await run_git(['-C', str(clone_dir), 'rev-parse', '--verify', f'{ref}^{{commit}}'], timeout=ARCHIVE_TIMEOUT)).decode().strip()
             data = await run_git(['-C', str(clone_dir), 'archive', '--format=zip', '--', ref], timeout=ARCHIVE_TIMEOUT)
         except InvalidValueError as error:
             raise InvalidValueError(f'"{ref}" is not a branch, tag or commit of this repository', details={'ref': ref}) from error
@@ -293,4 +303,4 @@ async def clone_and_archive(url: str, ref: str, auth: Optional[Tuple[str, str]] 
     if not data:
         raise InvalidValueError('The archive came back empty', details={'ref': ref})
 
-    return data, new_host_key
+    return data, new_host_key, commit
