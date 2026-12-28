@@ -151,6 +151,12 @@ def test_page_reads_technologies_and_headers() -> None:
     assert ids('http://lab.com/', 200, [*html, ('Content-Security-Policy', "frame-ancestors 'self'"), ('X-Content-Type-Options', 'nosniff')]) == set()
 
 
+def test_an_angular_app_s_version_wins_over_its_versionless_mark() -> None:
+    found = {item.name: item.version for item in page_technologies([], '<app-root ng-version="15.0.0"></app-root>')}
+
+    assert found['Angular'] == '15.0.0'
+
+
 def test_takeover_is_a_lead_only_with_evidence() -> None:
     said = takeover_check('docs.lab.com', 'lab.github.io', True, "<p>There isn't a GitHub Pages site here.</p>")
 

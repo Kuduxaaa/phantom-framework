@@ -20,6 +20,7 @@ from app.services.dependency_check import package_rows
 NPM_NAMES: Dict[str, str] = {
     'jQuery':    'jquery',
     'Bootstrap': 'bootstrap',
+    'Angular':   '@angular/core',
 }
 """
 Common web libraries Phantom's own fingerprinting reads an exact
