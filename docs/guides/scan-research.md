@@ -84,11 +84,13 @@ Beyond sending requests and reading answers, the research model has:
    findings already confirmed, and can browse the scan's findings,
    observations, signatures, recon and access checks on demand — so it can
    apply a confirmed pattern to a related endpoint and avoid re-testing a
-   refuted one. Settled hypotheses (confirmed, refuted, inconclusive) are
-   shown first — they carry outcomes the model can learn from — followed by
-   the ones still in progress. A result can lead to a new hypothesis: one
-   that follows from it, a narrower one, or another explanation for the same
-   thing.
+   refuted one. The prompt tells it to: call `finding_get` on a confirmed
+   hypothesis to read the proof that worked, and use the findings list to
+   avoid re-proving what is already on the record. Settled hypotheses
+   (confirmed, refuted, inconclusive) are shown first — they carry outcomes
+   the model can learn from — followed by the ones still in progress. A
+   result can lead to a new hypothesis: one that follows from it, a narrower
+   one, or another explanation for the same thing.
 3. **Prove.** To call something confirmed, the model must hand over a
    request, the checks its answer must pass, and a control request whose
    answer must not pass them. The model is given the crawler's endpoints,
@@ -117,7 +119,10 @@ Beyond sending requests and reading answers, the research model has:
    it has left. After 3 failures the model must decide refuted or
    inconclusive. Then the model is asked again, in a separate conversation that
    sees the evidence and not the earlier reasoning, to find another
-   explanation. The proof that backs a confirmed finding is shown in the
+   explanation. When the proof has steps, the second look sees each step's
+   response (the setup requests) before the final answer, so it can verify
+   the setup worked — not just the final answer. The proof that backs a
+   confirmed finding is shown in the
    Research tab: the steps that establish the state (when the proof has
    them), the request, the expect checks, and the control. Each step in
    the research log shows the request URL and the request and response
