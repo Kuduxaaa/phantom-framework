@@ -542,10 +542,13 @@ class Role:
         for flow in repeats:
             await self.work.step('repeat', 'Phantom repeated the proof', f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
 
-        await self.work.step('control', 'The control must not pass the same checks', f'{against}: {control.error or control.status_code}. {problem or "The proof holds."}', self.row_id, control.id)
+        await self.work.step('control', 'The control must not pass the same checks', f'{against}: {control.error or control.status_code}. {problem or "The proof holds."} Flows: {", ".join(str(flow.id) for flow in repeats + [control])}', self.row_id, control.id)
 
         if problem is not None:
-            raise ValueError(f'{problem}. Correct the proof, or decide otherwise.')
+            flow_ids = ', '.join(str(flow.id) for flow in repeats + [control])
+            raise ValueError(f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof.')
+
+        return [*repeats, control]
 
         return [*repeats, control]
 
@@ -1108,10 +1111,16 @@ class Work:
 
         try:
             answer = f'\n\nYou asked the user: {row.question}\nTheir answer: {row.answer}' if row.answer else ''
+            # The model testing one hypothesis sees the other hypotheses'
+            # outcomes, so it can apply a confirmed pattern to a related
+            # endpoint and avoid re-testing a refuted one. One line per
+            # hypothesis keeps the token cost bounded.
+            rows = await self.rows()
+            others = '\n'.join(told(item) for item in rows if item.id != row.id) or 'None yet.'
             role = Role(self, TEST, (
                 f'The scanned address: {self.site.url}\n\nHypothesis {row.id}: {row.statement}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
-                + f'{await self.lineage(row)}{answer}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
+                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
             ), row)
             handle = await self.turn(role, f'Research: {row.statement}')
 

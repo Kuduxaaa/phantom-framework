@@ -22,6 +22,7 @@ from app.core.intruder.request import host_of
 from app.core.redaction import redact_flow, redact_text
 from app.core.redaction.patterns import is_sensitive_header
 from app.core.research.functions import SAFE_METHODS, Request
+from app.core.research.proof import failed_checks
 from app.core.research.proof import Expect, passes
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
@@ -469,7 +470,12 @@ class Sender:
         held = [await passes(expect, flow, oob, count) for flow, count in repeats]
 
         if not all(held):
-            return [flow for flow, _ in repeats], other_flow, f'The request passed its checks {sum(held)} of {REPEATS} times'
+            # Tell the model which checks did not hold, not just how many
+            # times the request passed — so it can fix the proof instead
+            # of guessing what went wrong.
+            failed = await failed_checks(expect, repeats[-1][0], oob, repeats[-1][1])
+            detail = '; '.join(failed) if failed else 'no checks held'
+            return [flow for flow, _ in repeats], other_flow, f'The request passed its checks {sum(held)} of {REPEATS} times: {detail}'
 
         if other_flow.error or not other_flow.status_code:
             return [flow for flow, _ in repeats], other_flow, 'The control got no answer, so it shows nothing'

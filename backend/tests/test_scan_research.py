@@ -1113,6 +1113,50 @@ def test_a_proof_step_extractor_failure_is_a_clear_error_not_a_silent_literal(cl
     assert 'tok' in (refused[0]['outcome'] or ''), 'the error names the missing variable'
 
 
+def test_a_proof_failure_tells_the_model_which_check_failed_and_the_flow_ids(client: TestClient, lab: Lab) -> None:
+    """
+    When a proof fails, the model gets a clear error that names the
+    check that did not hold and the flow_ids, so it can call flow_get
+    to see the full response and fix the proof. Without this the model
+    gets '0 of 2 times' and wastes its 3 proof tries blind-guessing.
+    """
+
+    def proof_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/admin':
+            return web.Response(status=403, text='forbidden', content_type='text/plain')
+
+        return web.Response(text='<a href="/admin">admin</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), proof_lab) as plab:
+        site = bench(client, plab, **{
+            'look': [idea('The admin panel is accessible', priority=1)],
+            'check': [call('check_verdict', verdict='confirmed', reason='The admin panel is open.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/admin'), why='See if the admin panel is open'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The admin panel is open.', impact='Anybody can reach it.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': ['admin panel']}],
+                'control': {'method': 'GET', 'url': site.url('/admin')},
+            }),
+            call('hypothesis_verdict', verdict='inconclusive', reason='The proof did not hold.'),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    # The proof fails because the admin panel returns 403. The control
+    # step records the problem message, which names the failed check and
+    # the flow_ids so the model can call flow_get to see the full response.
+    research = site.research(scan_id)
+    control = next(step for step in research['steps'] if step['kind'] == 'control')
+    outcome = control['outcome'] or ''
+
+    assert 'status check' in outcome or 'word check' in outcome, 'the error names the failed check'
+    assert 'Flows:' in outcome, 'the error includes flow_ids the model can call flow_get on'
+
+
 def test_the_model_can_encode_values(client: TestClient, lab: Lab) -> None:
     """
     The research model can encode or transform a value with the encode

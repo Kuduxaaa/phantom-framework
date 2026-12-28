@@ -154,6 +154,55 @@ async def passes(expect: Sequence[Expect], flow: Any, oob: Any = None, before: i
     return True
 
 
+async def failed_checks(expect: Sequence[Expect], flow: Any, oob: Any = None, before: int = 0) -> List[str]:
+    """
+    A human-readable line for each check that did not hold, so the model
+    knows what to fix. Empty when every check passed (or the answer is
+    empty, which fails every check).
+    """
+
+    if not expect or flow.error or not flow.status_code:
+        return ['the answer is empty or errored']
+
+    response = answer_of(flow)
+    lines: List[str] = []
+
+    for check in expect:
+        if not await _check_one(check, response, oob, before):
+            lines.append(_describe_check(check))
+
+    return lines
+
+
+def _describe_check(check: Expect) -> str:
+    """
+    One line describing what a check expected, for the failure message.
+    """
+
+    if check.type == 'word':
+        words = ', '.join(repr(word) for word in check.words)
+        return f'word check did not find {words}'
+
+    if check.type == 'status':
+        statuses = ', '.join(str(code) for code in check.status)
+        return f'status check did not get {statuses} (or any of them)'
+
+    if check.type == 'regex':
+        return f'regex check did not match'
+
+    if check.type == 'size':
+        sizes = ', '.join(str(size) for size in check.size)
+        return f'size check did not match {sizes}'
+
+    if check.type == 'dsl':
+        return f'dsl check did not hold'
+
+    if check.type == 'callback':
+        return f'callback check did not fire'
+
+    return f'{check.type} check did not hold'
+
+
 async def _check_one(check: Expect, response: Dict[str, Any], oob: Any = None, before: int = 0) -> bool:
     """
     One check on one answer, with the matchers the signatures use.
