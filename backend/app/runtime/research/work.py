@@ -313,7 +313,13 @@ class Role:
         # Substitute {{name}} with values captured by earlier extractors in
         # this turn, so the model can chain requests: fetch a CSRF token,
         # then POST with {{csrf}} in the body.
-        payload = self._substituted(payload)
+        try:
+            payload = self._substituted(payload)
+        except ValueError as error:
+            await self.work.step('refused', payload.why, str(error), self.row_id)
+            await self.work.announce()
+
+            raise ValueError(str(error)) from error
 
         what = described(payload)
 
@@ -343,14 +349,28 @@ class Role:
         """
         Replace {{name}} in the request's url, headers and body with the
         values captured by earlier extractors in this turn.
+
+        Raises:
+            ValueError: A {{name}} is in the request but no extractor
+                captured it. Sending the literal would draw a 400 or a
+                wrong answer, so the model gets a clear error instead.
         """
 
-        if not self.variables:
-            return payload
+        missing: List[str] = []
 
         def replace_in(value: Any) -> Any:
             if isinstance(value, str):
-                return _VAR.sub(lambda match: self.variables.get(match.group(1), match.group(0)), value)
+                def sub(match: Any) -> str:
+                    name = match.group(1)
+
+                    if name in self.variables:
+                        return self.variables[name]
+
+                    missing.append(name)
+
+                    return match.group(0)
+
+                return _VAR.sub(sub, value)
 
             if isinstance(value, dict):
                 return {replace_in(k): replace_in(v) for k, v in value.items()}
@@ -360,13 +380,19 @@ class Role:
 
             return value
 
-        return payload.model_copy(update={
+        substituted = payload.model_copy(update={
             'url':      replace_in(payload.url),
             'headers':  {replace_in(k): replace_in(v) for k, v in payload.headers.items()},
             'body':     replace_in(payload.body) if payload.body is not None else None,
             'body_json': replace_in(payload.body_json) if payload.body_json is not None else None,
             'body_form': replace_in(payload.body_form) if payload.body_form is not None else None,
         })
+
+        if missing:
+            unique = sorted(set(missing))
+            raise ValueError(f'{{{unique[0]}}} is not set. Add an extractor to a previous request to capture it, or remove the placeholder.' if len(unique) == 1 else f'{{{", ".join(unique)}}} are not set. Add extractors to previous requests to capture them, or remove the placeholders.')
+
+        return substituted
 
     def _extracted(self, payload: Any, flow: Any) -> Dict[str, str]:
         """

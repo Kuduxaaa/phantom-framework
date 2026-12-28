@@ -790,6 +790,35 @@ def test_the_model_keeps_cookies_the_target_sets(client: TestClient, lab: Lab) -
     assert '200' in send_steps[1]['outcome'], 'the cookie jar carried the session cookie (200, not 403)'
 
 
+def test_a_missing_variable_is_a_clear_error_not_a_silent_literal(client: TestClient, lab: Lab) -> None:
+    """
+    When a request uses {{name}} but no extractor captured it, the model
+    gets a clear error instead of the literal being sent. Without this a
+    missing variable produces a 400 or a wrong answer, and the model
+    concludes the endpoint is not vulnerable when it simply sent a bad
+    request — a false negative.
+    """
+
+    site = bench(client, lab, **{
+        'look': [idea('The page reflects its input', priority=1)],
+        'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+    })
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id={{missing}}'), why='Use a variable that was never captured'),
+        call('hypothesis_verdict', verdict='inconclusive', reason='The variable was missing.', evidence=[]),
+    ]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    steps = site.research(scan_id)['steps']
+    refused_steps = [step for step in steps if step['kind'] == 'refused']
+
+    assert len(refused_steps) >= 1, 'the missing variable was refused, not sent literally'
+    assert 'missing' in refused_steps[0]['outcome'], 'the error names the missing variable'
+
+
 def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
     """
     The research model can chain requests within a turn: an extractor on
