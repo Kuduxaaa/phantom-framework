@@ -11,7 +11,7 @@ import pytest
 
 from app.core.assets.certificates import Certificate
 from app.core.recon.archive import read_archive
-from app.core.recon.dns_records import dmarc_check, read_zone, spf_check, zone_checks
+from app.core.recon.dns_records import dmarc_check, read_zone, spf_check, spf_lookup_check, spf_lookup_count, spf_record_of, zone_checks
 from app.core.recon.names import is_public_name
 from app.core.recon.page import header_checks, page_technologies, page_title
 from app.core.recon.registration import read_registration, registration_checks
@@ -46,6 +46,68 @@ def test_revoked_keys_are_not_dkim_keys_and_dmarc_is_inherited() -> None:
     zone = read_zone('a.lab.com', 'lab.com', lambda name, kind: answers.get((name, kind), []))
 
     assert zone.inherited and zone.dmarc and zone.dkim == ['k1']
+
+
+@pytest.mark.parametrize('record, included, count', [
+    ('v=spf1 -all', {}, 0),
+    ('v=spf1 ip4:1.2.3.4 ip6:::1 -all', {}, 0),
+    ('v=spf1 a mx ptr exists:foo.test -all', {}, 4),
+    ('v=spf1 a:other.test/24 mx:other.test -all', {}, 2),
+    ('v=spf1 include:a.test -all', {'a.test': 'v=spf1 mx -all'}, 2),
+    ('v=spf1 redirect=a.test', {'a.test': 'v=spf1 mx ptr -all'}, 3),
+    ('v=spf1 include:a.test include:b.test -all', {'a.test': 'v=spf1 mx -all', 'b.test': 'v=spf1 ptr -all'}, 4),
+    ('v=spf1 include:a.test -all', {'a.test': 'v=spf1 include:a.test -all'}, 2),
+])
+def test_spf_lookup_count(record, included, count) -> None:
+    """
+    `include`, `a`, `mx`, `ptr` and `exists` cost one lookup each,
+    `redirect` follows into the record it names, and a chain that loops
+    back on a name already seen is not counted twice.
+    """
+
+    assert spf_lookup_count(record, lambda name, kind: [included[name]] if name in included else []) == count
+
+
+def test_spf_lookup_count_does_not_run_away_on_a_long_chain() -> None:
+    """
+    A record whose `include` chain goes deeper than the names Phantom
+    follows stops there instead of asking forever.
+    """
+
+    def answer(name: str, kind: str):
+        index = int(name.split('.', 1)[0][1:])
+
+        return [f'v=spf1 include:s{index + 1}.test -all']
+
+    assert spf_lookup_count('v=spf1 include:s0.test -all', answer) <= 21
+
+
+@pytest.mark.parametrize('record, count, state', [
+    (None, None, None),
+    ('v=spf1 -all', 9, 'ok'),
+    ('v=spf1 -all', 10, 'ok'),
+    ('v=spf1 -all', 11, 'bad'),
+])
+def test_spf_lookup_check(record, count, state) -> None:
+    check = spf_lookup_check(record, count)
+
+    assert (check.state if check is not None else None) == state
+
+
+def test_a_record_within_the_limit_is_reported_apart_from_a_duplicate() -> None:
+    """
+    `zone_checks` adds the lookup check beside `spf_check`'s own
+    syntax check, but only when there is one record to count.
+    """
+
+    zone = read_zone('a.lab.com', 'lab.com', lambda name, kind: {'TXT': ['v=spf1 mx -all']}.get(kind, []))
+
+    assert {(check.id, check.state) for check in zone_checks(zone)} >= {('dns.spf', 'ok'), ('dns.spf_lookups', 'ok')}
+
+    duplicate = read_zone('a.lab.com', 'lab.com', lambda name, kind: {'TXT': ['v=spf1 -all', 'v=spf1 mx -all']}.get(kind, []))
+
+    assert spf_record_of(duplicate.records.get('TXT')) is None
+    assert not any(check.id == 'dns.spf_lookups' for check in zone_checks(duplicate))
 
 
 def test_registration_reads_dates_and_leaves_people_out() -> None:

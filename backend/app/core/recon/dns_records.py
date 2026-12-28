@@ -23,6 +23,12 @@ TYPES = ('A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT', 'SOA', 'CAA')
 
 DKIM_SELECTORS = ('default', 'google', 'selector1', 'selector2', 'k1', 'k2', 's1', 's2', 'dkim', 'mail', 'smtp', 'mandrill', 'fm1', 'zoho')
 
+SPF_LOOKUP_LIMIT = 10
+
+SPF_LOOKUP_KINDS = ('include', 'a', 'mx', 'ptr', 'exists')
+
+SPF_NAMES_FOLLOWED = 20
+
 Answers = Optional[List[str]]
 
 Ask = Callable[[str, str], Answers]
@@ -65,14 +71,18 @@ class Zone:
             them was answered.
         caa: CAA records of the name or its registrable domain.
         signed: Whether the domain is signed (a DS record at its parent).
+        spf_lookups: DNS lookups the name's SPF record spends through
+            `include`, `a`, `mx`, `ptr`, `exists` and `redirect` (RFC 7208
+            4.6.4); None when there is no single record to count.
     """
 
-    records:   Dict[str, Answers] = field(default_factory=dict)
-    dmarc:     Answers = None
-    inherited: bool = False
-    dkim:      Answers = None
-    caa:       Answers = None
-    signed:    Optional[bool] = None
+    records:     Dict[str, Answers] = field(default_factory=dict)
+    dmarc:       Answers = None
+    inherited:   bool = False
+    dkim:        Answers = None
+    caa:         Answers = None
+    signed:      Optional[bool] = None
+    spf_lookups: Optional[int] = None
 
 
 def read_zone(name: str, domain: str, question: Ask = ask) -> Zone:
@@ -98,7 +108,101 @@ def read_zone(name: str, domain: str, question: Ask = ask) -> Zone:
     signed = question(domain, 'DS')
     zone.signed = None if signed is None else bool(signed)
 
+    record = spf_record_of(zone.records.get('TXT'))
+
+    if record is not None:
+        zone.spf_lookups = spf_lookup_count(record, question)
+
     return zone
+
+
+def spf_record_of(texts: Answers) -> Optional[str]:
+    """
+    The one `v=spf1` record of a name's TXT answers, or None when there
+    is not exactly one.
+    """
+
+    if texts is None:
+        return None
+
+    records = [text for text in texts if re.match(r'v=spf1(\s|$)', text, re.I)]
+
+    return records[0] if len(records) == 1 else None
+
+
+def spf_lookup_count(record: str, question: Ask, seen: Optional[set] = None) -> int:
+    """
+    DNS lookups evaluating `record` spends: one each for `include`, `a`,
+    `mx`, `ptr`, `exists` and the `redirect` modifier (RFC 7208 4.6.4; a
+    resolved `mx` or `ptr`'s own further lookups are not counted, the
+    common simplification most checkers make), each of `include` and
+    `redirect` adding whatever the record they name itself spends. A
+    name already followed, or past 20 followed in all, is not asked
+    again, so a record that loops or chains deep cannot run away.
+    """
+
+    seen = seen if seen is not None else set()
+    count = 0
+    redirect_to = None
+
+    for raw in record.split()[1:]:
+        term = raw.lstrip('+-~?')
+        lowered = term.lower()
+        kind = re.split(r'[:/]', lowered, 1)[0]
+
+        if kind in SPF_LOOKUP_KINDS:
+            count += 1
+
+            if kind == 'include' and ':' in term:
+                count += _spf_lookups_of(term.split(':', 1)[1], question, seen)
+
+        elif lowered.startswith('redirect='):
+            count += 1
+            redirect_to = term.split('=', 1)[1]
+
+    if redirect_to:
+        count += _spf_lookups_of(redirect_to, question, seen)
+
+    return count
+
+
+def _spf_lookups_of(name: str, question: Ask, seen: set) -> int:
+    """
+    `spf_lookup_count` of the record a name reached through `include` or
+    `redirect` publishes, or 0 when it publishes none.
+    """
+
+    key = name.lower()
+
+    if key in seen or len(seen) >= SPF_NAMES_FOLLOWED:
+        return 0
+
+    seen.add(key)
+    record = spf_record_of(question(name, 'TXT'))
+
+    return 0 if record is None else spf_lookup_count(record, question, seen)
+
+
+def spf_lookup_check(record: Optional[str], count: Optional[int]) -> Optional[Check]:
+    """
+    Whether the record's chain stays within the 10 DNS lookups RFC 7208
+    allows; past that, many receivers treat it as broken and stop
+    checking it. None when there is no single record to count —
+    `spf_check` already covers that.
+    """
+
+    if record is None or count is None:
+        return None
+
+    if count > SPF_LOOKUP_LIMIT:
+        return Check(
+            'dns.spf_lookups', f'SPF spends {count} DNS lookups', 'bad',
+            f'RFC 7208 allows {SPF_LOOKUP_LIMIT}; past that, many receivers treat the record as broken and stop checking it ({record}).',
+            fix='Flatten an include into ip4/ip6 ranges, or drop one that is no longer needed, until the chain stays at or under the limit.',
+            severity='medium', cwe='CWE-290',
+        )
+
+    return Check('dns.spf_lookups', 'SPF stays within the lookup limit', 'ok', f'{count} of {SPF_LOOKUP_LIMIT} DNS lookups used')
 
 
 def spf_check(texts: Answers) -> Check:
@@ -157,6 +261,10 @@ def zone_checks(zone: Zone) -> List[Check]:
     """
 
     checks = [spf_check(zone.records.get('TXT')), dmarc_check(zone.dmarc, zone.inherited)]
+    lookup_check = spf_lookup_check(spf_record_of(zone.records.get('TXT')), zone.spf_lookups)
+
+    if lookup_check is not None:
+        checks.append(lookup_check)
 
     if zone.dkim:
         checks.append(Check('dns.dkim', 'DKIM keys found', 'ok', f'Selectors: {", ".join(zone.dkim)}'))
