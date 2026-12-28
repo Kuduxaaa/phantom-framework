@@ -148,8 +148,11 @@ async function say(): Promise<void> {
                 <p>{{ plainRefs(step.why) }}<code v-if="step.outcome && step.kind !== 'verdict'">{{ step.outcome }}</code></p>
                 <template v-if="step.request_url || step.response_excerpt">
                   <div class="p-research__step-bodies">
-                    <RouterLink v-if="step.flow_id && step.request_url" :to="{ path: '/proxy', query: { flow: String(step.flow_id) } }" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</RouterLink>
-                    <code v-else-if="step.request_url" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</code>
+                    <div class="p-research__step-line">
+                      <RouterLink v-if="step.flow_id && step.request_url" :to="{ path: '/proxy', query: { flow: String(step.flow_id) } }" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</RouterLink>
+                      <code v-else-if="step.request_url" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</code>
+                      <span v-if="step.response_status" class="tok-status" :class="`tok-status-${String(step.response_status)[0]}`">{{ step.response_status }}</span>
+                    </div>
                     <code v-if="step.request_excerpt" class="p-research__step-body">{{ step.request_excerpt.slice(0, 500) }}</code>
                     <code v-if="step.response_excerpt" class="p-research__step-body">{{ step.response_excerpt.slice(0, 500) }}</code>
                   </div>
@@ -444,6 +447,12 @@ async function say(): Promise<void> {
   gap: 4px;
   margin-top: 4px;
   padding-left: 0;
+}
+
+.p-research__step-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .p-research__step-request {
