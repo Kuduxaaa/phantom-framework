@@ -342,6 +342,9 @@ const scans = {
       steps:      'Steps before the request',
       negative:   'inverted',
       extractors: 'captures',
+      matrix:     'Per-check verification',
+      matrixFirst:  'request',
+      matrixControl:'control',
       types: {
         word:     'contains the text',
         status:   'has the status',

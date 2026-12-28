@@ -224,6 +224,14 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     # what was sent.
     assert row['proof']['request']['status_code'] is not None, 'the proof request status is recorded'
     assert row['proof']['control']['status_code'] is not None, 'the proof control status is recorded'
+    # The per-check matrix is stored in the finding's evidence so the user
+    # can verify the proof's discriminating power at a glance — including
+    # callback checks they cannot evaluate in the UI (no OOB access).
+    assert len(row['proof']['matrix']) == 2, 'the proof matrix has one row per check'
+    assert row['proof']['matrix'][0]['check'].startswith('status check'), 'the first matrix row is the status check'
+    assert row['proof']['matrix'][0]['held'] == [True, True, False], 'the request passed the status check, the control did not'
+    assert row['proof']['matrix'][1]['check'].startswith('word check'), 'the second matrix row is the word check'
+    assert row['proof']['matrix'][1]['held'] == [True, True, False], 'the request passed the word check, the control did not'
 
     checked = site.mind.text('check')
 

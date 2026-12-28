@@ -344,6 +344,9 @@ const scans: ScansMessages = {
       steps:      'Шаги перед запросом',
       negative:   'инвертировано',
       extractors: 'захватывает',
+      matrix:     'Проверка по шагам',
+      matrixFirst:  'запрос',
+      matrixControl:'контроль',
       types: {
         word:     'содержит текст',
         status:   'имеет статус',

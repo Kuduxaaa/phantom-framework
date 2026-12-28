@@ -12,7 +12,7 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.redaction.text import redact_text
 from app.models import Agent, AgentApproval, AgentConversation, AiUsage, Finding, ProxyFlow, ScanHypothesis, ScanResearchStep
 from app.schemas.scan import ScanConfig
-from app.schemas.scan_research import ExpectCheckRead, ExtractorRead, HypothesisRead, ProofRead, ProofRequestRead, ProofStepRead, ResearchStepRead, ScanResearch
+from app.schemas.scan_research import CheckResultRead, ExpectCheckRead, ExtractorRead, HypothesisRead, ProofRead, ProofRequestRead, ProofStepRead, ResearchStepRead, ScanResearch
 from app.services.agents.access import refuse_agents
 from app.services.bridge.views import approval_read
 from app.services.scan_service import ScanService
@@ -274,7 +274,24 @@ class ScanResearchService(ScanService):
                 extractors=extractors,
             ))
 
-        return ProofRead(request=request, expect=expect, control=control, steps=steps)
+        # The per-check matrix: which checks each flow passed, so the
+        # user can verify the proof's discriminating power at a glance —
+        # including callback checks the user cannot evaluate in the UI.
+        matrix_raw = evidence.get('matrix') or []
+        matrix = []
+
+        for row in matrix_raw:
+            if not isinstance(row, dict):
+                continue
+
+            held = row.get('held') or []
+
+            matrix.append(CheckResultRead(
+                check=str(row.get('check') or ''),
+                held=[bool(value) for value in held] if isinstance(held, list) else [],
+            ))
+
+        return ProofRead(request=request, expect=expect, control=control, steps=steps, matrix=matrix)
 
     async def _rows(self, query: Any) -> List[Any]:
         return list((await self.session.execute(query)).scalars())

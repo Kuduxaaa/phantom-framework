@@ -59,11 +59,17 @@ export interface ProofStep {
   extractors: Extractor[]
 }
 
+export interface CheckResult {
+  check: string
+  held:  boolean[]
+}
+
 export interface Proof {
   request: ProofRequest
   expect:  ExpectCheck[]
   control: ProofRequest
   steps:   ProofStep[]
+  matrix:  CheckResult[]
 }
 
 export interface Hypothesis {

@@ -1533,9 +1533,9 @@ class Work:
 
         if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
             await self.step('verdict', reason, 'confirmed', row.id)
-            await self.record(row, claim, reason, list(repeated), step_flows)
+            await self.record(row, claim, reason, list(repeated), step_flows, matrix)
 
-    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[Any], step_flows: Sequence[Sequence[Any]] = ()) -> None:
+    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[Any], step_flows: Sequence[Sequence[Any]] = (), matrix: Sequence[Dict[str, Any]] = ()) -> None:
         """
         Make a proven hypothesis a finding, with its requests linked. The
         step flows (login, token fetch, resource creation) are linked as
@@ -1545,6 +1545,9 @@ class Work:
         The flows are the repeated request flows (twice) and the control
         flow; their status codes are stored in the finding's evidence so
         the user can see what the proof returned, not just what it sent.
+        The per-check matrix is stored too — the proof's discriminating
+        power at a glance, including callback checks the user cannot
+        evaluate in the UI (no OOB access).
         """
 
         request: Request = claim.proof.request
@@ -1571,6 +1574,7 @@ class Work:
                 'expect':        [item.model_dump() for item in claim.proof.expect],
                 'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control_status},
                 'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first_step_flows[index].status_code if index < len(first_step_flows) else None} for index, step in enumerate(claim.proof.steps or [])],
+                'matrix':       [{'check': row['check'], 'held': row['held']} for row in matrix] if matrix else [],
                 'flow_ids':      [flow.id for flow in flows] + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else [flow.id for flow in flows],
             },
         ))

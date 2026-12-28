@@ -143,6 +143,18 @@ async function say(): Promise<void> {
                 </dd>
                 <dt>{{ t('scans.research.proof.control') }}</dt>
                 <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><span v-if="item.proof.control.status_code" class="tok-status" :class="`tok-status-${String(item.proof.control.status_code)[0]}`">{{ item.proof.control.status_code }}</span><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
+                <template v-if="item.proof.matrix.length">
+                  <dt>{{ t('scans.research.proof.matrix') }}</dt>
+                  <dd>
+                    <ul class="p-research__matrix">
+                      <li v-for="(row, index) in item.proof.matrix" :key="index">
+                        <code>{{ row.check }}</code>
+                        <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[0], 'is-no': !row.held[0] }">{{ t('scans.research.proof.matrixFirst') }} {{ row.held[0] ? '✓' : '✗' }}</span>
+                        <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[2], 'is-no': !row.held[2] }">{{ t('scans.research.proof.matrixControl') }} {{ row.held[2] ? '✓' : '✗' }}</span>
+                      </li>
+                    </ul>
+                  </dd>
+                </template>
               </dl>
             </div>
           </template>
@@ -451,6 +463,45 @@ async function say(): Promise<void> {
 
 .p-research__extractors code {
   color: var(--accent);
+}
+
+.p-research__matrix {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.p-research__matrix li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.p-research__matrix code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-subtle);
+}
+
+.p-research__matrix-flow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: var(--r-2);
+}
+
+.p-research__matrix-flow.is-yes {
+  color: var(--success, #2a7);
+  background: var(--success-bg, rgba(34,170,119,0.12));
+}
+
+.p-research__matrix-flow.is-no {
+  color: var(--danger, #c33);
+  background: var(--danger-bg, rgba(204,51,51,0.12));
+}
 }
 
 .p-research__checks {

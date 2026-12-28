@@ -68,17 +68,33 @@ class ProofStepRead(ReadSchema):
     extractors: List[ExtractorRead] = Field(default_factory=list)
 
 
+class CheckResultRead(ReadSchema):
+    """
+    One check's pass/fail per flow, as the user reads it. The `held`
+    list is [first request, second request, control] — True when the
+    check passed for that flow. The description is neutral, so the
+    same row reads correctly whether the check held or not.
+    """
+
+    check: str
+    held:  List[bool] = Field(default_factory=list)
+
+
 class ProofRead(ReadSchema):
     """
     The proof that backs a confirmed finding: the request, the checks on
     its answer, the control that must not pass them, and — when the
-    proof needs state first — the steps that establish it.
+    proof needs state first — the steps that establish it. The matrix
+    shows which checks each flow passed, so the user can verify the
+    proof's discriminating power at a glance — including callback checks
+    the user cannot evaluate in the UI (no OOB access).
     """
 
     request: ProofRequestRead
     expect:  List[ExpectCheckRead]
     control: ProofRequestRead
     steps:   List[ProofStepRead] = Field(default_factory=list)
+    matrix:  List[CheckResultRead] = Field(default_factory=list)
 
 
 class ResearchModel(ReadSchema):
