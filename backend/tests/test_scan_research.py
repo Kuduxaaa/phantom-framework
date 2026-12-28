@@ -1934,6 +1934,45 @@ def test_the_check_brief_includes_a_per_check_pass_fail_matrix(client: TestClien
     assert 'per-check verification' in check_text.lower(), 'the CHECK brief includes a per-check verification matrix'
     assert 'first' in check_text.lower() and 'control' in check_text.lower(), 'the matrix names the flows (first, control)'
 
+    # The matrix description must be neutral — not 'did not find' — so it
+    # reads correctly whether the check held or not. Without this the matrix
+    # says 'word check did not find admin: first yes' which is contradictory.
+    matrix_lines = [line for line in check_text.splitlines() if line.strip().startswith('-') and 'check' in line.lower()]
+
+    assert matrix_lines, 'the matrix has check rows'
+
+    for line in matrix_lines:
+        assert 'did not' not in line.lower(), f'the matrix description is neutral, not a failure description: {line}'
+
+
+def test_the_per_check_matrix_description_is_neutral_not_contradictory(client: TestClient, lab: Lab) -> None:
+    """
+    The per-check matrix description must be neutral — 'word check for X' —
+    not 'word check did not find X' — because the matrix shows whether the
+    check held ('first yes' means it DID find X). Without neutrality the
+    matrix reads 'word check did not find admin: first yes' which means the
+    opposite of what it says, and the CHECK model may reject a valid finding.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    check_text = site.mind.text('check')
+    matrix_lines = [line for line in check_text.splitlines() if line.strip().startswith('-') and 'check' in line.lower()]
+
+    assert matrix_lines, 'the matrix has check rows'
+
+    for line in matrix_lines:
+        lower = line.lower()
+        assert 'did not' not in lower, f'the matrix description is neutral, not a failure description: {line}'
+        # A neutral description uses 'for' (e.g. 'word check for X') or just the type (e.g. 'regex check').
+        assert 'check for' in lower or lower.strip().startswith('- ') and 'check' in lower, f'the matrix description is neutral: {line}'
+
 
 def test_the_per_check_matrix_uses_real_oob_counts_for_callback_checks(client: TestClient, lab: Lab) -> None:
     """

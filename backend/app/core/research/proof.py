@@ -204,7 +204,7 @@ async def check_matrix(expect: Sequence[Expect], flows: Sequence[Any], oob: Any 
     matrix: List[Dict[str, Any]] = []
 
     for check in expect:
-        row = {'check': _describe_check(check), 'held': []}
+        row = {'check': _describe_check_neutral(check), 'held': []}
 
         for index, flow in enumerate(flows):
             count = before[index] if index < len(before) else 0
@@ -276,6 +276,39 @@ def _describe_check_held(check: Expect) -> str:
         return f'callback check fired'
 
     return f'{check.type} check held'
+
+
+def _describe_check_neutral(check: Expect) -> str:
+    """
+    One line describing what a check tests, for the per-check matrix.
+    Neutral — neither 'did not' nor 'did' — so the same description reads
+    correctly whether the check held or not. Without this the matrix says
+    'word check did not find admin: first yes' which is contradictory and
+    means the opposite of what it says.
+    """
+
+    if check.type == 'word':
+        words = ', '.join(repr(word) for word in check.words)
+        return f'word check for {words}'
+
+    if check.type == 'status':
+        statuses = ', '.join(str(code) for code in check.status)
+        return f'status check for {statuses}'
+
+    if check.type == 'regex':
+        return 'regex check'
+
+    if check.type == 'size':
+        sizes = ', '.join(str(size) for size in check.size)
+        return f'size check for {sizes}'
+
+    if check.type == 'dsl':
+        return 'dsl check'
+
+    if check.type == 'callback':
+        return 'callback check'
+
+    return f'{check.type} check'
 
 
 async def _check_one(check: Expect, response: Dict[str, Any], oob: Any = None, before: int = 0) -> bool:
