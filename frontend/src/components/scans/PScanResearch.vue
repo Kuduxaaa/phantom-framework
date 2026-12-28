@@ -133,7 +133,7 @@ async function say(): Promise<void> {
                   </ul>
                 </dd>
                 <dt>{{ t('scans.research.proof.control') }}</dt>
-                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code></dd>
+                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
               </dl>
             </div>
           </template>
