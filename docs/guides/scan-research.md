@@ -48,6 +48,16 @@ Beyond sending requests and reading answers, the research model has:
   next request in the same turn uses `{{name}}` in its URL, headers or
   body. This lets the model test CSRF-protected endpoints, multi-step
   flows, and stateful vulnerabilities.
+- **Cookie jar.** Cookies the target sets are kept for the account the
+  model sends as, and the next request carries them. The model does not
+  need to read `Set-Cookie` and add a `Cookie` header itself — the
+  cookie jar carries the session.
+- **Multi-step proofs.** A proof can carry `steps`: a chain of requests
+  that establishes the state the proof needs (log in, get a token)
+  before the final request that shows the problem. The chain runs before
+  each repeat and before the control; the last step's answer is what
+  the expect checks run on. This lets the model prove stateful
+  vulnerabilities it can now find behind authentication.
 - **Encoding helpers.** The `encode` function transforms a value: base64,
   URL-encode, hex, a hash (md5, sha1, sha256), or a random canary. The
   model does not have to hand-roll serialization.
