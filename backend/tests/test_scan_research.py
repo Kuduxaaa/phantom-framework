@@ -1158,6 +1158,139 @@ def test_a_proof_failure_tells_the_model_which_check_failed_and_the_flow_ids(cli
     assert 'try left' in outcome or 'tries left' in outcome, 'the error tells the model how many tries it has left'
 
 
+def test_proof_exhaustion_forces_a_decision_and_does_not_loop(client: TestClient, lab: Lab) -> None:
+    """
+    After 3 proof failures the model must decide refuted or inconclusive —
+    it cannot keep calling hypothesis_verdict(confirmed). Without this the
+    model loops up to 37 more rounds, burning tokens and requests on a
+    proof that will never succeed.
+    """
+
+    def exhaust_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/admin':
+            return web.Response(status=403, text='forbidden', content_type='text/plain')
+
+        return web.Response(text='<a href="/admin">admin</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), exhaust_lab) as elab:
+        site = bench(client, elab, **{
+            'look': [idea('The admin panel is accessible', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='The proof did not hold.')],
+        })
+        # The model tries the proof 3 times (all fail), then the 4th call
+        # is rejected with 'did not hold three times', and the model decides
+        # inconclusive.
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/admin'), why='See if the admin panel is open'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The admin panel is open.', impact='Anybody can reach it.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}],
+                'control': {'method': 'GET', 'url': site.url('/admin')},
+            }),
+            call('hypothesis_verdict', verdict='confirmed', reason='Try again.', impact='Anybody.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}],
+                'control': {'method': 'GET', 'url': site.url('/admin')},
+            }),
+            call('hypothesis_verdict', verdict='confirmed', reason='Try again.', impact='Anybody.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}],
+                'control': {'method': 'GET', 'url': site.url('/admin')},
+            }),
+            call('hypothesis_verdict', verdict='confirmed', reason='Try again.', impact='Anybody.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}],
+                'control': {'method': 'GET', 'url': site.url('/admin')},
+            }),
+            call('hypothesis_verdict', verdict='inconclusive', reason='The proof did not hold three times.'),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    # The model did not loop forever: it tried 3 times, the 4th was
+    # rejected, and it decided inconclusive.
+    research = site.research(scan_id)
+    control_steps = [step for step in research['steps'] if step['kind'] == 'control']
+
+    assert len(control_steps) == 3, 'the proof ran 3 times (not 4, not 37)'
+    verdict = next(step for step in research['steps'] if step['kind'] == 'verdict')
+    assert verdict['outcome'] == 'inconclusive', 'the model decided inconclusive after exhaustion'
+
+
+def test_the_cookie_jar_keeps_same_name_cookies_from_different_paths(client: TestClient, lab: Lab) -> None:
+    """
+    The cookie jar deduplicates by (name, domain, path), not just name,
+    as a browser does. A real application may set `session=abc; path=/admin`
+    and `session=xyz; path=/shop`; a request to /admin carries abc, a
+    request to /shop carries xyz. Without this the jar overwrites the
+    admin session with the shop session, and the model loses the admin
+    session — a false negative on a path-scoped application.
+    """
+
+    def path_scoped_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs} cookies={request.headers.get("Cookie", "")}')
+
+        if request.path == '/admin/login':
+            response = web.Response(text='admin logged in', content_type='text/plain')
+            response.set_cookie('session', 'admin123', path='/admin')
+
+            return response
+
+        if request.path == '/shop/login':
+            response = web.Response(text='shop logged in', content_type='text/plain')
+            response.set_cookie('session', 'shop456', path='/shop')
+
+            return response
+
+        if request.path.startswith('/admin'):
+            cookie = request.headers.get('Cookie', '')
+
+            if 'session=admin123' in cookie:
+                return web.Response(text='admin panel', content_type='text/plain')
+
+            return web.Response(status=403, text='forbidden')
+
+        if request.path.startswith('/shop'):
+            cookie = request.headers.get('Cookie', '')
+
+            if 'session=shop456' in cookie:
+                return web.Response(text='shop panel', content_type='text/plain')
+
+            return web.Response(status=403, text='forbidden')
+
+        return web.Response(text='<a href="/admin/login">admin</a><a href="/shop/login">shop</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), path_scoped_lab) as ps_lab:
+        site = bench(client, ps_lab, **{
+            'look': [idea('The admin and shop panels need separate sessions', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/admin/login'), why='Log in to admin'),
+            call('test_send', method='GET', url=site.url('/shop/login'), why='Log in to shop'),
+            call('test_send', method='GET', url=site.url('/admin/panel'), why='See if admin session is kept'),
+            call('test_send', method='GET', url=site.url('/shop/panel'), why='See if shop session is kept'),
+            call('hypothesis_verdict', verdict='inconclusive', reason='Both sessions are kept.', evidence=[]),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    steps = site.research(scan_id)['steps']
+    send_steps = [step for step in steps if step['kind'] == 'send']
+
+    admin_step = next(step for step in send_steps if '/admin/panel' in step['outcome'])
+    shop_step = next(step for step in send_steps if '/shop/panel' in step['outcome'])
+
+    assert '200' in admin_step['outcome'], 'the admin session was kept (200, not 403)'
+    assert '200' in shop_step['outcome'], 'the shop session was kept (200, not 403)'
+
+
 def test_the_model_can_browse_findings_and_observations_while_testing(client: TestClient, lab: Lab) -> None:
     """
     The model testing a hypothesis can call finding_list and

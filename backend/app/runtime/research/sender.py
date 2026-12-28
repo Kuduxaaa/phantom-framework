@@ -331,10 +331,12 @@ class Sender:
         """
         Parse Set-Cookie headers from the answer and store the cookies in
         the per-account jar, scoped by the request host and the cookie's
-        path. A cookie that already exists by name is replaced. A cookie
-        the server deletes (Max-Age=0 or an Expires in the past) is
-        removed from the jar, so the model does not keep sending a
-        session the server just revoked.
+        path. A cookie is unique by (name, domain, path), as a browser
+        keeps same-name cookies from different paths; a cookie that
+        already exists for the same (name, domain, path) is replaced. A
+        cookie the server deletes (Max-Age=0 or an Expires in the past)
+        is removed from the jar — only the matching (name, domain, path),
+        not every cookie of that name.
         """
 
         if not flow.response_headers:
@@ -355,14 +357,15 @@ class Sender:
             if not cookie_name:
                 continue
 
-            # The server asked to delete the cookie: remove it from the
-            # jar and do not store the empty/deleted value.
+            # The server asked to delete the cookie: remove only the
+            # matching (name, domain, path), not every cookie of that
+            # name — a browser keeps same-name cookies from other paths.
             if max_age == 0 or (expires is not None and expires <= time.time()):
-                jar[:] = [cookie for cookie in jar if cookie.name != cookie_name]
+                jar[:] = [cookie for cookie in jar if not (cookie.name == cookie_name and cookie.domain == host and cookie.path == cookie_path)]
 
                 continue
 
-            jar[:] = [cookie for cookie in jar if cookie.name != cookie_name]
+            jar[:] = [cookie for cookie in jar if not (cookie.name == cookie_name and cookie.domain == host and cookie.path == cookie_path)]
             jar.append(JarCookie(name=cookie_name, value=cookie_value, domain=host, path=cookie_path, host_only=True))
 
     @staticmethod
