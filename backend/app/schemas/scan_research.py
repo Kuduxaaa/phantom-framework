@@ -41,12 +41,28 @@ class ExpectCheckRead(ReadSchema):
     negative: bool = False
 
 
-class ProofStepRead(ReadSchema):
+class ExtractorRead(ReadSchema):
     """
-    One step of a multi-step proof, as the user reads it.
+    One extractor of a proof step: a value captured from the response
+    into a named variable, used as {{name}} in the next step.
     """
 
-    request: ProofRequestRead
+    name:      str
+    type:      str
+    regex:     List[str] = Field(default_factory=list)
+    header:    Optional[str] = None
+    json_path: List[str] = Field(default_factory=list)
+
+
+class ProofStepRead(ReadSchema):
+    """
+    One step of a multi-step proof, as the user reads it. The extractors
+    show how this step's response feeds the next — the chaining logic
+    that makes a multi-step proof reproducible from the finding alone.
+    """
+
+    request:    ProofRequestRead
+    extractors: List[ExtractorRead] = Field(default_factory=list)
 
 
 class ProofRead(ReadSchema):

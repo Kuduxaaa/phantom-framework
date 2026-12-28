@@ -22,8 +22,7 @@ from app.core.intruder.request import host_of
 from app.core.redaction import redact_flow, redact_text
 from app.core.redaction.patterns import is_sensitive_header
 from app.core.research.functions import SAFE_METHODS, Request
-from app.core.research.proof import failed_checks
-from app.core.research.proof import Expect, passes
+from app.core.research.proof import Expect, failed_checks, passed_checks, passes
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile, matching_cookies, parse_cookie_header
@@ -489,7 +488,9 @@ class Sender:
             return [flow for flow, _, _ in repeats], other_flow, 'The control got no answer, so it shows nothing', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
         if await passes(expect, other_flow, oob, control_count):
-            return [flow for flow, _, _ in repeats], other_flow, 'The control passed the same checks, so they do not tell the two apart', [step_flows for _, _, step_flows in repeats] + [control_steps]
+            passed = await passed_checks(expect, other_flow, oob, control_count)
+            detail = '; '.join(passed) if passed else 'all checks held'
+            return [flow for flow, _, _ in repeats], other_flow, f'The control passed the same checks: {detail}. Change the control so it differs in what the claim is about, so it does not pass them.', [step_flows for _, _, step_flows in repeats] + [control_steps]
 
         return [flow for flow, _, _ in repeats], other_flow, None, [step_flows for _, _, step_flows in repeats] + [control_steps]
 

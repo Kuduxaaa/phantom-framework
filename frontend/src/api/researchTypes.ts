@@ -45,8 +45,17 @@ export interface ExpectCheck {
   negative: boolean
 }
 
+export interface Extractor {
+  name:      string
+  type:      'regex' | 'header' | 'json'
+  regex:     string[]
+  header:    string | null
+  json_path: string[]
+}
+
 export interface ProofStep {
-  request: ProofRequest
+  request:    ProofRequest
+  extractors: Extractor[]
 }
 
 export interface Proof {

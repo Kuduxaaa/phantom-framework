@@ -1539,7 +1539,7 @@ class Work:
                 'checked':       reason,
                 'expect':        [item.model_dump() for item in claim.proof.expect],
                 'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None},
-                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}} for step in (claim.proof.steps or [])],
+                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])]} for step in (claim.proof.steps or [])],
                 'flow_ids':      flows + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else flows,
             },
         ))

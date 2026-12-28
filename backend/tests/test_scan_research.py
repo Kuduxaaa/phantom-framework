@@ -200,7 +200,7 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     assert len(client.get(f'/api/v1/findings/{finding["id"]}/requests').json()) == 3
 
     assert 'passed its checks 0 of 2' in site.mind.text('test', 2)
-    assert 'do not tell the two apart' in site.mind.text('test', 3)
+    assert 'control passed the same checks' in site.mind.text('test', 3).lower()
 
     # The proof that backs the confirmed finding is now attached to the
     # hypothesis the user reads, so the user can see the request, the
@@ -1781,6 +1781,31 @@ def test_the_check_brief_shows_requests_left_like_the_test_brief(client: TestCli
     check_text = site.mind.text('check')
 
     assert 'requests left for the whole scan' in check_text.lower(), 'the CHECK brief shows requests left, like the TEST brief'
+
+
+def test_the_control_passes_error_names_which_checks_held(client: TestClient, lab: Lab) -> None:
+    """
+    When the control passes the same checks as the request, the error now
+    names which checks the control passed — so the model can fix the
+    control instead of guessing. Without this the model wasted a
+    proof-recovery try on a generic 'do not tell the two apart' message,
+    while the request-failure path already named which checks did not hold.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    # The third test turn is the one where the control passed the same
+    # checks — the message now names which checks the control passed.
+    control_text = site.mind.text('test', 3)
+
+    assert 'control passed the same checks' in control_text.lower(), 'the error says the control passed the same checks'
+    assert 'word check found' in control_text.lower(), 'the error names which check the control passed (word)'
 
 
 def test_the_test_brief_shows_severity_and_priority_like_the_check_brief(client: TestClient, lab: Lab) -> None:

@@ -12,7 +12,7 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.redaction.text import redact_text
 from app.models import Agent, AgentApproval, AgentConversation, AiUsage, Finding, ProxyFlow, ScanHypothesis, ScanResearchStep
 from app.schemas.scan import ScanConfig
-from app.schemas.scan_research import ExpectCheckRead, HypothesisRead, ProofRead, ProofRequestRead, ProofStepRead, ResearchStepRead, ScanResearch
+from app.schemas.scan_research import ExpectCheckRead, ExtractorRead, HypothesisRead, ProofRead, ProofRequestRead, ProofStepRead, ResearchStepRead, ScanResearch
 from app.services.agents.access import refuse_agents
 from app.services.bridge.views import approval_read
 from app.services.scan_service import ScanService
@@ -247,12 +247,28 @@ class ScanResearchService(ScanService):
                 continue
 
             req = item.get('request') or {}
+            exts_raw = item.get('extractors') or []
+            extractors = []
+
+            for ext in exts_raw:
+                if not isinstance(ext, dict):
+                    continue
+
+                extractors.append(ExtractorRead(
+                    name=str(ext.get('name') or ''),
+                    type=str(ext.get('type') or 'regex'),
+                    regex=[redact_text(str(p)) for p in (ext.get('regex') or [])],
+                    header=redact_text(str(ext.get('header'))) if ext.get('header') else None,
+                    json_path=[redact_text(str(p)) for p in (ext.get('json_path') or [])],
+                ))
+
             steps.append(ProofStepRead(
                 request=ProofRequestRead(
                     method=str(req.get('method') or 'GET'),
                     url=redact_text(str(req.get('url') or '')),
                     body=redact_text(str(req.get('body') or ''))[:4000] if req.get('body') else None,
                 ),
+                extractors=extractors,
             ))
 
         return ProofRead(request=request, expect=expect, control=control, steps=steps)

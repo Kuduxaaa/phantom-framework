@@ -174,6 +174,26 @@ async def failed_checks(expect: Sequence[Expect], flow: Any, oob: Any = None, be
     return lines
 
 
+async def passed_checks(expect: Sequence[Expect], flow: Any, oob: Any = None, before: int = 0) -> List[str]:
+    """
+    A human-readable line for each check that held, so the model knows
+    which checks the control passed — and which to fix. Mirrors
+    failed_checks() in the affirmative.
+    """
+
+    if not expect or flow.error or not flow.status_code:
+        return ['the answer is empty or errored']
+
+    response = answer_of(flow)
+    lines: List[str] = []
+
+    for check in expect:
+        if await _check_one(check, response, oob, before):
+            lines.append(_describe_check_held(check))
+
+    return lines
+
+
 def _describe_check(check: Expect) -> str:
     """
     One line describing what a check expected, for the failure message.
@@ -201,6 +221,36 @@ def _describe_check(check: Expect) -> str:
         return f'callback check did not fire'
 
     return f'{check.type} check did not hold'
+
+
+def _describe_check_held(check: Expect) -> str:
+    """
+    One line describing what a check expected, for the control-passes message.
+    Mirrors _describe_check but in the affirmative — the check held.
+    """
+
+    if check.type == 'word':
+        words = ', '.join(repr(word) for word in check.words)
+        return f'word check found {words}'
+
+    if check.type == 'status':
+        statuses = ', '.join(str(code) for code in check.status)
+        return f'status check got {statuses}'
+
+    if check.type == 'regex':
+        return f'regex check matched'
+
+    if check.type == 'size':
+        sizes = ', '.join(str(size) for size in check.size)
+        return f'size check matched {sizes}'
+
+    if check.type == 'dsl':
+        return f'dsl check held'
+
+    if check.type == 'callback':
+        return f'callback check fired'
+
+    return f'{check.type} check held'
 
 
 async def _check_one(check: Expect, response: Dict[str, Any], oob: Any = None, before: int = 0) -> bool:

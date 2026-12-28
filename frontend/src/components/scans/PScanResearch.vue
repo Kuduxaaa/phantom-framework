@@ -122,7 +122,13 @@ async function say(): Promise<void> {
                   <dt>{{ t('scans.research.proof.steps') }}</dt>
                   <dd>
                     <ol class="p-research__proof-steps">
-                      <li v-for="(step, index) in item.proof.steps" :key="index"><code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code><code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code></li>
+                      <li v-for="(step, index) in item.proof.steps" :key="index">
+                        <code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code>
+                        <code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code>
+                        <ul v-if="step.extractors.length" class="p-research__extractors">
+                          <li v-for="ext in step.extractors" :key="ext.name"><code>→ {{ ext.name }}</code> <small>{{ ext.type === 'regex' ? ext.regex.join(', ') : ext.type === 'header' ? ext.header : ext.json_path.join(', ') }}</small></li>
+                        </ul>
+                      </li>
                     </ol>
                   </dd>
                 </template>
@@ -426,6 +432,24 @@ async function say(): Promise<void> {
   white-space: pre-wrap;
   max-height: 200px;
   overflow: auto;
+}
+
+.p-research__extractors {
+  margin: 2px 0 0 0;
+  padding-left: 16px;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.p-research__extractors li {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-faint);
+}
+
+.p-research__extractors code {
+  color: var(--accent);
 }
 
 .p-research__checks {
