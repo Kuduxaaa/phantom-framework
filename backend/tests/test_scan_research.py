@@ -731,6 +731,65 @@ def test_the_model_sees_reflection_results_and_cookies(client: TestClient, lab: 
     assert 'Cookies seen on the target' in look_text, 'the cookie list reaches the model'
 
 
+def test_the_model_keeps_cookies_the_target_sets(client: TestClient, lab: Lab) -> None:
+    """
+    The research sender keeps cookies the target sets during research and
+    sends them back with the next request of the same account, so the
+    model does not have to read Set-Cookie and add a Cookie header itself.
+    Without this the model cannot test login-protected endpoints, CSRF-
+    protected forms, or any vulnerability that needs an established
+    session — the chaining feature can only chain body values, not
+    session state.
+    """
+
+    def session_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs} cookies={request.headers.get("Cookie", "")}')
+
+        if request.path == '/login':
+            response = web.Response(text='logged in', content_type='text/plain')
+            response.set_cookie('session', 'abc123', path='/')
+
+            return response
+
+        if request.path == '/protected':
+            cookie = request.headers.get('Cookie', '')
+
+            if 'session=abc123' in cookie:
+                return web.Response(text='welcome', content_type='text/plain')
+
+            return web.Response(status=403, text='forbidden')
+
+        return web.Response(text='<a href="/login">login</a><a href="/protected">protected</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), session_lab) as sess_lab:
+        site = Bench(client, sess_lab, {
+            'look': [idea('The protected page needs a session', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/login'), why='Log in to get a session cookie'),
+            call('test_send', method='GET', url=site.url('/protected'), why='See if the session cookie gets us in'),
+            call('hypothesis_verdict', verdict='inconclusive', reason='The cookie jar carried the session.', evidence=[]),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    steps = site.research(scan_id)['steps']
+    send_steps = [step for step in steps if step['kind'] == 'send']
+
+    assert len(send_steps) >= 2, 'both sends were made'
+
+    # The first request logged in and got a Set-Cookie.
+    assert '/login' in send_steps[0]['outcome'], 'the first request logged in'
+
+    # The second request reached /protected with the session cookie, and
+    # the cookie jar carried it — the answer is 200 (welcome), not 403.
+    assert '/protected' in send_steps[1]['outcome'], 'the second request reached the protected page'
+    assert '200' in send_steps[1]['outcome'], 'the cookie jar carried the session cookie (200, not 403)'
+
+
 def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
     """
     The research model can chain requests within a turn: an extractor on

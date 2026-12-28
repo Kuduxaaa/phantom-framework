@@ -23,7 +23,7 @@ from app.core.research.functions import SAFE_METHODS, Request
 from app.core.research.proof import Expect, passes
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
-from app.core.sessions.profile import ProfileValues, apply_profile
+from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile, matching_cookies, parse_cookie_header
 from app.core.sign_out import signs_out
 from app.engines.http import address_key
 from app.mcp.guards import refuse_workstation_control
@@ -123,6 +123,11 @@ class Sender:
         self.limit = limit
         self.sent = 0
         self.flows: Set[int] = set()
+        # Cookie jar per account: cookies the target set during research
+        # are kept and sent back with the next request of the same account,
+        # so the model does not have to read Set-Cookie and add a Cookie
+        # header itself.
+        self.cookie_jar: Dict[str, List[JarCookie]] = {}
 
     @property
     def left(self) -> int:
@@ -194,11 +199,48 @@ class Sender:
         profile_id = self.site.profile_id if own else None if request.account == 'none' else int(request.account)
 
         if profile_id is None:
-            return headers
+            return self._with_jar(headers, request.account, url)
 
         parts = urlsplit(url)
 
-        return apply_profile(headers, parts.hostname or '', parts.path or '/', await self.account(profile_id))
+        return self._with_jar(apply_profile(headers, parts.hostname or '', parts.path or '/', await self.account(profile_id)), request.account, url)
+
+    def _with_jar(self, headers: List[Tuple[str, str]], account: str, url: str) -> List[Tuple[str, str]]:
+        """
+        Merge the cookies the target set during research into the Cookie
+        header, so the model does not have to manage cookies itself.
+        """
+
+        jar = self.cookie_jar.get(account)
+
+        if not jar:
+            return headers
+
+        parts = urlsplit(url)
+        host = parts.hostname or ''
+        path = parts.path or '/'
+        matched = matching_cookies(jar, host, path)
+
+        if not matched:
+            return headers
+
+        names = {cookie.name for cookie in matched}
+        existing: List[Tuple[str, str]] = []
+        result: List[Tuple[str, str]] = []
+
+        for name, value in headers:
+            if name.lower() == 'cookie':
+                existing.extend(parse_cookie_header(value))
+            else:
+                result.append((name, value))
+
+        kept = [(name, value) for name, value in existing if name not in names]
+        merged = kept + [(cookie.name, cookie.value) for cookie in matched]
+
+        if merged:
+            result.append(('Cookie', '; '.join(f'{name}={value}' for name, value in merged)))
+
+        return result
 
     async def account(self, profile_id: int) -> ProfileValues:
         async with self.runtime.sessions() as session:
@@ -276,7 +318,66 @@ class Sender:
         if self.site.seen is not None:
             await self.site.seen(flow)
 
+        # Capture cookies the target set, so the next request of the same
+        # account carries them without the model adding a Cookie header.
+        self._capture_cookies(flow, request.account)
+
         return flow
+
+    def _capture_cookies(self, flow: FlowDetail, account: str) -> None:
+        """
+        Parse Set-Cookie headers from the answer and store the cookies in
+        the per-account jar, scoped by the request host and the cookie's
+        path. A cookie that already exists by name is replaced.
+        """
+
+        if not flow.response_headers:
+            return
+
+        parts = urlsplit(flow.url)
+        host = parts.hostname or ''
+        path = parts.path or '/'
+
+        jar = self.cookie_jar.setdefault(account, [])
+        existing = {cookie.name for cookie in jar}
+
+        for name, value in flow.response_headers:
+            if name.lower() != 'set-cookie':
+                continue
+
+            cookie_name, cookie_value, cookie_path = self._parse_set_cookie(value, path)
+
+            if not cookie_name:
+                continue
+
+            if cookie_name in existing:
+                jar[:] = [cookie for cookie in jar if cookie.name != cookie_name]
+
+            jar.append(JarCookie(name=cookie_name, value=cookie_value, domain=host, path=cookie_path, host_only=True))
+
+    @staticmethod
+    def _parse_set_cookie(value: str, default_path: str) -> Tuple[str, str, str]:
+        """
+        Parse a Set-Cookie header into (name, value, path).
+        """
+
+        parts = value.split(';')
+        first = parts[0].strip() if parts else ''
+        name, sep, rest = first.partition('=')
+
+        if not name:
+            return '', '', default_path
+
+        cookie_value = rest if sep else ''
+        cookie_path = default_path
+
+        for attr in parts[1:]:
+            attr = attr.strip()
+
+            if attr.lower().startswith('path='):
+                cookie_path = attr[5:] or '/'
+
+        return name.strip(), cookie_value, cookie_path
 
     async def prove(self, request: Request, control: Request, expect: List[Expect]) -> Tuple[List[FlowDetail], FlowDetail, Optional[str]]:
         """
