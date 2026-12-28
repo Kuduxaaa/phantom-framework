@@ -323,6 +323,8 @@ const scans = {
     because:     'Why it was worth testing',
     confirmIf:   'True if',
     refuteIf:    'False if',
+    address:     'Address it is about',
+    priority:    'Priority',
     verdict:     'What settled it',
     steps:       'What was done',
     from:        'Came from',

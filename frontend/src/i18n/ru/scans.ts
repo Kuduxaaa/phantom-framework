@@ -325,6 +325,8 @@ const scans: ScansMessages = {
     because:     'Почему это стоило проверить',
     confirmIf:   'Верно, если',
     refuteIf:    'Неверно, если',
+    address:     'Адрес, о котором речь',
+    priority:    'Приоритет',
     verdict:     'Что решило вопрос',
     steps:       'Что было сделано',
     from:        'Откуда взялось',

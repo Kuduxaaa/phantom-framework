@@ -103,6 +103,8 @@ async function say(): Promise<void> {
             <dt>{{ t('scans.research.because') }}</dt><dd>{{ item.because }}</dd>
             <dt>{{ t('scans.research.confirmIf') }}</dt><dd>{{ item.confirm_if }}</dd>
             <dt>{{ t('scans.research.refuteIf') }}</dt><dd>{{ item.refute_if }}</dd>
+            <template v-if="item.url"><dt>{{ t('scans.research.address') }}</dt><dd><code class="p-research__proof-line">{{ plainRefs(item.url) }}</code></dd></template>
+            <template v-if="item.priority"><dt>{{ t('scans.research.priority') }}</dt><dd>{{ item.priority }}</dd></template>
             <template v-if="item.question"><dt>{{ t('scans.research.asked') }}</dt><dd>{{ item.question }}</dd></template>
             <template v-if="item.answer"><dt>{{ t('scans.research.answered') }}</dt><dd>{{ item.answer }}</dd></template>
             <template v-if="item.reason"><dt>{{ t('scans.research.verdict') }}</dt><dd>{{ item.reason }}</dd></template>
