@@ -136,10 +136,16 @@ Beyond sending requests and reading answers, the research model has:
    and received without leaving the hypothesis.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its three requests
-   attached. Everything else stays in the Research tab. A hypothesis the
-   model cannot settle (it ran out of rounds without deciding) is marked
-   inconclusive and the research moves on — a hard hypothesis does not
-   stop the scan from testing the easier ones that follow.
+   attached. The proof's request, control and steps are stored with their
+   bodies — structured bodies (JSON, form) are serialized so you see what
+   the model sent, not an empty body. When the proof has steps, the setup
+   requests (login, token fetch) are linked to the finding as setup steps,
+   so you can click through to the full request/response in the proxy
+   history — not just the request and control. Everything else stays in
+   the Research tab. A hypothesis the model cannot settle (it ran out of
+   rounds without deciding) is marked inconclusive and the research moves
+   on — a hard hypothesis does not stop the scan from testing the easier
+   ones that follow.
 
 ## Your say in it
 
