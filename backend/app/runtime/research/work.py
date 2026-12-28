@@ -12,6 +12,7 @@ import asyncio
 import json
 import re
 import time
+from urllib.parse import urlsplit
 
 from collections import Counter
 from dataclasses import dataclass, replace

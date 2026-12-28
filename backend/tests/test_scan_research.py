@@ -1457,6 +1457,44 @@ def test_the_test_brief_includes_crawler_artifacts_for_the_hypothesis(client: Te
     assert '/search' in look_text, 'the look prompt includes the search form path'
 
 
+def test_test_material_filters_forms_by_the_hypothesis_url(client: TestClient, lab: Lab) -> None:
+    """
+    When a hypothesis names a URL, test_material filters forms and
+    parameter values to that path. Without the urlsplit import this
+    crashes with NameError; the test exercises the path-filtering branch.
+    """
+
+    def multi_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/search':
+            return web.Response(text='search page', content_type='text/html')
+
+        if request.path == '/admin':
+            return web.Response(text='admin page', content_type='text/html')
+
+        return web.Response(text='<form method="GET" action="/search"><input name="q"></form><form method="GET" action="/admin"><input name="key"></form>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), multi_lab) as ml:
+        site = bench(client, ml, **{
+            'look': [idea('The search reflects its input', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        # Set the hypothesis URL after bench is created, so the path-filtering
+        # branch in test_material runs. The idea() call above uses the default
+        # url=None; here we add a hypothesis with a URL via the test script.
+        site.mind.scripts['look'] = [
+            call('hypothesis_add', statement='The search reflects its input', because='The q parameter echoes.', confirm_if='The input is reflected.', refute_if='It is not.', severity='medium', priority=1, url=f'{ml.url}/search'),
+        ]
+        site.mind.scripts['test'] = [
+            call('hypothesis_verdict', verdict='inconclusive', reason='Done.', evidence=[]),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+
 def test_the_model_can_browse_findings_and_observations_while_testing(client: TestClient, lab: Lab) -> None:
     """
     The model testing a hypothesis can call finding_list and
