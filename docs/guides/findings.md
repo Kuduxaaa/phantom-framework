@@ -362,8 +362,14 @@ itself ever reaches disk, in a throwaway file deleted with the clone.
   off by default, is left alone), an XPath query (`document.evaluate` or the
   `xpath` package's `select`; XPath injection) or the
   response. An escape for the use it reaches (`encodeURIComponent`,
-  `DOMPurify.sanitize`, `textContent`) or a conversion clears it. Built and
-  minified bundles are not read; import their source maps or original code.
+  `DOMPurify.sanitize`, `textContent`) or a conversion clears it. A call like
+  `helper(req.query.id)` to a plain function or a named arrow the file
+  defines at top level walks `helper`'s own body with its matching
+  parameter seeded, the same cross-function follow Python and PHP get; a
+  method call (`this.helper(...)`, `obj.helper(...)`), a rest or
+  destructured parameter, and a name declared more than once at the top
+  level are not followed. Built and minified bundles are not read; import
+  their source maps or original code.
 - In Java, a parameter bound to the request (`@RequestParam`, `@PathVariable`,
   `@RequestBody`, `@RequestHeader`, `@CookieValue`) or what a request object
   yields (`request.getParameter`, `getHeader`, `getQueryString`, `getReader`)

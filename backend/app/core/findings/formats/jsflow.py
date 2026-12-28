@@ -18,6 +18,16 @@ followed is reported. A value turned into a number, checked against a
 list, or passed through an escape (`encodeURIComponent`, a sanitiser,
 `textContent`) for the use it reaches is dropped, so a weakness across
 functions is missed rather than guessed.
+
+A call like `helper(req.query.id)` to a plain function or named arrow the
+file defines at top level walks `helper`'s own body with its matching
+parameter seeded, the same cross-function follow Python and PHP get. A
+method call (`this.helper(...)`, `obj.helper(...)`), a rest or
+destructured parameter, and a name declared more than once at the top
+level are not followed. A TypeScript return-type annotation
+(`function f(x: string): void { ... }`) does not hide a `function`
+declaration or its body from this; a generic type parameter on the
+function itself (`function f<T>(x: T) { ... }`) still does.
 """
 
 import re
@@ -25,7 +35,7 @@ import re
 from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Set, Tuple
 
 from app.core.findings.formats.phpflow import XSS
-from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, TEMPLATE, UNPACK, Kind
+from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, MAX_PROPAGATION_DEPTH, READ, REDIRECT, SQL, TEMPLATE, UNPACK, Kind
 
 XXE = Kind('XML external entity injection in source code', 'CWE-611', 'high', 'Parse untrusted XML with entity resolution left off: do not pass `noent` or `replaceEntities` to libxmljs, which keeps both off by default.')
 
@@ -367,9 +377,6 @@ def template_tokens(value: str, line: int) -> List[Token]:
     return out
 
 
-Function = Tuple[int, int, str]
-
-
 class Script:
     """
     One file: its tokens, and the weak uses of request data found in them.
@@ -381,6 +388,27 @@ class Script:
         self.found: Dict[Tuple[int, int], Dict[str, Any]] = {}
         self.function = 'the module'
         self.request_vars: Set[str] = set()
+        self.labels: Dict[int, str] = {}
+        self.functions_by_name: Dict[str, Tuple[int, int, List[Optional[str]]]] = {}
+        self.visiting: Set[str] = set()
+        self.depth = 0
+        self.functions_list = self.functions()
+
+        ambiguous: Set[str] = set()
+
+        for open_brace, start, end, name, params in self.functions_list:
+            self.labels[open_brace] = f'{name}()' if name else 'a function'
+
+            if not name:
+                continue
+
+            if name in self.functions_by_name:
+                ambiguous.add(name)
+            else:
+                self.functions_by_name[name] = (start, end, self.parameters(*params))
+
+        for name in ambiguous:
+            del self.functions_by_name[name]
 
     def pairs(self) -> Dict[int, int]:
         found: Dict[int, int] = {}
@@ -411,10 +439,10 @@ class Script:
         self.request_vars = set()
         self.walk(0, len(self.code), {})
 
-        for start, end, name in self.functions():
-            self.function = name
+        for open_brace, start, end, name, params in self.functions_list:
+            self.function = self.labels[open_brace]
             self.request_vars = set()
-            self.walk(start, end, self.parameters(start, name))
+            self.walk(start, end, {})
 
         return sorted(self.found.values(), key=lambda item: item['line'])
 
@@ -424,57 +452,111 @@ class Script:
     def word(self, index: int) -> str:
         return self.code[index].value if 0 <= index < len(self.code) and self.code[index].kind == 'name' else ''
 
-    def functions(self) -> List[Function]:
+    def function_body(self, at: int) -> int:
         """
-        Each function body: where it starts and ends, and a name for it.
-        A body is followed on its own, so a value is tracked within it.
+        The index of a `function` declaration's own open brace, starting
+        the search right after its parameter list at `at`: a TypeScript
+        return-type annotation (`: void`, `: Promise<T>`) in between is
+        skipped over rather than mistaken for a missing body. A `;` found
+        first means there is no body here (an overload signature); the
+        search never crosses one, so it cannot wander into a later,
+        unrelated function's own body.
         """
 
-        found: List[Function] = []
+        while at < len(self.code):
+            if self.is_(at, '{'):
+                return at
+
+            if self.is_(at, ';'):
+                return -1
+
+            at = self.ends[at] + 1 if self.is_(at, '(', '[') else at + 1
+
+        return -1
+
+    def functions(self) -> List[Tuple[int, int, int, str, Tuple[int, int]]]:
+        """
+        Each function or arrow body anywhere in the file: the index of its
+        own open brace, where its body starts and ends, a name for it (empty
+        for one with none to match a call against), and the bounds of its
+        parameter list.
+        """
+
+        found: List[Tuple[int, int, int, str, Tuple[int, int]]] = []
 
         for index, token in enumerate(self.code):
             name = ''
             body = -1
+            params = (0, 0)
 
             if token.kind == 'name' and token.value == 'function':
                 name = self.word(index + 1)
                 opened = index + 2 if name else index + 1
-                body = self.ends.get(self.ends.get(opened, -1) + 1, -1) if self.is_(opened, '(') else -1
-                head = self.ends.get(opened, index) + 1 if self.is_(opened, '(') else index
-                body = head if self.is_(head, '{') else -1
+
+                if self.is_(opened, '('):
+                    body = self.function_body(self.ends[opened] + 1)
+                    params = (opened + 1, self.ends[opened])
             elif self.is_(index, '=>'):
                 name = self.arrow_name(index)
                 body = index + 1 if self.is_(index + 1, '{') else -1
+                params = self.arrow_params(index)
 
             if body >= 0 and self.is_(body, '{'):
-                found.append((body + 1, self.ends[body], f'{name}()' if name else 'a function'))
+                found.append((body, body + 1, self.ends[body], name, params))
 
         return found
 
     def arrow_name(self, arrow: int) -> str:
         """
-        The name an arrow function was assigned to, if any.
+        The name an arrow function was assigned to, if any: `const foo = a
+        => {}` or `const foo = (a, b) => {}`.
         """
 
         head = arrow - 1
 
         if self.is_(head, ')'):
-            head = [start for start, end in self.ends.items() if end == head]
-            head = head[0] - 1 if head else arrow - 1
+            opened = next((start for start, end in self.ends.items() if end == head), None)
+            before = opened - 1 if opened is not None else arrow - 1
+        elif self.word(head):
+            before = head - 1
+        else:
+            return ''
 
-        if self.word(head) and self.is_(head - 1, '=') and self.word(head - 2):
-            return self.word(head - 2)
+        return self.word(before - 1) if self.is_(before, '=') else ''
 
-        return ''
-
-    def parameters(self, body: int, name: str) -> Env:
+    def arrow_params(self, arrow: int) -> Tuple[int, int]:
         """
-        A handler's request parameter: the second name of `(req, res)` is the
-        response, the first often the request. Only named here so a source
-        like `req.query` is recognised; nothing is assumed tainted.
+        The bounds of an arrow function's own parameter list: `(a, b)`, or
+        the single bare name a parenthesis-free arrow takes.
         """
 
-        return {}
+        head = arrow - 1
+
+        if self.is_(head, ')'):
+            opened = next((start for start, end in self.ends.items() if end == head), None)
+
+            return (opened + 1, head) if opened is not None else (0, 0)
+
+        return (head, arrow) if self.word(head) else (0, 0)
+
+    def parameters(self, start: int, end: int) -> List[Optional[str]]:
+        """
+        The parameter names of a function or arrow's own parameter list, in
+        order. A rest parameter (`...values`) or a destructured one (`{a}`,
+        `[a]`) is `None`, not followed: it does not bind one call argument
+        to one name the way a plain parameter does.
+        """
+
+        names: List[Optional[str]] = []
+
+        for begin, stop in self.split(start, end, {','}):
+            if begin >= stop or self.is_(begin, '...', '{', '['):
+                names.append(None)
+                continue
+
+            names.append(next((self.code[at].value for at in range(begin, stop) if self.code[at].kind == 'name'), None))
+
+        return names
 
     def chain(self, start: int, end: int) -> int:
         """
@@ -783,7 +865,45 @@ class Script:
         return -1
 
     def statements(self, start: int, end: int) -> List[Tuple[int, int]]:
-        return [part for part in self.split(start, end, {';'}) if part[1] > part[0]]
+        """
+        A statement runs to the next top-level `;`, or, lacking one, to the
+        end of a top-level `{...}` it reaches: a `function`, `class`, `if`,
+        `for` or bare block never takes a semicolon of its own, so one
+        right after it (`function f() {}\\nconst x = ...;`) belongs to the
+        NEXT statement, not this one, and must stay reachable rather than
+        folded into a header `split` on `;` alone would never separate. A
+        `{` straight after `const`, `let` or `var` opens a destructured
+        pattern instead (`const { a } = x;`), so it does not end one.
+        """
+
+        out: List[Tuple[int, int]] = []
+        begin = start
+        at = start
+
+        while at < end:
+            if self.is_(at, '(', '['):
+                at = self.ends[at] + 1
+                continue
+
+            if self.is_(at, '{'):
+                pattern = self.word(at - 1) in ('const', 'let', 'var')
+                at = self.ends[at] + 1
+
+                if not pattern:
+                    out.append((begin, at))
+                    begin = at
+
+                continue
+
+            if self.is_(at, ';'):
+                out.append((begin, at))
+                begin = at + 1
+
+            at += 1
+
+        out.append((begin, end))
+
+        return [part for part in out if part[1] > part[0]]
 
     def walk(self, start: int, end: int, env: Env) -> None:
         for begin, stop in self.statements(start, end):
@@ -794,7 +914,13 @@ class Script:
 
         while at < end:
             if self.is_(at, '{'):
-                self.walk(at + 1, self.ends[at], env)
+                if at in self.labels:
+                    outer, self.function = self.function, self.labels[at]
+                    self.walk(at + 1, self.ends[at], env)
+                    self.function = outer
+                else:
+                    self.walk(at + 1, self.ends[at], env)
+
                 at = self.ends[at] + 1
                 continue
 
@@ -935,6 +1061,8 @@ class Script:
             kind, index, context = XPATH, 0, 'code'
         elif name in ('select', 'select1') and owner == 'xpath':
             kind, index, context = XPATH, 0, 'code'
+        elif opened == start + 1 and self.word(start) in self.functions_by_name:
+            self.propagate(self.word(start), opened, close, env)
 
         if kind is None:
             return
@@ -956,6 +1084,52 @@ class Script:
 
         if line is not None:
             self.record(kind, self.code[start].line, line)
+
+    def propagate(self, name: str, opened: int, close: int, env: Env) -> None:
+        """
+        A call to a plain function the file defines at top level, named
+        `name`: walk its own body with its matching parameters seeded from
+        this call's tainted arguments, the same cross-function follow
+        `pyflow` and `phpflow` give Python and PHP. A method call
+        (`this.helper(...)`, `obj.helper(...)`), a rest or destructured
+        parameter, and a name declared more than once at the top level are
+        never offered here, since `functions_by_name` excludes them, and
+        `check_call`'s own caller only reaches this for a bare call.
+
+        Guarded against a cycle (a function already being walked higher on
+        this same chain of calls) and bounded in depth; a finding this
+        walk records is stamped with the function it is really in, since
+        `self.function` is set for the walk and restored once it returns.
+        """
+
+        if self.depth >= MAX_PROPAGATION_DEPTH or name in self.visiting:
+            return
+
+        start, end, parameters = self.functions_by_name[name]
+        seeded: Env = {}
+
+        for parameter, (begin, stop) in zip(parameters, self.commas(opened + 1, close)):
+            if parameter is None:
+                continue
+
+            line = self.taint(begin, stop, env)
+
+            if line is not None:
+                seeded[parameter] = line
+
+        if not seeded:
+            return
+
+        outer, self.function = self.function, f'{name}()'
+        self.visiting.add(name)
+        self.depth += 1
+
+        try:
+            self.walk(start, end, seeded)
+        finally:
+            self.depth -= 1
+            self.visiting.discard(name)
+            self.function = outer
 
     def entities(self, start: int, end: int) -> bool:
         """
