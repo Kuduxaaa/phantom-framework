@@ -747,6 +747,11 @@ def test_the_model_sees_reflection_results_and_cookies(client: TestClient, lab: 
 
     # The crawler saw the sid cookie, and the material now carries it.
     assert 'Cookies seen on the target' in look_text, 'the cookie list reaches the model'
+    # The cookie is now parsed into name=value and flags, not shown as a
+    # raw Set-Cookie header — so the model can reason about session security
+    # (HttpOnly, Secure, SameSite) without parsing the header itself.
+    assert 'sid=' in look_text, 'the cookie name and value are parsed'
+    assert 'HttpOnly' in look_text, 'the cookie flags are extracted and shown'
 
 
 def test_the_model_keeps_cookies_the_target_sets(client: TestClient, lab: Lab) -> None:
@@ -1831,6 +1836,26 @@ def test_told_includes_the_hypothesis_url() -> None:
     assert '/admin' in line, 'told() includes the hypothesis URL'
     assert 'finding #5' in line, 'told() still names the finding id'
     assert '[confirmed]' in line, 'told() still shows the state'
+
+
+def test_told_includes_the_hypothesis_severity() -> None:
+    """
+    told() formats a hypothesis for the cross-hypothesis context (LOOK
+    brief, TEST lineage, TEST others). The severity is now included so
+    the model can prioritize variant testing — a critical finding's
+    variants are tested before a low one's. Without this the model saw
+    '[confirmed]' but not '[critical]' and could not prioritize.
+    """
+
+    from app.runtime.research.work import told
+    from app.models import ScanHypothesis
+
+    row = ScanHypothesis(id=3, scan_id=1, statement='The admin panel is open', state='confirmed', severity='critical', url='http://a.test/admin', finding_id=5)
+    line = told(row)
+
+    assert '[critical]' in line, 'told() includes the severity'
+    assert '[confirmed]' in line, 'told() still shows the state'
+    assert 'admin panel is open' in line, 'told() still shows the statement'
 
 
 def test_the_check_brief_shows_requests_left_like_the_test_brief(client: TestClient, lab: Lab) -> None:

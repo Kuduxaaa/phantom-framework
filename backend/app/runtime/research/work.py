@@ -154,11 +154,34 @@ def told(row: ScanHypothesis) -> str:
     finding id, so the model can call finding_get to read the proof that
     worked and apply the same pattern to a related endpoint. The reason is
     truncated to keep the brief bounded — the full reason is in the UI.
+    The severity is included so the model can prioritize variant testing —
+    a critical finding's variants are tested before a low one's.
     """
 
     reason = f' ({row.reason[:200]})' if row.reason else ''
     url = f' — {row.url}' if row.url else ''
-    return f'{row.id}. [{row.state}] {row.statement}' + (f' (finding #{row.finding_id})' if row.finding_id else '') + url + reason
+    severity_value = row.severity.value if hasattr(row.severity, 'value') else (str(row.severity) if row.severity else '')
+    severity = f' [{severity_value}]' if severity_value else ''
+    return f'{row.id}. [{row.state}]{severity} {row.statement}' + (f' (finding #{row.finding_id})' if row.finding_id else '') + url + reason
+
+
+def _describe_cookie(raw: str) -> str:
+    """
+    Parse a raw Set-Cookie header value into name=value and flags, so the
+    model can reason about session security without parsing the header
+    itself. Without this the model sees 'session=xyz; Secure; HttpOnly;
+    SameSite=Lax' as an opaque string and must parse it to identify the
+    cookie name, value, and security flags.
+    """
+
+    parts = raw.split(';')
+    name_value = parts[0].strip() if parts else ''
+    name, sep, value = name_value.partition('=')
+    flags = [p.strip() for p in parts[1:] if p.strip()]
+
+    flag_text = ', '.join(flags) if flags else 'no flags'
+
+    return f'{name.strip()}={value[:60]} ({flag_text})' if sep else f'{name_value} ({flag_text})'
 
 
 class Role:
@@ -986,10 +1009,13 @@ class Work:
 
         # Cookies the crawler saw: the session's cookies and their flags,
         # useful for reasoning about session security and authentication.
+        # Parsed into name=value and flags (HttpOnly, Secure, SameSite) so
+        # the model can reason about session security without parsing the
+        # raw Set-Cookie header itself.
         shown_cookies = []
 
         for cookie in cookies[:SHOWN_COOKIES]:
-            shown_cookies.append(f'- {str(cookie)[:200]}')
+            shown_cookies.append(f'- {_describe_cookie(str(cookie))}')
 
         if len(cookies) > SHOWN_COOKIES:
             shown_cookies.append(f'- and {len(cookies) - SHOWN_COOKIES} more')
@@ -1296,11 +1322,13 @@ class Work:
 
         # Cookies the crawler saw: the session's cookies. Without these
         # the model can't reason about session-based vulnerabilities
-        # (CSRF, session fixation, auth bypass) while testing.
+        # (CSRF, session fixation, auth bypass) while testing. Parsed into
+        # name=value and flags so the model can reason without parsing raw
+        # Set-Cookie headers itself.
         shown_cookies = []
 
         for cookie in cookies[:SHOWN_COOKIES]:
-            shown_cookies.append(f'- {str(cookie)[:200]}')
+            shown_cookies.append(f'- {_describe_cookie(str(cookie))}')
 
             if len(shown_cookies) >= 10:
                 break
