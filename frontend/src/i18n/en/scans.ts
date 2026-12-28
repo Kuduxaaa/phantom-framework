@@ -335,12 +335,13 @@ const scans = {
     narrows:     'a closer look at',
     alternative: 'another explanation for',
     proof: {
-      title:   'Proof',
-      request: 'The request',
-      expect:  'What the answer must show',
-      control: 'The control (must not show it)',
-      steps:   'Steps before the request',
-      negative:'inverted',
+      title:      'Proof',
+      request:    'The request',
+      expect:     'What the answer must show',
+      control:    'The control (must not show it)',
+      steps:      'Steps before the request',
+      negative:   'inverted',
+      extractors: 'captures',
       types: {
         word:     'contains the text',
         status:   'has the status',
@@ -348,6 +349,11 @@ const scans = {
         size:     'has the body length',
         dsl:      'meets the condition',
         callback: 'reached the callback',
+      },
+      extractorTypes: {
+        regex: 'pattern on the body',
+        header: 'response header',
+        json:  'JSON path',
       },
     },
     state: {

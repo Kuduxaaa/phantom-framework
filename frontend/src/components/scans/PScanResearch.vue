@@ -126,7 +126,7 @@ async function say(): Promise<void> {
                         <code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code>
                         <code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code>
                         <ul v-if="step.extractors.length" class="p-research__extractors">
-                          <li v-for="ext in step.extractors" :key="ext.name"><code>→ {{ ext.name }}</code> <small>{{ ext.type === 'regex' ? ext.regex.join(', ') : ext.type === 'header' ? ext.header : ext.json_path.join(', ') }}</small></li>
+                          <li v-for="ext in step.extractors" :key="ext.name"><code>→ {{ ext.name }}</code> <small>{{ t('scans.research.proof.extractorTypes.' + ext.type) }}: {{ ext.type === 'regex' ? ext.regex.join(', ') : ext.type === 'header' ? ext.header : ext.json_path.join(', ') }}</small></li>
                         </ul>
                       </li>
                     </ol>

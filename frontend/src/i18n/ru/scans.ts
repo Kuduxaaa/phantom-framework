@@ -337,12 +337,13 @@ const scans: ScansMessages = {
     narrows:     'уточняет',
     alternative: 'другое объяснение для',
     proof: {
-      title:   'Доказательство',
-      request: 'Запрос',
-      expect:  'Что должно быть в ответе',
-      control: 'Контроль (не должен показать это)',
-      steps:   'Шаги перед запросом',
-      negative:'инвертировано',
+      title:      'Доказательство',
+      request:    'Запрос',
+      expect:     'Что должно быть в ответе',
+      control:    'Контроль (не должен показать это)',
+      steps:      'Шаги перед запросом',
+      negative:   'инвертировано',
+      extractors: 'захватывает',
       types: {
         word:     'содержит текст',
         status:   'имеет статус',
@@ -350,6 +351,11 @@ const scans: ScansMessages = {
         size:     'длина тела равна',
         dsl:      'выполняет условие',
         callback: 'обратился к callback',
+      },
+      extractorTypes: {
+        regex: 'шаблон в теле',
+        header: 'заголовок ответа',
+        json:  'JSON-путь',
       },
     },
     state: {
