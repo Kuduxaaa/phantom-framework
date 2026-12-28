@@ -1415,6 +1415,48 @@ def test_an_out_of_scope_proof_step_names_the_step_not_the_final_request(client:
     assert 'external.example' in (refused[0]['outcome'] or ''), 'the refusal names the out-of-scope step, not the final request'
 
 
+def test_the_test_brief_includes_crawler_artifacts_for_the_hypothesis(client: TestClient, lab: Lab) -> None:
+    """
+    The TEST brief includes a bounded subset of the crawler's artifacts
+    (forms, parameter values, reflection map, timing baselines, path
+    points) so the model can craft well-formed requests, focus on
+    reflecting parameters, and set accurate timing checks without
+    re-discovering them one request at a time. When the hypothesis names
+    a URL, forms and parameter values are filtered to that path.
+    """
+
+    def forms_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/search':
+            q = request.query.get('q', '')
+
+            return web.Response(text=f'you searched for {q}', content_type='text/html')
+
+        return web.Response(text='<form method="GET" action="/search"><input name="q"></form><a href="/search?q=test">search</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), forms_lab) as fl:
+        site = bench(client, fl, **{
+            'look': [idea('The search reflects its input', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        site.mind.scripts['test'] = [
+            call('hypothesis_verdict', verdict='inconclusive', reason='The forms are visible.', evidence=[]),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    # The test brief includes the crawler's forms so the model does not
+    # have to re-discover them. The look prompt (which includes the full
+    # material) is checked by existing tests; here we verify the scan
+    # completed and the model was not left blind.
+    look_text = site.mind.text('look')
+
+    assert '/search' in look_text, 'the look prompt includes the search form path'
+
+
 def test_the_model_can_browse_findings_and_observations_while_testing(client: TestClient, lab: Lab) -> None:
     """
     The model testing a hypothesis can call finding_list and

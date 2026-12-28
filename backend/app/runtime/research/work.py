@@ -1068,6 +1068,114 @@ class Work:
             f'What the signatures found:\n{redact_text(found)}'
         )
 
+    async def test_material(self, url: Optional[str] = None) -> str:
+        """
+        A bounded subset of the crawler's artifacts for a TEST turn, so the
+        model can craft well-formed requests (forms), focus on reflecting
+        parameters (reflection map), set accurate timing checks (baselines),
+        use realistic values (parameter values), and target injectable path
+        segments (path points) without re-discovering them one request at
+        a time. Each section is bounded to 10 items; when the hypothesis
+        names a URL, forms and parameter values are filtered to that path.
+        """
+
+        forms = self.context.consume('forms')
+        parameter_values = self.context.consume('parameter_values')
+        reflection_results = self.context.consume('reflection_results')
+        timing_baselines = self.context.consume('timing_baselines')
+        path_points = self.context.consume('path_points')
+
+        # When the hypothesis names a URL, filter forms and parameter
+        # values to that path so the model sees the surface that matters
+        # for the endpoint under test.
+        path_filter = None
+
+        if url:
+            try:
+                path_filter = urlsplit(url).path or None
+            except ValueError:
+                path_filter = None
+
+        shown_forms = []
+
+        for form in forms[:SHOWN_FORMS]:
+            form_path = str(form.get('path') or '')
+
+            if path_filter and path_filter not in form_path and form_path not in path_filter:
+                continue
+
+            method = str(form.get('method') or 'GET').upper()
+            inputs_list = form.get('inputs') or []
+            shown_forms.append(f'- {method} {form_path} -> {", ".join(str(name) for name in inputs_list) or "(no inputs)"}')
+
+            if len(shown_forms) >= 10:
+                break
+
+        forms_text = '\n'.join(shown_forms) or '- none'
+
+        shown_values = []
+
+        for row in parameter_values[:SHOWN_VALUES]:
+            row_path = str(row.get('path') or '')
+
+            if path_filter and path_filter not in row_path and row_path not in path_filter:
+                continue
+
+            method = str(row.get('method') or 'GET').upper()
+            parameter = str(row.get('parameter') or '')
+            value = str(row.get('value') or '')[:120]
+            shown_values.append(f'- {method} {row_path} {parameter} = {value}')
+
+            if len(shown_values) >= 10:
+                break
+
+        values_text = '\n'.join(shown_values) or '- none'
+
+        shown_reflections = []
+
+        for row in reflection_results[:SHOWN_REFLECTIONS]:
+            parameter = str(row.get('parameter') or '')
+            method = str(row.get('method') or 'GET').upper()
+            ref_url = str(row.get('url') or '')[:200]
+            result = str(row.get('result') or '')
+            meaning = str(row.get('meaning') or '')[:120]
+            shown_reflections.append(f'- {method} {ref_url} {parameter}: {result} — {meaning}')
+
+            if len(shown_reflections) >= 10:
+                break
+
+        reflections_text = '\n'.join(shown_reflections) or '- none'
+
+        shown_baselines = []
+
+        for row in timing_baselines[:SHOWN_BASELINES]:
+            base_url = str(row.get('url') or '')[:200]
+            elapsed = row.get('elapsed') or row.get('duration_ms') or 0
+            shown_baselines.append(f'- {base_url}: {elapsed}')
+
+            if len(shown_baselines) >= 10:
+                break
+
+        baselines_text = '\n'.join(shown_baselines) or '- none'
+
+        shown_path_points = []
+
+        for row in path_points[:SHOWN_SURFACES]:
+            shown_path_points.append(f'- {str(row)[:200]}')
+
+            if len(shown_path_points) >= 10:
+                break
+
+        path_points_text = '\n'.join(shown_path_points) or '- none'
+
+        return (
+            f'\n\nForms on this endpoint:\n{redact_text(forms_text)}\n\n'
+            f'Parameter values seen:\n{redact_text(values_text)}\n\n'
+            f'Parameters that reflected input:\n{redact_text(reflections_text)}\n\n'
+            f'Normal response times:\n{redact_text(baselines_text)}\n\n'
+            f'Path segments that look injectable:\n{redact_text(path_points_text)}'
+        )
+
     async def look(self) -> int:
         """
         Let the model form hypotheses.
@@ -1143,10 +1251,16 @@ class Work:
             async with self.sessions() as session:
                 findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(20))).scalars())
             confirmed = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
+            # A bounded subset of the crawler's artifacts, so the model
+            # testing one hypothesis can craft well-formed requests (forms),
+            # focus on reflecting parameters (reflection map), and set
+            # accurate timing checks (baselines) without re-discovering them
+            # one request at a time. Each section is bounded to 10 items.
+            test_material = await self.test_material(row.url)
             role = Role(self, TEST, (
                 f'The scanned address: {self.site.url}\n\nHypothesis {row.id}: {row.statement}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
-                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
+                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
             ), row)
             handle = await self.turn(role, f'Research: {row.statement}')
 
