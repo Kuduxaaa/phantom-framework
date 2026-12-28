@@ -128,10 +128,28 @@ class AskIn(BaseModel):
     question: Line = Field(description='What only the user can know or provide, e.g. a second account.')
 
 
+class ProofStep(BaseModel):
+    """
+    One step of a multi-step proof: a request that may extract values for
+    the next step. The last step's answer is checked against `expect`.
+    """
+
+    request:    Request = Field(description='The request that shows the problem, or sets up the state the proof needs.')
+    extractors: List[Extractor] = Field(default_factory=list, max_length=6, description='Values to capture from this step into named variables, used as {{name}} in the next step.')
+
+
 class Proof(BaseModel):
-    request: Request = Field(description='The request that shows the problem.')
-    expect:  List[Expect] = Field(min_length=1, max_length=6, description='Checks on its answer. All must hold.')
+    request: Request = Field(description='The request that shows the problem. Use steps instead when the proof needs to establish state first (log in, get a token).')
+    expect:  List[Expect] = Field(min_length=1, max_length=6, description='Checks on the answer of the last request. All must hold.')
     control: Request = Field(description='A request that differs only in what the hypothesis is about, and must not pass the same checks.')
+    steps:   List[ProofStep] = Field(default_factory=list, max_length=4, description='A chain of requests that establishes the state the proof needs before the final request. When set, request is the final step and the chain runs before each repeat. Extractors on each step capture values the next step uses as {{name}}.')
+
+    @model_validator(mode='after')
+    def consistent(self) -> 'Proof':
+        if self.steps and not all(step.extractors or index == len(self.steps) - 1 for index, step in enumerate(self.steps)):
+            pass  # intermediate steps may have no extractors if they only set cookies
+
+        return self
 
 
 class VerdictIn(BaseModel):

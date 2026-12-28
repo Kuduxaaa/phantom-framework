@@ -498,10 +498,13 @@ class Role:
             for request in (proof.request, proof.control):
                 await self.work.sender.check(request)
 
+            for step in (proof.steps or []):
+                await self.work.sender.check(step.request)
+
             if changes_data(proof.request, proof.control):
                 await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice, then {against} once.')
 
-            repeats, control, problem = await self.work.sender.prove(proof.request, proof.control, proof.expect)
+            repeats, control, problem = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
 
         except Refused as error:
             await self.refused('Repeat the proof', what, error)

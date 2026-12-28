@@ -819,6 +819,59 @@ def test_a_missing_variable_is_a_clear_error_not_a_silent_literal(client: TestCl
     assert 'missing' in refused_steps[0]['outcome'], 'the error names the missing variable'
 
 
+def test_a_proof_can_use_steps_to_prove_a_stateful_vulnerability(client: TestClient, lab: Lab) -> None:
+    """
+    A proof can carry steps: a chain of requests that establishes the
+    state the proof needs (log in, get a token) before the final request
+    that shows the problem. Without this the model can find a stateful
+    vulnerability but cannot prove it in a way Phantom can repeat — the
+    single repeated request lacks the session state and the proof fails.
+    """
+
+    def stateful_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs} cookies={request.headers.get("Cookie", "")}')
+
+        if request.path == '/login':
+            response = web.Response(text='logged in', content_type='text/plain')
+            response.set_cookie('session', 'abc123', path='/')
+
+            return response
+
+        if request.path == '/admin':
+            cookie = request.headers.get('Cookie', '')
+
+            if 'session=abc123' in cookie:
+                return web.Response(text='admin panel', content_type='text/plain')
+
+            return web.Response(status=403, text='forbidden')
+
+        return web.Response(text='<a href="/login">login</a><a href="/admin">admin</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), stateful_lab) as state_lab:
+        site = bench(client, state_lab, **{
+            'look': [idea('The admin panel needs a session', priority=1)],
+            'check': [call('check_verdict', verdict='confirmed', reason='The admin panel is behind a login.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/login'), why='Log in to get a session cookie'),
+            call('test_send', method='GET', url=site.url('/admin'), why='See if the session cookie gets us into the admin panel'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The admin panel is behind a login.', impact='Anybody who logs in can reach the admin panel.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': ['admin panel']}],
+                'control': {'method': 'GET', 'url': site.url('/login')},
+                'steps':   [{'request': {'method': 'GET', 'url': site.url('/login')}}],
+            }),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    summary = scan['result_summary']['research']
+
+    assert summary['confirmed'] == 1, summary
+
+
 def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
     """
     The research model can chain requests within a turn: an extractor on

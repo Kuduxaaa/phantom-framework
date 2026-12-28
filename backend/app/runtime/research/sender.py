@@ -10,6 +10,7 @@ model asks, each hop scope-checked.
 """
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlencode, urlsplit
@@ -379,9 +380,11 @@ class Sender:
 
         return name.strip(), cookie_value, cookie_path
 
-    async def prove(self, request: Request, control: Request, expect: List[Expect]) -> Tuple[List[FlowDetail], FlowDetail, Optional[str]]:
+    async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Tuple[List[FlowDetail], FlowDetail, Optional[str]]:
         """
-        Repeat a proof, then its control.
+        Repeat a proof, then its control. When the proof has steps, the
+        chain runs before each repeat and before the control, with
+        extractors capturing values the next step uses as {{name}}.
 
         Returns:
             (the repeats, the control, what did not hold or None).
@@ -398,32 +401,127 @@ class Sender:
         def before() -> int:
             return max((len(oob.interactions(token)) for token in callback_tokens), default=0) if callback_tokens and oob is not None else 0
 
-        repeats = []
-        for _ in range(REPEATS):
+        async def run_chain(final: Request) -> Tuple[FlowDetail, int]:
+            """
+            Run the step chain (if any) with variable substitution, then
+            the final request. Returns the final flow and the callback
+            count before it.
+            """
+            variables: Dict[str, str] = {}
+
+            for step in (steps or []):
+                step_request = self._substitute_step(step.request, variables)
+                step_flow = await self.send(step_request, reserve=True)
+
+                for extractor in (step.extractors or []):
+                    value = self._extract_value(extractor, step_flow)
+
+                    if value is not None:
+                        variables[extractor.name] = value
+
             count = before()
-            flow = await self.send(request, reserve=True)
+            final_flow = await self.send(self._substitute_step(final, variables), reserve=True)
 
             if callback_tokens and oob is not None:
                 for token in callback_tokens:
                     await oob.wait(token, OOB_WAIT)
 
+            return final_flow, count
+
+        repeats = []
+
+        for _ in range(REPEATS):
+            flow, count = await run_chain(request)
             repeats.append((flow, count))
 
         control_count = before()
-        other = await self.send(control, reserve=True)
+        other_flow, _ = await run_chain(control)
 
         held = [await passes(expect, flow, oob, count) for flow, count in repeats]
 
         if not all(held):
-            return [flow for flow, _ in repeats], other, f'The request passed its checks {sum(held)} of {REPEATS} times'
+            return [flow for flow, _ in repeats], other_flow, f'The request passed its checks {sum(held)} of {REPEATS} times'
 
-        if other.error or not other.status_code:
-            return [flow for flow, _ in repeats], other, 'The control got no answer, so it shows nothing'
+        if other_flow.error or not other_flow.status_code:
+            return [flow for flow, _ in repeats], other_flow, 'The control got no answer, so it shows nothing'
 
-        if await passes(expect, other, oob, control_count):
-            return [flow for flow, _ in repeats], other, 'The control passed the same checks, so they do not tell the two apart'
+        if await passes(expect, other_flow, oob, control_count):
+            return [flow for flow, _ in repeats], other_flow, 'The control passed the same checks, so they do not tell the two apart'
 
-        return [flow for flow, _ in repeats], other, None
+        return [flow for flow, _ in repeats], other_flow, None
+
+    @staticmethod
+    def _substitute_step(request: Request, variables: Dict[str, str]) -> Request:
+        """
+        Replace {{name}} in the request with captured values.
+        """
+
+        if not variables:
+            return request
+
+        import re as _re
+
+        pattern = _re.compile(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}')
+
+        def replace_in(value: Any) -> Any:
+            if isinstance(value, str):
+                return pattern.sub(lambda match: variables.get(match.group(1), match.group(0)), value)
+
+            if isinstance(value, dict):
+                return {replace_in(k): replace_in(v) for k, v in value.items()}
+
+            if isinstance(value, list):
+                return [replace_in(item) for item in value]
+
+            return value
+
+        return request.model_copy(update={
+            'url':      replace_in(request.url),
+            'headers':  {replace_in(k): replace_in(v) for k, v in request.headers.items()},
+            'body':     replace_in(request.body) if request.body is not None else None,
+            'body_json': replace_in(request.body_json) if request.body_json is not None else None,
+            'body_form': replace_in(request.body_form) if request.body_form is not None else None,
+        })
+
+    def _extract_value(self, extractor: Any, flow: FlowDetail) -> Optional[str]:
+        """
+        Run one extractor on one flow and return the captured value.
+        """
+
+        answer = shown(flow)
+        body = answer.get('body') or ''
+        headers = {name.lower(): value for name, value in (answer.get('headers') or [])}
+
+        if extractor.type == 'regex':
+            for pattern in extractor.regex:
+                match = re.search(pattern, body[:100_000], re.MULTILINE)
+
+                if match:
+                    return match.group(1) if match.groups() else match.group(0)
+
+        elif extractor.type == 'header':
+            return headers.get(extractor.header.lower() if extractor.header else '')
+
+        elif extractor.type == 'json':
+            try:
+                data = json.loads(body) if body else {}
+            except (ValueError, TypeError):
+                return None
+
+            for path in extractor.json_path:
+                current: Any = data
+
+                for part in path.split('.'):
+                    if isinstance(current, dict) and part in current:
+                        current = current[part]
+                    else:
+                        current = None
+                        break
+
+                if current is not None:
+                    return str(current)
+
+        return None
 
 
 def changes_data(*requests: Request) -> bool:
