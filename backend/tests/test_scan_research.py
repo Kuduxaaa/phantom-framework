@@ -1291,6 +1291,49 @@ def test_the_cookie_jar_keeps_same_name_cookies_from_different_paths(client: Tes
     assert '200' in shop_step['outcome'], 'the shop session was kept (200, not 403)'
 
 
+def test_an_out_of_scope_proof_step_names_the_step_not_the_final_request(client: TestClient, lab: Lab) -> None:
+    """
+    When a proof step's URL is out of scope, the refused step names the
+    step that was refused, not the final request. Without this the model
+    gets 'GET /admin: http://external.example is outside this scan' —
+    naming the wrong request — and cannot fix the proof.
+    """
+
+    def scope_lab(_lab: Lab, request: web.Request) -> web.Response:
+        _lab.requests.append(f'{request.method} {request.path_qs}')
+
+        if request.path == '/admin':
+            return web.Response(text='admin panel', content_type='text/plain')
+
+        return web.Response(text='<a href="/admin">admin</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), scope_lab) as sl:
+        site = bench(client, sl, **{
+            'look': [idea('The admin panel is accessible', priority=1)],
+            'check': [call('check_verdict', verdict='inconclusive', reason='Nothing to check.')],
+        })
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/admin'), why='See if the admin panel is open'),
+            call('hypothesis_verdict', verdict='confirmed', reason='The admin panel is open.', impact='Anybody can reach it.', proof={
+                'request': {'method': 'GET', 'url': site.url('/admin')},
+                'expect':  [{'type': 'status', 'status': [200]}],
+                'control': {'method': 'GET', 'url': site.url('/admin')},
+                'steps':   [{'request': {'method': 'GET', 'url': 'http://external.example/login'}}],
+            }),
+            call('hypothesis_verdict', verdict='inconclusive', reason='The step was out of scope.'),
+        ]
+        scan_id = site.start()
+        scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    research = site.research(scan_id)
+    refused = [step for step in research['steps'] if step['kind'] == 'refused']
+
+    assert len(refused) >= 1, 'the out-of-scope step was refused'
+    assert 'external.example' in (refused[0]['outcome'] or ''), 'the refusal names the out-of-scope step, not the final request'
+
+
 def test_the_model_can_browse_findings_and_observations_while_testing(client: TestClient, lab: Lab) -> None:
     """
     The model testing a hypothesis can call finding_list and
