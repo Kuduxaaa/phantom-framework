@@ -51,6 +51,7 @@ under the same policy as the proxy.
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
 | `crawl.menus` | `true` | Also post the choices of a form that is only a menu, to read the pages it opens, see [Engines](#engines). **Open the pages of menus** in the new-scan form. On by default; turn it off where an extra POST could do harm |
 | `crawl.api_metadata` | `true` | Also ask at the usual locations for an API description (`/openapi.json`, `/swagger.json`, `/v3/api-docs`) and for `/robots.txt` and `/sitemap.xml`, and follow the addresses they name |
+| `crawl.historical` | `true` | Also start from the addresses the target's most recent finished [recon](recon.md) run found in a public web archive, reaching pages nothing on the live site still links to |
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
 | `research.max_requests`, `max_minutes`, `max_tokens` | `200`, `45`, `1000000` | How far [research](./scan-research.md#limits) may go |
 | `research.unattended` | `false` | Approve the research's data-changing test requests automatically, so a scan finishes with nobody watching ([Research](./scan-research.md#your-say-in-it)) |
@@ -401,7 +402,11 @@ is for you only (`GET|PUT /scan-retention`).
   it off where a wrong POST could do harm. A menu
   that was left alone is named in the scan's log. For other cases, browse it once through the proxy
   and the scan starts from those pages too, or add the `research` engine,
-  which navigates like a person. Discovered parameters become injection
+  which navigates like a person. With `crawl.historical` on, the crawler also
+  starts from the addresses the target's most recent finished [recon](recon.md)
+  run found in a public web archive: a page an old link, a removed feature or
+  a past version left behind, which nothing on the live site links to
+  anymore, but which may still answer. Discovered parameters become injection
   points: payload-driven signatures are also sent against the target's own
   inputs.
 - **Signature engine.** Runs YAML signatures: requests, matchers,

@@ -54,7 +54,7 @@ from app.engines.registry import EngineRegistry
 from app.models import Finding, Scan, ScanStatus, Signature, SignatureSource, Target, TargetStatus, current_workspace
 from app.models.scan import ACTIVE_STATUSES
 from app.models.session_profile import SessionProfile
-from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
+from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ReconRunRepository, ScanRepository, SignatureRepository
 from app.repositories.proxy_flow import ProxyFlowRepository
 from app.repositories.reach import scan_policy
 from app.schemas.scan import ScanRead
@@ -718,6 +718,9 @@ class ScanRunner:
 
             if 'crawler' in config.get('engines', []):
                 context.inputs['known'] = await ProxyFlowRepository(session).pages_of(config['url'], int(config.get('crawl', {}).get('max_pages', 100)) // 2)
+
+                if config.get('crawl', {}).get('historical', True):
+                    context.inputs['archived'] = await ReconRunRepository(session).archive_urls_of(site, int(config.get('crawl', {}).get('max_pages', 100)) // 2)
 
             if 'signature' in config.get('engines', []):
                 context.inputs['json_points'] = await ProxyFlowRepository(session).json_requests_of(config['url'], 25)

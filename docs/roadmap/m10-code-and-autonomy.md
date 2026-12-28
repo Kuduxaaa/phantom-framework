@@ -16,7 +16,7 @@ actions in Assets › Discover stay for work across the whole inventory.
 - [x] TLS: certificate trust, name match, expiry and key, accepted protocol versions and forward secrecy.
 - [x] DNS and email security: all record types in one view, with checks of SPF, DKIM, DMARC, CAA and DNSSEC.
 - [x] Historical URLs from public web archives, which join Assets.
-- [ ] Seed the crawler with the historical URLs.
+- [x] Seed the crawler with the historical URLs. — `crawl.historical` (on by default) starts the crawler also from the addresses the target's most recent finished recon run found in a public web archive, reaching pages nothing on the live site still links to (`test_recon_archive_seed.py`).
 - [x] Subdomain takeover: names that point to a service nobody claims, reported as suspected until proven.
 - [x] Domain registration (RDAP): registrar, dates and name servers.
 - [x] A Subdomains list: which names are live, their address, status and title, whether they were scanned, and a bulk scan of the chosen ones that are in scope.

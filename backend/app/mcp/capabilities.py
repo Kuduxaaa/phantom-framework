@@ -1016,7 +1016,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'phantom://scan/{scan_id}',
         ),
         gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.pause', 'scansApi.resume', 'scansApi.setSession', 'scansApi.cancel', 'scansApi.remove', 'scansApi.traffic', 'scansApi.pageRequests', 'scansApi.compare', 'scansApi.rerun', 'scansApi.schedules', 'scansApi.createSchedule', 'scansApi.updateSchedule', 'scansApi.runSchedule', 'scansApi.deleteSchedule', 'scansApi.retention', 'scansApi.setRetention', 'scansApi.defaults', 'scansApi.setDefaults', 'link:PScanHero:/scans/{}/diagnostics'),
-        tests  = ('test_lifecycle_e2e.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py', 'test_scan_pause.py', 'test_scan_new_session.py', 'test_scan_accounts.py', 'test_scan_defaults.py', 'test_scan_traffic.py', 'scanSite.spec.ts'),
+        tests  = ('test_lifecycle_e2e.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py', 'test_scan_pause.py', 'test_scan_new_session.py', 'test_scan_accounts.py', 'test_scan_defaults.py', 'test_scan_traffic.py', 'test_recon_archive_seed.py', 'scanSite.spec.ts'),
         policy = 'Scope-checked',
         notes  = (('mcp', 'headers and logs redacted; comparing, re-running, changing the session of a running scan, diagnostics, live traffic and schedules are in the interface (scan_start re-runs through the same checks; agents never set up repeated testing)'),),
     ),

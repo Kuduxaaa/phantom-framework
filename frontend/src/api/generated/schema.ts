@@ -1235,6 +1235,7 @@ export interface CrawlOptions {
   browser?: boolean
   browser_pages?: number
   menus?: boolean
+  historical?: boolean
 }
 
 export interface CveEntry {

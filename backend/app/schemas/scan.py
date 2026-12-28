@@ -29,6 +29,9 @@ class CrawlOptions(Schema):
     posts the choices of a form that is only a menu, to read the pages
     it opens; on by default, so the crawler reaches a site's deeper pages
     on its own. Turn it off and no form is ever sent by the crawler.
+    `historical` also starts from the addresses the host's most recent
+    finished recon run found in a public web archive, reaching pages
+    nothing on the live site still links to.
     """
 
     depth:         int = Field(default=3, ge=0, le=10)
@@ -37,6 +40,7 @@ class CrawlOptions(Schema):
     browser:       bool = False
     browser_pages: int = Field(default=15, ge=1, le=100)
     menus:         bool = True
+    historical:    bool = True
 
 
 class SignatureOptions(Schema):
