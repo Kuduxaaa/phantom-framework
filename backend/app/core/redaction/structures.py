@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
 
+from app.core.proxy.content import content_codings
 from app.core.redaction.body import redact_body, redact_bytes
 from app.core.redaction.text import redact_headers, redact_query, redact_text
 from app.core.redaction.walker import redact_data
@@ -98,6 +99,9 @@ def redact_message_body(body: Any, mime: Optional[str] = None) -> Optional[Recor
 
     if not record:
         return record
+
+    if not record.get('decoded') and content_codings(record.get('content_encoding')):
+        return {**record, 'content': '', 'omitted': 'undecodable_body'}
 
     record['content'] = redact_encoded(record.get('content') or '', record.get('encoding', 'utf-8'), record.get('mime') or mime)
 

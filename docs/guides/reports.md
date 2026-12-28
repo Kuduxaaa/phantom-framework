@@ -206,6 +206,12 @@ credentials in every text of the document and refuses `reveal=true`
 the same policy. `GET /render` is a JSON preview for the
 interface, masked like the export unless the policy is `reveal` (show HTML only in a sandboxed frame).
 
+Masked reports apply structured redaction to captured JSON evidence. A
+JSON or JSON-looking body that cannot be parsed, for example because the
+stored excerpt was cut short, is omitted with an explanation. Masking also applies to the
+report version, download filename and Word title. PDF prints the same
+masked HTML as the HTML export.
+
 ## REST
 
 Paths are under `/api/v1/reports`.

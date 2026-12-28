@@ -122,8 +122,10 @@ def register(toolkit: Toolkit) -> None:
         Bodies have content codings (gzip, br, ...) removed for display:
         `content` is UTF-8 text or base64 (`encoding`), `decoded` tells whether
         a coding was removed, `truncated` whether storage kept only the start,
-        `clipped` whether this answer cut the content. The exact stored bytes
-        are available from flow_body. Credentials are masked as
+        `clipped` whether this answer cut the content. Under redaction, an
+        undecodable body has empty `content` and `omitted: undecodable_body`.
+        The exact stored bytes are available from flow_body when the policy
+        allows revealing them. Credentials are masked as
         "•••••••• (<kind>, <n> chars)" unless the policy reveals them
         (`redacted` tells which).
 
@@ -156,7 +158,7 @@ def register(toolkit: Toolkit) -> None:
         next slice with offset = offset + length while `more` is true. When
         the policy redacts, the bytes are the redacted body, offsets and
         total_bytes refer to it, and raw bytes of a body with a content
-        coding are refused (ask for decoded=true).
+        coding are refused. Use decoded=true when the coding is supported.
 
         Returns:
             {flow_id, part, decoded, media_type, filename, total_bytes, offset,
@@ -170,15 +172,13 @@ def register(toolkit: Toolkit) -> None:
             data = body.data
 
             if not disclosure.reveal:
-                plain = body.data if decoded else (await services.proxy.body(flow_id, part, True)).data
-
-                if plain != body.data:
-                    raise PermissionDeniedError(
-                        'Raw bytes with a content coding cannot be redacted; call again with decoded=true',
-                        details = {'policy': 'redaction.mcp'},
+                if body.coded:
+                    message = 'This body could not be decoded for redaction' if decoded else (
+                        'Raw bytes with a content coding cannot be redacted; call again with decoded=true'
                     )
+                    raise PermissionDeniedError(message, details={'policy': 'redaction.mcp'})
 
-                data = redact_bytes(plain, body.media_type)
+                data = redact_bytes(data, body.media_type)
 
         chunk = data[offset:offset + max_bytes]
 

@@ -80,7 +80,8 @@ def flow_result(flow: FlowDetail, disclosure: Disclosure, limit: int) -> Dict[st
     """
 
     data = disclosure.flow(flow)
-    reflected = _reflected(flow)
+    omitted = any(body and body.get('omitted') for body in (data.get('request_body'), data.get('response_body')))
+    reflected = [] if omitted else _reflected(flow)
 
     if reflected:
         data['reflected'] = reflected

@@ -94,10 +94,10 @@ def status_text(code: Optional[int]) -> str:
 
 def post_data(body: Optional[HarBody]) -> Optional[Dict[str, Any]]:
     """
-    The request's `postData`, or None without a body.
+    The request's `postData` when body content is available.
     """
 
-    if body is None:
+    if body is None or body.omitted:
         return None
 
     content = text_fields(body.data, body.mime)
@@ -114,6 +114,9 @@ def response_content(body: Optional[HarBody], mime: str) -> Dict[str, Any]:
     if body is None:
         return {'size': 0, 'mimeType': mime}
 
+    if body.omitted:
+        return {'size': 0, 'mimeType': body.mime}
+
     return {'size': len(body.data), 'mimeType': body.mime, **text_fields(body.data, body.mime)}
 
 
@@ -124,6 +127,9 @@ def body_note(side: str, body: Optional[HarBody]) -> Optional[str]:
 
     if body is None or not body.incomplete:
         return None
+
+    if body.omitted:
+        return f'{side} body omitted because it could not be decoded for redaction'
 
     if body.truncated:
         return f'{side} body truncated by the capture body limit ({body.size:,} bytes on the wire)'

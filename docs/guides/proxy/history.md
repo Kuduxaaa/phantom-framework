@@ -52,7 +52,10 @@ Every request and response view in Phantom uses the same viewer:
 
 - **Modes:** Pretty, Raw, Headers (a table), Params (query, form and
   top-level JSON fields of a request), Parts (multipart bodies), Hex and
-  a sandboxed Preview, offered only where they apply.
+  a sandboxed Preview, offered only where they apply. HTML Preview works
+  offline. It shows captured text, inline styles and embedded raster images.
+  External assets, navigation and form actions are disabled. Raw shows
+  the captured markup.
 - **Reading:** line numbers, folding of pretty JSON and markup, and
   **Ctrl+F** inside a viewer to find text, with case and regular
   expression options. Find searches what the view shows, so masked
@@ -208,7 +211,10 @@ Downloads follow the export redaction policy (`GET` and `PUT
 | `reveal` | The stored bytes. `?reveal=false` masks this one download. |
 | `ask` | 409 `conflict` until the request says `?reveal=true` or `?reveal=false`. |
 
-`X-Phantom-Redacted: true|false` tells which one was served.
+When redaction is required and the body cannot be decoded, the download
+returns 422 `invalid_value` with `details.reason: undecodable_body`.
+The viewer disables **Secrets masked** for these bodies and explains why.
+`X-Phantom-Redacted: true|false` tells which representation was served on success.
 
 ## HAR import and export
 

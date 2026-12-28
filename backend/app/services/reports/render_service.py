@@ -189,11 +189,11 @@ class ReportRenderService(ReportResolver):
     @staticmethod
     def finish(document: ReportDocument, format: RenderFormat, view: ReportView, redact: bool, stem: str) -> ReportExport:
         """
-        Render an export file, masked when the policy says so.
+        Render a document already prepared under the export policy.
         """
 
         source = RenderFormat.MARKDOWN if format == RenderFormat.DOCX else format
-        text = render(redact_document(document) if redact else document, source, view)
+        text = render(document, source, view)
         text = redact_text(text) if redact and source == RenderFormat.MARKDOWN else text
         extension, media_type = MEDIA_TYPES[format]
         suffix = '-executive' if view == ReportView.EXECUTIVE else ''
@@ -207,12 +207,14 @@ class ReportRenderService(ReportResolver):
 
     async def deliver(
         self,
-        document: ReportDocument,
-        format:   RenderFormat,
-        view:     ReportView,
-        redact:   bool,
-        stem:     str,
-        plugin:   Optional[PluginFormat] = None,
+        document:        ReportDocument,
+        format:          RenderFormat,
+        view:            ReportView,
+        redact:          bool,
+        stem:            str,
+        plugin:          Optional[PluginFormat] = None,
+        *,
+        snapshot_number: Optional[int]          = None,
     ) -> ReportExport:
         """
         Render an export, with a plugin format when one is chosen. The
@@ -220,14 +222,18 @@ class ReportRenderService(ReportResolver):
         it never sees what a built-in download would not contain.
         """
 
-        if plugin is None:
-            return self.finish(document, format, view, redact, stem)
-
         shown = redact_document(document) if redact else document
+        title = redact_text(stem) if redact else stem
+        if snapshot_number is not None:
+            title = f'{title}-v{snapshot_number}'
+
+        if plugin is None:
+            return self.finish(shown, format, view, redact, title)
+
         data, extension, media_type = await plugin.calls.report(plugin.plugin_id, plugin.format_id, shown.to_dict(), view.value, redact)
         suffix = '-executive' if view == ReportView.EXECUTIVE else ''
 
-        return ReportExport(f'{slug(stem, "report")}{suffix}.{extension}', media_type, data, redact, hashlib.sha256(data).hexdigest())
+        return ReportExport(f'{slug(title, "report")}{suffix}.{extension}', media_type, data, redact, hashlib.sha256(data).hexdigest())
 
     async def export(
         self,
@@ -288,4 +294,6 @@ class ReportRenderService(ReportResolver):
         redact = await self.redacts(reveal)
         document = self.readable(document_from(snapshot.document))
 
-        return await self.deliver(document, format, view or ReportView(report.audience), redact, f'{snapshot.title}-v{snapshot.number}', plugin)
+        return await self.deliver(
+            document, format, view or ReportView(report.audience), redact, snapshot.title, plugin, snapshot_number=snapshot.number,
+        )

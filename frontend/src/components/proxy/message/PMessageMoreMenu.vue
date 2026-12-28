@@ -24,6 +24,7 @@ interface Props {
   foldable:    boolean
   numbered:    boolean
   downloadUrl: string | null
+  canMaskDownload: boolean
 }
 
 defineProps<Props>()
@@ -71,7 +72,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
             Download body
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent class="w-60">
-            <PMessageDownloadItems :url="downloadUrl" />
+            <PMessageDownloadItems :url="downloadUrl" :can-mask="canMaskDownload" />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       </template>

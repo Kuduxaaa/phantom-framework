@@ -14,7 +14,7 @@ is missing the body is simply left undecoded.
 import zlib
 
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from app.core.proxy.constants import BUFFER_SIZE, DECODE_LIMIT, SNIFF_WINDOW, ZSTD_WINDOW_LOG
 
@@ -339,6 +339,14 @@ DECODERS: Dict[str, Callable[[bytes, int], Decoded]] = {
     'br':      _unbrotli,
     'zstd':    _unzstd,
 }
+
+
+def content_encoding(headers: Iterable[Tuple[str, str]]) -> Optional[str]:
+    """
+    Join all Content-Encoding values in wire order.
+    """
+
+    return ', '.join(value for name, value in headers if name.lower() == 'content-encoding') or None
 
 
 def content_codings(encoding: Optional[str]) -> List[str]:

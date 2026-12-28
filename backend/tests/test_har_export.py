@@ -226,3 +226,27 @@ def test_filters_tag_view_and_ids(client: TestClient, workspace: dict) -> None:
     assert paths(view_id=view['id']) == [ids[1], ids[2]]
     assert paths(view_id=view['id'], status_class=5) == [ids[2]]
     assert paths(ids=[ids[2], ids[0]]) == [ids[0], ids[2]]
+
+
+def test_redacted_har_omits_bodies_with_unknown_content_codings(client: TestClient, workspace: dict) -> None:
+    stored = b'unreadable stored bytes'
+    headers = [['Content-Type', 'application/json'], ['Content-Encoding', 'identity'], ['Content-Encoding', 'unrecognized']]
+    seed_flows(client, [secret_flow(
+        request_headers=headers, request_body=stored, request_size=len(stored),
+        response_headers=headers, response_body=stored, response_size=len(stored),
+    )])
+
+    _, document = exported(client, decoded=False)
+    item = entries(document)[0]
+    assert 'postData' not in item['request']
+    assert 'text' not in item['response']['content']
+    assert item['_phantom']['body_omitted'] == {'request': True, 'response': True}
+    assert 'could not be decoded' in item['comment']
+    assert item['request']['bodySize'] == item['response']['bodySize'] == len(stored)
+
+    set_export(client, 'reveal')
+    _, document = exported(client, decoded=False)
+    item = entries(document)[0]
+    assert base64.b64decode(item['request']['postData']['text']) == stored
+    assert base64.b64decode(item['response']['content']['text']) == stored
+    assert 'body_omitted' not in item['_phantom']

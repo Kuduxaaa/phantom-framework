@@ -7,9 +7,13 @@ goes through the text redactor under the MCP policy; ids, kinds, flags,
 counts and times are kept.
 """
 
+import re
+
 from typing import Any, FrozenSet
 
-from app.core.redaction import redact_text
+from app.core.proxy.content import media_type
+from app.core.redaction import redact_json, redact_text
+from app.core.redaction.body import is_json
 from app.core.redaction.structures import as_record
 from app.core.reports.document import ReportDocument, document_from
 
@@ -18,8 +22,41 @@ TEXT_FIELDS: FrozenSet[str] = frozenset({
     'title', 'body', 'label', 'alias', 'message', 'content', 'markdown', 'description', 'poc', 'remediation',
     'affected_url', 'affected_parameter', 'url', 'target', 'note_title', 'note_body', 'client', 'program', 'tester',
     'footer', 'org_name', 'name', 'note', 'hint', 'request', 'response',
-    'payload', 'excerpt',
+    'payload', 'excerpt', 'version',
 })
+
+
+JSON_OMITTED = '[JSON body omitted because the captured excerpt could not be safely redacted]'
+
+BINARY_BODY = re.compile(r'\[[0-9,]+ bytes of [a-z0-9.+_-]+/[a-z0-9.+_-]+\]', re.I)
+
+
+def redact_exchange(text: str) -> str:
+    """
+    Mask a report's captured HTTP message, including a frozen excerpt.
+    Omit JSON bodies whose complete structure is unavailable.
+    """
+
+    head, separator, body = text.partition('\n\n')
+    if not separator or not body or BINARY_BODY.fullmatch(body):
+        return redact_text(text)
+
+    declared = None
+    for line in head.splitlines()[1:]:
+        name, _, value = line.partition(':')
+        if name.lower() == 'content-type':
+            declared = media_type(value)
+            break
+
+    if not (is_json(body, declared) or is_json(body, None)):
+        return redact_text(text)
+
+    try:
+        masked = redact_json(body, invalid=JSON_OMITTED)
+    except (RecursionError, UnicodeError):
+        masked = JSON_OMITTED
+
+    return redact_text(head) + separator + masked
 
 
 def redact_report_record(record: Any) -> Any:
@@ -42,10 +79,16 @@ def redact_report_record(record: Any) -> Any:
     if not isinstance(data, dict):
         return data
 
-    return {
-        key: redact_text(value) if key in TEXT_FIELDS and isinstance(value, str) else redact_report_record(value) if isinstance(value, (list, dict)) else value
-        for key, value in data.items()
-    }
+    evidence = 'flow_id' in data
+    result = {}
+    for key, value in data.items():
+        if isinstance(value, (list, dict)):
+            value = redact_report_record(value)
+        elif isinstance(value, str) and key in TEXT_FIELDS:
+            value = redact_exchange(value) if evidence and key in ('request', 'response') else redact_text(value)
+        result[key] = value
+
+    return result
 
 
 def redact_document(document: ReportDocument) -> ReportDocument:

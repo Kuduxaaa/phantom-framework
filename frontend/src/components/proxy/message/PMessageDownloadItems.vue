@@ -18,6 +18,7 @@ import { downloadHref } from '@/utils/download'
 
 interface Props {
   url: string
+  canMask: boolean
 }
 
 const props = defineProps<Props>()
@@ -42,10 +43,13 @@ function save(reveal: boolean): void {
 <template>
   <DropdownMenuLabel class="p-download__label">Download body</DropdownMenuLabel>
 
-  <DropdownMenuItem @select="save(false)">
+  <DropdownMenuItem :disabled="!canMask" @select="save(false)">
     <PIcon name="lock" :size="14" />
     Secrets masked
   </DropdownMenuItem>
+  <DropdownMenuLabel v-if="!canMask" class="p-download__hint">
+    Phantom could not decode this body for redaction.
+  </DropdownMenuLabel>
 
   <DropdownMenuItem v-if="mode !== 'redact'" @select="save(true)">
     <PIcon name="eye" :size="14" />
