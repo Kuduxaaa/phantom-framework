@@ -211,6 +211,32 @@ class AutopilotService(BaseService):
 
         return result
 
+    async def redirect(self, run_id: int, goal: Optional[str]) -> AutopilotRead:
+        """
+        Change what a run in progress is asked to focus on. The run's
+        own loop tells its research the new goal the same best-effort
+        way it told the one it started with — on its next tick, once
+        the research stage is reachable — and the report it writes at
+        the end uses this value, not the one it started with.
+
+        Raises:
+            InvalidStateError: The run already finished.
+        """
+
+        run = await self.get(run_id)
+
+        if run.status not in (AutopilotStatus.RUNNING.value, AutopilotStatus.PAUSED.value):
+            raise InvalidStateError(f'Autopilot run {run_id} already {run.status}')
+
+        run.goal = goal
+        run.goal_applied = False
+        await self.commit()
+
+        result = AutopilotRead.from_entity(await self.get(run_id))
+        await self.announce(EVENT, result.model_dump(mode='json'))
+
+        return result
+
     async def stop(self, run_id: int) -> AutopilotRead:
         """
         End a run: cancel the scan it drives if still active, and stop

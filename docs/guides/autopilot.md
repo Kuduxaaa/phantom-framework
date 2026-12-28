@@ -18,7 +18,12 @@ itself still needs no attention either way.
 
 Starting a run resolves or creates a [target](./workspace.md) from the
 address, then shows its page: the goal, a running/paused indicator, and a
-timeline of what it has done so far:
+timeline of what it has done so far. While a run is going, its goal can be
+changed — **Change**, or **Set a goal** if it started without one — without
+stopping it: the new text is told to the research as soon as it is
+reachable, the page says "Telling the research…" until that happens, and
+the eventual report's Limitations section carries the latest goal, not the
+one the run started with.
 
 - Started a scan of the target.
 - How many findings were proven and how many stayed unconfirmed, once the
@@ -61,10 +66,10 @@ cannot widen its own scope or grant itself a permission it was not given.
 
 The run itself — scanning, verifying and reporting — always proceeds
 without attention; only its research's own test requests can be made to
-wait for a yes, and that choice is fixed for the whole run: its goal, like
-its approval mode, cannot be changed once it has started — stop it and
-start a new run instead. It also has no code context yet: it tests the
-live application in front of it, not a source tree.
+wait for a yes, and that choice is fixed for the whole run — unlike the
+goal, the approval mode cannot be changed once it has started; stop it and
+start a new run instead for that. It also has no code context yet: it
+tests the live application in front of it, not a source tree.
 
 ## REST
 
@@ -73,6 +78,7 @@ live application in front of it, not a source tree.
 | `GET /api/v1/autopilot-runs` | List runs, optionally `?target_id=` |
 | `POST /api/v1/autopilot-runs` | Start one: `{ "target_id", "url"?, "goal"?, "unattended"? }` (`unattended` defaults to `true`) |
 | `GET /api/v1/autopilot-runs/{id}` | One run |
+| `POST .../{id}/goal` | Redirect it: `{ "goal"? }`; only while running or paused |
 | `POST .../{id}/pause`, `.../resume`, `.../stop` | Change its state |
 | `DELETE /api/v1/autopilot-runs/{id}` | Only once it has finished |
 
@@ -84,11 +90,12 @@ live application in front of it, not a source tree.
 |---|---|
 | `autopilot_start` | `POST /autopilot-runs` |
 | `autopilot_list`, `autopilot_get` | `GET /autopilot-runs`, `GET .../{id}` |
+| `autopilot_redirect` | `POST .../{id}/goal` |
 | `autopilot_pause`, `autopilot_resume`, `autopilot_stop` | `.../pause`, `.../resume`, `.../stop` |
 | `autopilot_delete` | `DELETE /autopilot-runs/{id}` |
 
-`autopilot_start`, `autopilot_pause`, `autopilot_resume` and
-`autopilot_stop` need `testing.execute`; `autopilot_list` and
-`autopilot_get` need `engagement.read`; `autopilot_delete` needs
-`testing.delete`. A run started by an agent carries that in its history
-and on its page.
+`autopilot_start`, `autopilot_redirect`, `autopilot_pause`,
+`autopilot_resume` and `autopilot_stop` need `testing.execute`;
+`autopilot_list` and `autopilot_get` need `engagement.read`;
+`autopilot_delete` needs `testing.delete`. A run started by an agent
+carries that in its history and on its page.

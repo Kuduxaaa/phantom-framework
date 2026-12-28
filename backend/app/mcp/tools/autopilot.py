@@ -80,6 +80,25 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return (await services.autopilot.read(run_id)).model_dump(mode='json')
 
+    @toolkit.tool('autopilot_redirect', requires=(Resource.TESTING, Action.EXECUTE))
+    async def autopilot_redirect(
+        run_id: AutopilotRunId,
+        goal: Annotated[Optional[str], Field(description='What to focus on now, in plain words. Omit to stop focusing on anything in particular.', max_length=4000)] = None,
+    ) -> Dict[str, Any]:
+        """
+        Change what a run in progress is asked to focus on; told to the
+        research again as soon as it is reachable, the same best-effort
+        way the goal it started with was.
+
+        Fails with "invalid_state" once the run already finished.
+
+        Returns:
+            The run as it is now, with the new goal.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.autopilot.redirect(run_id, goal)).model_dump(mode='json')
+
     @toolkit.tool('autopilot_pause', requires=(Resource.TESTING, Action.EXECUTE))
     async def autopilot_pause(run_id: AutopilotRunId) -> Dict[str, Any]:
         """

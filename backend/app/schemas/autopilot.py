@@ -26,6 +26,14 @@ class AutopilotCreate(Schema):
     unattended: bool = Field(default=True, description="Let the research approve its own data-changing test requests. Off, it waits for a yes in the scan's Research tab instead, same as a hand-started scan; the run itself still needs no attention.")
 
 
+class AutopilotRedirect(Schema):
+    """
+    Change what a run already in progress is asked to focus on.
+    """
+
+    goal: Optional[Goal] = Field(default=None, description='What to focus on now, in your own words; told to the research again as soon as it is reachable. Left out, the run stops focusing on anything in particular.')
+
+
 class TimelineEntry(ReadSchema):
     """
     One moment of a run, oldest first.

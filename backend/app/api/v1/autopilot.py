@@ -8,7 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, status
 
 from app.api.deps import Autopilot
-from app.schemas.autopilot import AutopilotCreate, AutopilotRead
+from app.schemas.autopilot import AutopilotCreate, AutopilotRead, AutopilotRedirect
 
 
 router = APIRouter(prefix='/autopilot-runs', tags=['autopilot'])
@@ -42,6 +42,16 @@ async def get_run(run_id: int, autopilot: Autopilot) -> AutopilotRead:
     """
 
     return await autopilot.read(run_id)
+
+
+@router.post('/{run_id}/goal', response_model=AutopilotRead)
+async def redirect_run(run_id: int, payload: AutopilotRedirect, autopilot: Autopilot) -> AutopilotRead:
+    """
+    Change what a run in progress is asked to focus on; told to the
+    research again as soon as it is reachable.
+    """
+
+    return await autopilot.redirect(run_id, payload.goal)
 
 
 @router.post('/{run_id}/pause', response_model=AutopilotRead)

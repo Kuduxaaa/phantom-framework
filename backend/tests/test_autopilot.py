@@ -161,6 +161,40 @@ def test_create_rejects_a_missing_target(client: TestClient, workspace: dict) ->
     assert started.status_code == 404, started.text
 
 
+def test_redirect_changes_the_goal_and_asks_it_to_be_told_again(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
+    run_id = start(client, slow_server, goal='Look at authentication')['id']
+
+    redirected = client.post(f'{RUNS}/{run_id}/goal', json={'goal': 'Look at IDOR instead'})
+
+    assert redirected.status_code == 200, redirected.text
+    body = redirected.json()
+
+    assert body['goal'] == 'Look at IDOR instead' and body['goal_applied'] is False
+    assert client.get(f'{RUNS}/{run_id}').json()['goal'] == 'Look at IDOR instead'
+
+    cleared = client.post(f'{RUNS}/{run_id}/goal', json={})
+
+    assert cleared.json()['goal'] is None and cleared.json()['goal_applied'] is False
+
+    wait(client, run_id)
+
+
+def test_redirect_guards_its_state_the_same_as_pause_and_resume(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
+    run_id = start(client, slow_server)['id']
+    client.post(f'{RUNS}/{run_id}/stop')
+    wait(client, run_id)
+
+    refused = client.post(f'{RUNS}/{run_id}/goal', json={'goal': 'Too late'})
+
+    assert refused.status_code == 409, refused.text
+
+
+def test_redirecting_a_missing_run_is_a_404(client: TestClient, workspace: dict) -> None:
+    missing = client.post(f'{RUNS}/999999/goal', json={'goal': 'Anything'})
+
+    assert missing.status_code == 404, missing.text
+
+
 def test_pause_and_resume_guard_their_states(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
     run_id = start(client, slow_server)['id']
 

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
  * One autopilot run: its goal, what it is doing now, and once it ends,
- * what it proved and the report it wrote from that.
+ * what it proved and the report it wrote from that. A running or
+ * paused run's goal can be changed in place; the run tells its
+ * research as soon as it is reachable, shown here while it waits.
  */
 
 import { computed, ref } from 'vue'
@@ -11,6 +13,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import PTextarea from '@/components/atoms/PTextarea.vue'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import PAutopilotTimeline from './PAutopilotTimeline.vue'
 import type { AutopilotRun } from '@/api/autopilotTypes'
@@ -30,6 +33,8 @@ const ui = useUiStore()
 const router = useRouter()
 
 const busy = ref<boolean>(false)
+const editingGoal = ref<boolean>(false)
+const goalDraft = ref<string>('')
 
 const running = computed<boolean>(() => props.run.status === 'running')
 const paused = computed<boolean>(() => props.run.status === 'paused')
@@ -57,6 +62,16 @@ async function act(work: () => Promise<void>): Promise<void> {
 const remove = (): Promise<void> => act(async () => {
   await autopilot.remove(props.run.id)
   await router.push('/autopilot')
+})
+
+function editGoal(): void {
+  goalDraft.value = props.run.goal ?? ''
+  editingGoal.value = true
+}
+
+const saveGoal = (): Promise<void> => act(async () => {
+  await autopilot.redirect(props.run.id, goalDraft.value.trim() || null)
+  editingGoal.value = false
 })
 </script>
 
@@ -88,7 +103,20 @@ const remove = (): Promise<void> => act(async () => {
         </div>
       </header>
 
-      <p v-if="run.goal" class="p-ap__goal"><strong>Goal</strong> {{ run.goal }}</p>
+      <div v-if="run.goal || active" class="p-ap__goal">
+        <form v-if="editingGoal" class="p-ap__goalform" @submit.prevent="saveGoal">
+          <PTextarea v-model="goalDraft" :rows="2" placeholder="What to focus on now, in your own words" aria-label="New goal" autofocus />
+          <div class="p-ap__goalacts">
+            <PButton type="submit" variant="primary" :disabled="busy">Save</PButton>
+            <PButton type="button" :disabled="busy" @click="editingGoal = false">Cancel</PButton>
+          </div>
+        </form>
+        <p v-else>
+          <strong>Goal</strong> {{ run.goal || 'None yet' }}
+          <span v-if="run.goal && active && !run.goal_applied" class="p-ap__goalwait">Telling the research&hellip;</span>
+          <button v-if="active" type="button" class="p-ap__goaledit" @click="editGoal">{{ run.goal ? 'Change' : 'Set a goal' }}</button>
+        </p>
+      </div>
       <p v-if="run.error" class="p-ap__error" role="alert">{{ run.error }}</p>
       <p v-if="!run.unattended && active && run.stage === 'scan'" class="p-ap__attended">
         <PIcon name="clock" :size="14" />
@@ -183,6 +211,41 @@ const remove = (): Promise<void> => act(async () => {
 .p-ap__goal strong {
   margin-right: 8px;
   color: var(--fg);
+}
+
+.p-ap__goal p {
+  margin: 0;
+}
+
+.p-ap__goalwait {
+  margin-left: 8px;
+  color: var(--fg-faint);
+  font-style: italic;
+}
+
+.p-ap__goaledit {
+  margin-left: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.p-ap__goaledit:hover {
+  text-decoration: underline;
+}
+
+.p-ap__goalform {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p-ap__goalacts {
+  display: flex;
+  gap: 8px;
 }
 
 .p-ap__error {

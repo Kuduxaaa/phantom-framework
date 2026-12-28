@@ -8,6 +8,13 @@ tentative, and writes both into a report: proven findings get a section
 each, tentative ones a line in Limitations, so nothing proven and nothing
 merely suspected are told apart.
 
+The user's goal is told to the research as soon as it is reachable, and
+again whenever `AutopilotService.redirect` changes it while the run
+goes: the run's own `goal_applied` flag drops back to false on a
+redirect, so the same best-effort retry that told it the first goal
+tells it the new one, and the report's own "Goal" line reflects the
+latest value once the run ends.
+
 A run left going by a previous process is marked stopped, the same as a
 scan or a recon run left running.
 """
@@ -79,10 +86,10 @@ class Run:
             if run is None or run.status not in (AutopilotStatus.RUNNING.value, AutopilotStatus.PAUSED.value):
                 return
 
-            target_id, scan_id, goal = run.target_id, run.scan_id, run.goal
+            target_id, scan_id = run.target_id, run.scan_id
 
         try:
-            await self.watch_scan(scan_id, goal)
+            goal = await self.watch_scan(scan_id)
             findings = await self.verify(scan_id)
             await self.build_report(target_id, scan_id, goal, findings)
             await self.finish(AutopilotStatus.COMPLETED)
@@ -97,18 +104,22 @@ class Run:
             logger.exception('Autopilot run %d failed', self.id)
             await self.finish(AutopilotStatus.FAILED, f'{type(error).__name__}: {error}'[:500])
 
-    async def watch_scan(self, scan_id: int, goal: Optional[str]) -> None:
+    async def watch_scan(self, scan_id: int) -> Optional[str]:
         """
-        Wait for the scan to finish, telling its research the goal once
-        that stage is reachable. Raises on a scan that failed or was
-        cancelled; returns once it completed.
+        Wait for the scan to finish, telling its research the run's
+        current goal whenever it is not yet told — once at the start,
+        and again whenever the user redirects the run to a new goal
+        while it goes. Raises on a scan that failed or was cancelled.
+
+        Returns:
+            The goal as last known once the scan completed.
         """
 
         async with self.runtime.sessions() as session:
             scan = await session.get(Scan, scan_id)
             research_enabled = scan is not None and 'research' in (scan.config or {}).get('engines', [])
 
-        goal_applied = not (goal and research_enabled)
+        goal: Optional[str] = None
 
         while True:
             async with self.runtime.sessions() as session:
@@ -118,18 +129,17 @@ class Run:
                     raise asyncio.CancelledError()
 
                 scan = await session.get(Scan, scan_id)
+                goal, goal_applied = run.goal, run.goal_applied
 
             if scan is None:
                 raise RuntimeError('The scan this run drives was deleted')
 
-            if not goal_applied:
-                goal_applied = await self.apply_goal(scan_id, goal or '')
-
-                if goal_applied:
-                    await self.note(AutopilotStage.SCAN, f'Told the research: {goal}'[:500])
+            if goal and research_enabled and not goal_applied and await self.apply_goal(scan_id, goal):
+                await self.patch(goal_applied=True)
+                await self.note(AutopilotStage.SCAN, f'Told the research: {goal}'[:500])
 
             if scan.status == ScanStatus.COMPLETED:
-                return
+                return goal
 
             if scan.status == ScanStatus.FAILED:
                 raise RuntimeError(f'The scan failed: {scan.error_message or "no reason recorded"}')

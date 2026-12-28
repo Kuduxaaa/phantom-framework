@@ -80,6 +80,10 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     return run
   }
 
+  async function redirect(id: number, goal: string | null): Promise<void> {
+    upsert(await autopilotApi.redirect(id, goal))
+  }
+
   async function pause(id: number): Promise<void> {
     upsert(await autopilotApi.pause(id))
   }
@@ -112,5 +116,5 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     void load()
   }, { immediate: true })
 
-  return { items, current, ready, open, start, pause, resume, stop, remove }
+  return { items, current, ready, open, start, redirect, pause, resume, stop, remove }
 })

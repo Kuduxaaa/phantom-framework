@@ -148,6 +148,7 @@ def test_autopilot_proves_a_finding_and_writes_a_report(client: TestClient, lab:
     assert run['stage'] == 'done'
     assert run['summary'] == {'findings_total': 1, 'findings_proven': 1, 'findings_tentative': 0, 'checks_skipped': []}
     assert any(entry['message'].startswith('Told the research:') for entry in run['timeline'])
+    assert run['goal_applied'] is True
     assert any(entry['message'] == 'Wrote report #%d' % run['report_id'] for entry in run['timeline'])
 
     [finding] = client.get('/api/v1/findings', params={'scan_id': run['scan_id']}).json()
@@ -218,3 +219,77 @@ def test_autopilot_overrules_a_refuted_lead_and_reports_nothing(client: TestClie
     limitations = next(section for section in report['sections'] if section['kind'] == 'limitations')
 
     assert 'proved nothing worth reporting' in limitations['body']
+
+
+def test_autopilot_redirects_a_goal_mid_run(client: TestClient, lab: Lab) -> None:
+    """
+    Changing a run's goal while it goes tells the research the new text
+    the same way the one it started with was told, and the report it
+    ends with reflects the latest goal, not the one it started with.
+    """
+
+    defaulted = client.put('/api/v1/scan-defaults', json={
+        'engines': ['crawler'], 'crawl': {'depth': 1, 'max_pages': 5}, 'access': {'enabled': False}, 'http': {'timeout': 5},
+    })
+
+    assert defaulted.status_code == 200, defaulted.text
+
+    provider = create_provider(client)
+    set_grants(client, provider['id'], preset='full_access')
+    mind = Mind({
+        'look':  [idea()],
+        'check': [call('check_verdict', verdict='refuted', reason='These are public samples, not customer data.')],
+    })
+    client.app.state.container.providers.state.adapter_factory = lambda _kind, _config: mind
+
+    assert client.put(MODEL, json={'provider_id': provider['id'], 'confirm_sharing': True}).json()['ready'] is True
+
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()['id']
+    mind.scripts['test'] = [
+        call('test_send', method='GET', url=f'{lab.url}/invoices?id=2', why='See whether invoice 2 is shown'),
+        call(
+            'hypothesis_verdict', verdict='confirmed', reason='Invoice 2 came back without signing in.', impact='Anybody reads every invoice.',
+            proof={
+                'request': {'method': 'GET', 'url': f'{lab.url}/invoices?id=2'},
+                'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': ['customer-2']}],
+                'control': {'method': 'GET', 'url': f'{lab.url}/invoices?id=9'},
+            },
+        ),
+    ]
+
+    client.app.state.container.autopilot.poll_interval = 0.05
+    started = client.post(RUNS, json={'target_id': target, 'url': f'{lab.url}/', 'goal': 'Look for IDOR in the invoices'})
+
+    assert started.status_code == 202, started.text
+    run_id = started.json()['id']
+
+    told_first = wait_for(lambda: any(
+        entry['message'] == 'Told the research: Look for IDOR in the invoices' for entry in client.get(f'{RUNS}/{run_id}').json()['timeline']
+    ))
+
+    assert told_first
+    assert client.get(f'{RUNS}/{run_id}').json()['goal_applied'] is True
+
+    redirected = client.post(f'{RUNS}/{run_id}/goal', json={'goal': 'Also check for stored XSS'})
+
+    assert redirected.status_code == 200, redirected.text
+    assert redirected.json()['goal'] == 'Also check for stored XSS'
+    assert redirected.json()['goal_applied'] is False
+
+    told_second = wait_for(lambda: any(
+        entry['message'] == 'Told the research: Also check for stored XSS' for entry in client.get(f'{RUNS}/{run_id}').json()['timeline']
+    ))
+
+    assert told_second
+
+    run = wait(client, run_id)
+
+    assert run['status'] == 'completed', run.get('error')
+    assert run['goal'] == 'Also check for stored XSS'
+    assert run['goal_applied'] is True
+
+    report = client.get(f'/api/v1/reports/{run["report_id"]}').json()
+    limitations = next(section for section in report['sections'] if section['kind'] == 'limitations')
+
+    assert '**Goal:** Also check for stored XSS' in limitations['body']
+    assert 'Look for IDOR in the invoices' not in limitations['body']
