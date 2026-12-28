@@ -122,8 +122,8 @@ Beyond sending requests and reading answers, the research model has:
    explanation. When the proof has steps, the second look sees each step's
    response (the setup requests) before the final answer, so it can verify
    the setup worked — not just the final answer. The proof that backs a
-   confirmed finding is shown in the
-   Research tab: the steps that establish the state (when the proof has
+   confirmed finding is shown in the Research tab: the steps that establish
+   the state (when the proof has
    them), the request, the expect checks, and the control. Each step in
    the research log shows the request URL and the request and response
    body excerpts inline, so you can see what was sent and received
