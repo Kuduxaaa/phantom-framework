@@ -1480,9 +1480,10 @@ class Work:
         else:
             answers = '\n\n'.join(f'{name} ({desc}):\n{json.dumps(shown(flow), default=str)}' for name, flow, desc in zip(names, repeated, descs))
 
+        test_material = await self.test_material(row.url)
         role = Role(self, CHECK, (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat it allows: {claim.impact}\n'
-            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\n{await self.accounts()}'
+            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\n{test_material}\n\n{await self.accounts()}'
         ), row)
         handle = await self.turn(role, f'Check: {row.statement}')
         judged = role.verdict

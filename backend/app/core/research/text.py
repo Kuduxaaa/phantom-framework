@@ -46,7 +46,7 @@ Now: check one claim, on your own. You see the claim, the proof Phantom repeated
 - Phantom already established that the proof repeats and its control does not. Your question is whether it means what the claim says.
 - When the proof has steps, you see each step's response (setup requests like login or token fetch) before the final answer. Verify the setup worked — a login that returned 401, or a token that was not captured, means the proof does not establish what it claims.
 - Look for the dull explanation first: public data, the same account, a cached or generic page, text that is escaped where it appears.
-- Send a request of your own when it would settle that.
+- Send a request of your own when it would settle that. You have the endpoint's forms, parameter values, reflection map, timing baselines, and signature coverage — use them to craft a well-formed request that would disprove the claim.
 - Decide with check_verdict: confirmed only when the answers show the claimed problem and its effect.
 """,
 }

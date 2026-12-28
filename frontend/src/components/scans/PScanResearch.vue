@@ -148,7 +148,8 @@ async function say(): Promise<void> {
                 <p>{{ plainRefs(step.why) }}<code v-if="step.outcome && step.kind !== 'verdict'">{{ step.outcome }}</code></p>
                 <template v-if="step.request_url || step.response_excerpt">
                   <div class="p-research__step-bodies">
-                    <code v-if="step.request_url" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</code>
+                    <RouterLink v-if="step.flow_id && step.request_url" :to="{ path: '/proxy', query: { flow: String(step.flow_id) } }" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</RouterLink>
+                    <code v-else-if="step.request_url" class="p-research__step-request">{{ step.request_method || 'GET' }} {{ step.request_url }}</code>
                     <code v-if="step.request_excerpt" class="p-research__step-body">{{ step.request_excerpt.slice(0, 500) }}</code>
                     <code v-if="step.response_excerpt" class="p-research__step-body">{{ step.response_excerpt.slice(0, 500) }}</code>
                   </div>
