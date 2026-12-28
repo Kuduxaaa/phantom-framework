@@ -1581,7 +1581,7 @@ def test_the_check_prompt_explains_step_responses_for_multi_step_proofs() -> Non
     assert 'setup' in prompt.lower(), 'the CHECK prompt tells the model to verify the setup worked'
 
 
-def test_the_model_can_encode_values(client: TestClient, lab: Lab) -> None:
+def test_the_encode_function_works_end_to_end(client: TestClient, lab: Lab) -> None:
     # The encode function works: base64, md5, and a random canary.
     from app.core.research.functions import parsed
 
