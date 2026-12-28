@@ -283,6 +283,16 @@ with known vulnerabilities in its lock files. The archive is read in memory:
 it is not kept, unpacked to disk or run, and the code never leaves your
 computer. Choosing a file previews what it found before anything is saved.
 
+When the code is Python and names its routes with a Flask or FastAPI
+decorator (`@app.route(...)`, `@app.get(...)`, `@router.api_route(...)`
+with a literal `methods=`), the check also compares them against what a
+scan or the proxy has already reached on the chosen target, and notes a
+route not yet reached or an endpoint that answers but matches no route in
+the code. A route named dynamically, a decorator this does not recognise,
+and every other language are left out rather than guessed at; the note says
+nothing at all when no route was read, so silence never reads as full
+coverage.
+
 The same checks run on a Git repository, from the modal's **Git repository**
 tab: add one inline, pick a branch, tag or commit, and it previews before
 saving, the same as a zip. The repository is cloned bare and without a

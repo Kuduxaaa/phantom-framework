@@ -47,6 +47,7 @@ from app.services.assets.sync_service import AssetSyncService
 from app.services.cve_library import CveLibrary
 from app.services.dependency_check import dependency_rows, package_rows, sbom_rows
 from app.services.finding_service import FindingService, cvss_columns, scope_values
+from app.services.route_check import endpoints_on, route_notes
 from app.services.setting_service import SettingService
 from app.services.version_check import version_rows
 
@@ -373,6 +374,10 @@ class FindingTransferService(FindingService):
         request data in dangerous calls of its Python, PHP, JavaScript and Java, and packages with known vulnerabilities.
         `commit` names the exact commit this came from, for a Git source;
         left out for an uploaded zip, which has no such thing to cite.
+        When the archive holds Python Flask or FastAPI routes, compares
+        them against what a scan or the proxy has already reached on
+        `target_id` and notes a route not yet reached or an endpoint
+        that matches none the check found.
 
         Raises:
             PermissionDeniedError: Inside an agent call.
@@ -404,6 +409,12 @@ class FindingTransferService(FindingService):
 
         if found.skipped:
             notes.append(f'{found.skipped:,} files were too large or unreadable and were not checked')
+
+        if found.routes:
+            target = await self.session.get(Target, target_id)
+
+            if target is not None:
+                notes.extend(route_notes(found.routes, await endpoints_on(self.session, target.identifier)))
 
         if len(rows) > MAX_IMPORT_ROWS:
             notes.append(f'Only the first {MAX_IMPORT_ROWS:,} of {len(rows):,} results are kept')

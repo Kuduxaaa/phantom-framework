@@ -2,8 +2,11 @@
 A project's source code as a zip (`docs/guides/findings.md`, "Source
 code"): credentials left in its files, request data that reaches a
 dangerous call in its Python (`pyflow.py`), PHP (`phpflow.py`),
-JavaScript (`jsflow.py`) and Java (`javaflow.py`) code, and the packages
-its lock files pin or its bills of materials name.
+JavaScript (`jsflow.py`) and Java (`javaflow.py`) code, the packages
+its lock files pin or its bills of materials name, and the Flask or
+FastAPI routes its Python defines (`routes.py`) — not a finding by
+itself, read so `app/services/finding_transfer.py` can compare it
+against what a scan has actually reached.
 
 The archive is read in memory, entry by entry and within limits; nothing
 is written to disk or run. A found credential is kept only as a hint of
@@ -30,6 +33,7 @@ from app.core.findings.formats.javaflow import java_flows
 from app.core.findings.formats.jsflow import js_flows
 from app.core.findings.formats.phpflow import php_flows
 from app.core.findings.formats.pyflow import Kind, python_flows
+from app.core.findings.formats.routes import python_routes
 from app.core.redaction import redact_text
 from app.core.redaction.patterns import FORMATS
 
@@ -84,11 +88,13 @@ HARDCODED_CWE = 'CWE-798'
 @dataclass
 class Source:
     """
-    What the archive holds: finding rows, packages and what was checked.
+    What the archive holds: finding rows, packages, the Python web
+    routes it defines, and what was checked.
     """
 
     rows:      List[Dict[str, Any]] = field(default_factory=list)
     packages:  Set[Package] = field(default_factory=set)
+    routes:    List[Dict[str, Any]] = field(default_factory=list)
     checked:   int = 0
     skipped:   int = 0
     locks:     int = 0
@@ -302,6 +308,9 @@ def read_source(data: bytes, commit: Optional[str] = None) -> Source:
                     try:
                         found.rows.extend(flow_rows(path[:1000], text, flows, commit))
                         found.analysed[language] += 1
+
+                        if language == 'Python':
+                            found.routes.extend(python_routes(text, path[:1000]))
                     except ValueError:
                         found.unparsed[language] += 1
 

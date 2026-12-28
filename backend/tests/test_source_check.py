@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.findings.formats import source
-from tests.annotations_support import target
+from tests.annotations_support import seed_flows, target, workspace_url
 from tests.test_dependency_check import LOCK, osv
 from tests.test_sbom_check import BOM
 
@@ -74,6 +74,31 @@ def test_a_bill_of_materials_in_the_archive_is_matched(client: TestClient, works
 
     assert preview['notes'][0] == '2 files checked for secrets, 3 packages from 0 lock files, 1 bill of materials'
     assert osv['asked'][:2] == [['@scope/ok', 'lodash', 'old'], ['lodash']]
+
+
+def test_a_routes_notes_compare_the_code_to_what_was_reached(client: TestClient, workspace: dict, osv: dict) -> None:
+    host = target(client, '127.0.0.1')['id']
+    seed_flows(client, [{'host': '127.0.0.1', 'method': 'GET', 'path': '/users/42'}, {'host': '127.0.0.1', 'method': 'DELETE', 'path': '/gone'}])
+    assert client.post(f'{workspace_url()}/assets/sync').status_code == 200
+
+    project = {'app/views.py': "@app.route('/users/<int:id>')\ndef show(id):\n    pass\n\n@app.post('/orders')\ndef create():\n    pass\n"}
+    preview = client.post('/api/v1/findings/source', params={'target_id': host, 'dry_run': True}, files={'file': ('app.zip', archive(project))}).json()
+
+    assert preview['notes'][-3:] == [
+        '2 routes found in the code, 1 already reached by a scan or the proxy',
+        'Not yet reached: POST /orders',
+        'Answered but match no route the check found: DELETE /gone',
+    ]
+
+
+def test_no_route_note_is_said_when_the_code_holds_no_recognised_route(client: TestClient, workspace: dict, osv: dict) -> None:
+    host = target(client, '127.0.0.1')['id']
+    seed_flows(client, [{'host': '127.0.0.1', 'method': 'GET', 'path': '/x'}])
+    assert client.post(f'{workspace_url()}/assets/sync').status_code == 200
+
+    preview = client.post('/api/v1/findings/source', params={'target_id': host, 'dry_run': True}, files={'file': ('app.zip', archive({'app/x.py': 'x = 1\n'}))}).json()
+
+    assert not any('route' in note for note in preview['notes'])
 
 
 def test_an_archive_that_cannot_be_checked_is_refused(client: TestClient, workspace: dict, osv: dict, monkeypatch: pytest.MonkeyPatch) -> None:
