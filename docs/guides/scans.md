@@ -117,6 +117,24 @@ long digit runs first, so a parameter that merely echoes its value, or a page
 that changes on its own, is not mistaken for a hole. Nothing is read or
 written from the database.
 
+### NoSQL injection
+
+The NoSQL-injection engine is the scanner's own check for a JSON request
+body field reaching a MongoDB-style query; it needs no signature. For each
+top-level field of a JSON body seen in the proxy traffic (captured or
+imported) it sends the field's own value, then replaces it with a query
+operator instead of data: `{"$ne": null}`, which almost any value the field
+could hold answers true, against `{"$eq": <a value nothing has>}`, which
+nothing answers true. A field that steers a filter answers the two
+operators differently from each other and the first the same as the field's
+own value — a login that accepts `{"$ne": null}` in place of a username
+without ever checking the password it was given is the classic case. A
+malformed `$regex` (an unbalanced parenthesis) is also sent on its own; a
+database error it draws that the field's own value does not is reported the
+same way a SQL error is. This covers only a JSON body's own field; a
+query-string or form field tested as an operator needs an application's own
+array/bracket convention, which is not covered yet.
+
 ### Open redirect
 
 The open-redirect engine is the scanner's own check for a redirect a
