@@ -124,7 +124,25 @@ _EXTERNAL_NETWORK = Playbook(
 )
 
 
-PLAYBOOKS: Tuple[Playbook, ...] = (_WEB_APP, _API, _EXTERNAL_NETWORK)
+# --- supply chain -----------------------------------------------------------
+
+_SUPPLY_CHAIN = Playbook(
+    id    = 'supply-chain',
+    title = 'Supply-chain assessment',
+    description = 'Inventory the dependencies, build and release pipeline first, then assess the ways in — known-vulnerable components, dependency confusion and typosquatting, unsigned or mutable artifacts, and a poisonable CI/CD — and demonstrate, within scope, a path from one of them to code execution in the target.',
+    objectives = (
+        _objective('inventory', 'Inventory dependencies, registries, lockfiles and the build and release pipeline', 'reconnaissance', priority=9, produces=('sbom',)),
+        _objective('known-vulns', 'Triage known-vulnerable direct and transitive components against the inventory', 'reconnaissance', priority=7, required=('sbom',)),
+        _objective('confusion', 'Assess dependency confusion and typosquatting: unclaimed internal names, lookalikes, registry precedence', 'resource-development', priority=7, required=('sbom',), produces=('entry',)),
+        _objective('integrity', 'Assess artifact and build integrity: unsigned artifacts, mutable tags, unpinned versions, install-time scripts', 'resource-development', priority=6, required=('sbom',)),
+        _objective('pipeline', 'Assess the CI/CD pipeline as an entry point: exposed tokens, poisonable workflows, privileged runners, cache poisoning', 'initial-access', priority=6, required=('sbom',), produces=('entry',)),
+        _objective('compromise', 'Demonstrate a supply-chain path to code execution in the target, within scope and recorded as evidence', 'initial-access', priority=4, required=('entry',), produces=('foothold',)),
+        _objective('compose', 'Compose the supply-chain path from exposure to execution and report', 'impact', priority=1, blocked_by=('compromise',)),
+    ),
+)
+
+
+PLAYBOOKS: Tuple[Playbook, ...] = (_WEB_APP, _API, _EXTERNAL_NETWORK, _SUPPLY_CHAIN)
 
 _BY_ID: Dict[str, Playbook] = {playbook.id: playbook for playbook in PLAYBOOKS}
 
