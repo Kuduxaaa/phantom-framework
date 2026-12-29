@@ -48,15 +48,6 @@ class AttackRepository(BaseRepository[Attack]):
 
         return await self.count(Attack.status == AttackStatus.RUNNING.value)
 
-    async def running_ids(self) -> List[int]:
-        """
-        Ids of every attack stored as running.
-        """
-
-        result = await self.session.execute(select(Attack.id).where(Attack.status == AttackStatus.RUNNING.value))
-
-        return [int(row[0]) for row in result.all()]
-
     async def set_status(self, attack_id: int, status: AttackStatus, expected: Optional[List[AttackStatus]] = None, **values: Any) -> bool:
         """
         Change an attack's status with one statement.

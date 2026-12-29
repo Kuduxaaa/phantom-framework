@@ -67,14 +67,6 @@ OBJECT_KINDS: FrozenSet[str] = frozenset(KIND_RESOURCES)
 CONFIG_TYPES: FrozenSet[str] = frozenset({'enum', 'bool', 'int', 'string'})
 
 
-def category_label(key: str) -> str:
-    """
-    The label of a category id, the id itself when unknown.
-    """
-
-    return dict(CATEGORIES).get(key, key)
-
-
 def parse_grant(text: str) -> Optional[Tuple[Resource, Action]]:
     """
     A `resource.action` grant, when it is one the permission model can

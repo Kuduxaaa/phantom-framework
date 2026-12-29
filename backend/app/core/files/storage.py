@@ -113,20 +113,6 @@ class LocalStorage(StorageLayout):
 
         return Received(path=path, sha256=digest.hexdigest(), size=size, head=bytes(head))
 
-    async def receive_bytes(self, data: bytes, limit: int) -> Received:
-        """
-        Receive content already in memory.
-        """
-
-        async def single() -> AsyncIterator[bytes]:
-            """
-            The content as one piece.
-            """
-
-            yield data
-
-        return await self.receive(single(), limit)
-
     async def received_bytes(self, received: Received) -> bytes:
         """
         The whole of received content, for small text that becomes a note.

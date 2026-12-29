@@ -2,7 +2,7 @@
 Tag queries.
 """
 
-from typing import Dict, Iterable, List, Optional, Set
+from typing import Dict, Iterable, List, Optional
 
 from sqlalchemy import func, select
 
@@ -68,13 +68,6 @@ class TagRepository(BaseRepository[Tag]):
             return []
 
         return await self.list(Tag.id.in_(ids), order_by=(Tag.id,))
-
-    async def ids_of_workspace(self, tag_ids: Iterable[int]) -> Set[int]:
-        """
-        The ids among the given ones that are tags of a workspace.
-        """
-
-        return {tag.id for tag in await self.of_workspace(tag_ids)}
 
     async def name_taken(self, name: str, exclude_id: Optional[int] = None) -> bool:
         """

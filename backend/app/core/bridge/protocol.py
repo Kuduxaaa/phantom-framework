@@ -36,17 +36,6 @@ MAX_LEASE_SECONDS = 3600
 DEFAULT_MAX_ATTEMPTS = 3
 
 
-class SenderKind(str, Enum):
-    """
-    Who wrote a message.
-    """
-
-    USER     = 'user'
-    AGENT    = 'agent'
-    PROVIDER = 'provider'
-    SYSTEM   = 'system'
-
-
 class MessageType(str, Enum):
     """
     What a message is. `reasoning` is a model provider's visible thinking,

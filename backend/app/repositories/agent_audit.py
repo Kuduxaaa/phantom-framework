@@ -64,19 +64,6 @@ class AgentAuditRepository(BaseRepository[AgentAudit]):
             select(AgentAudit).where(*conditions).order_by(AgentAudit.id.desc()).limit(where.limit + 1)
         )
 
-    async def failures_since(self, agent_id: int, since: datetime) -> int:
-        """
-        Denied or failed operations of an agent since a time.
-        """
-
-        query = select(func.count()).select_from(AgentAudit).where(
-            AgentAudit.agent_id == agent_id,
-            AgentAudit.created_at >= since,
-            AgentAudit.outcome != 'ok',
-        )
-
-        return int((await self.session.execute(query)).scalar_one())
-
     async def prune(self, keep: int, older_than: datetime) -> int:
         """
         Delete rows beyond the newest `keep`, and rows older than a time,

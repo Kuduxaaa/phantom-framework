@@ -34,16 +34,6 @@ class TaskCreate(BridgeBody):
     sensitive:         bool = False
 
 
-class TaskProgressValue(BaseModel):
-    """
-    How far a task is.
-    """
-
-    percent: Optional[float] = Field(default=None, ge=0, le=100)
-    text:    Optional[str] = Field(default=None, max_length=2000)
-    plan:    Optional[List[PlanStep]] = None
-
-
 class TaskError(BaseModel):
     """
     Why a task failed.
