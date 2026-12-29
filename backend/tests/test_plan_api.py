@@ -95,6 +95,31 @@ def test_dispatch_with_nothing_ready_is_a_409(client: TestClient, workspace: dic
     assert client.post(f'{BASE}/{plan_id}/dispatch', json={'expected_revision': 2}).status_code == 409
 
 
+def test_attack_paths_compose_the_chain(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'sqli', 'title': 'SQL injection', 'produces_fact_ids': ['creds']},
+        {'key': 'idor', 'title': 'Authenticated IDOR', 'prereqs': {'required_fact_ids': ['creds']}},
+    ]}).json()['id']
+
+    # Prove both links and carry the fact between them.
+    client.put(f'{BASE}/{plan_id}/objectives/sqli', json={'status': 'active', 'expected_revision': 1}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/sqli', json={'status': 'completed', 'outcome': 'finding', 'evidence_path': '/workspace/sqli.json', 'expected_revision': 2}).raise_for_status()
+    client.post(f'{BASE}/{plan_id}/facts', json={'fact_key': 'creds', 'producer_key': 'sqli', 'evidence_path': '/workspace/creds.json', 'expected_revision': 3}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/idor', json={'status': 'active', 'expected_revision': 4}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/idor', json={'status': 'completed', 'outcome': 'finding', 'evidence_path': '/workspace/idor.json', 'expected_revision': 5}).raise_for_status()
+
+    paths = client.get(f'{BASE}/{plan_id}/attack-paths')
+    assert paths.status_code == 200
+
+    body = paths.json()
+    assert len(body['paths']) == 1
+
+    chain = body['paths'][0]
+    assert chain['terminal'] == 'idor'
+    assert [link['objective'] for link in chain['links']] == ['sqli', 'idor']
+    assert chain['links'][1]['via_facts'] == ['creds']
+
+
 def test_a_malformed_graph_is_a_422(client: TestClient, workspace: dict) -> None:
     response = client.post(BASE, json={'objectives': [
         {'key': 'a', 'title': 'A', 'prereqs': {'blocked_by': ['ghost']}},

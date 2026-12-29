@@ -457,6 +457,25 @@ export interface AttackCreate {
   options?: RunOptionsSpec
 }
 
+export interface AttackPath {
+  length: number
+  terminal: string
+  links?: AttackPathLink[]
+}
+
+export interface AttackPathLink {
+  objective: string
+  title: string
+  outcome: string
+  evidence_path: string
+  via_facts?: string[]
+}
+
+export interface AttackPathsRead {
+  plan_id: number
+  paths?: AttackPath[]
+}
+
 export interface AttackRead {
   id: number
   name: string

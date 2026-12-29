@@ -142,6 +142,24 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return (await services.plan.dispatch(plan_id, DispatchRequest(expected_revision=expected_revision))).model_dump(mode='json')
 
+    @toolkit.tool('plan_attack_paths', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_attack_paths(plan_id: PlanId) -> Dict[str, Any]:
+        """
+        The attack paths the plan composes: chains of two or more proven
+        objectives (findings or objectives met) linked by a fact one carried
+        to the next, or by an explicit prerequisite — longest first. Each
+        link carries its evidence and the facts it received, which is how a
+        chain such as SQL injection -> extracted credentials -> authenticated
+        IDOR is shown composing into a higher-severity outcome.
+
+        Returns:
+            {plan_id, paths: [{length, terminal, links: [{objective, title,
+            outcome, evidence_path, via_facts}]}]}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.attack_paths(plan_id)).model_dump(mode='json')
+
     @toolkit.tool('plan_advance', requires=(Resource.TESTING, Action.EXECUTE))
     async def plan_advance(
         plan_id:           PlanId,
