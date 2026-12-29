@@ -10,7 +10,7 @@ before it is sent:
   move the request to another virtual host out of scope;
 - for an attack an agent created or started, the workstation's own
   settings, retention, prune and MCP endpoints on a loopback address are
-  refused, exactly like an agent's replay (`app.mcp.guards`); the path is
+  refused, exactly like an agent's replay (`app.core.workstation`); the path is
   also checked after resolving dot segments and percent-encoding, since
   a payload controls it.
 
@@ -26,7 +26,7 @@ from app.core.exceptions import PermissionDeniedError
 from app.core.intruder import OutgoingRequest
 from app.core.scope import ScopePolicy
 from app.core.scope_resolve import resolved_refusal
-from app.mcp.guards import refuse_workstation_control
+from app.core.workstation import refuse_workstation_control
 
 
 def normalized(url: str) -> str:

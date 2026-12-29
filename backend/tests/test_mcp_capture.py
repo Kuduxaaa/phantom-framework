@@ -15,7 +15,7 @@ from mcp import Client
 
 from app.core.exceptions import PermissionDeniedError
 from app.core.redaction import agent_call
-from app.mcp.guards import refuse_workstation_control
+from app.core.workstation import refuse_workstation_control
 from app.schemas.retention import RetentionPolicy
 from app.services.capture import RetentionService
 from tests.agent_support import issue_token
@@ -139,7 +139,7 @@ def test_agents_cannot_reach_the_api_by_any_spelling_of_this_machine() -> None:
 
     import socket
 
-    from app.mcp.guards import interface_addresses
+    from app.core.workstation import interface_addresses
 
     urls = [
         'http://127.0.0.1:8000/api/v1/connections/tokens',

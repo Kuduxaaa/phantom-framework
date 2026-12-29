@@ -25,7 +25,7 @@ from app.core.agents.egress import LOCAL_CLASSES, classify, literal_address
 from app.core.config_key import config_fernet
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.webhooks import EVENTS, new_secret
-from app.mcp.guards import is_loopback
+from app.core.workstation import is_loopback
 from app.models.webhook import Webhook, WebhookDelivery
 from app.schemas.webhook import DeliveryRead, WebhookCreate, WebhookRead, WebhookSecret, WebhookUpdate
 from app.services.providers.validation import Authorised, checked_endpoint

@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.findings.formats.lockfiles import packages_of
-from app.services import dependency_check
+from app.core.findings import osv as lookups
 from tests.annotations_support import target
 
 
@@ -56,7 +56,7 @@ def osv(monkeypatch: pytest.MonkeyPatch) -> dict:
 
         return httpx.Response(200, json={'results': [pages.get((item['package']['name'], item.get('page_token')), {}) for item in queries]})
 
-    monkeypatch.setattr(dependency_check, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    monkeypatch.setattr(lookups, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
 
     return state
 

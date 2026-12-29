@@ -33,7 +33,7 @@ from app.core.repeater.limits import MAX_SENDS_PER_TAB
 from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.core.wire_url import wire_target
-from app.mcp.guards import refuse_workstation_control
+from app.core.workstation import refuse_workstation_control
 from app.models import FlowSource, ProxyFlow, RepeaterSend, RepeaterTab, SendStatus, Workspace
 from app.repositories import ProxyFlowRepository
 from app.runtime.flows import detail, flow_values, summary

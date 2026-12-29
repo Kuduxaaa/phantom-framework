@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.exceptions import PermissionDeniedError
-from app.mcp.guards import refuse_workstation_control
+from app.core.workstation import refuse_workstation_control
 from tests.agent_support import issue_token
 from tests.annotations_support import annotate, seed_flows, tag, target, scoped_workspace, workspace_url
 from tests.capture_support import stored_flows

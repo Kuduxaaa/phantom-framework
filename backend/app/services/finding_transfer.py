@@ -43,7 +43,7 @@ from app.schemas.finding import FindingCreate
 from app.schemas.finding_transfer import MAX_IMPORT_ROWS, ExportReview, ExportReviewItem, FindingImport, FindingImportResult, ImportPreview, ImportRowError
 from app.services.assets.sync_service import AssetSyncService
 from app.services.cve_library import CveLibrary
-from app.services.dependency_check import dependency_rows, package_rows, sbom_rows
+from app.core.findings.osv import dependency_rows, package_rows, sbom_rows
 from app.services.finding_service import FindingService, cvss_columns, scope_values
 from app.services.guards import user_only
 from app.services.route_check import endpoints_on, route_notes

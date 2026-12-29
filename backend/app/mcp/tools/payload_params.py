@@ -7,7 +7,7 @@ from typing import Annotated, List, Optional
 from pydantic import Field
 
 from app.core.exceptions import InvalidValueError
-from app.mcp.restore import PLACEHOLDER
+from app.core.redaction.restore import PLACEHOLDER
 
 CollectionId = Annotated[int, Field(description='Payload collection id (from payload_collection_list).')]
 

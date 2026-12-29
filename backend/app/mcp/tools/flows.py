@@ -18,8 +18,8 @@ from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_
 from app.core.exceptions import PermissionDeniedError
 from app.core.redaction import redact_bytes
 from app.mcp.disclosure import RevealSecrets
-from app.mcp.guards import refuse_workstation_control
-from app.mcp.restore import keeps_body, keeps_headers, refuse_moved_credentials, refuse_placeholders, restore_body, restore_headers
+from app.core.workstation import refuse_workstation_control
+from app.core.redaction.restore import keeps_body, keeps_headers, refuse_moved_credentials, refuse_placeholders, restore_body, restore_headers
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.flow_views import BODY_BYTES, BODY_BYTES_MAX, BODY_CHARS, body_mime, flow_result
 from app.mcp.tools.params import BodyChars, FlowId, TextArgument

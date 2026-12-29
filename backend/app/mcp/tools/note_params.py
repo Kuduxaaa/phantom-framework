@@ -8,7 +8,7 @@ from pydantic import Field
 
 from app.core.exceptions import InvalidValueError
 from app.core.notes.limits import MAX_TAGS_PER_NOTE
-from app.mcp.restore import PLACEHOLDER
+from app.core.redaction.restore import PLACEHOLDER
 
 
 NoteId = Annotated[int, Field(description='Note id within the workspace (from note_list).')]
