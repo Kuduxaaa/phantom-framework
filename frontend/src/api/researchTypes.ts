@@ -30,6 +30,7 @@ export interface ResearchRef {
 export interface ProofRequest {
   method:      string
   url:         string
+  headers:     string | null
   body:        string | null
   status_code: number | null
 }

@@ -1800,6 +1800,183 @@ def test_the_encode_function_works_end_to_end(client: TestClient, lab: Lab) -> N
     assert scan['status'] == 'completed', scan.get('error_message')
 
 
+def test_the_encode_function_supports_hmac_and_base64url() -> None:
+    """
+    The encode function supports HMAC (sha256, sha1, md5) and base64url
+    (encode and decode), so the model can test JWT signature manipulation,
+    webhook forgery, and API signature bypass without computing HMAC by
+    hand. LLMs cannot reliably compute HMAC by hand — it requires
+    inner/outer padding with XOR — and cannot correctly encode/decode
+    JWT parts with standard base64 (base64url uses different characters
+    and no padding).
+    """
+
+    import base64
+    import hashlib
+    import hmac as _hmac
+
+    from app.core.research.functions import parsed
+
+    # base64url encodes without padding, and round-trips back.
+    url_encoded = parsed('encode', {'operation': 'base64url', 'input': 'hello'})
+    assert url_encoded.input == 'hello'
+    expected = base64.urlsafe_b64encode(b'hello').decode().rstrip('=')
+    assert url_encoded.operation == 'base64url'
+    # We can't assert the result here because parsed() returns the model,
+    # not the result — the handler runs at turn time. But we can assert the
+    # operation parses, and that base64url_decode parses the inverse.
+
+    url_decoded = parsed('encode', {'operation': 'base64url_decode', 'input': expected})
+    assert url_decoded.operation == 'base64url_decode'
+    assert url_decoded.input == expected
+
+    # HMAC operations parse and require a key.
+    hmac256 = parsed('encode', {'operation': 'hmac_sha256', 'input': 'hello', 'key': 'secret'})
+    assert hmac256.operation == 'hmac_sha256'
+    assert hmac256.key == 'secret'
+
+    hmac1 = parsed('encode', {'operation': 'hmac_sha1', 'input': 'hello', 'key': 'secret'})
+    assert hmac1.operation == 'hmac_sha1'
+
+    hmac_md5 = parsed('encode', {'operation': 'hmac_md5', 'input': 'hello', 'key': 'secret'})
+    assert hmac_md5.operation == 'hmac_md5'
+
+    # hmac_* without a key raises — the model gets a clear error instead
+    # of a wrong result.
+    try:
+        parsed('encode', {'operation': 'hmac_sha256', 'input': 'hello'})
+        assert False, 'hmac_sha256 without a key should raise'
+    except ValueError:
+        pass
+
+    # hmac_*_base64url operations parse and require a key — these compute
+    # the HMAC and return the base64url-encoded binary digest directly,
+    # without the hex intermediate. This is what JWT HS256 needs:
+    # base64url(HMAC-SHA256(secret, header.payload)). hex_decode fails on
+    # binary data (UTF-8), so the model cannot go hex → bytes → base64url
+    # itself.
+    hmac256_url = parsed('encode', {'operation': 'hmac_sha256_base64url', 'input': 'hello', 'key': 'secret'})
+    assert hmac256_url.operation == 'hmac_sha256_base64url'
+    assert hmac256_url.key == 'secret'
+
+    hmac1_url = parsed('encode', {'operation': 'hmac_sha1_base64url', 'input': 'hello', 'key': 'secret'})
+    assert hmac1_url.operation == 'hmac_sha1_base64url'
+
+    hmac_md5_url = parsed('encode', {'operation': 'hmac_md5_base64url', 'input': 'hello', 'key': 'secret'})
+    assert hmac_md5_url.operation == 'hmac_md5_base64url'
+
+    # hmac_*_base64url without a key raises.
+    try:
+        parsed('encode', {'operation': 'hmac_sha256_base64url', 'input': 'hello'})
+        assert False, 'hmac_sha256_base64url without a key should raise'
+    except ValueError:
+        pass
+
+
+def test_the_test_prompt_mentions_hmac_and_base64url() -> None:
+    """
+    The TEST prompt now mentions HMAC and base64url in the encode
+    description — so the model knows encode supports them and will think
+    to use them for JWT manipulation, webhook forgery, and API signature
+    bypass. Without this the prompt text said 'base64, URL-encode, hex,
+    a hash, or a random canary' and the model formed its strategy without
+    knowing HMAC or base64url existed, even though they were in the tool
+    schema.
+    """
+
+    from app.core.research.text import role_text
+
+    prompt = role_text('test')
+
+    assert 'hmac_sha256' in prompt, 'the TEST prompt mentions hmac_sha256'
+    assert 'base64url' in prompt, 'the TEST prompt mentions base64url'
+    assert 'hmac_sha256_base64url' in prompt, 'the TEST prompt mentions hmac_sha256_base64url for JWT signatures'
+
+
+def test_the_check_brief_includes_confirm_if_and_refute_if(client: TestClient, lab: Lab) -> None:
+    """
+    The CHECK brief now includes the hypothesis's confirm_if and refute_if
+    so the CHECK model can design a disproof test against the hypothesis's
+    own criteria. Without this the CHECK model had to infer the disproof
+    criteria from the proof JSON alone, which shows what was checked
+    (affirmative) but not what would disprove it (negative). It does NOT
+    include `because` (why the hypothesis was suspected) — the CHECK model
+    must independently verify the claim, not be biased by why it was
+    suspected.
+    """
+
+    site = bench(client, lab, look=[idea('Invoices are shown to anybody')], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    checked = site.mind.text('check')
+
+    assert 'What would prove it:' in checked, 'the CHECK brief includes confirm_if'
+    assert 'What would disprove it:' in checked, 'the CHECK brief includes refute_if'
+    # `because` is NOT in the CHECK brief — the CHECK model judges only
+    # the proof, not why the hypothesis was suspected.
+    assert 'Why it was suspected:' not in checked, 'the CHECK brief does not include because'
+
+
+def test_the_look_brief_shows_requests_left(client: TestClient, lab: Lab) -> None:
+    """
+    The LOOK brief now shows 'Requests left for the whole scan' — the LOOK
+    model uses the scan's request budget for exploration (up to 25 GET
+    requests) and decides how many hypotheses to add (each will consume
+    requests during TEST). Without this it didn't know how many requests
+    remained — the TEST and CHECK briefs showed it, but the LOOK brief
+    didn't. With a tight budget the LOOK model might waste requests on
+    exploration and add too many hypotheses to test; with a generous
+    budget it might be too conservative.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    looked = site.mind.text('look')
+
+    assert 'Requests left for the whole scan' in looked, 'the LOOK brief shows requests left'
+
+
+def test_the_proof_stores_request_headers_in_the_finding(client: TestClient, lab: Lab) -> None:
+    """
+    The proof's request headers are now stored in the finding's evidence
+    and shown in the UI — so the user can see the headers that demonstrated
+    the vulnerability (Authorization, X-Webhook-Signature, Content-Type,
+    custom headers) without clicking through to the proxy flow. For
+    header-based vulnerabilities (JWT bypass, webhook forgery, header
+    injection) the headers ARE the attack vector. Without this the finding
+    stored the method, URL, body and status but lost the headers.
+    """
+
+    site = bench(client, lab, look=[idea('Invoices are shown to anybody')], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), headers={'X-Test-Header': 'custom-value'}, why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(headers={'X-Test-Header': 'custom-value'}),
+    ]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    found = site.research(scan_id)
+    [row] = found['hypotheses']
+
+    # The headers are stored in the finding's evidence and shown in the UI.
+    assert row['proof']['request']['headers'] is not None, 'the proof request headers are stored'
+    assert 'X-Test-Header' in row['proof']['request']['headers'], 'the X-Test-Header header is stored'
+    assert 'custom-value' in row['proof']['request']['headers'], 'the header value is stored'
+
+
 def test_two_undecided_test_turns_do_not_halt_the_whole_research(client: TestClient, lab: Lab) -> None:
     """
     Two consecutive undecided TEST turns should not halt the entire

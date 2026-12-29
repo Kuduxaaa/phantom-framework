@@ -157,6 +157,26 @@ def body_of(request: Request) -> Optional[str]:
     return None
 
 
+def _headers_of(request: Request) -> Optional[str]:
+    """
+    The request headers as a single string, redacted, so the finding's
+    evidence keeps the headers that demonstrated the vulnerability
+    (Authorization, X-Webhook-Signature, Content-Type, custom headers).
+    Without this the finding stores the method, URL, body and status but
+    loses the headers — and for header-based vulnerabilities (JWT bypass,
+    webhook forgery, header injection) the headers ARE the attack vector.
+    Returns None when the request has no headers, so the schema's optional
+    field stays null and the UI hides the line.
+    """
+
+    if not request.headers:
+        return None
+
+    lines = [f'{name}: {value}' for name, value in request.headers.items()]
+
+    return redact_text('\n'.join(lines))[:4000] or None
+
+
 def told(row: ScanHypothesis) -> str:
     """
     A hypothesis in a line, for a model. A confirmed hypothesis names its
@@ -652,6 +672,13 @@ class Role:
             if op == 'base64_decode':
                 return {'result': _base64.b64decode(text.encode()).decode()}
 
+            if op == 'base64url':
+                return {'result': _base64.urlsafe_b64encode(text.encode()).decode().rstrip('=')}
+
+            if op == 'base64url_decode':
+                padding = 4 - (len(text) % 4)
+                return {'result': _base64.urlsafe_b64decode((text + '=' * padding).encode()).decode()}
+
             if op == 'url_encode':
                 return {'result': quote(text, safe='')}
 
@@ -672,6 +699,32 @@ class Role:
 
             if op == 'sha256':
                 return {'result': _hashlib.sha256(text.encode()).hexdigest()}
+
+            if op == 'hmac_sha256':
+                return {'result': _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.sha256).hexdigest()}
+
+            if op == 'hmac_sha1':
+                return {'result': _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.sha1).hexdigest()}
+
+            if op == 'hmac_md5':
+                return {'result': _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.md5).hexdigest()}
+
+            # HMAC → base64url: the binary digest directly as base64url,
+            # without the hex intermediate. This is what JWT HS256 needs:
+            # base64url(HMAC-SHA256(secret, header.payload)). hex_decode
+            # fails on binary data (UTF-8), so the model cannot go hex →
+            # bytes → base64url itself.
+            if op == 'hmac_sha256_base64url':
+                digest = _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.sha256).digest()
+                return {'result': _base64.urlsafe_b64encode(digest).decode().rstrip('=')}
+
+            if op == 'hmac_sha1_base64url':
+                digest = _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.sha1).digest()
+                return {'result': _base64.urlsafe_b64encode(digest).decode().rstrip('=')}
+
+            if op == 'hmac_md5_base64url':
+                digest = _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.md5).digest()
+                return {'result': _base64.urlsafe_b64encode(digest).decode().rstrip('=')}
 
             if op == 'rand_text_alphanumeric':
                 alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -1448,7 +1501,7 @@ class Work:
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
         ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? For each confirmed finding, consider whether the same vulnerability applies to a related endpoint, parameter, or encoding — if so, add it as a hypothesis that follows from the confirmed one. Add it, naming the hypotheses it came from. If not, say so and stop.'
-        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
         await self.progress()
@@ -1609,8 +1662,15 @@ class Work:
         counts = list(before_counts) if before_counts else [0, 0, 0]
         matrix = await check_matrix(claim.proof.expect, repeated, self.oob, counts)
         matrix_text = '\n'.join(f'- {row["check"]}: first {"yes" if row["held"][0] else "no"}, second {"yes" if row["held"][1] else "no"}, control {"yes" if row["held"][2] else "no"}' for row in matrix) or '- no checks'
+        # The CHECK model sees the hypothesis's own success/failure
+        # criteria (confirm_if/refute_if) so it can design a disproof test
+        # against the hypothesis's own criteria. It does NOT see `because`
+        # (why the hypothesis was suspected) — the CHECK model must
+        # independently verify the claim, not be biased by why it was
+        # suspected. The TEST model saw `because` when forming the proof;
+        # the CHECK model judges only the proof.
         role = Role(self, CHECK, (
-            f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat it allows: {claim.impact}\n'
+            f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat would prove it: {row.confirm_if}\nWhat would disprove it: {row.refute_if}\nWhat it allows: {claim.impact}\n'
             f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\n{test_material}\n\n{await self.accounts()}\n\nRequests left for the whole scan: {self.sender.left}'
         ), row)
         handle = await self.turn(role, f'Check: {row.statement}')
@@ -1671,14 +1731,14 @@ class Work:
             remediation  = claim.remediation,
             confidence   = 'firm',
             evidence     = {
-                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': request_status, 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
+                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': request_status, 'headers': _headers_of(request), 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
                 'total_matches': 1,
                 'hypothesis_id': row.id,
                 'because':       row.because,
                 'checked':       reason,
                 'expect':        [item.model_dump() for item in claim.proof.expect],
-                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control_status},
-                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first_step_flows[index].status_code if index < len(first_step_flows) else None} for index, step in enumerate(claim.proof.steps or [])],
+                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'headers': _headers_of(claim.proof.control), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control_status},
+                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'headers': _headers_of(step.request), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first_step_flows[index].status_code if index < len(first_step_flows) else None} for index, step in enumerate(claim.proof.steps or [])],
                 'matrix':       [{'check': row['check'], 'held': row['held']} for row in matrix] if matrix else [],
                 'flow_ids':      [flow.id for flow in flows] + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else [flow.id for flow in flows],
             },

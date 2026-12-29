@@ -4,7 +4,7 @@ Schemas of a scan's research stage (`docs/guides/scan-research.md`).
 
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, field_validator
 
 from app.schemas.bridge.tasks import ApprovalRead
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
@@ -19,13 +19,28 @@ class ProofRequestRead(ReadSchema):
     """
     The request of a proof, as the user reads it. The status code is
     what this request returned — so the user can see the proof's outcome
-    alongside its setup, not just what was sent.
+    alongside its setup, not just what was sent. The headers are the
+    request headers that demonstrated the vulnerability (Authorization,
+    X-Webhook-Signature, Content-Type, custom headers) — for header-based
+    vulnerabilities the headers ARE the attack vector.
     """
 
     method:      str
     url:         str
+    headers:     Optional[str] = None
     body:        Optional[str] = None
     status_code: Optional[int] = None
+
+    @field_validator('headers', mode='before')
+    @classmethod
+    def _coerce_headers(cls, value: Any) -> Any:
+        # HypothesisRead.model_validate(row) maps the hypothesis's proof
+        # (a Request model with headers as a dict) to ProofRequestRead.
+        # Coerce a dict to a string before validation so the mapping works.
+        if isinstance(value, dict):
+            return '\n'.join(f'{name}: {val}' for name, val in value.items()) or None
+
+        return value
 
 
 class ExpectCheckRead(ReadSchema):

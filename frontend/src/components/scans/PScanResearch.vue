@@ -125,6 +125,7 @@ async function say(): Promise<void> {
                       <li v-for="(step, index) in item.proof.steps" :key="index">
                         <code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code>
                         <span v-if="step.request.status_code" class="tok-status" :class="`tok-status-${String(step.request.status_code)[0]}`">{{ step.request.status_code }}</span>
+                        <code v-if="step.request.headers" class="p-research__proof-headers">{{ plainRefs(step.request.headers) }}</code>
                         <code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code>
                         <ul v-if="step.extractors.length" class="p-research__extractors">
                           <li v-for="ext in step.extractors" :key="ext.name"><code>→ {{ ext.name }}</code> <small>{{ t(`scans.research.proof.extractorTypes.${ext.type}`) }}: {{ ext.type === 'regex' ? ext.regex.join(', ') : ext.type === 'header' ? ext.header : ext.json_path.join(', ') }}</small></li>
@@ -134,7 +135,7 @@ async function say(): Promise<void> {
                   </dd>
                 </template>
                 <dt>{{ t('scans.research.proof.request') }}</dt>
-                <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><span v-if="item.proof.request.status_code" class="tok-status" :class="`tok-status-${String(item.proof.request.status_code)[0]}`">{{ item.proof.request.status_code }}</span><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
+                <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><span v-if="item.proof.request.status_code" class="tok-status" :class="`tok-status-${String(item.proof.request.status_code)[0]}`">{{ item.proof.request.status_code }}</span><code v-if="item.proof.request.headers" class="p-research__proof-headers">{{ plainRefs(item.proof.request.headers) }}</code><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
                 <dt>{{ t('scans.research.proof.expect') }}</dt>
                 <dd>
                   <ul class="p-research__checks">
@@ -142,7 +143,7 @@ async function say(): Promise<void> {
                   </ul>
                 </dd>
                 <dt>{{ t('scans.research.proof.control') }}</dt>
-                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><span v-if="item.proof.control.status_code" class="tok-status" :class="`tok-status-${String(item.proof.control.status_code)[0]}`">{{ item.proof.control.status_code }}</span><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
+                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><span v-if="item.proof.control.status_code" class="tok-status" :class="`tok-status-${String(item.proof.control.status_code)[0]}`">{{ item.proof.control.status_code }}</span><code v-if="item.proof.control.headers" class="p-research__proof-headers">{{ plainRefs(item.proof.control.headers) }}</code><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
                 <template v-if="item.proof.matrix.length">
                   <dt>{{ t('scans.research.proof.matrix') }}</dt>
                   <dd>
