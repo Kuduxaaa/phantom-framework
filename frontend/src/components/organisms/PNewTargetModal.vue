@@ -249,8 +249,10 @@ async function submit(): Promise<void> {
 .p-new-target__more {
   display: grid;
   gap: 10px;
-  align-content: start;
-  min-height: 58px;
+}
+
+.p-new-target__more:empty {
+  display: none;
 }
 
 .p-new-target__limit {

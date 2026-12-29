@@ -377,5 +377,9 @@ a.p-fdetail__chip:hover {
     gap: 28px;
     padding: 16px 16px 28px;
   }
+
+  .p-fdetail__badges time {
+    margin-left: 0;
+  }
 }
 </style>
