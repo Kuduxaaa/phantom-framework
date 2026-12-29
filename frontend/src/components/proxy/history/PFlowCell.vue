@@ -142,10 +142,6 @@ function statusClass(entry: ProxyEntry): string {
   color: var(--fg);
 }
 
-.p-flows__star:active {
-  transform: scale(0.86);
-}
-
 .p-flows__star.is-on {
   opacity: 1;
   color: var(--star);
@@ -201,6 +197,8 @@ function statusClass(entry: ProxyEntry): string {
 }
 
 .p-flows__host-name {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

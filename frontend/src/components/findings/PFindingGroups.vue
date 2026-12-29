@@ -99,6 +99,6 @@ function click(group: FindingGroup): void {
 
 .p-fgroups__path {
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: var(--t-sm);
 }
 </style>

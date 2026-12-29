@@ -22,13 +22,9 @@ const subject = computed<string>(() => {
 
 <template>
   <header class="p-workspace-hero">
-    <div class="p-workspace-hero__identity">
-      <div class="p-workspace-hero__text">
-        <h1>Overview</h1>
-        <p v-if="subject">
-          <span class="p-workspace-hero__domain">{{ subject }}</span>
-        </p>
-      </div>
+    <div class="p-workspace-hero__text">
+      <h1>Overview</h1>
+      <p v-if="subject">{{ subject }}</p>
     </div>
 
     <div class="p-workspace-hero__actions">
@@ -53,13 +49,6 @@ const subject = computed<string>(() => {
   flex-wrap: wrap;
 }
 
-.p-workspace-hero__identity {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
 .p-workspace-hero__text {
   min-width: 0;
 }
@@ -77,16 +66,8 @@ const subject = computed<string>(() => {
 }
 
 .p-workspace-hero__text p {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: var(--t-base);
-  color: var(--fg-subtle);
-}
-
-.p-workspace-hero__domain {
-  font-size: var(--t-md);
   color: var(--fg-subtle);
 }
 
@@ -99,14 +80,6 @@ const subject = computed<string>(() => {
 @media (max-width: 639.98px) {
   .p-workspace-hero {
     gap: 14px;
-  }
-
-  .p-workspace-hero__identity {
-    gap: 12px;
-  }
-
-  .p-workspace-hero__text h1 {
-    font-size: var(--t-2xl);
   }
 
   .p-workspace-hero__actions {

@@ -37,9 +37,8 @@
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--t-2xl);
+  font-size: var(--t-xl);
   font-weight: 500;
-  letter-spacing: -0.02em;
   line-height: 1.35;
 }
 

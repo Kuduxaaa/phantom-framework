@@ -123,7 +123,7 @@ function keep(): void {
           <span class="p-trow__name">
             <PTargetTypeGlyph :type="target.target_type" />
             <span>
-              <strong>{{ target.identifier }}<template v-if="port.only.value">:{{ port.only.value }}</template><span v-else-if="port.every.value" class="p-any-port">any port</span></strong>
+              <strong class="p-wire">{{ target.identifier }}<template v-if="port.only.value">:{{ port.only.value }}</template><span v-else-if="port.every.value" class="p-any-port">any port</span></strong>
               <small v-if="about" :title="about">{{ about }}</small>
             </span>
           </span>
@@ -151,7 +151,7 @@ function keep(): void {
 <style scoped>
 .p-trow {
   width: 100%;
-  min-height: 58px;
+  min-height: 48px;
   border-top: 1px solid var(--line-soft);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
@@ -181,7 +181,7 @@ function keep(): void {
 }
 
 .p-trow__name strong {
-  font-size: var(--t-md);
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
@@ -208,7 +208,7 @@ function keep(): void {
 .p-trow__track {
   flex: 1;
   min-width: 72px;
-  height: 5px;
+  height: 4px;
 }
 
 .p-trow__track > span {

@@ -67,7 +67,7 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
     <div class="p-target__inner">
       <PBackLink class="p-target__back" to="/targets" label="Targets" />
       <header class="p-target__head">
-        <h1 :title="target.identifier">{{ target.identifier }}<template v-if="port.only.value">:{{ port.only.value }}</template><span v-else-if="port.every.value" class="p-any-port">any port</span></h1>
+        <h1 class="p-wire" :title="target.identifier">{{ target.identifier }}<template v-if="port.only.value">:{{ port.only.value }}</template><span v-else-if="port.every.value" class="p-any-port">any port</span></h1>
         <PTargetActions
           :target="target"
           :can-open="Boolean(detail.openUrl.value)"
@@ -137,8 +137,8 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
 
 .p-target__inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
-  gap: 24px 56px;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px 56px;
   max-width: calc(var(--page-list) + 2 * var(--page-x));
   padding: var(--page-top) var(--page-x) 64px;
 }
@@ -155,9 +155,8 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--t-2xl);
+  font-size: var(--t-xl);
   font-weight: 500;
-  letter-spacing: -0.02em;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -166,7 +165,7 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
 .p-target__about {
   grid-column: 1 / -1;
   max-width: 720px;
-  margin-top: -14px;
+  margin-top: -10px;
 }
 
 .p-target__facts {
@@ -230,7 +229,6 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
   }
 
   .p-target__head h1 {
-    font-size: var(--t-2xl);
     white-space: normal;
     overflow-wrap: anywhere;
   }

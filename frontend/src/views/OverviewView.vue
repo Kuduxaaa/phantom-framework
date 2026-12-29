@@ -58,8 +58,11 @@ const pulse = useWorkspacePulse()
 
         <div v-if="tab === 'overview'" class="p-workspace__body">
           <PWorkspaceFigures :workspace="workspace.current" :requests="pulse.requests.value" :hosts="pulse.hosts.value.length" />
-          <PWorkspaceFirst />
-          <PWorkspaceTraffic v-if="pulse.topHosts.value.length > 1" :hosts="pulse.topHosts.value" :loading="pulse.loading.value" />
+          <PWorkspaceFirst>
+            <template #aside>
+              <PWorkspaceTraffic v-if="pulse.topHosts.value.length > 1" :hosts="pulse.topHosts.value" :loading="pulse.loading.value" />
+            </template>
+          </PWorkspaceFirst>
         </div>
 
         <PWorkspaceScope v-else-if="tab === 'scope'" :workspace="workspace.current" />
@@ -105,8 +108,9 @@ const pulse = useWorkspacePulse()
 .p-workspace__body {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 32px;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .p-workspace-swap-enter-active,

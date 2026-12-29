@@ -69,12 +69,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin: 6px 0 0 6px;
+  margin: 8px 8px 8px 0;
+  overflow: hidden;
   border-radius: var(--r-4);
   background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    var(--shadow-2);
+  box-shadow: 0 0 0 1px var(--edge);
   transition: width 320ms var(--ease-out);
 }
 

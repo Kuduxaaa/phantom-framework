@@ -78,11 +78,11 @@ function open(host: string): void {
 
 .p-workspace-traffic__hosts button {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) 72px 48px;
+  grid-template-columns: 8px minmax(0, 1fr) 56px 44px;
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 40px;
+  height: 34px;
   padding: 0 12px;
   border-radius: var(--r-3);
   text-align: left;
@@ -107,7 +107,8 @@ function open(host: string): void {
 }
 
 .p-workspace-traffic__host {
-  font-size: var(--t-md);
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
   color: var(--fg);
   white-space: nowrap;
   overflow: hidden;

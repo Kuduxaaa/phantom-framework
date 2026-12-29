@@ -50,7 +50,7 @@ const line = computed<string>(() => {
   <PScanRowMenu v-slot="{ onKey }" :scan="scan" :height="96" @open="emit('open', scan.id)">
     <article class="p-latest">
       <header>
-        <h2><button type="button" @click="emit('open', scan.id)" @keydown="onKey"><template v-if="address.length > 1"><span>{{ address[0] }}</span>{{ address[1] }}</template><template v-else>{{ address[0] }}</template></button></h2>
+        <h2 class="p-wire"><button type="button" @click="emit('open', scan.id)" @keydown="onKey"><template v-if="address.length > 1"><span>{{ address[0] }}</span>{{ address[1] }}</template><template v-else>{{ address[0] }}</template></button></h2>
         <p class="p-latest__line">
           <span class="p-latest__state" :class="`is-${scan.status.toLowerCase()}`">
             <PRunningPulse v-if="live" :paused="scan.status !== 'RUNNING'" />
@@ -74,12 +74,11 @@ const line = computed<string>(() => {
   padding: 20px;
   border-radius: var(--r-4);
   background: var(--fill-1);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-  transition: box-shadow var(--dur) var(--ease);
+  transition: background-color var(--dur) var(--ease);
 }
 
 .p-latest:hover {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--fill-2);
 }
 
 .p-latest header {
@@ -108,9 +107,8 @@ const line = computed<string>(() => {
 .p-latest h2 {
   min-width: 0;
   margin: 0;
-  font-size: var(--t-2xl);
+  font-size: var(--t-lg);
   font-weight: 500;
-  letter-spacing: -0.025em;
   line-height: 1.25;
 }
 
@@ -157,10 +155,6 @@ const line = computed<string>(() => {
     flex-direction: column;
     gap: 4px;
     margin-bottom: 18px;
-  }
-
-  .p-latest h2 {
-    font-size: var(--t-2xl);
   }
 }
 </style>

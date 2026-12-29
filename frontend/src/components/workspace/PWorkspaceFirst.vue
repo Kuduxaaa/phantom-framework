@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * What to look at first in the workspace: its open findings by
- * severity and their worst weaknesses, then the latest scans. An empty workspace says how to begin
- * instead.
+ * severity and their worst weaknesses, and beside them what happened
+ * lately: the latest scans and whatever the page adds (`aside`). An empty
+ * workspace says how to begin instead.
  */
 
 import { computed } from 'vue'
@@ -17,8 +18,8 @@ import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
 import { isOpenFinding } from '@/utils/findingView'
 
-const WEAKNESSES = 5
-const SCANS = 4
+const WEAKNESSES = 10
+const SCANS = 5
 
 const router = useRouter()
 const findings = useFindingsStore()
@@ -56,27 +57,52 @@ function openScan(id: number): void {
     </ol>
   </section>
 
-  <template v-else>
-    <section v-if="open.length" class="p-block">
+  <div v-else class="p-first">
+    <section class="p-block">
       <header class="p-block__head">
         <h2>Open findings</h2>
-        <button type="button" @click="router.push('/targets')">By target</button>
+        <button v-if="open.length" type="button" @click="router.push('/targets')">By target</button>
       </header>
-      <PSeverityBar class="p-first__mix" :findings="open" />
-      <PFindingGroups :findings="open" :limit="WEAKNESSES" @open="openFinding" />
+      <template v-if="open.length">
+        <PSeverityBar class="p-first__mix" :findings="open" />
+        <PFindingGroups :findings="open" :limit="WEAKNESSES" @open="openFinding" />
+      </template>
+      <p v-else class="p-block__empty">Nothing is open.</p>
     </section>
 
-    <section v-if="scans.items.length" class="p-block">
-      <header class="p-block__head">
-        <h2>Latest scans</h2>
-        <button type="button" @click="router.push('/scans')">See all</button>
-      </header>
-      <PScanLines :scans="scans.items" :limit="SCANS" @open="openScan" />
-    </section>
-  </template>
+    <div class="p-first__aside">
+      <section v-if="scans.items.length" class="p-block">
+        <header class="p-block__head">
+          <h2>Latest scans</h2>
+          <button type="button" @click="router.push('/scans')">See all</button>
+        </header>
+        <PScanLines :scans="scans.items" :limit="SCANS" @open="openScan" />
+      </section>
+      <slot name="aside" />
+    </div>
+  </div>
 </template>
 
 <style scoped>
+.p-first {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  align-items: start;
+  gap: 36px 56px;
+}
+
+.p-first__aside {
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+}
+
+@container (max-width: 900px) {
+  .p-first {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .p-first__mix {
   margin: 8px 0 14px;
 }

@@ -105,3 +105,13 @@
 .route-fade-leave-active {
   display: none;
 }
+
+/*
+ * What goes over the wire is set in mono wherever it shows: hosts,
+ * addresses, paths, headers. What Phantom says about it is set in sans.
+ */
+.p-wire {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  letter-spacing: -0.01em;
+}
