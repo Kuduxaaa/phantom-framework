@@ -233,7 +233,7 @@ def test_what_follows_a_malformed_body_is_not_a_request(client: TestClient, work
         except (TimeoutError, ssl.SSLError):
             pass
 
-    wait_until(lambda: LEFT_OVER)
+    wait_until(lambda: len(LEFT_OVER) == 2)
 
     assert b'smuggled' not in b''.join(LEFT_OVER)
     assert [flow.path for flow in wait_until(lambda: stored_flows(client))] == ['/keep']
