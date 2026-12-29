@@ -43,6 +43,18 @@ ToolFunction = Callable[..., Awaitable[Any]]
 __all__ = ['Toolkit', 'encode', 'failure', 'jsonable', 'validation_details']
 
 
+def failure_code(error: Exception) -> str:
+    """
+    The error code of a call that raised something other than a domain
+    error.
+    """
+
+    if isinstance(error, (ValidationError, OverflowError)):
+        return 'invalid_value'
+
+    return 'conflict' if isinstance(error, IntegrityError) else 'internal_error'
+
+
 class Toolkit:
     """
     Registers tools on an MCP server and gives them access to the runtime.
@@ -125,9 +137,8 @@ class Toolkit:
             await record_call(self.container, principal, operation, need, outcome, error.code, arguments)
             raise
 
-        except (ValidationError, IntegrityError) as error:
-            code = 'invalid_value' if isinstance(error, ValidationError) else 'conflict'
-            await record_call(self.container, principal, operation, need, 'error', code, arguments)
+        except Exception as error:
+            await record_call(self.container, principal, operation, need, 'error', failure_code(error), arguments)
             raise
 
         await record_call(self.container, principal, operation, need, 'ok', None, arguments)
@@ -199,6 +210,9 @@ class Toolkit:
 
                 except IntegrityError:
                     return failure('conflict', 'The change conflicts with existing data')
+
+                except OverflowError:
+                    return failure('invalid_value', 'A number in the arguments is too large')
 
             self.server.add_tool(
                 run,

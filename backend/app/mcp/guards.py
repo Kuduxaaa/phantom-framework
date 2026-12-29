@@ -22,7 +22,7 @@ import time
 from typing import Dict, FrozenSet, Optional, Tuple
 from urllib.parse import unquote, urlsplit
 
-from app.core.exceptions import PermissionDeniedError
+from app.core.exceptions import InvalidValueError, PermissionDeniedError
 
 
 RESOLVE_TTL = 60.0
@@ -184,9 +184,15 @@ def refuse_workstation_control(url: str, api_prefix: str) -> None:
     Raises:
         PermissionDeniedError: The URL targets a path of the API or of
             `/mcp` on this machine.
+        InvalidValueError: The URL cannot be parsed.
     """
 
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+
+    except ValueError as error:
+        raise InvalidValueError(f'Invalid URL: {error}', details={'field': 'url'}) from error
+
     path = routed_path(parts.path)
     prefixes = {api_prefix.rstrip('/'), '/mcp'}
     guarded = any(path == prefix or path.startswith(f'{prefix}/') for prefix in prefixes)
