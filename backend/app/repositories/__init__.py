@@ -12,6 +12,7 @@ from app.repositories.annotation_object import AnnotationObjectRepository, findi
 from app.repositories.app_setting import AppSettingRepository
 from app.repositories.recon_run import ReconRunRepository
 from app.repositories.autopilot_run import AutopilotRunRepository
+from app.repositories.operation_plan import OperationPlanRepository
 from app.repositories.access_check import AccessCheckRepository, AccessExpectationRepository, AccessRowRepository
 from app.repositories.asset import AssetRepository
 from app.repositories.asset_event import AssetEventRepository
@@ -65,6 +66,7 @@ __all__ = [
     'AccessCheckRepository',
     'ReconRunRepository',
     'AutopilotRunRepository',
+    'OperationPlanRepository',
     'AccessExpectationRepository',
     'AccessRowRepository',
     'AgentAuditRepository',

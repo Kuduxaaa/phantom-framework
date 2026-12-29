@@ -1,0 +1,483 @@
+"""
+Operation-plan use cases (`docs/roadmap/m11-autonomous-operations.md`).
+
+A plan is committed, replanned, and moved along here; validation, the ready
+frontier and fact invalidation are the pure graph's (`app.core.plan`). Every
+committed change bumps the plan's revision, and every change that edits an
+existing plan carries the revision it was built on, so a caller holding a
+stale view is refused rather than overwriting work that has moved on.
+
+A replan may rework pending or blocked objectives and add new ones, but it
+cannot silently rewrite — or drop — an objective that is already active,
+completed or cancelled. Completing an objective records a typed outcome and
+its evidence; revoking a fact blocks, transitively, every objective that
+depended on it and kept no other route.
+"""
+
+from typing import List, Optional
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.events import EventBus
+from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, NotFoundError
+from app.core.plan import (
+    FINAL,
+    Fact,
+    Objective,
+    Outcome,
+    Plan,
+    Prereqs,
+    Status,
+    invalidate_fact,
+    prereqs_satisfied,
+    ready_frontier,
+    validate,
+)
+from app.models import OperationPlan, PlanFact, PlanObjective
+from app.repositories import OperationPlanRepository
+from app.schemas.plan import FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit, PlanRead
+from app.services.base import BaseService
+
+
+EVENT = 'plan.updated'
+
+PREREQ_REASON = 'prerequisites not met'
+
+STRUCTURAL = ('blocked_by', 'any_of', 'required_fact_ids', 'produces_fact_ids', 'parent_key')
+"""The fields a replan may not change on an objective already under way."""
+
+
+class PlanService(BaseService):
+    """
+    Commit, inspect and advance operation plans.
+    """
+
+    def __init__(self, session: AsyncSession, bus: EventBus):
+        super().__init__(session, bus)
+
+    @property
+    def plans(self) -> OperationPlanRepository:
+        """
+        Operation-plan repository bound to this unit of work.
+        """
+
+        return OperationPlanRepository(self.session)
+
+    # -- reads ---------------------------------------------------------------
+
+    async def get(self, plan_id: int) -> PlanRead:
+        """
+        One plan with its objectives, facts and ready frontier.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+        """
+
+        return self._read(await self._load(plan_id))
+
+    async def list(self, conversation_id: Optional[int] = None, target_id: Optional[int] = None) -> List[PlanRead]:
+        """
+        Plans, newest first, optionally for one conversation or target.
+        """
+
+        return [self._read(plan) for plan in await self.plans.list_all(conversation_id, target_id)]
+
+    # -- commit and replan ---------------------------------------------------
+
+    async def create(self, data: PlanCommit) -> PlanRead:
+        """
+        Commit a new plan from a complete, validated graph.
+
+        Raises:
+            InvalidValueError: If the submitted graph is malformed.
+        """
+
+        validate([self._spec_to_core(spec) for spec in data.objectives])
+
+        plan = OperationPlan(
+            conversation_id=data.conversation_id,
+            target_id=data.target_id,
+            goal=data.goal,
+            status='active',
+            revision=1,
+        )
+
+        for position, spec in enumerate(data.objectives):
+            plan.objectives.append(self._row_from_spec(spec, position))
+
+        self.session.add(plan)
+
+        await self.session.flush()
+
+        plan = await self._load(plan.id)
+
+        self._reconcile(plan)
+
+        await self.commit()
+        await self._announce(plan)
+
+        return self._read(await self._load(plan.id))
+
+    async def replan(self, plan_id: int, data: PlanCommit) -> PlanRead:
+        """
+        Re-commit a plan's graph. Pending and blocked objectives may be
+        reworked and new ones added; objectives already active, completed
+        or cancelled must be carried through unchanged.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+            ConflictError: If the plan has moved on since expected_revision.
+            InvalidValueError: If the submitted graph is malformed.
+            InvalidStateError: If a replan would drop or rewrite an
+                objective that is already under way.
+        """
+
+        plan = await self._load(plan_id)
+
+        self._guard_revision(plan, data.expected_revision)
+
+        validate([self._spec_to_core(spec) for spec in data.objectives])
+
+        existing = {row.obj_key: row for row in plan.objectives}
+        specs = {spec.key: spec for spec in data.objectives}
+
+        for key, row in existing.items():
+            if Status(row.status) in FINAL or row.status == Status.ACTIVE.value:
+                if key not in specs:
+                    raise InvalidStateError(f'A replan cannot drop objective {key!r}, which is {row.status}')
+
+                self._guard_unchanged(row, specs[key])
+
+        kept = set()
+
+        for position, spec in enumerate(data.objectives):
+            row = existing.get(spec.key)
+
+            if row is None:
+                plan.objectives.append(self._row_from_spec(spec, position))
+            elif Status(row.status) in FINAL or row.status == Status.ACTIVE.value:
+                row.position = position
+                row.title = spec.title
+                row.phase = spec.phase
+                row.priority = spec.priority
+            else:
+                self._write_spec(row, spec, position)
+                row.status = Status.PENDING.value
+                row.outcome = None
+                row.evidence_path = None
+                row.blocked_reason = None
+
+            kept.add(spec.key)
+
+        for key, row in existing.items():
+            if key not in kept:
+                plan.objectives.remove(row)
+
+        if data.goal is not None:
+            plan.goal = data.goal
+
+        plan.revision += 1
+
+        await self.session.flush()
+
+        plan = await self._load(plan.id)
+
+        self._reconcile(plan)
+
+        await self.commit()
+        await self._announce(plan)
+
+        return self._read(await self._load(plan.id))
+
+    # -- advance -------------------------------------------------------------
+
+    async def update_objective(self, plan_id: int, obj_key: str, data: ObjectiveUpdate) -> PlanRead:
+        """
+        Move one objective along: dispatch, complete, block or cancel it.
+
+        Raises:
+            NotFoundError: If the plan or objective does not exist.
+            ConflictError: If the plan has moved on since expected_revision.
+            InvalidStateError: If the transition is not allowed from the
+                objective's current status.
+            InvalidValueError: If the target status is unknown here, or a
+                completion lacks an outcome, or a block lacks a reason.
+        """
+
+        plan = await self._load(plan_id)
+
+        self._guard_revision(plan, data.expected_revision)
+
+        row = self._objective(plan, obj_key)
+
+        if Status(row.status) in FINAL:
+            raise InvalidStateError(f'Objective {obj_key!r} is already {row.status}')
+
+        self._transition(plan, row, data)
+
+        plan.revision += 1
+
+        self._reconcile(plan)
+
+        await self.commit()
+        await self._announce(plan)
+
+        return self._read(await self._load(plan.id))
+
+    async def record_fact(self, plan_id: int, data: FactRecord) -> PlanRead:
+        """
+        Record a fact a completed objective produced.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+            ConflictError: If the plan has moved on since expected_revision.
+            InvalidValueError: If the producer is unknown or does not
+                declare the fact.
+            InvalidStateError: If the producer has not completed, or an
+                un-revoked fact with that id already exists.
+        """
+
+        plan = await self._load(plan_id)
+
+        self._guard_revision(plan, data.expected_revision)
+
+        producer = self._objective(plan, data.producer_key)
+
+        if Status(producer.status) != Status.COMPLETED:
+            raise InvalidStateError(f'Objective {data.producer_key!r} has not completed, so it cannot produce a fact')
+
+        if data.fact_key not in (producer.produces_fact_ids or []):
+            raise InvalidValueError(f'Objective {data.producer_key!r} does not produce fact {data.fact_key!r}', details={'field': 'fact_key'})
+
+        existing = next((fact for fact in plan.facts if fact.fact_key == data.fact_key), None)
+
+        if existing is not None and not existing.revoked:
+            raise InvalidStateError(f'Fact {data.fact_key!r} is already recorded')
+
+        if existing is not None:
+            existing.producer_key = data.producer_key
+            existing.evidence_path = data.evidence_path
+            existing.revoked = False
+            existing.revoked_reason = None
+        else:
+            plan.facts.append(PlanFact(fact_key=data.fact_key, producer_key=data.producer_key, evidence_path=data.evidence_path, revoked=False))
+
+        plan.revision += 1
+
+        self._reconcile(plan)
+
+        await self.commit()
+        await self._announce(plan)
+
+        return self._read(await self._load(plan.id))
+
+    async def revoke_fact(self, plan_id: int, fact_key: str, data: FactRevoke) -> PlanRead:
+        """
+        Withdraw a fact and block every objective that loses its last route.
+
+        Raises:
+            NotFoundError: If the plan or fact does not exist.
+            ConflictError: If the plan has moved on since expected_revision.
+            InvalidStateError: If the fact is already revoked.
+        """
+
+        plan = await self._load(plan_id)
+
+        self._guard_revision(plan, data.expected_revision)
+
+        fact = next((candidate for candidate in plan.facts if candidate.fact_key == fact_key), None)
+
+        if fact is None:
+            raise NotFoundError('Plan fact', fact_key)
+
+        if fact.revoked:
+            raise InvalidStateError(f'Fact {fact_key!r} is already revoked')
+
+        fact.revoked = True
+        fact.revoked_reason = data.reason
+
+        blocked = invalidate_fact(self._core(plan), fact_key)
+        rows = {row.obj_key: row for row in plan.objectives}
+
+        for key in blocked:
+            row = rows[key]
+            row.status = Status.BLOCKED.value
+            row.outcome = None
+            row.blocked_reason = f'evidence revoked: {data.reason}'
+
+        plan.revision += 1
+
+        self._reconcile(plan)
+
+        await self.commit()
+        await self._announce(plan)
+
+        return self._read(await self._load(plan.id))
+
+    # -- internals -----------------------------------------------------------
+
+    async def _load(self, plan_id: int) -> OperationPlan:
+        plan = await self.plans.loaded(plan_id)
+
+        if plan is None:
+            raise NotFoundError('Operation plan', plan_id)
+
+        return plan
+
+    def _objective(self, plan: OperationPlan, obj_key: str) -> PlanObjective:
+        row = next((candidate for candidate in plan.objectives if candidate.obj_key == obj_key), None)
+
+        if row is None:
+            raise NotFoundError('Plan objective', obj_key)
+
+        return row
+
+    def _guard_revision(self, plan: OperationPlan, expected: Optional[int]) -> None:
+        if expected is not None and expected != plan.revision:
+            raise ConflictError(f'The plan has moved on; its revision is {plan.revision}', details={'revision': plan.revision})
+
+    def _guard_unchanged(self, row: PlanObjective, spec: ObjectiveSpec) -> None:
+        spec_values = {
+            'blocked_by':         [str(key) for key in spec.prereqs.blocked_by],
+            'any_of':             [[str(key) for key in group] for group in spec.prereqs.any_of],
+            'required_fact_ids':  [str(key) for key in spec.prereqs.required_fact_ids],
+            'produces_fact_ids':  [str(key) for key in spec.produces_fact_ids],
+            'parent_key':         spec.parent_key,
+        }
+
+        for field in STRUCTURAL:
+            if (getattr(row, field) or ([] if field != 'parent_key' else None)) != spec_values[field]:
+                raise InvalidStateError(f'A replan cannot rewrite objective {row.obj_key!r}, which is {row.status}')
+
+    def _transition(self, plan: OperationPlan, row: PlanObjective, data: ObjectiveUpdate) -> None:
+        target = data.status
+        current = Status(row.status)
+
+        if target == Status.ACTIVE:
+            if current != Status.PENDING:
+                raise InvalidStateError(f'Objective {row.obj_key!r} can only be dispatched while pending, not {row.status}')
+
+            if not prereqs_satisfied(self._core(plan), self._core_obj(row)):
+                raise InvalidStateError(f'Objective {row.obj_key!r} is not ready: its prerequisites are not met')
+
+            row.status = Status.ACTIVE.value
+
+        elif target == Status.COMPLETED:
+            if current not in (Status.PENDING, Status.ACTIVE):
+                raise InvalidStateError(f'Objective {row.obj_key!r} cannot be completed from {row.status}')
+
+            if data.outcome is None:
+                raise InvalidValueError('Completing an objective needs an outcome', details={'field': 'outcome'})
+
+            if data.outcome in (Outcome.FINDING, Outcome.OBJECTIVE_MET) and not data.evidence_path:
+                raise InvalidValueError(f'A {data.outcome.value} outcome needs an evidence path', details={'field': 'evidence_path'})
+
+            row.status = Status.COMPLETED.value
+            row.outcome = data.outcome.value
+            row.evidence_path = data.evidence_path
+            row.blocked_reason = None
+
+        elif target == Status.CANCELLED:
+            row.status = Status.CANCELLED.value
+            row.blocked_reason = None
+
+        elif target == Status.BLOCKED:
+            if not data.blocked_reason:
+                raise InvalidValueError('Blocking an objective needs a reason', details={'field': 'blocked_reason'})
+
+            row.status = Status.BLOCKED.value
+            row.blocked_reason = data.blocked_reason
+
+        else:
+            raise InvalidValueError(f'An objective cannot be moved to {target.value} directly', details={'field': 'status'})
+
+    def _reconcile(self, plan: OperationPlan) -> None:
+        """
+        Flip each objective the plan still manages between pending and
+        blocked by whether its prerequisites hold. An objective that is
+        active, completed, cancelled, or blocked for a stated reason is
+        left alone.
+        """
+
+        core = self._core(plan)
+        index = {objective.id: objective for objective in core.objectives}
+
+        for row in plan.objectives:
+            manages = row.status == Status.PENDING.value or (row.status == Status.BLOCKED.value and (row.blocked_reason in (None, PREREQ_REASON)))
+
+            if not manages:
+                continue
+
+            if prereqs_satisfied(core, index[row.obj_key]):
+                row.status = Status.PENDING.value
+                row.blocked_reason = None
+            else:
+                row.status = Status.BLOCKED.value
+                row.blocked_reason = PREREQ_REASON
+
+    def _row_from_spec(self, spec: ObjectiveSpec, position: int) -> PlanObjective:
+        row = PlanObjective(obj_key=spec.key, status=Status.PENDING.value)
+
+        self._write_spec(row, spec, position)
+
+        return row
+
+    def _write_spec(self, row: PlanObjective, spec: ObjectiveSpec, position: int) -> None:
+        row.position = position
+        row.title = spec.title
+        row.phase = spec.phase
+        row.priority = spec.priority
+        row.blocked_by = [str(key) for key in spec.prereqs.blocked_by]
+        row.any_of = [[str(key) for key in group] for group in spec.prereqs.any_of]
+        row.required_fact_ids = [str(key) for key in spec.prereqs.required_fact_ids]
+        row.produces_fact_ids = [str(key) for key in spec.produces_fact_ids]
+        row.parent_key = spec.parent_key
+
+    def _spec_to_core(self, spec: ObjectiveSpec) -> Objective:
+        return Objective(
+            id=spec.key,
+            title=spec.title,
+            prereqs=Prereqs(
+                blocked_by=tuple(spec.prereqs.blocked_by),
+                any_of=tuple(tuple(group) for group in spec.prereqs.any_of),
+                required_fact_ids=tuple(spec.prereqs.required_fact_ids),
+            ),
+            produces_fact_ids=tuple(spec.produces_fact_ids),
+            parent_id=spec.parent_key,
+            phase=spec.phase,
+            priority=spec.priority,
+        )
+
+    def _core_obj(self, row: PlanObjective) -> Objective:
+        return Objective(
+            id=row.obj_key,
+            title=row.title,
+            prereqs=Prereqs(
+                blocked_by=tuple(row.blocked_by or []),
+                any_of=tuple(tuple(group) for group in (row.any_of or [])),
+                required_fact_ids=tuple(row.required_fact_ids or []),
+            ),
+            produces_fact_ids=tuple(row.produces_fact_ids or []),
+            parent_id=row.parent_key,
+            phase=row.phase,
+            priority=row.priority,
+            status=Status(row.status),
+            outcome=Outcome(row.outcome) if row.outcome else None,
+            evidence_path=row.evidence_path,
+            blocked_reason=row.blocked_reason,
+        )
+
+    def _core(self, plan: OperationPlan) -> Plan:
+        return Plan(
+            objectives=[self._core_obj(row) for row in plan.objectives],
+            facts=[Fact(id=fact.fact_key, producer_id=fact.producer_key, evidence_path=fact.evidence_path or '', revoked=fact.revoked) for fact in plan.facts],
+        )
+
+    def _read(self, plan: OperationPlan) -> PlanRead:
+        read = PlanRead.model_validate(plan)
+        read.ready = ready_frontier(self._core(plan))
+
+        return read
+
+    async def _announce(self, plan: OperationPlan) -> None:
+        await self.announce(EVENT, {'plan_id': plan.id, 'revision': plan.revision})

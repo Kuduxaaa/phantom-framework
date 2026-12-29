@@ -1,0 +1,150 @@
+"""
+Operation-plan schemas (`docs/roadmap/m11-autonomous-operations.md`).
+
+What a caller submits to commit a plan, and what the API returns: the
+objectives, the recorded facts, and the ready frontier the orchestrator
+may dispatch now.
+"""
+
+from typing import Annotated, List, Optional
+
+from pydantic import Field, StringConstraints, field_validator
+
+from app.core.plan import Outcome, Status
+from app.schemas.common import ReadSchema, Schema
+
+
+Key = Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
+Title = Annotated[str, StringConstraints(min_length=1, max_length=2000, strip_whitespace=True)]
+Phase = Annotated[str, StringConstraints(max_length=40, strip_whitespace=True)]
+
+
+class PrereqsSpec(Schema):
+    """
+    What must hold before an objective is ready. Every form is a real
+    gate, not advice: the orchestrator waits for all of them.
+    """
+
+    blocked_by: List[Key] = Field(default_factory=list, description='Objective keys that must all be completed first.')
+    any_of: List[List[Key]] = Field(default_factory=list, description='Groups of objective keys; at least one of each group must be completed.')
+    required_fact_ids: List[Key] = Field(default_factory=list, description='Fact ids that must hold — a completed producer and recorded evidence — before it is ready.')
+
+
+class ObjectiveSpec(Schema):
+    """
+    One bounded objective in a committed graph.
+    """
+
+    key: Key = Field(description='Stable id of the objective within the plan.')
+    title: Title = Field(description='What the objective is, in a line.')
+    prereqs: PrereqsSpec = Field(default_factory=PrereqsSpec)
+    produces_fact_ids: List[Key] = Field(default_factory=list, description='Fact ids this objective may record once it completes.')
+    parent_key: Optional[Key] = Field(default=None, description='The umbrella objective this one belongs to, if any.')
+    phase: Optional[Phase] = Field(default=None, description='Which phase of the operation it belongs to; explanatory only.')
+    priority: int = Field(default=0, description='Ordering hint among ready objectives; explanatory only.')
+
+
+class PlanCommit(Schema):
+    """
+    Commit the complete graph of a plan. On a replan, pass the revision the
+    graph is built on so a stale view is refused rather than overwriting
+    objectives that have since moved on.
+    """
+
+    objectives: List[ObjectiveSpec] = Field(min_length=1, description='The complete set of objectives. A replan may change pending or blocked objectives and add new ones, but must carry active, completed and cancelled objectives through unchanged.')
+    goal: Optional[Annotated[str, StringConstraints(max_length=4000, strip_whitespace=True)]] = Field(default=None, description='What the operation is for, in your words.')
+    conversation_id: Optional[int] = Field(default=None, ge=1, description='The agent conversation the plan is driven from, on first commit.')
+    target_id: Optional[int] = Field(default=None, ge=1, description='The target the plan assesses, on first commit.')
+    expected_revision: Optional[int] = Field(default=None, ge=1, description='On a replan, the revision the submitted graph is built on.')
+
+    @field_validator('objectives')
+    @classmethod
+    def _keys_are_unique(cls, objectives: List[ObjectiveSpec]) -> List[ObjectiveSpec]:
+        keys = [objective.key for objective in objectives]
+
+        if len(keys) != len(set(keys)):
+            raise ValueError('objective keys must be unique')
+
+        return objectives
+
+
+class ObjectiveUpdate(Schema):
+    """
+    Move one objective along: dispatch it, complete it with a typed
+    outcome and evidence, block it with a reason, or cancel it.
+    """
+
+    status: Status = Field(description='The status to move the objective to.')
+    outcome: Optional[Outcome] = Field(default=None, description='Required to complete an objective.')
+    evidence_path: Optional[str] = Field(default=None, max_length=4096, description='Where the evidence is kept; required when the outcome is a finding or an objective met.')
+    blocked_reason: Optional[str] = Field(default=None, max_length=2000, description='Why it is blocked; required when blocking.')
+    expected_revision: int = Field(ge=1, description='The plan revision this change is built on.')
+
+
+class FactRecord(Schema):
+    """
+    Record a fact a completed objective produced, backed by evidence.
+    """
+
+    fact_key: Key = Field(description='The fact id, unique within the plan.')
+    producer_key: Key = Field(description='The completed objective that produced it; it must declare the fact in produces_fact_ids.')
+    evidence_path: str = Field(min_length=1, max_length=4096, description='Where the evidence for the fact is kept.')
+    expected_revision: int = Field(ge=1, description='The plan revision this change is built on.')
+
+
+class FactRevoke(Schema):
+    """
+    Withdraw a fact. Every objective that depended on it and has no other
+    route becomes blocked, transitively.
+    """
+
+    reason: str = Field(min_length=1, max_length=2000, description='Why the fact no longer holds.')
+    expected_revision: int = Field(ge=1, description='The plan revision this change is built on.')
+
+
+class ObjectiveRead(ReadSchema):
+    """
+    One objective as the API returns it.
+    """
+
+    key: str = Field(validation_alias='obj_key', serialization_alias='key')
+    title: str
+    phase: Optional[str] = None
+    priority: int = 0
+    parent_key: Optional[str] = None
+    blocked_by: List[str] = Field(default_factory=list)
+    any_of: List[List[str]] = Field(default_factory=list)
+    required_fact_ids: List[str] = Field(default_factory=list)
+    produces_fact_ids: List[str] = Field(default_factory=list)
+    status: Status
+    outcome: Optional[Outcome] = None
+    evidence_path: Optional[str] = None
+    blocked_reason: Optional[str] = None
+
+
+class FactRead(ReadSchema):
+    """
+    One recorded fact as the API returns it.
+    """
+
+    fact_key: str
+    producer_key: str
+    evidence_path: str
+    revoked: bool = False
+    revoked_reason: Optional[str] = None
+
+
+class PlanRead(ReadSchema):
+    """
+    An operation plan as the API returns it.
+    """
+
+    id: int
+    conversation_id: Optional[int] = None
+    target_id: Optional[int] = None
+    goal: Optional[str] = None
+    status: str
+    revision: int
+    objectives: List[ObjectiveRead] = Field(default_factory=list)
+    facts: List[FactRead] = Field(default_factory=list)
+    ready: List[str] = Field(default_factory=list, description='Objective keys the orchestrator may dispatch now.')
