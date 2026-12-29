@@ -120,6 +120,31 @@ def test_attack_paths_compose_the_chain(client: TestClient, workspace: dict) -> 
     assert chain['links'][1]['via_facts'] == ['creds']
 
 
+def test_playbooks_are_listed(client: TestClient, workspace: dict) -> None:
+    body = client.get(f'{BASE}/playbooks')
+    assert body.status_code == 200
+
+    books = {book['id']: book for book in body.json()}
+    assert {'web-app', 'api', 'external-network'} <= set(books)
+    assert books['web-app']['objective_count'] >= 3
+    assert 'reconnaissance' in books['web-app']['phases']
+
+
+def test_a_plan_is_committed_from_a_playbook(client: TestClient, workspace: dict) -> None:
+    created = client.post(f'{BASE}/from-playbook', json={'playbook': 'web-app', 'goal': 'Assess the shop'})
+    assert created.status_code == 201
+
+    plan = created.json()
+    assert plan['goal'] == 'Assess the shop'
+    assert len(plan['objectives']) >= 3
+    # Mapping is the only objective with no prerequisites, so it is the frontier.
+    assert plan['ready'] == ['map']
+
+
+def test_an_unknown_playbook_is_a_404(client: TestClient, workspace: dict) -> None:
+    assert client.post(f'{BASE}/from-playbook', json={'playbook': 'nope'}).status_code == 404
+
+
 def test_kill_chain_coverage(client: TestClient, workspace: dict) -> None:
     plan_id = client.post(BASE, json={'objectives': [
         {'key': 'recon', 'title': 'Recon', 'phase': 'reconnaissance'},

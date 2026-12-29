@@ -228,6 +228,30 @@ class AttackPathsRead(Schema):
     paths: List[AttackPath] = Field(default_factory=list)
 
 
+class PlaybookRead(Schema):
+    """
+    A methodology playbook: a ready-to-commit plan template for a kind of
+    engagement.
+    """
+
+    id: str
+    title: str
+    description: str
+    objective_count: int
+    phases: List[str] = Field(default_factory=list, description='The ATT&CK tactics the playbook covers, in kill-chain order.')
+
+
+class PlaybookCommit(Schema):
+    """
+    Commit a new plan from a playbook.
+    """
+
+    playbook: Key = Field(description='The playbook id, from the catalogue.')
+    goal: Optional[Annotated[str, StringConstraints(max_length=4000, strip_whitespace=True)]] = Field(default=None, description='What this operation is for, in your words.')
+    conversation_id: Optional[int] = Field(default=None, ge=1)
+    target_id: Optional[int] = Field(default=None, ge=1)
+
+
 class TacticCoverageRead(Schema):
     """
     One kill-chain tactic's standing in the plan.
