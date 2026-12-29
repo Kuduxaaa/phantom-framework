@@ -2675,3 +2675,35 @@ def test_a_look_that_breaks_is_not_called_done(client: TestClient, lab: Lab) -> 
     research = site.ended(site.start())['result_summary']['research']
 
     assert (research['status'], research['ended'], research['inconclusive']) == ('done', 'model', 1)
+
+
+def test_a_session_that_ended_refutes_nothing(client: TestClient, lab: Lab) -> None:
+    """
+    A 401 to an account that should be signed in may only say that its
+    session is over. Once the account is let in again, it is an answer.
+    """
+
+    welcome = {'yes': False}
+
+    def door(_lab: Lab, request: web.Request) -> web.Response:
+        if request.path == '/orders':
+            return web.Response(status=401, text='Sign in')
+
+        return web.Response(text='<a href="/orders">Orders</a>', content_type='text/html')
+
+    def refute(request: Any) -> List[Any]:
+        flow = max(int(part.split(',')[0]) for message in request.messages for part in (message.text or '').split('"flow_id": ')[1:])
+
+        return call('hypothesis_verdict', verdict='refuted', reason='It was refused.', evidence=[flow - welcome['yes']])
+
+    with serving(Lab(mode='shop'), door) as door_lab:
+        site = bench(client, door_lab, look=[idea()])
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/orders'), why='See whether orders are shown'), refute,
+            call('test_send', method='GET', url=site.url('/'), why='See whether the session still works'), lambda request: welcome.update(yes=True) or refute(request),
+        ]
+        scan_id = site.start(http={'timeout': 5, 'headers': {'Authorization': 'Bearer ann'}})
+        site.ended(scan_id)
+
+    assert 'its session may be over' in site.mind.text('test', 1) and 'they disprove nothing' in site.mind.text('test', 2)
+    assert site.research(scan_id)['hypotheses'][0]['state'] == 'refuted'

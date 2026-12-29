@@ -126,6 +126,9 @@ class Sender:
         sent: Requests that went out.
         flows: Their ids in the history.
         silent: Those the application did not really answer.
+        unsure: Those answered `401` although they were sent signed in,
+            with the account: its session may be over.
+        welcome: The newest request of each account that was let in.
         bound: Captured values the model may not read, and the host each
             came from: the only one it is sent to.
     """
@@ -137,6 +140,8 @@ class Sender:
         self.sent = 0
         self.flows: Set[int] = set()
         self.silent: Set[int] = set()
+        self.unsure: Dict[int, str] = {}
+        self.welcome: Dict[str, int] = {}
         self.bound: Dict[str, str] = {}
         # Cookie jar per account: cookies the target set during research
         # are kept and sent back with the next request of the same account,
@@ -214,6 +219,15 @@ class Sender:
             self.bound[value] = urlsplit(flow.url).netloc.lower()
 
         return value, seen
+
+    def says_nothing(self, flow_id: int) -> bool:
+        """
+        Whether an answer cannot disprove a claim: the application did not
+        deal with the request, or it no longer knew the account and has not
+        let it in since.
+        """
+
+        return flow_id in self.silent or (flow_id in self.unsure and self.welcome.get(self.unsure[flow_id], 0) < flow_id)
 
     def signed_in(self, account: str) -> bool:
         """
@@ -357,6 +371,12 @@ class Sender:
 
         if unanswered(flow):
             self.silent.add(flow.id)
+
+        elif flow.status_code == 401 and self.signed_in(request.account):
+            self.unsure[flow.id] = request.account
+
+        elif flow.status_code < 400:
+            self.welcome[request.account] = flow.id
 
         if self.site.seen is not None:
             await self.site.seen(flow)

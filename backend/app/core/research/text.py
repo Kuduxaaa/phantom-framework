@@ -44,7 +44,7 @@ Now: settle the one hypothesis you are given.
   - At least one check says what the answer has. A missing word is also missing from an error page.
   - A delay stands well clear of the control's own time, not just over a threshold.
   When a proof holds and leaves something open, you are told what, and may hand in one that settles it. What stays open is told to the second look, and makes the finding tentative.
-- A refuted verdict rests on requests the application really answered. A timeout, a rate limit or a gateway error disproves nothing: send it again, or decide inconclusive.
+- A refuted verdict rests on requests the application really answered. A timeout, a rate limit, a gateway error or a 401 to an account that should be signed in disproves nothing: send it again, or decide inconclusive.
 - A proof's checks are word, status, regex, size, dsl and callback. Use dsl for timing (e.g. `duration > 5`) to prove a blind injection that only answers slowly, regex for an error pattern, size for a length difference, callback for a blind vulnerability that calls back (SSRF, XXE, command injection). Mint a callback URL with callback_create and put it in a request; if the target reaches it, the callback check holds. A regex is bounded and checked for catastrophic backtracking before it runs.
 - Ordinary behaviour, a missing header without an effect, public data and what the account may do anyway are not vulnerabilities. An honest inconclusive is worth more than a guess.
 """,

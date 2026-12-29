@@ -233,7 +233,8 @@ often the rules are right is measured by the
 [proof benchmark](./benchmark.md#the-proof-benchmark).
 
 A hypothesis is ruled out only on a request the application dealt with. A
-timeout, a rate limit or a gateway error rules out nothing.
+timeout, a rate limit or a gateway error rules out nothing, and neither does
+a `401` to an account that should be signed in: its session may be over.
 
 ## Your say in it
 

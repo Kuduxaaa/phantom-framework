@@ -102,6 +102,8 @@ TOOLKITS = {
     CHECK: READING | {'callback_create', 'encode', 'signature_get', 'recon_get', 'access_check_get'},
 }
 
+SIGNED_OUT = 'This account should be signed in and got a 401, so its session may be over, and then this says nothing about your hypothesis. Send something only a signed-in visitor gets; if that is a 401 too, decide inconclusive and say so.'
+
 EARLIER_READ = 200
 
 EARLIER_SHOWN = 20
@@ -464,7 +466,7 @@ class Role:
         # for the next request in this turn.
         captured = self._extracted(payload, flow)
 
-        return {**shown(flow), 'requests_left': self.work.sender.left, 'time_left_seconds': int(max(0, self.work.deadline - time.monotonic())), 'captured': captured}
+        return {**shown(flow), 'requests_left': self.work.sender.left, 'time_left_seconds': int(max(0, self.work.deadline - time.monotonic())), 'captured': captured, **({'note': SIGNED_OUT} if flow.id in self.work.sender.unsure else {})}
 
     def _substituted(self, payload: Any) -> Any:
         """
@@ -546,8 +548,8 @@ class Role:
         if unknown:
             raise ValueError(f'Not a request of this scan: {", ".join(unknown)}. Use the flow_id your own requests returned.')
 
-        if payload.verdict == 'refuted' and self.work.sender.silent.issuperset(payload.evidence):
-            raise ValueError('None of those requests was really answered (no answer, a rate limit or a gateway error), so they disprove nothing. Name one the application dealt with, send it again, or decide inconclusive.')
+        if payload.verdict == 'refuted' and all(self.work.sender.says_nothing(flow_id) for flow_id in payload.evidence):
+            raise ValueError('None of those requests was really answered (no answer, a rate limit, a gateway error, or a 401 to an account that should be signed in), so they disprove nothing. Name one the application dealt with, send it again, or decide inconclusive.')
 
         if payload.verdict != 'confirmed':
             await self.work.mark(self.row_id, ('testing',), state=payload.verdict, reason=payload.reason, evidence=flow_refs(payload.evidence))
