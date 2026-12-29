@@ -43,21 +43,21 @@
   --danger-solid-hover: #b94335;
   --on-solid:           #ffffff;
 
-  --sev-critical:    #f07a66;
-  --sev-critical-bg: rgba(240, 122, 102, 0.12);
-  --sev-critical-bd: rgba(240, 122, 102, 0.26);
-  --sev-high:        #f59a5c;
-  --sev-high-bg:     rgba(245, 154, 92, 0.12);
-  --sev-high-bd:     rgba(245, 154, 92, 0.26);
-  --sev-medium:      #e4a957;
-  --sev-medium-bg:   rgba(228, 169, 87, 0.12);
-  --sev-medium-bd:   rgba(228, 169, 87, 0.26);
-  --sev-low:         #86c79a;
-  --sev-low-bg:      rgba(134, 199, 154, 0.12);
-  --sev-low-bd:      rgba(134, 199, 154, 0.26);
-  --sev-info:        #b4a5e6;
-  --sev-info-bg:     rgba(180, 165, 230, 0.12);
-  --sev-info-bd:     rgba(180, 165, 230, 0.26);
+  --sev-critical:    #ff6a55;
+  --sev-critical-bg: rgba(255, 106, 85, 0.12);
+  --sev-critical-bd: rgba(255, 106, 85, 0.26);
+  --sev-high:        #f39a4d;
+  --sev-high-bg:     rgba(243, 154, 77, 0.12);
+  --sev-high-bd:     rgba(243, 154, 77, 0.26);
+  --sev-medium:      #dcc050;
+  --sev-medium-bg:   rgba(220, 192, 80, 0.12);
+  --sev-medium-bd:   rgba(220, 192, 80, 0.26);
+  --sev-low:         #7ea9e6;
+  --sev-low-bg:      rgba(126, 169, 230, 0.12);
+  --sev-low-bd:      rgba(126, 169, 230, 0.26);
+  --sev-info:        #a0a0a0;
+  --sev-info-bg:     rgba(160, 160, 160, 0.12);
+  --sev-info-bd:     rgba(160, 160, 160, 0.26);
 
   --ok:         #86c79a;
   --ok-bg:      rgba(134, 199, 154, 0.12);
