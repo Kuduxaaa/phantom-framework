@@ -1,0 +1,41 @@
+"""
+The operation plan: the orchestrator's executable work graph for an
+authorized engagement (`docs/roadmap/m11-autonomous-operations.md`).
+
+This package holds the pure graph logic — validation, the ready frontier,
+and fact invalidation — with no database or model dependency, so it can be
+exercised on plain objects and reasoned about on its own. Persistence,
+authorization and dispatch are the plan service's, built on top of it.
+"""
+
+from app.core.plan.graph import (
+    FINAL,
+    OPEN,
+    Fact,
+    Objective,
+    Outcome,
+    Plan,
+    Prereqs,
+    Status,
+    invalidate_fact,
+    met_parents,
+    ready_frontier,
+    unmet,
+    validate,
+)
+
+__all__ = [
+    'FINAL',
+    'OPEN',
+    'Fact',
+    'Objective',
+    'Outcome',
+    'Plan',
+    'Prereqs',
+    'Status',
+    'invalidate_fact',
+    'met_parents',
+    'ready_frontier',
+    'unmet',
+    'validate',
+]
