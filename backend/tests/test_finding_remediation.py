@@ -42,6 +42,16 @@ def test_validating_starts_the_clock_from_severity(client: TestClient, workspace
     assert any(row['field'] == 'due' for row in client.get(f'{url(workspace, high["id"])}/history').json())
 
 
+def test_validating_many_starts_their_clocks_too(client: TestClient, workspace: dict) -> None:
+    ids = [one(client, workspace, title=title, severity='high')['id'] for title in ('SQL injection', 'Stored XSS')]
+
+    assert client.post(f'{workspace_url()}/findings/batch', json={'ids': ids, 'status': 'validated'}).status_code == 200
+
+    expected = (date.today() + timedelta(days=30)).isoformat()
+
+    assert [client.get(url(workspace, finding_id)).json()['remediation_due'] for finding_id in ids] == [expected, expected]
+
+
 def test_a_manual_date_wins_and_overdue_is_listed(client: TestClient, workspace: dict) -> None:
     late = one(client, workspace, title='Stored XSS', severity='medium')
     fine = one(client, workspace, title='Missing header', severity='low')
