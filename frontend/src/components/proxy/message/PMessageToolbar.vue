@@ -200,7 +200,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
 
 .p-message__secrets.is-revealed {
   color: var(--warn);
-  background: var(--sev-medium-bg);
+  background: var(--warn-bg);
 }
 
 @container message (max-width: 420px) {

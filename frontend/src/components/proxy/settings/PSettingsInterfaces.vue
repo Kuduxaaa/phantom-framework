@@ -134,7 +134,7 @@ const host = defineModel<string>({ required: true })
   flex-shrink: 0;
   padding: 2px 7px;
   border-radius: 6px;
-  background: var(--sev-medium-bg);
+  background: var(--warn-bg);
   font-size: 10.5px;
   font-weight: 500;
   color: var(--warn);

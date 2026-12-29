@@ -200,7 +200,7 @@ defineExpose({ scrollToRow })
 .p-bytes__hex .is-diff,
 .p-bytes__ascii .is-diff {
   border-radius: 2px;
-  background: var(--sev-medium-bg);
+  background: var(--warn-bg);
   color: var(--warn);
 }
 

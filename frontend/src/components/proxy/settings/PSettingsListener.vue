@@ -143,7 +143,7 @@ const port = defineModel<number>('port', { required: true })
   margin: 0;
   padding: 12px 14px;
   border-radius: var(--r-3);
-  background: var(--sev-medium-bg);
+  background: var(--warn-bg);
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--warn);

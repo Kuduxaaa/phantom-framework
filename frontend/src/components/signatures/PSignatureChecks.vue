@@ -133,7 +133,7 @@ function shown(values: string[], key: string): string[] {
 }
 
 .p-sig-checks__neg {
-  color: var(--sev-medium);
+  color: var(--warn);
 }
 
 .p-sig-checks code {

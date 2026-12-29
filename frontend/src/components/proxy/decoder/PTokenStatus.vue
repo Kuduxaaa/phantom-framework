@@ -103,8 +103,8 @@ const text = computed<string>(() => {
 }
 
 .p-tstatus__pill.is-not-yet {
-  color: var(--sev-medium);
-  background: color-mix(in srgb, var(--sev-medium) 12%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 
 .p-tstatus__pill.is-no-expiry {

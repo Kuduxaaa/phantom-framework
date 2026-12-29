@@ -89,6 +89,6 @@ watch(() => [props.messageId, props.text] as const, async ([messageId, text]) =>
 }
 
 .p-evidence__missing {
-  color: var(--warn-text, var(--fg));
+  color: var(--warn);
 }
 </style>

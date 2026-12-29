@@ -155,7 +155,7 @@ function waiting(plugin: Plugin): boolean {
 }
 
 .p-plugins__signer[data-signed='true'] {
-  color: var(--success-text);
+  color: var(--ok);
 }
 
 .p-plugins__loading {
@@ -185,7 +185,7 @@ function waiting(plugin: Plugin): boolean {
   padding: 14px 16px;
   border-radius: var(--r-3);
   box-shadow: inset 0 0 0 1px var(--line);
-  background: var(--surface-1);
+  background: var(--surface-2);
 }
 
 .p-plugins__row[data-enabled='false'] {
@@ -243,13 +243,13 @@ function waiting(plugin: Plugin): boolean {
 }
 
 .p-plugins__state[data-state='on'] {
-  color: var(--success-text, var(--fg));
+  color: var(--ok);
 }
 
 .p-plugins__state[data-state='failures'],
 .p-plugins__state[data-state='permissions'],
 .p-plugins__state[data-state='new'] {
-  color: var(--warn-text, var(--fg));
+  color: var(--warn);
 }
 
 .p-plugins__text {
@@ -324,7 +324,7 @@ function waiting(plugin: Plugin): boolean {
   font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 1.5;
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
   white-space: pre-wrap;
   word-break: break-word;
 }

@@ -64,12 +64,12 @@
 
 .p-panel__count.is-error {
   color: var(--err);
-  background: var(--sev-critical-bg);
+  background: var(--err-bg);
 }
 
 .p-panel__count.is-warning {
   color: var(--warn);
-  background: var(--sev-medium-bg);
+  background: var(--warn-bg);
 }
 
 .p-panel__close {

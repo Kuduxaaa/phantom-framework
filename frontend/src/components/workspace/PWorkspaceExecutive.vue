@@ -188,7 +188,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__facts dd[data-alert='true'] {
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 
 .p-exec__trend {
@@ -221,7 +221,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .is-resolved {
-  background: var(--success-text, var(--fg-muted));
+  background: var(--ok);
 }
 
 .p-exec__trend figcaption {

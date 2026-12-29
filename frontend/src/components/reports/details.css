@@ -62,7 +62,7 @@
 
 .p-details__field.is-missing em {
   color: var(--err);
-  background: var(--sev-critical-bg);
+  background: var(--err-bg);
 }
 
 .p-details__field input[type='text'],
@@ -87,7 +87,7 @@
 
 .p-details__field.is-missing input,
 .p-details__field.has-problem input {
-  box-shadow: inset 0 0 0 1px var(--sev-critical-bd);
+  box-shadow: inset 0 0 0 1px var(--err-bd);
 }
 
 .p-details__field small {

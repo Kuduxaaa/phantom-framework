@@ -90,8 +90,8 @@ async function copy(): Promise<void> {
   border-radius: 999px;
   font-size: 10.5px;
   font-weight: 500;
-  color: var(--sev-medium);
-  background: color-mix(in srgb, var(--sev-medium) 12%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 
 .p-dvalue__spacer {

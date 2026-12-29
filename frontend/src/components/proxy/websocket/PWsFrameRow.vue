@@ -97,7 +97,7 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 }
 
 .is-binary .p-wsrow__op {
-  color: var(--sev-info);
+  color: var(--note);
 }
 
 .is-close .p-wsrow__op {

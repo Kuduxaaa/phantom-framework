@@ -123,7 +123,7 @@ const draft = defineModel<string>({ required: true })
 .p-intercept__edited {
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--sev-medium-bg);
+  background: var(--warn-bg);
   font-size: 11.5px;
   color: var(--warn);
 }

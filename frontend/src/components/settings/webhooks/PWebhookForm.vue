@@ -144,7 +144,7 @@ async function submit(): Promise<void> {
   gap: 14px;
   padding: 16px;
   border-radius: var(--r-3);
-  background: var(--surface-1);
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
