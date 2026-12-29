@@ -7,6 +7,17 @@ migrations by itself; see the [release process](./releases.md).
 
 ## Unreleased (since `edfb9b9`, 28 November 2026)
 
+### Reliability
+
+- **A stopped or broken part no longer goes unnoticed.** A background job that dies is started again, an attack whose results cannot be stored pauses and says so, and the scan of a remote worker that went silent ends on its own.
+- **Nothing is sent twice.** Sending a Repeater tab that is already sending, resuming a cancelled workflow, or using one approval in two calls at the same moment repeats no request.
+- **HTTPS through the proxy no longer fills memory** when one side is slower than the other, a refused upload gets its answer at once, and an exchange that breaks off stays in the history with what arrived.
+- **History and Access check open faster with large bodies**, and deleting many findings is no longer slow in a large workspace.
+- **An exposed workstation lets agents in with their own token** when an access token is set; before, they were refused.
+- **Backups include installed plugins**, and a damaged archive is refused with a reason.
+- **The evidence of a finding is never pruned** by the history retention policy.
+- **XPath extractors read XML that declares its encoding.** Before, they came back empty on it.
+
 ### Autopilot
 
 - **A run's goal can be redirected while it is still going.** Change it from the run's own page — **Change**, or **Set a goal** if it started without one — or with `POST /autopilot-runs/{id}/goal` and `autopilot_redirect`; the new text is told to the research as soon as it is reachable, the same best-effort way the one it started with was, and the eventual report's Limitations section carries the latest goal, not the one the run started with. Fixes a run never actually recording that it had told its research the goal at all, which the page now shows while it waits ("Telling the research…"). See [Autopilot](../guides/autopilot.md).
