@@ -33,7 +33,7 @@ from app.core.research.proof import check_matrix
 from app.core.research.standing import LEGEND, findings_text
 from app.core.research.surface import Listed, bullets, listed_everywhere, section
 from app.core.research.text import role_text
-from app.core.research.weighing import Proving
+from app.core.research.weighing import Proving, unanswered
 from app.core.team.duties import READ
 from app.engines.base import FindingReport, ScanContext
 from app.engines.signature import strip_query
@@ -278,6 +278,7 @@ class Role:
         self.done = False
         self.added = 0
         self.sends = 0
+        self.answered: List[int] = []
         self.tries = 0
         self.verdict: Optional[Any] = None
         # A proof that holds and leaves something open, kept while the
@@ -460,6 +461,10 @@ class Role:
             raise
 
         self.sends += 1
+
+        if not unanswered(flow):
+            self.answered.append(flow.id)
+
         await self.work.step('look' if self.kind == LOOK else 'check' if self.kind == CHECK else 'send', payload.why, f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
 
         # Run any extractors on this answer and store the captured values
@@ -1099,7 +1104,12 @@ class Work:
             surface.FORMS, surface.VALUES, surface.REFLECTIONS, surface.BASELINES, surface.SEGMENTS, surface.JSON, surface.XML, surface.API,
             surface.DEFAULTS, surface.PAGES, surface.FILES,
         )
-        lists = [section(kind, self.found(kind), url or None, surface.HERE) for kind in kinds]
+        found = {kind: rows for kind in kinds if (rows := self.found(kind))}
+        lists = [section(kind, rows, url or None, surface.HERE) for kind, rows in found.items()]
+        empty = [kind.here.lower() for kind in kinds if kind not in found]
+
+        if empty:
+            lists.append(f'Not found anywhere in this scan: {"; ".join(empty)}.')
 
         return '\n\n' + '\n\n'.join([*lists, self.cookies(10), self.coverage(10)])
 
@@ -1338,11 +1348,15 @@ class Work:
 
             return
 
+        # Counted here and not taken from its reason: a reviewer may say it
+        # tested what it only read.
+        await self.step('check', f'The second look sent {len(role.answered)} request{"" if len(role.answered) == 1 else "s"} of its own that {"was" if len(role.answered) == 1 else "were"} answered', None, row.id)
+
         if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
             await self.step('verdict', reason, 'confirmed', row.id)
-            await self.record(row, claim, judged, proving, matrix)
+            await self.record(row, claim, judged, proving, matrix, role.answered)
 
-    async def record(self, row: ScanHypothesis, claim: Any, judged: Any, proving: Proving, matrix: Sequence[Dict[str, Any]]) -> None:
+    async def record(self, row: ScanHypothesis, claim: Any, judged: Any, proving: Proving, matrix: Sequence[Dict[str, Any]], tried: Sequence[int]) -> None:
         """
         Make a proven hypothesis a finding, with its requests linked. The
         step flows (login, token fetch, resource creation) are linked as
@@ -1364,6 +1378,22 @@ class Work:
             await self.step('check', f'The second look rates it {severity} and not {row.severity}', None, row.id)
             await self.mark(row.id, ('confirmed',), severity=severity)
 
+        names = await self.names()
+
+        def as_sent(asked: Request, status: Optional[int]) -> Dict[str, Any]:
+            """
+            A request of the proof as the finding keeps it. Who sent it is
+            part of it: a proof about access may differ in nothing else.
+            """
+
+            account = 'none' if asked.account == 'scan' and not self.sender.signed_in('scan') else asked.account
+            body = body_of(asked)
+
+            return {
+                'method': asked.method, 'url': redact_text(asked.url), 'headers': _headers_of(asked), 'body': redact_text(body)[:4000] if body else None,
+                'status_code': status, 'account': account, 'account_name': names.get(account),
+            }
+
         finding_id = await self.context.report(FindingReport(
             title        = row.statement,
             severity     = severity,
@@ -1374,15 +1404,16 @@ class Work:
             cwe_id       = claim.cwe,
             affected_parameter = claim.parameter,
             evidence     = {
-                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': first.flow.status_code, 'headers': _headers_of(request), 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
+                'matches':       [as_sent(request, first.flow.status_code)],
                 'total_matches': 1,
                 'hypothesis_id': row.id,
                 'because':       row.because,
                 'checked':       judged.reason,
+                'checked_with':  list(tried),
                 **({'severity_claimed': row.severity} if severity != row.severity else {}),
                 'expect':        [item.model_dump() for item in claim.proof.expect],
-                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'headers': _headers_of(claim.proof.control), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control.flow.status_code},
-                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'headers': _headers_of(step.request), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first.steps[index].status_code} for index, step in enumerate(claim.proof.steps or [])],
+                'control':       as_sent(claim.proof.control, control.flow.status_code),
+                'steps':         [{'request': as_sent(step.request, first.steps[index].status_code), 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first.steps[index].status_code} for index, step in enumerate(claim.proof.steps or [])],
                 'matrix':       list(matrix),
                 'caveats':      list(proving.caveats),
                 'flow_ids':      proving.flow_ids + [flow.id for item in proving.exchanges for flow in item.steps],
@@ -1408,6 +1439,17 @@ class Work:
 
                 except PhantomError as error:
                     logger.debug('Request %s was not linked to finding %s: %s', flow_id, finding_id, error)
+
+    async def names(self) -> Dict[str, str]:
+        """
+        What the user calls each session account, by the id a request
+        names it with.
+        """
+
+        async with self.sessions() as session:
+            rows = (await session.execute(select(SessionProfile.id, SessionProfile.name))).all()
+
+        return {str(row.id): redact_text(row.name) for row in rows}
 
     async def progress(self) -> None:
         rows = await self.rows()

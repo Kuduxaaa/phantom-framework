@@ -3402,6 +3402,8 @@ export interface ProofRequestRead {
   headers?: string | null
   body?: string | null
   status_code?: number | null
+  account?: string | null
+  account_name?: string | null
 }
 
 export interface ProofStepRead {

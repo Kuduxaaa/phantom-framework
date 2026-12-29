@@ -33,6 +33,8 @@ export interface ProofRequest {
   headers:     string | null
   body:        string | null
   status_code: number | null
+  account?:      string | null
+  account_name?: string | null
 }
 
 export interface ExpectCheck {

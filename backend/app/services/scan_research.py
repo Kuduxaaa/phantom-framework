@@ -204,6 +204,8 @@ class ScanResearchService(ScanService):
             headers     = redact_text(str(first.get('headers') or ''))[:4000] if first.get('headers') else None,
             body        = redact_text(str(first.get('body') or ''))[:4000] if first.get('body') else None,
             status_code = first.get('status_code'),
+            account      = first.get('account'),
+            account_name = first.get('account_name'),
         )
 
         expect_raw = evidence.get('expect') or []
@@ -235,6 +237,8 @@ class ScanResearchService(ScanService):
                 headers     = redact_text(str(control_data.get('headers') or ''))[:4000] if control_data.get('headers') else None,
                 body        = redact_text(str(control_data.get('body') or ''))[:4000] if control_data.get('body') else None,
                 status_code = control_data.get('status_code'),
+                account      = control_data.get('account'),
+                account_name = control_data.get('account_name'),
             )
         else:
             # Older findings stored the control as a described string. Fall
@@ -276,6 +280,8 @@ class ScanResearchService(ScanService):
                     headers=redact_text(str(req.get('headers') or ''))[:4000] if req.get('headers') else None,
                     body=redact_text(str(req.get('body') or ''))[:4000] if req.get('body') else None,
                     status_code=item.get('status_code'),
+                    account=req.get('account'),
+                    account_name=req.get('account_name'),
                 ),
                 extractors=extractors,
             ))

@@ -353,6 +353,7 @@ const scans: ScansMessages = {
       matrixControl:'контроль',
       matrixAgain:  'контроль повторно',
       caveats:    'Что остаётся под вопросом',
+      sentAs:     { scan: 'от аккаунта скана', none: 'без входа', other: 'от имени {name}' },
       types: {
         word:     'содержит текст',
         status:   'имеет статус',

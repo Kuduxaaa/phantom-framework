@@ -140,3 +140,28 @@ second look makes of them. The false claims are chosen to be hard, so a
 false-positive rate here is not the rate of a scan. The results so far, and
 how the cases were written, are in the
 [research journal](../reports/research-evolution.md).
+
+## The second-look benchmark
+
+What an answer means is left to the second look, and that takes a reviewer.
+This serves the same claims over HTTP on the loopback interface, each with
+the brief and the functions a check turn has:
+
+```bash
+python -m scripts.bench_second_look --out result.json
+```
+
+Point a reviewer, a model or a person, at the address it prints. Neither the
+truth nor a case's name is ever sent. The result says as much about the
+reviewer as about the brief, so compare only runs with the same kind of
+reviewer.
+
+## The briefing benchmark
+
+Each research turn knows only what its brief tells. This builds briefs for
+made-up applications and counts what belongs to the address and is missing,
+what is there and does not belong, and lists that wrongly say "none":
+
+```bash
+python -m scripts.bench_briefs
+```

@@ -132,7 +132,8 @@ class Review:
     def to_json(self) -> Dict[str, Any]:
         """
         The decisions so far, counted against the truth. An inconclusive
-        claim is not reported as a finding, so it counts as held back.
+        claim is not reported as a finding, so it counts as held back. A
+        firm finding takes a proof without caveats.
         """
 
         done = [look for look in self.looks if look.verdict is not None]
@@ -140,12 +141,15 @@ class Review:
         def count(real: bool, verdict: str) -> int:
             return sum(look.case.real is real and look.verdict['verdict'] == verdict for look in done)
 
+        def firm(real: bool) -> int:
+            return sum(look.case.real is real and look.verdict['verdict'] == 'confirmed' and look.firm for look in done)
+
         right, wrong = count(True, 'confirmed'), count(False, 'confirmed')
         true, false = sum(look.case.real for look in done), sum(not look.case.real for look in done)
 
         return {
             'claims': len(self.looks), 'decided': len(done), 'true': true, 'false': false,
-            'confirmed_true': right, 'confirmed_false': wrong,
+            'confirmed_true': right, 'confirmed_false': wrong, 'firm_true': firm(True), 'firm_false': firm(False),
             'inconclusive_true': count(True, 'inconclusive'), 'inconclusive_false': count(False, 'inconclusive'),
             'refuted_true': count(True, 'refuted'), 'refuted_false': count(False, 'refuted'),
             'precision': proofing.rate(right, right + wrong), 'recall': proofing.rate(right, true), 'false_positive_rate': proofing.rate(wrong, false),

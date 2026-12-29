@@ -351,6 +351,7 @@ const scans = {
       matrixControl:'control',
       matrixAgain:  'control again',
       caveats:    'What it leaves open',
+      sentAs:     { scan: 'as the scan’s account', none: 'as nobody', other: 'as {name}' },
       types: {
         word:     'contains the text',
         status:   'has the status',

@@ -176,7 +176,9 @@ Beyond sending requests and reading answers, the research model has:
    [finding](./findings.md), with status New and its four
    requests attached. When a check already found the same weakness in the
    same parameter, the proof joins that finding instead. The second look may
-   lower the severity and never raises it. Its confidence is **firm**, or **tentative** when the
+   lower the severity and never raises it. How many requests the second look
+   sent itself is counted and shown, since its reason may claim more than it
+   did; who sent each request of the proof is shown too. Its confidence is **firm**, or **tentative** when the
    proof leaves something open, and the Research tab says what. The proof's request, control and steps are stored with their
    bodies — structured bodies (JSON, form) are serialized so you see what
    the model sent, not an empty body. The extractors on each step are

@@ -235,6 +235,9 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     # GET with the method and account suffix baked into the URL.
     assert row['proof']['control']['method'] == 'GET'
     assert ' as ' not in row['proof']['control']['url'], 'the URL does not carry the account suffix'
+    # Who sent each request is kept: a proof about access may differ in
+    # nothing else. This scan signs in as nobody.
+    assert (row['proof']['request']['account'], row['proof']['control']['account']) == ('none', 'none')
     # The proof's request and control now carry their response status codes,
     # so the user can see the proof's outcome alongside its setup — not just
     # what was sent.
@@ -2707,3 +2710,48 @@ def test_a_session_that_ended_refutes_nothing(client: TestClient, lab: Lab) -> N
 
     assert 'its session may be over' in site.mind.text('test', 1) and 'they disprove nothing' in site.mind.text('test', 2)
     assert site.research(scan_id)['hypotheses'][0]['state'] == 'refuted'
+
+
+def test_what_the_second_look_did_is_counted_and_not_believed(client: TestClient, lab: Lab) -> None:
+    """
+    A reviewer may say it tested what it only read. What it sent is on
+    record beside its words.
+    """
+
+    site = bench(client, lab, look=[idea(), idea('Invoice one is shown to anybody'), say()])
+    agreed = call('check_verdict', verdict='confirmed', reason='I tested another invoice as a stranger.')
+    site.mind.scripts['check'] = [agreed, call('test_send', method='GET', url=site.url('/invoices?id=1'), why='See another invoice as a stranger'), agreed]
+    site.mind.scripts['test'] = [site.confirm(control='/invoices?id=3'), site.confirm(control='/invoices?id=3')]
+    steps = site.research(site.ended(site.start())['id'])['steps']
+    found = [client.get(f'/api/v1/findings/{item["id"]}').json() for item in sorted(site.findings(), key=lambda item: item['id'])]
+
+    assert [step['why'].split(' of its own')[0] for step in steps if 'of its own' in step['why']] == ['The second look sent 0 requests', 'The second look sent 1 request']
+    assert [len(item['evidence']['checked_with']) for item in found] == [0, 1]
+
+
+def test_a_proof_between_two_accounts_says_who_sent_what(client: TestClient, lab: Lab) -> None:
+    """
+    The same address asked for as two people is the plainest proof of a
+    missing check, and reads as twice the same without their names.
+    """
+
+    def orders(_lab: Lab, request: web.Request) -> web.Response:
+        if request.path == '/orders':
+            return web.Response(text='All orders of customer-2') if request.headers.get('Authorization') == 'Bearer ben' else web.Response(status=403, text='Not yours')
+
+        return web.Response(text='<a href="/orders">Orders</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), orders) as shop_lab:
+        site = bench(client, shop_lab, look=[idea(), say()], check=[call('check_verdict', verdict='confirmed', reason='Ben reads what is not his.')])
+        ids = [client.post('/api/v1/session-profiles', json={'name': name, 'headers': [{'name': 'Authorization', 'value': f'Bearer {name.lower()}'}]}) for name in ('Ann', 'Ben')]
+        assert all(item.status_code == 201 for item in ids), ids[0].text
+        ann, ben = (str(item.json()['id']) for item in ids)
+        proof = {
+            'request': {'method': 'GET', 'url': site.url('/orders'), 'account': ben}, 'control': {'method': 'GET', 'url': site.url('/orders'), 'account': ann},
+            'expect': [{'type': 'word', 'words': ['customer-2']}],
+        }
+        site.mind.scripts['test'] = [call('hypothesis_verdict', verdict='confirmed', reason='Ben sees them.', impact='Anybody reads orders.', proof=proof)]
+        [row] = site.research(site.ended(site.start())['id'])['hypotheses']
+
+    assert row['state'] == 'confirmed', row['reason']
+    assert [(row['proof'][name]['account'], row['proof'][name]['account_name']) for name in ('request', 'control')] == [(ben, 'Ben'), (ann, 'Ann')]

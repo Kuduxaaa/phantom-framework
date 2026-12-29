@@ -22,7 +22,10 @@ class ProofRequestRead(ReadSchema):
     alongside its setup, not just what was sent. The headers are the
     request headers that demonstrated the vulnerability (Authorization,
     X-Webhook-Signature, Content-Type, custom headers) — for header-based
-    vulnerabilities the headers ARE the attack vector.
+    vulnerabilities the headers ARE the attack vector. The account says
+    who sent it: `scan` for the scan's own, `none` for nobody, or the id
+    of a session account, with its name. None in findings from before it
+    was kept.
     """
 
     method:      str
@@ -30,6 +33,8 @@ class ProofRequestRead(ReadSchema):
     headers:     Optional[str] = None
     body:        Optional[str] = None
     status_code: Optional[int] = None
+    account:      Optional[str] = None
+    account_name: Optional[str] = None
 
     @field_validator('headers', mode='before')
     @classmethod
