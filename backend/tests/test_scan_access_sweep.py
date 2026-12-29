@@ -223,3 +223,17 @@ def test_a_scan_sweep_does_not_recreate_a_deleted_target(client, workspace, app,
     assert again['finding_ids'] == []
     assert client.get('/api/v1/targets').json() == []
     assert scan_findings(client) == []
+
+
+@pytest.mark.parametrize('status', ['false_positive', 'wont_fix', 'resolved'])
+def test_a_sweep_does_not_bring_back_a_dismissed_weakness(client, workspace, app, accounts, status) -> None:
+    capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+
+    first = sweep(client)['finding_ids']
+
+    assert client.post('/api/v1/findings/batch', json={'ids': first, 'status': status}).status_code == 200
+
+    again = sweep(client)
+
+    assert again['finding_ids'] == []
+    assert [row['id'] for row in scan_findings(client)] == first

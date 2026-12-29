@@ -15,7 +15,7 @@ approval the user already uses, and never creates or changes accounts.
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.pacing import Pace
@@ -376,7 +376,11 @@ class AccessService(BaseService):
         """
         Record a finding for every alarming row of a finished check, and
         attach them to the scan that is running the sweep. Safe to repeat:
-        a weakness already recorded is re-linked, not duplicated.
+        a weakness already recorded is re-linked, not duplicated, and one
+        that was dismissed stays dismissed.
+
+        Returns:
+            The open findings the check shows.
         """
 
         recorded: List[int] = []
@@ -386,12 +390,16 @@ class AccessService(BaseService):
                 continue
 
             try:
-                result = await self.record_finding(check_id, row.id, AccessFindingCreate(), create_target=scan_id is None)
+                result = await self.record_finding(check_id, row.id, AccessFindingCreate(), create_target=scan_id is None, asked=False)
 
             except (InvalidValueError, InvalidStateError, NotFoundError, PermissionDeniedError):
                 continue
 
             recorded.append(result.finding_id)
+
+        recorded = list((await self.session.execute(
+            select(Finding.id).where(Finding.id.in_(recorded), Finding.status.not_in(CLOSED)).order_by(Finding.id)
+        )).scalars())
 
         if scan_id is not None and recorded:
             await self.session.execute(update(Finding).where(Finding.id.in_(recorded)).values(scan_id=scan_id, source='scan'))
@@ -722,9 +730,18 @@ class AccessService(BaseService):
         await self.session.delete(found)
         await self.commit()
 
-    async def record_finding(self, check_id: int, row_id: int, payload: AccessFindingCreate, create_target: bool = True) -> AccessFindingRead:
+    async def record_finding(self, check_id: int, row_id: int, payload: AccessFindingCreate, create_target: bool = True, asked: bool = True) -> AccessFindingRead:
         """
         Record a finding from a row, with both requests as evidence.
+
+        Args:
+            check_id: The check.
+            row_id: A row of it that shows a leak.
+            payload: Which account to report, if one is chosen.
+            create_target: Whether a host without a target gets one.
+            asked: Whether someone asked for this finding. A sweep records
+                on its own, and then a weakness that was dismissed or
+                fixed stays with that finding instead of coming back.
         """
 
         require(Resource.FINDINGS, Action.CREATE)
@@ -766,9 +783,9 @@ class AccessService(BaseService):
         fix = FIX_SIGNED_OUT if signed_out else FIX_OTHER_ACCOUNT
 
         findings = FindingService(self.session, self.bus)
-        existing = await findings.findings.find_weakness_duplicate(target_id, cwe, affected_url, None)
+        existing = await findings.findings.find_weakness_duplicate(target_id, cwe, affected_url, None, prefer_open=True)
 
-        if existing is not None and existing.status not in CLOSED:
+        if existing is not None and (not asked or existing.status not in CLOSED):
             row.finding_id = existing.id
             existing.remediation = existing.remediation or fix
             await self.commit()
