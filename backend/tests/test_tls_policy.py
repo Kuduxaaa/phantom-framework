@@ -31,6 +31,8 @@ from app.core.tls import (
     ('[::1]',             '::1'),
     ('2001:DB8::0001',    '2001:db8::1'),
     ('under_score.local', 'under_score.local'),
+    ('Bücher.example',    'xn--bcher-kva.example'),
+    ('*.bücher.example',  '*.xn--bcher-kva.example'),
 ])
 def test_valid_patterns_are_canonical(raw: str, canonical: str) -> None:
     """
@@ -52,6 +54,7 @@ def test_valid_patterns_are_canonical(raw: str, canonical: str) -> None:
     'example.com:443',
     'example.com/path',
     '-bad.example.com',
+    '999.1.1.1',
 ])
 def test_invalid_patterns_are_rejected(raw: str) -> None:
     """
@@ -72,6 +75,7 @@ def test_invalid_patterns_are_rejected(raw: str) -> None:
     ('*.example.com', 'example.com.evil',  False),
     ('::1',           '[::1]',             True),
     ('127.0.0.1',     '127.0.0.2',         False),
+    ('xn--bcher-kva.example', 'bücher.example', True),
 ])
 def test_pattern_matching(pattern: str, host: str, expected: bool) -> None:
     """
