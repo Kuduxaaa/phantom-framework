@@ -27,10 +27,15 @@ from app.core.plan.graph import (
     validate,
 )
 from app.core.plan.paths import Link, attack_paths
+from app.core.plan.killchain import TACTICS, TacticCoverage, coverage, normalize
 
 __all__ = [
     'Link',
     'attack_paths',
+    'TACTICS',
+    'TacticCoverage',
+    'coverage',
+    'normalize',
     'FINAL',
     'OPEN',
     'Fact',

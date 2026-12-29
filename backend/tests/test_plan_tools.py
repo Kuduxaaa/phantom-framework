@@ -72,6 +72,19 @@ def test_an_agent_reads_the_attack_path(client: TestClient, workspace: dict) -> 
     assert [link['objective'] for link in paths['paths'][0]['links']] == ['sqli', 'idor']
 
 
+def test_an_agent_reads_kill_chain_coverage(client: TestClient, workspace: dict) -> None:
+    plan = tool(client, 'plan_commit', objectives=[
+        {'key': 'recon', 'title': 'Recon', 'phase': 'recon'},
+        {'key': 'pivot', 'title': 'Pivot', 'phase': 'lateral movement'},
+    ])
+
+    cov = tool(client, 'plan_coverage', plan_id=plan['id'])
+    tactics = {t['tactic']: t for t in cov['tactics']}
+    assert tactics['reconnaissance']['status'] == 'planned'
+    assert tactics['lateral-movement']['status'] == 'planned'
+    assert tactics['exfiltration']['status'] == 'absent'
+
+
 def test_a_malformed_graph_is_refused(client: TestClient, workspace: dict) -> None:
     error = tool_error(client, 'plan_commit', objectives=[
         {'key': 'a', 'title': 'A', 'prereqs': {'blocked_by': ['ghost']}},

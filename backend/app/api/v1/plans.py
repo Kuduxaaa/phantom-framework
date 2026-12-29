@@ -15,7 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, status
 
 from app.api.deps import Plans
-from app.schemas.plan import AttackPathsRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlanRead
+from app.schemas.plan import AttackPathsRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlanRead
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -93,6 +93,17 @@ async def attack_paths(plan_id: int, plans: Plans) -> AttackPathsRead:
     """
 
     return await plans.attack_paths(plan_id)
+
+
+@router.get('/{plan_id}/coverage', response_model=CoverageRead)
+async def coverage(plan_id: int, plans: Plans) -> CoverageRead:
+    """
+    Kill-chain coverage: the MITRE ATT&CK tactics in kill-chain order, each
+    proven, attempted, planned or absent from the plan, so the gaps in the
+    chain are visible.
+    """
+
+    return await plans.coverage(plan_id)
 
 
 @router.put('/{plan_id}/objectives/{obj_key}', response_model=PlanRead)
