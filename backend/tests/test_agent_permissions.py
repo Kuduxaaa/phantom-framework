@@ -71,7 +71,7 @@ def test_grant_sets_validate_and_presets_are_defined() -> None:
 def test_every_capability_declares_a_requirement(client: TestClient) -> None:
     """
     Every tool and resource carries `phantom/requires` metadata matching
-    the toolkit's registry.
+    the toolkit's registry, and the registry names nothing else.
     """
 
     tools = rpc(client, 'tools/list').json()['result']['tools']
@@ -79,7 +79,7 @@ def test_every_capability_declares_a_requirement(client: TestClient) -> None:
     templates = rpc(client, 'resources/templates/list').json()['result']['resourceTemplates']
     registry = client.app.state.mcp_requirements
 
-    assert len(tools) == 220
+    assert {entry['name'] for entry in tools} | {entry.get('uri') or entry['uriTemplate'] for entry in (*resources, *templates)} == set(registry)
 
     for entry in tools:
         assert entry['_meta']['phantom/requires'] == registry[entry['name']].label
