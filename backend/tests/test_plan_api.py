@@ -145,6 +145,45 @@ def test_progress_is_the_finish_gate(client: TestClient, workspace: dict) -> Non
     assert done['severity'] == 'high'  # a's finding was recorded high
 
 
+def test_exit_gate_end_to_end(client: TestClient, workspace: dict) -> None:
+    # The M11 exit gate through the public API: commit a chained plan, prove each
+    # link carrying the won state to the next, and read the composed attack path.
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'recon', 'title': 'Map the surface', 'phase': 'reconnaissance', 'produces_fact_ids': ['surface']},
+        {'key': 'foothold', 'title': 'Get a foothold', 'phase': 'initial-access', 'prereqs': {'required_fact_ids': ['surface']}, 'produces_fact_ids': ['creds']},
+        {'key': 'lateral', 'title': 'Move laterally', 'phase': 'lateral-movement', 'prereqs': {'required_fact_ids': ['creds']}},
+    ]}).json()['id']
+
+    # The dispatcher's view: only recon is ready; it alone fits a free slot.
+    cap = client.get(f'{BASE}/{plan_id}/capacity', params={'max_active': 3}).json()
+    assert cap['dispatchable'] == ['recon']
+
+    # recon: dispatch it through the seam, then prove it and record the surface fact.
+    assert client.post(f'{BASE}/{plan_id}/dispatch', json={'expected_revision': 1}).json()['brief']['objective'] == 'recon'
+    client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'completed', 'outcome': 'finding', 'severity': 'low', 'evidence_path': '/workspace/recon.json', 'expected_revision': 2}).raise_for_status()
+    client.post(f'{BASE}/{plan_id}/facts', json={'fact_key': 'surface', 'producer_key': 'recon', 'evidence_path': '/workspace/surface.json', 'expected_revision': 3}).raise_for_status()
+
+    # foothold is now ready; prove it and carry creds forward.
+    client.put(f'{BASE}/{plan_id}/objectives/foothold', json={'status': 'active', 'expected_revision': 4}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/foothold', json={'status': 'completed', 'outcome': 'finding', 'severity': 'high', 'evidence_path': '/workspace/foothold.json', 'expected_revision': 5}).raise_for_status()
+    client.post(f'{BASE}/{plan_id}/facts', json={'fact_key': 'creds', 'producer_key': 'foothold', 'evidence_path': '/workspace/creds.json', 'expected_revision': 6}).raise_for_status()
+
+    # lateral is unblocked by the carried creds.
+    client.put(f'{BASE}/{plan_id}/objectives/lateral', json={'status': 'active', 'expected_revision': 7}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/lateral', json={'status': 'completed', 'outcome': 'finding', 'severity': 'high', 'evidence_path': '/workspace/lateral.json', 'expected_revision': 8}).raise_for_status()
+
+    progress = client.get(f'{BASE}/{plan_id}/progress').json()
+    assert progress['state'] == 'won' and progress['proven'] == 3
+
+    chain = client.get(f'{BASE}/{plan_id}/attack-paths').json()['paths'][0]
+    assert [link['objective'] for link in chain['links']] == ['recon', 'foothold', 'lateral']
+    assert chain['links'][1]['via_facts'] == ['surface']
+    assert chain['links'][2]['via_facts'] == ['creds']
+    # Three tactics crossed: the worst link (high) is raised one level.
+    assert chain['severity'] == 'critical'
+    assert progress['severity'] == 'critical'
+
+
 def test_capacity_is_the_parallel_budget(client: TestClient, workspace: dict) -> None:
     plan_id = client.post(BASE, json={'objectives': [
         {'key': 'a', 'title': 'A', 'priority': 5},

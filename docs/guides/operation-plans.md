@@ -101,6 +101,22 @@ completed (`severity` on the completion), so three chained mediums that reach
 across recon, initial access and lateral movement surface as a critical path,
 not three separate mediums.
 
+## The automated dispatcher
+
+Everything above is also wired into a control loop that drives a plan to
+completion by itself: `app.core.plan.dispatcher.drive`. Each tick it re-checks
+the engagement gate (the emergency stop), asks `capacity` how many ready
+objectives the concurrency ceiling allows, hands each to an **executor**, and
+folds the proven result back in — so a fact one objective produces unblocks
+the next on the following tick — until the finish gate reports done, won or
+stuck. The executor is the one thing injected: an LLM agent harness or
+Autopilot runs the objective with real tools inside the engagement's scope and
+rules, and returns what it proved. The loop itself never runs a scanner,
+widens scope or relaxes the gate; it only decides what may be dispatched and
+records the result. So the same control flow serves both an agent pulling the
+frontier by hand (via `plan_dispatch`/`plan_advance`) and a fully automated
+run.
+
 ## Parallel dispatch
 
 The ready frontier is independent by construction — being ready means no
