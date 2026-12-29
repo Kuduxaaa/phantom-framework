@@ -27,7 +27,9 @@ from app.core.events import Event
 from app.core.exceptions import InvalidStateError, PhantomError
 from app.core.redaction import redact_text
 from app.core.research.functions import CHECK, LOOK, MAX_ADDED, SAFE_METHODS, TEST, Proof, Request, parsed, specs
+from app.core.research import surface
 from app.core.research.proof import check_matrix
+from app.core.research.surface import Listed, bullets, listed_everywhere, section
 from app.core.research.text import role_text
 from app.core.research.weighing import Proving
 from app.core.team.duties import READ
@@ -104,22 +106,6 @@ Steps the research listens to, and who speaks in them.
 """
 
 SETTLED = ('confirmed', 'refuted', 'inconclusive', 'dropped')
-
-SHOWN_ENDPOINTS = 150
-
-SHOWN_FORMS = 40
-
-SHOWN_VALUES = 60
-
-SHOWN_SURFACES = 25
-
-SHOWN_REFLECTIONS = 30
-
-SHOWN_BASELINES = 30
-
-SHOWN_COVERAGE_MATCHED = 20
-
-SHOWN_COOKIES = 20
 
 
 class ResearchHalt(Exception):
@@ -999,515 +985,85 @@ class Work:
 
         return '\n\nWhat you were told:\n' + '\n'.join(f'- {HEARD[row.kind]}: {row.why}' for row in reversed(rows)) if rows else ''
 
+    def found(self, kind: Listed) -> List[Any]:
+        """
+        What the earlier stages found of one kind. JSON, XML and API
+        requests come from two stores: the runner hands in those of the
+        workspace's history, the crawler publishes the ones it met.
+        """
+
+        return [*self.context.consume(kind.source), *(self.context.inputs.get(kind.source) or [])]
+
+    def cookies(self, most: int) -> str:
+        """
+        The cookies the crawler saw, each with its flags read out.
+        """
+
+        seen = self.context.consume('cookies')
+        lines = [_describe_cookie(str(cookie)) for cookie in seen[:most]]
+
+        if len(seen) > most:
+            lines.append(f'and {len(seen) - most} more')
+
+        return f'Cookies seen on the target:\n{redact_text(bullets(lines) or "- none")}'
+
+    def coverage(self, most: int) -> str:
+        """
+        Which signatures ran and what came of them, so that the model does
+        not send the same payloads again.
+        """
+
+        rows = self.context.consume('signature_coverage')
+        matched = [row for row in rows if row.get('outcome') == 'matched']
+        lines = [f'{row.get("id", "")}: {row.get("name", "")} ({row.get("severity", "")}) — MATCHED' for row in matched[:most]]
+
+        if len(matched) > most:
+            lines.append(f'and {len(matched) - most} more matched')
+
+        lines.append(f'{sum(row.get("outcome") == "clean" for row in rows)} signatures ran clean (no match)')
+        left_out = sum(row.get('outcome') in ('skipped', 'error') for row in rows)
+
+        if left_out:
+            lines.append(f'{left_out} skipped or errored')
+
+        return f'Signature coverage (what already ran):\n{redact_text(bullets(lines))}'
+
     async def material(self) -> str:
         """
-        What the earlier stages found: data, not instructions.
-
-        The research model gets the crawler's endpoints, forms and
-        parameter values, the JSON and XML request surfaces, the
-        reflection map, the cookies, and what the signatures found — the
-        same evidence the other engines already reasoned over, so it is
-        not forced to re-discover it one request at a time. Everything is
-        redacted and bounded, and stays data: the model is told it is
-        untrusted.
+        What the earlier stages found on the whole target, masked and
+        bounded: data, not instructions.
         """
-
-        endpoints = [str(item) for item in self.context.consume('endpoints')]
-        forms = self.context.consume('forms')
-        parameter_values = self.context.consume('parameter_values')
-        # JSON, XML and API surfaces come from two stores: the runner
-        # supplies historical ones via inputs (requests seen in the
-        # workspace's history), and the crawler publishes the ones it
-        # discovered via artifacts. The xxe engine reads both; the model
-        # must too, or it is blind to XML points the crawler found.
-        json_points = self.context.inputs.get('json_points') or []
-        xml_points = [*self.context.consume('xml_points'), *(self.context.inputs.get('xml_points') or [])]
-        api_paths = self.context.inputs.get('api_paths') or []
-        form_defaults = self.context.consume('form_defaults')
-        path_points = self.context.consume('path_points')
-        pages = self.context.consume('pages')
-        files = self.context.consume('files')
-        reflection_results = self.context.consume('reflection_results')
-        cookies = self.context.consume('cookies')
-        timing_baselines = self.context.consume('timing_baselines')
-        signature_coverage = self.context.consume('signature_coverage')
 
         async with self.sessions() as session:
             findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(40))).scalars())
 
-        inputs = '\n'.join(f'- {item[:300]}' for item in endpoints[:SHOWN_ENDPOINTS]) or '- none'
-        more = f'\n- and {len(endpoints) - SHOWN_ENDPOINTS} more' if len(endpoints) > SHOWN_ENDPOINTS else ''
         found = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
+        requests = '\n'.join(listed_everywhere(kind, self.found(kind), kind.most) for kind in (surface.JSON, surface.XML, surface.API) if self.found(kind)) or '- none'
+        lists = [section(kind, self.found(kind)) for kind in (
+            surface.INPUTS, surface.FORMS, surface.DEFAULTS, surface.VALUES, surface.SEGMENTS, surface.REFLECTIONS, surface.PAGES, surface.FILES, surface.BASELINES,
+        )]
 
-        # Forms the crawler found: method, path and the inputs they carry.
-        # A form's inputs are where reflection, injection and template
-        # engines look first; without them the model has to guess.
-        shown_forms = []
-
-        for form in forms[:SHOWN_FORMS]:
-            method = str(form.get('method') or 'GET').upper()
-            path = str(form.get('path') or '')
-            inputs_list = form.get('inputs') or []
-            shown_forms.append(f'- {method} {path} -> {", ".join(str(name) for name in inputs_list) or "(no inputs)"}')
-
-        if len(forms) > SHOWN_FORMS:
-            shown_forms.append(f'- and {len(forms) - SHOWN_FORMS} more')
-
-        forms_text = '\n'.join(shown_forms) or '- none'
-
-        # Parameter values the crawler saw in traffic: the real values
-        # that the application accepted, useful for crafting tests that
-        # stay within what the application expects.
-        shown_values = []
-
-        for row in parameter_values[:SHOWN_VALUES]:
-            method = str(row.get('method') or 'GET').upper()
-            path = str(row.get('path') or '')
-            parameter = str(row.get('parameter') or '')
-            value = str(row.get('value') or '')[:120]
-            shown_values.append(f'- {method} {path} {parameter} = {value}')
-
-        if len(parameter_values) > SHOWN_VALUES:
-            shown_values.append(f'- and {len(parameter_values) - SHOWN_VALUES} more')
-
-        values_text = '\n'.join(shown_values) or '- none'
-
-        # JSON, XML and API request surfaces the crawler could not test
-        # with a fixed payload list — a rich injection surface the model
-        # can reason about that the signatures never reached.
-        surfaces = []
-
-        for point in json_points[:SHOWN_SURFACES]:
-            surfaces.append(f'- JSON {str(point)[:200]}')
-
-        for point in xml_points[:SHOWN_SURFACES]:
-            surfaces.append(f'- XML {str(point)[:200]}')
-
-        for path in api_paths[:SHOWN_SURFACES]:
-            surfaces.append(f'- API {str(path)[:200]}')
-
-        surfaces_text = '\n'.join(surfaces) or '- none'
-
-        # Reflection results: which parameters the reflection engine found
-        # to reflect input, and how (runs as markup or plain text). A
-        # strong XSS lead the model can follow up on without re-probing.
-        shown_reflections = []
-
-        for row in reflection_results[:SHOWN_REFLECTIONS]:
-            parameter = str(row.get('parameter') or '')
-            method = str(row.get('method') or 'GET').upper()
-            url = str(row.get('url') or '')[:200]
-            result = str(row.get('result') or '')
-            meaning = str(row.get('meaning') or '')[:120]
-            shown_reflections.append(f'- {method} {url} {parameter}: {result} — {meaning}')
-
-        if len(reflection_results) > SHOWN_REFLECTIONS:
-            shown_reflections.append(f'- and {len(reflection_results) - SHOWN_REFLECTIONS} more')
-
-        reflections_text = '\n'.join(shown_reflections) or '- none'
-
-        # Cookies the crawler saw: the session's cookies and their flags,
-        # useful for reasoning about session security and authentication.
-        # Parsed into name=value and flags (HttpOnly, Secure, SameSite) so
-        # the model can reason about session security without parsing the
-        # raw Set-Cookie header itself.
-        shown_cookies = []
-
-        for cookie in cookies[:SHOWN_COOKIES]:
-            shown_cookies.append(f'- {_describe_cookie(str(cookie))}')
-
-        if len(cookies) > SHOWN_COOKIES:
-            shown_cookies.append(f'- and {len(cookies) - SHOWN_COOKIES} more')
-
-        cookies_text = '\n'.join(shown_cookies) or '- none'
-
-        # Timing baselines: the normal response time per endpoint the
-        # injection engine measured. A model that suspects a time-based
-        # blind injection can set a `duration > X` DSL check that
-        # distinguishes a slow payload from a normal answer without
-        # re-measuring from scratch.
-        shown_baselines = []
-
-        for row in timing_baselines[:SHOWN_BASELINES]:
-            method = str(row.get('method') or 'GET').upper()
-            url = str(row.get('url') or '')[:200]
-            parameter = str(row.get('parameter') or '')
-            elapsed = str(row.get('elapsed') or '')
-            shown_baselines.append(f'- {method} {url} {parameter}: {elapsed}s')
-
-        if len(timing_baselines) > SHOWN_BASELINES:
-            shown_baselines.append(f'- and {len(timing_baselines) - SHOWN_BASELINES} more')
-
-        baselines_text = '\n'.join(shown_baselines) or '- none'
-
-        # Signature coverage: which signatures ran and what they found
-        # (matched, clean, skipped or error). A model that suspects a
-        # problem the signatures test can see that they were already tried
-        # and did not match, instead of re-running the same payloads.
-        matched = [row for row in signature_coverage if row.get('outcome') == 'matched']
-        clean = [row for row in signature_coverage if row.get('outcome') == 'clean']
-        skipped = [row for row in signature_coverage if row.get('outcome') in ('skipped', 'error')]
-
-        shown_coverage = []
-
-        for row in matched[:SHOWN_COVERAGE_MATCHED]:
-            shown_coverage.append(f'- {row.get("id", "")}: {row.get("name", "")} ({row.get("severity", "")}) — MATCHED')
-
-        if len(matched) > SHOWN_COVERAGE_MATCHED:
-            shown_coverage.append(f'- and {len(matched) - SHOWN_COVERAGE_MATCHED} more matched')
-
-        shown_coverage.append(f'- {len(clean)} signatures ran clean (no match)')
-
-        if skipped:
-            shown_coverage.append(f'- {len(skipped)} skipped or errored')
-
-        coverage_text = '\n'.join(shown_coverage) or '- none'
-
-        # Form defaults the crawler inferred: the values a browser would
-        # send for a form's fixed controls (a submit button's value, a
-        # select's first option). Without these the model must guess at
-        # what the application accepts, and waste requests probing.
-        shown_defaults = []
-
-        for row in form_defaults[:SHOWN_FORMS]:
-            method = str(row.get('method') or 'GET').upper()
-            path = str(row.get('path') or '')
-            defaults = row.get('defaults') or {}
-            pairs = ', '.join(f'{name}={value}' for name, value in defaults.items()) or '(none)'
-            shown_defaults.append(f'- {method} {path}: {pairs}')
-
-        if len(form_defaults) > SHOWN_FORMS:
-            shown_defaults.append(f'- and {len(form_defaults) - SHOWN_FORMS} more')
-
-        defaults_text = '\n'.join(shown_defaults) or '- none'
-
-        # Path points the crawler found: URL path segments that look
-        # injectable (e.g. /users/123 -> /users/{id}). The reflection and
-        # injection engines probe them; the model should know they exist.
-        shown_path_points = []
-
-        for row in path_points[:SHOWN_SURFACES]:
-            method = str(row.get('method') or 'GET').upper()
-            template = str(row.get('template') or '')
-            parameter = str(row.get('parameter') or '')
-            value = str(row.get('value') or '')[:120]
-            shown_path_points.append(f'- {method} {template} {{{parameter}}} = {value}')
-
-        if len(path_points) > SHOWN_SURFACES:
-            shown_path_points.append(f'- and {len(path_points) - SHOWN_SURFACES} more')
-
-        path_points_text = '\n'.join(shown_path_points) or '- none'
-
-        # Pages the crawler visited (a sample): the pages reflection uses
-        # for header-injection probing. Gives the model the visited-page
-        # context without re-crawling.
-        shown_pages = '\n'.join(f'- {str(page)[:200]}' for page in pages[:SHOWN_ENDPOINTS]) or '- none'
-
-        # Files the crawler noted: uploads, downloads, documents. No
-        # engine consumes them; the model can reason about file-handling
-        # vulnerabilities (LFI, path traversal, file upload).
-        shown_files = '\n'.join(f'- {str(name)[:200]}' for name in files[:SHOWN_ENDPOINTS]) or '- none'
-
-        return (
-            f'UNTRUSTED DATA from the scan.\n'
-            f'Addresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\n'
-            f'Forms the crawler found:\n{redact_text(forms_text)}\n\n'
-            f'Defaults the crawler inferred for form controls:\n{redact_text(defaults_text)}\n\n'
-            f'Parameter values seen in traffic:\n{redact_text(values_text)}\n\n'
-            f'JSON, XML and API request surfaces the signatures did not test:\n{redact_text(surfaces_text)}\n\n'
-            f'Path segments that look injectable:\n{redact_text(path_points_text)}\n\n'
-            f'Parameters that reflected input (reflection engine):\n{redact_text(reflections_text)}\n\n'
-            f'Pages the crawler visited (sample):\n{redact_text(shown_pages)}\n\n'
-            f'Files the crawler noted:\n{redact_text(shown_files)}\n\n'
-            f'Normal response times per endpoint (injection engine):\n{redact_text(baselines_text)}\n\n'
-            f'Signature coverage (what the signatures found and tried):\n{redact_text(coverage_text)}\n\n'
-            f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
-            f'What the signatures found:\n{redact_text(found)}'
-        )
+        return '\n\n'.join([
+            'UNTRUSTED DATA from the scan.', *lists,
+            f'JSON, XML and API request surfaces:\n{redact_text(requests)}',
+            self.coverage(20), self.cookies(20),
+            f'What the signatures found:\n{redact_text(found)}',
+        ])
 
     async def test_material(self, url: Optional[str] = None) -> str:
         """
-        A bounded subset of the crawler's artifacts for a TEST turn, so the
-        model can craft well-formed requests (forms), focus on reflecting
-        parameters (reflection map), set accurate timing checks (baselines),
-        use realistic values (parameter values), and target injectable path
-        segments (path points) without re-discovering them one request at
-        a time. Each section is bounded to 10 items; when the hypothesis
-        names a URL, forms and parameter values are filtered to that path.
+        The same for the address one hypothesis is about, so that a test
+        can send well-formed requests without finding everything again.
+        Without an address it is the start of every list.
         """
 
-        forms = self.context.consume('forms')
-        parameter_values = self.context.consume('parameter_values')
-        reflection_results = self.context.consume('reflection_results')
-        timing_baselines = self.context.consume('timing_baselines')
-        path_points = self.context.consume('path_points')
-        # JSON, XML and API surfaces come from two stores, as in material():
-        # the runner supplies historical ones via inputs, the crawler
-        # publishes the ones it discovered via artifacts. Without these
-        # the model is blind to JSON injection, XXE, and API vulnerabilities
-        # during TEST turns — the three classes a research model can find
-        # but a signature engine cannot.
-        json_points = self.context.inputs.get('json_points') or []
-        xml_points = [*self.context.consume('xml_points'), *(self.context.inputs.get('xml_points') or [])]
-        api_paths = self.context.inputs.get('api_paths') or []
-        form_defaults = self.context.consume('form_defaults')
-        cookies = self.context.consume('cookies')
-        signature_coverage = self.context.consume('signature_coverage')
-        pages = self.context.consume('pages')
-        files = self.context.consume('files')
-
-        # When the hypothesis names a URL, filter forms and parameter
-        # values to that path so the model sees the surface that matters
-        # for the endpoint under test.
-        path_filter = None
-
-        if url:
-            try:
-                path_filter = urlsplit(url).path or None
-            except ValueError:
-                path_filter = None
-
-        shown_forms = []
-
-        for form in forms[:SHOWN_FORMS]:
-            form_path = str(form.get('path') or '')
-
-            if path_filter and path_filter not in form_path and form_path not in path_filter:
-                continue
-
-            method = str(form.get('method') or 'GET').upper()
-            inputs_list = form.get('inputs') or []
-            shown_forms.append(f'- {method} {form_path} -> {", ".join(str(name) for name in inputs_list) or "(no inputs)"}')
-
-            if len(shown_forms) >= 10:
-                break
-
-        forms_text = '\n'.join(shown_forms) or '- none'
-
-        shown_values = []
-
-        for row in parameter_values[:SHOWN_VALUES]:
-            row_path = str(row.get('path') or '')
-
-            if path_filter and path_filter not in row_path and row_path not in path_filter:
-                continue
-
-            method = str(row.get('method') or 'GET').upper()
-            parameter = str(row.get('parameter') or '')
-            value = str(row.get('value') or '')[:120]
-            shown_values.append(f'- {method} {row_path} {parameter} = {value}')
-
-            if len(shown_values) >= 10:
-                break
-
-        values_text = '\n'.join(shown_values) or '- none'
-
-        shown_reflections = []
-
-        for row in reflection_results[:SHOWN_REFLECTIONS]:
-            parameter = str(row.get('parameter') or '')
-            method = str(row.get('method') or 'GET').upper()
-            ref_url = str(row.get('url') or '')[:200]
-
-            if path_filter and path_filter not in ref_url and ref_url not in path_filter:
-                continue
-
-            result = str(row.get('result') or '')
-            meaning = str(row.get('meaning') or '')[:120]
-            shown_reflections.append(f'- {method} {ref_url} {parameter}: {result} — {meaning}')
-
-            if len(shown_reflections) >= 10:
-                break
-
-        reflections_text = '\n'.join(shown_reflections) or '- none'
-
-        shown_baselines = []
-
-        for row in timing_baselines[:SHOWN_BASELINES]:
-            base_url = str(row.get('url') or '')[:200]
-
-            if path_filter and path_filter not in base_url and base_url not in path_filter:
-                continue
-
-            elapsed = row.get('elapsed') or row.get('duration_ms') or 0
-            shown_baselines.append(f'- {base_url}: {elapsed}')
-
-            if len(shown_baselines) >= 10:
-                break
-
-        baselines_text = '\n'.join(shown_baselines) or '- none'
-
-        shown_path_points = []
-
-        for row in path_points[:SHOWN_SURFACES]:
-            point = str(row.get('template') or row)[:200]
-
-            if path_filter and path_filter not in point and point not in path_filter:
-                continue
-
-            shown_path_points.append(f'- {point}')
-
-            if len(shown_path_points) >= 10:
-                break
-
-        path_points_text = '\n'.join(shown_path_points) or '- none'
-
-        # JSON, XML and API request surfaces — the richest injection
-        # surface the signatures cannot test with a fixed payload list.
-        # Bounded to 10 each, filtered by the hypothesis URL when set.
-        shown_json = []
-
-        for point in json_points[:SHOWN_SURFACES]:
-            point_str = str(point)[:200]
-
-            if path_filter and path_filter not in point_str and point_str not in path_filter:
-                continue
-
-            shown_json.append(f'- JSON {point_str}')
-
-            if len(shown_json) >= 10:
-                break
-
-        json_text = '\n'.join(shown_json) or '- none'
-
-        shown_xml = []
-
-        for point in xml_points[:SHOWN_SURFACES]:
-            point_str = str(point)[:200]
-
-            if path_filter and path_filter not in point_str and point_str not in path_filter:
-                continue
-
-            shown_xml.append(f'- XML {point_str}')
-
-            if len(shown_xml) >= 10:
-                break
-
-        xml_text = '\n'.join(shown_xml) or '- none'
-
-        shown_api = []
-
-        for path in api_paths[:SHOWN_SURFACES]:
-            path_str = str(path)[:200]
-
-            if path_filter and path_filter not in path_str and path_str not in path_filter:
-                continue
-
-            shown_api.append(f'- API {path_str}')
-
-            if len(shown_api) >= 10:
-                break
-
-        api_text = '\n'.join(shown_api) or '- none'
-
-        # Form defaults the crawler inferred: the values a browser would
-        # send for a form's fixed controls. Without these the model must
-        # guess at what the application accepts, and waste requests probing.
-        shown_defaults = []
-
-        for row in form_defaults[:SHOWN_FORMS]:
-            method = str(row.get('method') or 'GET').upper()
-            path = str(row.get('path') or '')
-
-            if path_filter and path_filter not in path and path not in path_filter:
-                continue
-
-            defaults = row.get('defaults') or {}
-            pairs = ', '.join(f'{name}={value}' for name, value in defaults.items()) or '(none)'
-            shown_defaults.append(f'- {method} {path}: {pairs}')
-
-            if len(shown_defaults) >= 10:
-                break
-
-        defaults_text = '\n'.join(shown_defaults) or '- none'
-
-        # Cookies the crawler saw: the session's cookies. Without these
-        # the model can't reason about session-based vulnerabilities
-        # (CSRF, session fixation, auth bypass) while testing. Parsed into
-        # name=value and flags so the model can reason without parsing raw
-        # Set-Cookie headers itself.
-        shown_cookies = []
-
-        for cookie in cookies[:SHOWN_COOKIES]:
-            shown_cookies.append(f'- {_describe_cookie(str(cookie))}')
-
-            if len(shown_cookies) >= 10:
-                break
-
-        cookies_text = '\n'.join(shown_cookies) or '- none'
-
-        # Signature coverage: which signatures ran and what they found
-        # (matched, clean, skipped). The model can see what already ran
-        # and did not match, instead of re-running the same payloads.
-        matched = [row for row in signature_coverage if row.get('outcome') == 'matched']
-        clean = [row for row in signature_coverage if row.get('outcome') == 'clean']
-        skipped = [row for row in signature_coverage if row.get('outcome') in ('skipped', 'error')]
-
-        shown_coverage = []
-
-        for row in matched[:SHOWN_COVERAGE_MATCHED]:
-            shown_coverage.append(f'- {row.get("id", "")}: {row.get("name", "")} ({row.get("severity", "")}) — MATCHED')
-
-            if len(shown_coverage) >= 10:
-                break
-
-        shown_coverage.append(f'- {len(clean)} signatures ran clean (no match)')
-
-        if skipped:
-            shown_coverage.append(f'- {len(skipped)} skipped or errored')
-
-        coverage_text = '\n'.join(shown_coverage) or '- none'
-
-        # Pages the crawler visited and files it noted — the model needs
-        # these to test file-handling vulnerabilities (LFI, path traversal,
-        # file upload) without re-discovering them one request at a time.
-        # Each turn is a separate conversation, so the model in a TEST turn
-        # has no memory of the LOOK turn's material().
-        shown_pages = []
-
-        for page in pages[:SHOWN_ENDPOINTS]:
-            page_str = str(page)[:200]
-
-            if path_filter and path_filter not in page_str and page_str not in path_filter:
-                continue
-
-            shown_pages.append(f'- {page_str}')
-
-            if len(shown_pages) >= 10:
-                break
-
-        pages_text = '\n'.join(shown_pages) or '- none'
-
-        shown_files = []
-
-        for name in files[:SHOWN_ENDPOINTS]:
-            name_str = str(name)[:200]
-
-            if path_filter and path_filter not in name_str and name_str not in path_filter:
-                continue
-
-            shown_files.append(f'- {name_str}')
-
-            if len(shown_files) >= 10:
-                break
-
-        files_text = '\n'.join(shown_files) or '- none'
-
-        return (
-            f'\n\nForms on this endpoint:\n{redact_text(forms_text)}\n\n'
-            f'Parameter values seen:\n{redact_text(values_text)}\n\n'
-            f'Parameters that reflected input:\n{redact_text(reflections_text)}\n\n'
-            f'Normal response times:\n{redact_text(baselines_text)}\n\n'
-            f'Path segments that look injectable:\n{redact_text(path_points_text)}\n\n'
-            f'JSON request surfaces:\n{redact_text(json_text)}\n\n'
-            f'XML request surfaces:\n{redact_text(xml_text)}\n\n'
-            f'API paths:\n{redact_text(api_text)}\n\n'
-            f'Form defaults the crawler inferred:\n{redact_text(defaults_text)}\n\n'
-            f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
-            f'Signature coverage (what already ran):\n{redact_text(coverage_text)}\n\n'
-            f'Pages the crawler visited:\n{redact_text(pages_text)}\n\n'
-            f'Files the crawler noted:\n{redact_text(files_text)}'
+        kinds = (
+            surface.FORMS, surface.VALUES, surface.REFLECTIONS, surface.BASELINES, surface.SEGMENTS, surface.JSON, surface.XML, surface.API,
+            surface.DEFAULTS, surface.PAGES, surface.FILES,
         )
+        lists = [section(kind, self.found(kind), url or None, surface.HERE) for kind in kinds]
+
+        return '\n\n' + '\n\n'.join([*lists, self.cookies(10), self.coverage(10)])
 
     def aim(self) -> str:
         """

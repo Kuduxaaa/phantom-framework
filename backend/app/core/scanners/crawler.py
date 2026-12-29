@@ -21,6 +21,7 @@ from app.core.scanners.discovery import API_DOCUMENTS, ROBOTS, SITEMAPS, api_doc
 from app.core.scanners.forms import FormInventory, form_path
 from app.core.scanners.menus import MAX_CHOICES, Menu, body_of, menu_of, probes
 from app.core.scanners.script_reader import filled, read_script, xml_calls
+from app.core.scanners.segments import looks_like_id
 
 
 IGNORED_EXTENSIONS = {
@@ -667,35 +668,6 @@ class Crawler:
                 f"{parsed.path}?{'&'.join(parts)}"
             )
 
-    _UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
-
-    def _looks_like_id(self, segment: str) -> bool:
-        """
-        Whether a path segment looks like a record identifier a REST route
-        puts into a query, rather than a fixed route word or a file.
-
-        A number, a UUID, a long hex string (a hash or id) or a token that
-        mixes letters and digits (`ab12`, `order-2024`) is treated as an id.
-        A plain word (`about`, `users`, `v1`) or anything with a dot (a file)
-        is left alone, so the scan does not probe every static route.
-        """
-
-        if not segment or '.' in segment:
-            return False
-
-        if segment.isdigit():
-            return True
-
-        low = segment.lower()
-
-        if self._UUID.fullmatch(low):
-            return True
-
-        if len(low) >= 8 and all(character in '0123456789abcdef' for character in low):
-            return True
-
-        return len(segment) >= 4 and any(character.isdigit() for character in segment) and any(character.isalpha() for character in segment)
-
     def _extract_path_params(self, url: str) -> None:
         """
         Record identifier-like path segments as injection points: a value a
@@ -708,7 +680,7 @@ class Crawler:
         segments = parsed.path.split('/')
 
         for index, segment in enumerate(segments):
-            if not self._looks_like_id(segment):
+            if not looks_like_id(segment):
                 continue
 
             template = '/'.join('{{payload}}' if position == index else part for position, part in enumerate(segments))
