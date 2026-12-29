@@ -10,6 +10,10 @@ attack path with per-link evidence — a chain where one finding's output
 enables the next.
 """
 
+import asyncio
+
+import pytest
+
 from app.core.plan import (
     Objective,
     Outcome,
@@ -20,6 +24,7 @@ from app.core.plan import (
     attack_paths,
     composite_severity,
     drive,
+    drive_async,
 )
 
 
@@ -103,3 +108,46 @@ def test_the_dispatcher_ends_stuck_when_a_needed_fact_never_comes() -> None:
     assert result.dispatched == ['a']  # b never becomes ready
     assert result.progress.state == 'stuck'
     assert [b.objective for b in result.progress.blockers] == ['b']
+
+
+@pytest.mark.asyncio
+async def test_the_concurrent_dispatcher_overlaps_independent_work() -> None:
+    plan = Plan([obj('a'), obj('b'), obj('c'), obj('d')])  # all independent
+    live = {'now': 0, 'peak': 0}
+
+    async def execute(objective, inputs):
+        live['now'] += 1
+        live['peak'] = max(live['peak'], live['now'])
+        await asyncio.sleep(0.02)  # hold the slot so others overlap
+        live['now'] -= 1
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    result = await drive_async(plan, execute, max_active=3)
+
+    assert set(result.dispatched) == {'a', 'b', 'c', 'd'}
+    assert result.progress.state == 'done'
+    assert live['peak'] == 3  # the ceiling was actually saturated, not run one-at-a-time
+
+
+@pytest.mark.asyncio
+async def test_the_concurrent_dispatcher_respects_the_chain_and_frees_slots() -> None:
+    # a -> (b needs f) ; c independent. b may only start once a produces f.
+    plan = Plan([
+        obj('a', produces=('f',)),
+        obj('b', required=('f',)),
+        obj('c'),
+    ])
+    order = []
+
+    async def execute(objective, inputs):
+        order.append(objective.id)
+        await asyncio.sleep(0.01)
+        if objective.id == 'a':
+            return StepResult(outcome=Outcome.FINDING, evidence_path='/workspace/a.json', facts=(('f', '/workspace/f.json'),))
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    result = await drive_async(plan, execute, max_active=2)
+
+    assert set(result.dispatched) == {'a', 'b', 'c'}
+    assert order.index('b') > order.index('a')  # b waited for a's fact
+    assert result.progress.done

@@ -117,6 +117,12 @@ records the result. So the same control flow serves both an agent pulling the
 frontier by hand (via `plan_dispatch`/`plan_advance`) and a fully automated
 run.
 
+`drive` runs objectives one after another; `drive_async` runs them with real
+concurrency, keeping up to `max_active` in flight at once and starting a new
+ready objective the moment a slot frees — so one slow line cannot stall the
+rest — while still holding each dependent until the fact it needs has been
+produced.
+
 ## Parallel dispatch
 
 The ready frontier is independent by construction — being ready means no
