@@ -1,0 +1,140 @@
+/*
+ * How a tool page opens: one field that starts the work (`.p-start`), and
+ * while there is nothing to list, what comes back from it as names and
+ * plain words (`.p-learn`). `.p-runs` lists what ran before, a line each.
+ */
+
+.p-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  max-width: var(--page-text);
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--r-3);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.p-start:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.p-start:focus-within {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-start > svg {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+}
+
+.p-start input,
+.p-start textarea {
+  flex: 1;
+  min-width: 0;
+  height: var(--ctl);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: var(--t-md);
+  color: var(--fg);
+}
+
+.p-start input {
+  font-family: var(--font-mono);
+}
+
+.p-start textarea {
+  height: auto;
+  max-height: 160px;
+  padding: 7px 0;
+  resize: none;
+  field-sizing: content;
+  line-height: 20px;
+}
+
+.p-start :is(input, textarea)::placeholder {
+  color: var(--fg-faint);
+}
+
+.p-start__hint {
+  max-width: var(--page-text);
+  margin: 8px 0 0;
+  font-size: var(--t-base);
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+.p-learn {
+  max-width: var(--page-text);
+  margin: 16px 0 0;
+}
+
+.p-learn > div {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 16px;
+  padding: 9px 0;
+  font-size: var(--t-base);
+  line-height: 1.5;
+}
+
+.p-learn > div + div {
+  border-top: 1px solid var(--line-soft);
+}
+
+.p-learn dt {
+  color: var(--fg);
+}
+
+.p-learn dd {
+  margin: 0;
+  color: var(--fg-subtle);
+}
+
+.p-runs {
+  container-type: inline-size;
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+
+.p-runs button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--r-2);
+  font-size: var(--t-base);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-runs button:hover {
+  background: var(--hover);
+}
+
+.p-runs button:focus-visible {
+  outline-offset: -2px;
+}
+
+@container (max-width: 560px) {
+  .p-start {
+    flex-wrap: wrap;
+    padding: 6px 10px 10px 14px;
+  }
+
+  .p-start input {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .p-start > .p-button {
+    margin-left: auto;
+  }
+}

@@ -83,9 +83,7 @@ function live(name = 'main'): void {
         </PPageHead>
 
         <section v-if="!drive.drive.running" class="p-bview__closed">
-          <span class="p-bview__glyph"><PIcon name="browser" :size="26" /></span>
-          <h2>One browser, two pairs of hands</h2>
-          <p>{{ opensWhere }} Look around yourself — your own browsing goes straight to History — or let the agent click through the app while you watch: it stays in scope, and asks before it submits, deletes or pays for anything.</p>
+          <p>{{ opensWhere }} Your own browsing is recorded in History. The agent can use it too: it stays in scope and asks before it submits, deletes or pays for anything.</p>
           <PButton variant="primary" size="md" :disabled="busy" @click="act(drive.launch)">{{ proxy.capturingHere ? 'Open the browser' : 'Start capture and open it' }}</PButton>
         </section>
 
@@ -97,7 +95,7 @@ function live(name = 'main'): void {
         </template>
 
         <section v-if="workspace.ready && (drive.drive.running || drive.steps.length)" class="p-bview__steps">
-          <header class="p-bview__head"><h2>What happened</h2></header>
+          <header class="p-bview__head"><h2>Steps</h2></header>
           <PBrowserSteps v-if="drive.steps.length" :steps="drive.steps" />
           <p v-else>Every page the agent opens and button it presses shows up here, with the requests it caused. Your own browsing goes straight to History.</p>
         </section>
@@ -113,34 +111,15 @@ function live(name = 'main'): void {
 }
 
 .p-bview__closed {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 460px;
-  margin: 9vh auto 5vh;
-  text-align: center;
-}
-
-.p-bview__glyph {
-  width: 60px;
-  height: 60px;
   display: grid;
-  place-items: center;
-  border-radius: var(--r-4);
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.p-bview__closed h2 {
-  margin: 22px 0 0;
-  font-size: var(--t-xl);
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  justify-items: start;
+  gap: 16px;
 }
 
 .p-bview__closed p {
-  margin: 8px 0 22px;
-  font-size: var(--t-md);
+  max-width: 64ch;
+  margin: 0;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg-subtle);
 }
@@ -154,9 +133,8 @@ function live(name = 'main'): void {
 
 .p-bview__head h2 {
   margin: 0;
-  font-size: var(--t-base);
-  font-weight: 400;
-  color: var(--fg-subtle);
+  font-size: var(--t-md);
+  font-weight: 500;
 }
 
 .p-bview__steps {

@@ -93,6 +93,7 @@ function openScan(id: number): void {
 
 .p-first__aside {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   min-width: 0;
 }

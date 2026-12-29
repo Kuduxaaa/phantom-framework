@@ -88,81 +88,42 @@ function onKey(event: KeyboardEvent): void {
 
 <template>
   <form class="p-wfd" @submit.prevent="send">
-    <div class="p-wfd__field">
+    <div class="p-start">
       <textarea v-model="text" rows="1" maxlength="2000" :aria-label="t('workflows.describe.label')" :placeholder="t('workflows.describe.placeholder')" @keydown="onKey" />
       <button type="submit" :disabled="!text.trim() || busy || Boolean(blocked)" :title="t('workflows.describe.send')" :aria-label="t('workflows.describe.send')">
         <PIcon name="arrow-up" :size="15" :stroke-width="2.2" />
       </button>
     </div>
-    <p>{{ blocked ?? t('workflows.describe.hint') }}</p>
+    <p class="p-start__hint">{{ blocked ?? t('workflows.describe.hint') }}</p>
   </form>
 </template>
 
 <style scoped>
 .p-wfd {
-  margin-top: 24px;
-}
-
-.p-wfd__field {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 8px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: box-shadow var(--dur-fast) var(--ease);
-}
-
-.p-wfd__field:focus-within {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.p-wfd textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 160px;
-  padding: 7px 4px 7px 12px;
-  border: 0;
-  outline: none;
-  resize: none;
-  field-sizing: content;
-  background: transparent;
-  font: inherit;
-  font-size: var(--t-lg);
-  line-height: 22px;
-  color: var(--fg);
-}
-
-.p-wfd textarea::placeholder {
-  color: var(--fg-faint);
+  container-type: inline-size;
+  margin-top: 16px;
 }
 
 .p-wfd button {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
   display: grid;
   place-items: center;
+  align-self: flex-end;
+  width: var(--ctl);
+  height: var(--ctl);
   border-radius: var(--r-2);
   color: var(--bg);
   background: var(--fg);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-wfd button:hover {
+  background: color-mix(in srgb, var(--fg) 88%, var(--bg));
 }
 
 .p-wfd button:disabled {
-  color: var(--fg-faint);
-  background: var(--surface-3);
+  color: var(--fg-disabled);
+  background: var(--fill-1);
   cursor: default;
-}
-
-.p-wfd button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.p-wfd p {
-  margin: 8px 0 0 20px;
-  font-size: var(--t-base);
-  color: var(--fg-subtle);
 }
 </style>
