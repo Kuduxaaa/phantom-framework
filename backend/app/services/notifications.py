@@ -106,13 +106,12 @@ class NotificationService(BaseService):
 
     async def mark_read(self, ids: Optional[List[int]]) -> int:
         """
-        Mark notifications read (every unread one when `ids` is None).
+        Mark notifications read; when `ids` is None, every unread one on
+        show, so what quiet hours still hold back is seen afterwards.
         """
 
-        query = update(Notification).where(Notification.read_at.is_(None))
-
-        if ids is not None:
-            query = query.where(Notification.id.in_(ids))
+        wanted = shown() if ids is None else Notification.id.in_(ids)
+        query = update(Notification).where(Notification.read_at.is_(None), wanted)
 
         result = await self.session.execute(query.values(read_at=now()))
         await self.commit()
