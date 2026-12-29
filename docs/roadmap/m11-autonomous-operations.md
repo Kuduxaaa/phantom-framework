@@ -1,0 +1,40 @@
+# M11 — Autonomous operations: orchestration, attack paths and web depth
+
+Phantom already runs a research stage that forms hypotheses, tests them and
+verifies each one apart from the model's claim ([Scan research](../guides/scan-research.md)),
+and an [Autopilot](../guides/autopilot.md) that drives a scan from a goal,
+verifies and reports. Both work one hypothesis at a time and stop at a single
+proven weakness. This milestone turns that into an operator that plans a whole
+engagement, carries state between findings, and escalates. Except where noted,
+none of this is built yet.
+
+### ORCHESTRATOR — The operation plan as an executable graph [P1]
+
+- [ ] A planner that commits an operation plan: a graph of bounded objectives with real prerequisites (blocked-by, any-of, required facts), not a flat to-do list. Forward references within one commit are valid; duplicate or missing ids, self-edges, cycles and impossible completion order are rejected.
+- [ ] A ready frontier: only objectives whose prerequisites and evidence are satisfied are dispatched, and the engagement gate (scope, RoE, request budget, emergency stop) is re-checked before every dispatch. Readiness never grants scope or tool authorization.
+- [ ] Facts with evidence: a completed objective records a typed outcome — finding, no-finding or objective-met — and a workspace evidence path; a declared fact needs a completed producer and a recorded artifact, and infrastructure errors or scope refusals block an objective rather than becoming findings.
+- [ ] Invalidation: when evidence is disproven or lost, the fact is revoked with a reason and its dependents become blocked transitively, including downstream facts; an objective with another satisfied route stays valid.
+- [ ] Replan without rewriting history: a replan changes pending or blocked work only; active, completed and cancelled objectives are immutable, and a stale plan revision is rejected.
+- [ ] Live plan view: the objective graph, its ready candidates, decisions and evidence shown as they happen, with redirect, pause and stop. — The groundwork is Autopilot's: a run already publishes a timeline and can be paused, resumed, stopped and redirected; this item is the plan graph behind it, not the single-goal line it has today.
+
+### CHAINING — State across findings [P1]
+
+- [ ] Carry won state between steps: a credential, token or session proved by one finding becomes an input to the next, so a chain such as SQL injection → extracted credentials → authenticated IDOR can be built. Today the research stage only expands variants of a confirmed finding; it does not pass one finding's output into another's entry.
+- [ ] An attack-path record: how a chain of findings composes into a higher-severity outcome, with each link's own evidence and the control that rules out coincidence.
+- [ ] Let a static or suspected sink become a targeted dynamic check on the endpoint that reaches it, and let the dynamic result return to the code line — the two open SAST↔DAST items in [M10](m10-code-and-autonomy.md), which this chaining model is the natural home for.
+
+### AUTHZ — Multi-identity testing [P1]
+
+- [ ] Provision or accept two or more identities for a run and keep their sessions apart, so testing can act as each in turn.
+- [ ] Diff responses across identities to prove IDOR / BOLA and broken function-level authorization — the first-class autonomous flow for the top paid bug-bounty class, which a signature scanner cannot reach on its own.
+- [ ] Extend the broken-access matrix (`access_check`, today a read surface the research model browses) into a flow the operator drives end to end.
+
+### PARALLELISM — More than one line of work [P1/P2]
+
+- [ ] Test independent hypotheses and ready objectives in parallel within the shared request budget, instead of strictly serial "most promising first", with per-objective budget accounting so one line cannot starve the rest.
+- [ ] Model tiering for cost: a cheap model triages and orders the work, a strong model writes and checks the proof (also in [M13](m13-evaluation-model-ops.md)).
+
+**Exit gate:** On a practice application, the operator commits an operation
+plan, proves a chain where one finding's output enables the next, and reports
+the composed attack path with per-link evidence, without ever leaving its
+scope or widening its own authorization.
