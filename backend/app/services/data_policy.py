@@ -10,12 +10,10 @@ decision. Who may read the workspace is set where agent access is granted
 (per token).
 """
 
-import asyncio
-
 from typing import Any
 
-
 from app.core.agents.context import in_agent_call
+from app.core.background import every
 from app.core.exceptions import PermissionDeniedError
 from app.core.files.storage import SECURE_MARKER
 from app.models import Workspace, current_workspace
@@ -93,10 +91,4 @@ async def follow_workspace_policies(session_factory: Any, bus: Any) -> None:
     Apply workspace retention every few hours.
     """
 
-    while True:
-        await asyncio.sleep(EVERY)
-
-        try:
-            await apply_all(session_factory, bus)
-        except Exception:
-            logger.exception('Workspace data policies failed')
+    await every(EVERY, lambda: apply_all(session_factory, bus), 'Workspace data policies failed')

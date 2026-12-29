@@ -8,13 +8,12 @@ again. Changes land in the scope inbox like manual refreshes; widening
 changes still wait for adoption.
 """
 
-import asyncio
-
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import or_, select
 
+from app.core.background import every
 from app.core.exceptions import PhantomError
 from app.models import BountyAccount, BountyProgram
 from app.services.bounty_service import BountyService
@@ -71,10 +70,8 @@ async def follow_bounty_refresh(session_factory: Any, bus: Any, settings: Any, t
     Refresh watched programs every ten minutes.
     """
 
-    while True:
-        await asyncio.sleep(CHECK_SECONDS)
-
-        try:
-            await refresh_due(session_factory, bus, settings, transport_of() if transport_of else None)
-        except Exception:
-            logger.exception('Scheduled program refresh failed')
+    await every(
+        CHECK_SECONDS,
+        lambda: refresh_due(session_factory, bus, settings, transport_of() if transport_of else None),
+        'Scheduled program refresh failed',
+    )

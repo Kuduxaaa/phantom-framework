@@ -47,6 +47,8 @@ async def follow_webhooks(container: Any) -> None:
 
     async def sender() -> None:
         while True:
+            wake.clear()
+
             try:
                 await send_now(container)
 
@@ -55,8 +57,6 @@ async def follow_webhooks(container: Any) -> None:
 
             except Exception:
                 logger.warning('Webhook deliveries could not be sent', exc_info=True)
-
-            wake.clear()
 
             try:
                 await asyncio.wait_for(wake.wait(), TICK_SECONDS)

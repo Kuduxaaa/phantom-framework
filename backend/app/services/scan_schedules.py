@@ -10,14 +10,13 @@ next interval; a run is skipped while the schedule's previous scan is
 still queued or running.
 """
 
-import asyncio
-
 from datetime import datetime, timedelta, timezone
 from typing import Any, List, Optional
 
 from sqlalchemy import select
 
 from app.core.agents.context import in_agent_call
+from app.core.background import every
 from app.core.exceptions import NotFoundError, PermissionDeniedError, PhantomError
 from app.models import Scan, ScanStatus
 from app.models.scan_schedule import ScanSchedule
@@ -29,6 +28,8 @@ from app.utils.logger import logger
 
 
 EVENT = 'scan_schedule.updated'
+
+TICK_SECONDS = 60
 
 LIVE = (ScanStatus.QUEUED, ScanStatus.RUNNING)
 
@@ -192,10 +193,4 @@ async def follow_scan_schedules(session_factory: Any, bus: Any, runner: Any, reg
     Run due schedules every minute.
     """
 
-    while True:
-        await asyncio.sleep(60)
-
-        try:
-            await run_due(session_factory, bus, runner, registry)
-        except Exception:
-            logger.exception('Scheduled scans failed')
+    await every(TICK_SECONDS, lambda: run_due(session_factory, bus, runner, registry), 'Scheduled scans failed')

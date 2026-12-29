@@ -9,11 +9,16 @@ per application instance, which keeps tests isolated and avoids
 module-level singletons.
 """
 
+import asyncio
+import time
+
 from dataclasses import dataclass
+from typing import Any, Awaitable, Callable, Tuple
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
+from app.core.background import Supervisor
 from app.core.events import EventBus, InMemoryEventBus
 from app.core.proxy.config import ProxySettings
 from app.engines import engine_registry
@@ -46,6 +51,11 @@ from app.utils.logger import logger
 from app.core.oob import SETTING as OOB_SETTING, OobStore
 
 
+STOP_LIMIT = 8.0
+
+LEAST_STOP = 0.5
+
+
 @dataclass
 class Container:
     """
@@ -72,6 +82,7 @@ class Container:
         oob: Out-of-band callback tokens and the interactions they got.
         sandbox: The containers the agent's external tools run in.
         autopilot: The autopilot runs going on this workstation.
+        background: Keeps the background jobs running (`app.runtime.background`).
     """
 
     settings:        Settings
@@ -95,6 +106,7 @@ class Container:
     drive:           BrowserDriveRuntime
     oob:             OobStore
     sandbox:         SandboxRuntime
+    background:      Supervisor
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -200,6 +212,7 @@ class Container:
             oob             = oob,
             sandbox         = SandboxRuntime(settings),
             autopilot       = autopilot,
+            background      = Supervisor(),
         )
 
     async def start(self) -> None:
@@ -237,21 +250,41 @@ class Container:
         await self.bridge.start()
         await self.providers.start()
 
-    async def stop(self) -> None:
+    async def stop(self, limit: float = STOP_LIMIT) -> None:
         """
-        Stop background components.
+        Stop every component, those that send traffic before those they
+        send it through. One that fails or hangs is logged and does not
+        keep the others from stopping.
+
+        Args:
+            limit: Seconds for all of them together; each still gets
+                `LEAST_STOP` once they are used up.
         """
 
-        await self.drive.close()
-        await self.browser.close()
-        await self.providers.stop()
-        await self.bridge.stop()
-        await self.repeater.close()
-        await self.autopilot.close()
-        await self.recon.close()
-        await self.access.close()
-        await self.intruder.close()
-        await self.proxy.close()
-        await self.runner.stop()
-        await self.sandbox.stop()
-        await self.engagement.stop()
+        steps: Tuple[Tuple[str, Callable[[], Awaitable[Any]]], ...] = (
+            ('browser sessions', self.drive.close),
+            ('browser', self.browser.close),
+            ('model providers', self.providers.stop),
+            ('bridge', self.bridge.stop),
+            ('repeater', self.repeater.close),
+            ('autopilot', self.autopilot.close),
+            ('recon', self.recon.close),
+            ('access checks', self.access.close),
+            ('intruder', self.intruder.close),
+            ('proxy', self.proxy.close),
+            ('scan runner', self.runner.stop),
+            ('sandbox', self.sandbox.stop),
+            ('engagement', self.engagement.stop),
+        )
+
+        deadline = time.monotonic() + limit
+
+        for name, stop in steps:
+            try:
+                await asyncio.wait_for(stop(), max(deadline - time.monotonic(), LEAST_STOP))
+
+            except asyncio.TimeoutError:
+                logger.warning('The %s did not stop in time; continuing shutdown', name)
+
+            except Exception:
+                logger.exception('The %s could not be stopped cleanly', name)

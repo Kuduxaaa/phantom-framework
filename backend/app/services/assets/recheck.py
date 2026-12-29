@@ -15,14 +15,13 @@ The plan and the last run are kept as an app setting; turning
 the re-check on, changing it and running it now are the user's.
 """
 
-import asyncio
-
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Optional
 
 from sqlalchemy import func, select
 
 from app.core.agents.context import in_agent_call
+from app.core.background import every
 from app.core.exceptions import PermissionDeniedError, PhantomError
 from app.models.research_asset import ResearchAsset
 from app.repositories import AppSettingRepository
@@ -219,6 +218,4 @@ async def follow_asset_recheck(container: Any) -> None:
     Look for due plans every few minutes.
     """
 
-    while True:
-        await asyncio.sleep(TICK_SECONDS)
-        await recheck_due(container)
+    await every(TICK_SECONDS, lambda: recheck_due(container), 'The asset re-check plan could not be read')
