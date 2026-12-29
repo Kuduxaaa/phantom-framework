@@ -29,7 +29,7 @@
 }
 
 .p-scan-tree li.is-at {
-  background: linear-gradient(90deg, var(--accent-soft), transparent 80%);
+  background: var(--accent-soft);
 }
 
 .p-scan-tree__guide {

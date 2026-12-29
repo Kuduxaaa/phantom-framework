@@ -65,7 +65,6 @@ function go(target: IssueTarget): void {
   inset: 0;
   z-index: 90;
   background: var(--overlay);
-  backdrop-filter: var(--overlay-blur);
 }
 
 .p-confirm {

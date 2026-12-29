@@ -98,8 +98,6 @@
   --shimmer-strong: rgba(255, 255, 255, 0.5);
   --checker: rgba(0, 0, 0, 0.045);
 
-  --sheen:        rgba(255, 255, 255, 0.6);
-  --sheen-strong: rgba(255, 255, 255, 0.8);
   --knob:         #ffffff;
 
   --shade-1: rgba(0, 0, 0, 0.05);
@@ -110,12 +108,9 @@
   --shade-6: rgba(0, 0, 0, 0.11);
   --shade-7: rgba(0, 0, 0, 0.13);
 
-  --overlay:      rgba(0, 0, 0, 0.16);
-  --overlay-blur: blur(10px) saturate(110%);
+  --overlay:      rgba(0, 0, 0, 0.24);
   --scrim:        rgba(0, 0, 0, 0.18);
-  --scrim-soft:   rgba(0, 0, 0, 0.14);
-  --toast-bg:     rgba(255, 255, 255, 0.94);
-  --bar-glass:    rgba(255, 255, 255, 0.92);
+  --scrim-soft:   rgba(0, 0, 0, 0.24);
   --floating:     #ffffff;
   --shadow-floating:
     0 0 0 1px rgba(0, 0, 0, 0.1),

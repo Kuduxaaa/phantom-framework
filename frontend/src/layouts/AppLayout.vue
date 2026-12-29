@@ -389,7 +389,6 @@ function skipToContent(): void {
   inset: 0;
   z-index: 49;
   background: var(--shade-5);
-  backdrop-filter: blur(2px);
 }
 
 .p-app__scrim.is-below {

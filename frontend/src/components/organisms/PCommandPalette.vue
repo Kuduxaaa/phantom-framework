@@ -136,8 +136,6 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   inset: 0;
   z-index: 100;
   background: var(--overlay);
-  backdrop-filter: var(--overlay-blur);
-  -webkit-backdrop-filter: var(--overlay-blur);
   display: flex;
   align-items: flex-start;
   justify-content: center;

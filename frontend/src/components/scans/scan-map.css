@@ -7,7 +7,6 @@
   touch-action: pan-y;
   user-select: none;
   background:
-    radial-gradient(ellipse at 12% 50%, var(--graph-halo), transparent 55%),
     radial-gradient(circle, var(--line-soft) 1px, transparent 1px) var(--x) var(--y) / calc(18px * var(--k)) calc(18px * var(--k));
 }
 
@@ -285,7 +284,7 @@
   padding: 0 13px;
   border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
   border-radius: var(--r-3);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--tone) 13%, var(--surface)), var(--surface) 75%);
+  background: color-mix(in srgb, var(--tone) 6%, var(--surface));
   font-size: var(--t-base);
   line-height: 1.45;
   text-align: left;

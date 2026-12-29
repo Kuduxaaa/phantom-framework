@@ -100,8 +100,6 @@
   --shimmer-strong: rgba(255, 255, 255, 0.25);
   --checker: rgba(255, 255, 255, 0.03);
 
-  --sheen:        rgba(255, 255, 255, 0.03);
-  --sheen-strong: rgba(255, 255, 255, 0.05);
   --knob:         #ffffff;
 
   --shade-1: rgba(0, 0, 0, 0.22);
@@ -112,26 +110,20 @@
   --shade-6: rgba(0, 0, 0, 0.6);
   --shade-7: rgba(0, 0, 0, 0.7);
 
-  --overlay:      rgba(0, 0, 0, 0.38);
-  --overlay-blur: blur(14px) saturate(120%);
+  --overlay:      rgba(0, 0, 0, 0.55);
   --scrim:        rgba(0, 0, 0, 0.45);
-  --scrim-soft:   rgba(0, 0, 0, 0.35);
-  --toast-bg:     rgba(25, 25, 25, 0.94);
-  --bar-glass:    rgba(24, 24, 24, 0.9);
+  --scrim-soft:   rgba(0, 0, 0, 0.55);
   --floating:     #191919;
   --shadow-floating:
     0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 30px 80px rgba(0, 0, 0, 0.65),
     0 8px 24px rgba(0, 0, 0, 0.4);
   --shadow-panel:
     0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 24px 64px -20px rgba(0, 0, 0, 0.55),
     0 4px 14px rgba(0, 0, 0, 0.22);
   --shadow-menu:
     0 0 0 1px rgba(255, 255, 255, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 18px 48px -8px rgba(0, 0, 0, 0.7),
     0 4px 14px rgba(0, 0, 0, 0.35);
 

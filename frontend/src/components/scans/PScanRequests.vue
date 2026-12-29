@@ -174,10 +174,9 @@ button.p-scan-sent__row:focus-visible {
   margin: 0 auto;
   padding: 4px 12px;
   border-radius: var(--r-2);
-  background: var(--active);
+  background: var(--surface-3);
   font-size: var(--t-sm);
   color: var(--fg-muted);
-  backdrop-filter: blur(8px);
 }
 
 @keyframes p-scan-sent-in {

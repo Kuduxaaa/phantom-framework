@@ -43,7 +43,7 @@
 .p-panel__tabs [role='tab'].is-on {
   color: var(--fg);
   background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--sheen-strong);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-panel__tabs [role='tab']:focus-visible {

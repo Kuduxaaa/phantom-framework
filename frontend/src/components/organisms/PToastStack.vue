@@ -67,9 +67,7 @@ function hold(element: Element): void {
   font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
-  background: var(--toast-bg);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  background: var(--floating);
   border-radius: var(--r-4);
   box-shadow: var(--shadow-floating);
   pointer-events: auto;

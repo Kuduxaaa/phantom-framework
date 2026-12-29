@@ -98,17 +98,13 @@ function toggle(index: number, on: boolean): void {
   color: var(--fg-faint);
 }
 
-.p-finding-evidence__matches,
-.p-finding-evidence__observed {
-  overflow: hidden;
-  border-radius: var(--r-4);
-  background: var(--fill-1);
+.p-finding-evidence__matches {
+  border-top: 1px solid var(--line);
 }
 
 .p-finding-evidence__more {
   width: 100%;
-  padding: 12px 18px 12px 42px;
-  border-top: 1px solid var(--line);
+  padding: 10px 8px 10px 32px;
   font-size: var(--t-base);
   text-align: left;
   color: var(--fg-subtle);
@@ -123,7 +119,6 @@ function toggle(index: number, on: boolean): void {
   display: grid;
   gap: 6px;
   margin: 0;
-  padding: 14px 18px;
 }
 
 .p-finding-evidence__observed > div {

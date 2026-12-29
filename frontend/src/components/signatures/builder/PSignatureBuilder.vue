@@ -134,8 +134,7 @@ const commit = (): void => props.builder.commit()
   min-height: 48px;
   padding: 8px 12px;
   border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--surface-2) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
