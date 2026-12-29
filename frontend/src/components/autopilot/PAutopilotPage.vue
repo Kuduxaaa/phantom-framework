@@ -161,9 +161,8 @@ const saveGoal = (): Promise<void> => act(async () => {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 40px 48px 56px;
+  max-width: calc(var(--page-list) + 2 * var(--page-x));
+  padding: var(--page-top) var(--page-x) 56px;
 }
 
 .p-ap header {
@@ -176,7 +175,7 @@ const saveGoal = (): Promise<void> => act(async () => {
 .p-ap h1 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--t-3xl);
+  font-size: var(--title);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;

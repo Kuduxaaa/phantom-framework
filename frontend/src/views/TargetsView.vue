@@ -172,6 +172,7 @@ const filtered = computed(() => {
 .p-targets__table {
   --open-end: 16px;
   container-type: inline-size;
+  margin-inline: -12px;
 }
 
 .p-targets__cols,
@@ -211,9 +212,8 @@ const filtered = computed(() => {
   display: grid;
   gap: 18px;
   width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 40px;
+  max-width: calc(var(--page-list) + 2 * var(--page-x));
+  padding: var(--page-top) var(--page-x);
 }
 
 .p-targets__loading .is-title {

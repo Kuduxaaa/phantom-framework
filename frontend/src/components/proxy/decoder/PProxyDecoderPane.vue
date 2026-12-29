@@ -85,7 +85,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   flex-direction: column;
   gap: 18px;
   max-width: 980px;
-  margin: 0 auto;
   padding: 24px 28px 80px;
 }
 

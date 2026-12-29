@@ -64,8 +64,18 @@
   --dur-slow: 260ms;
   --dur-long: 480ms;
 
+  --nav-row: 30px;
+
   --title: var(--t-2xl);
-  --page-top: 32px;
-  --page-list: 1180px;
+  --page-top: 28px;
+  --page-x: 32px;
+  --page-list: 1320px;
   --page-text: 860px;
+}
+
+/* A finger needs a taller row than a pointer. */
+@media (pointer: coarse) {
+  :root {
+    --nav-row: 40px;
+  }
 }

@@ -100,7 +100,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 32px 40px 16px;
+  padding: var(--page-top) var(--page-x) 16px;
 }
 
 .p-payloads__search {

@@ -106,22 +106,22 @@ function open(id: number): void {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  width: 52px;
-  padding: 12px 0;
+  gap: 2px;
+  width: 48px;
+  padding: 10px 0;
   overflow: hidden auto;
   scrollbar-width: none;
 }
 
 .p-strip__tool {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: var(--r-2);
-  color: var(--fg-muted);
+  color: var(--fg-faint);
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
@@ -164,8 +164,8 @@ function open(id: number): void {
 .p-strip__live,
 .p-strip__live {
   position: absolute;
-  top: 7px;
-  right: 7px;
+  top: 5px;
+  right: 5px;
 }
 
 .p-strip__space {

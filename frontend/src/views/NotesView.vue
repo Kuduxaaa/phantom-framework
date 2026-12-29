@@ -126,9 +126,8 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
   min-height: 0;
   overflow: auto;
   width: 100%;
-  max-width: calc(var(--page-text) + 80px);
-  margin: 0 auto;
-  padding: var(--page-top) 40px;
+  max-width: calc(var(--page-text) + 2 * var(--page-x));
+  padding: var(--page-top) var(--page-x);
   animation: p-notes-in var(--dur-slow) var(--ease-out);
 }
 

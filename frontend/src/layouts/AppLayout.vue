@@ -352,8 +352,8 @@ function skipToContent(): void {
 
 .p-app__list {
   flex-shrink: 0;
-  width: 240px;
-  margin: 10px 0 10px 10px;
+  width: 224px;
+  margin: 8px 0 8px 8px;
   padding: 0 10px 10px;
   overflow: hidden auto;
   border-radius: var(--r-4) 0 0 var(--r-4);
@@ -375,13 +375,6 @@ function skipToContent(): void {
   box-shadow: 0 0 0 1px var(--edge);
   animation: none;
   border-radius: 0 var(--r-4) var(--r-4) 0;
-}
-
-@media (max-width: 1366px) {
-  .p-app__list {
-    width: 220px;
-    margin: 8px 0 8px 8px;
-  }
 }
 
 .p-app__scrim {

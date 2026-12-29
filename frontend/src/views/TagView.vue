@@ -96,13 +96,13 @@ watch(state.tag, (tag) => {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: 36px 40px 64px;
+  padding: var(--page-top) var(--page-x) 64px;
 }
 
 .p-tag-view > * {
   width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
+  max-width: var(--page-list);
+  margin: 0;
 }
 
 .p-tag-view__manage {

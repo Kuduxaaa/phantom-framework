@@ -139,9 +139,8 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
   display: grid;
   grid-template-columns: minmax(0, 1fr) 264px;
   gap: 24px 56px;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 40px 48px 64px;
+  max-width: calc(var(--page-list) + 2 * var(--page-x));
+  padding: var(--page-top) var(--page-x) 64px;
 }
 
 .p-target__head {

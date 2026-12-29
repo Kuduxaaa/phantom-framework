@@ -2,13 +2,12 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: var(--page-top) 40px 80px;
+  padding: var(--page-top) var(--page-x) 80px;
   animation: p-reports-in var(--dur-slow) var(--ease-out);
 }
 
 .p-reports-home > * {
-  max-width: var(--page-text);
-  margin-inline: auto;
+  max-width: var(--page-list);
 }
 
 .p-reports-home__head {

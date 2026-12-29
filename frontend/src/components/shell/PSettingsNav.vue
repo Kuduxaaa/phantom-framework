@@ -85,7 +85,7 @@ const groups = computed(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 8px 16px 10px;
+  padding: 10px 8px 16px;
 }
 
 .p-settings-nav__find {
@@ -94,21 +94,36 @@ const groups = computed(() => {
 
 .p-settings-nav h2 {
   margin: 0;
-  padding: 20px 10px 8px;
-  font-size: var(--t-base);
-  font-weight: 500;
-  color: var(--fg-muted);
+  padding: 18px 8px 6px;
+  font-size: var(--t-sm);
+  font-weight: 400;
+  color: var(--fg-faint);
 }
 
 .p-settings-nav__row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--r-3);
-  font-size: var(--t-md);
+  height: var(--nav-row);
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  font-size: var(--t-base);
+  color: var(--fg-muted);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.p-settings-nav__row > svg {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+}
+
+.p-settings-nav__row:hover,
+.p-settings-nav__row.is-active,
+.p-settings-nav__row:hover > svg,
+.p-settings-nav__row.is-active > svg {
   color: var(--fg);
 }
 

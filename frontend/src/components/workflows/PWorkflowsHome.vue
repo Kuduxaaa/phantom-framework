@@ -110,12 +110,11 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: var(--page-top) 40px 80px;
+  padding: var(--page-top) var(--page-x) 80px;
 }
 
 .p-wfh > * {
   max-width: var(--page-text);
-  margin-inline: auto;
 }
 
 .p-wfh header > div {

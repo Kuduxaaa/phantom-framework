@@ -275,7 +275,6 @@ function time(value: string): string {
   flex-direction: column;
   gap: 16px;
   max-width: 1080px;
-  margin: 0 auto;
   padding: 24px 28px 80px;
 }
 

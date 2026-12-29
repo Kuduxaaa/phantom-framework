@@ -14,7 +14,7 @@
   flex-direction: column;
   gap: 20px;
   min-height: 0;
-  padding: var(--page-top) 40px 0;
+  padding: var(--page-top) var(--page-x) 0;
   overflow: hidden;
 }
 
