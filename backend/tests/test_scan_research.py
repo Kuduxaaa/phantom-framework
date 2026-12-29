@@ -2594,23 +2594,20 @@ def test_a_masked_token_can_be_used_but_not_read(client: TestClient, lab: Lab) -
     assert token not in json.dumps(site.research(scan_id))
 
 
-def test_a_proof_that_leaves_something_open_can_be_made_stronger(client: TestClient, lab: Lab) -> None:
+@pytest.mark.parametrize('second, sent, caveats, confidence', [('/invoices?id=9', 4, 1, 'tentative'), ('/invoices?id=3', 8, 0, 'firm')])
+def test_a_proof_that_leaves_something_open_can_be_made_stronger(client: TestClient, lab: Lab, second: str, sent: int, caveats: int, confidence: str) -> None:
     """
-    The model is told once what its proof leaves open. A better proof
-    makes a firm finding; the same proof again goes on without being sent
-    once more, and makes a tentative one.
+    The model is told once what its proof leaves open. The same proof
+    again goes on without being sent once more, and makes a tentative
+    finding; a better one makes a firm one.
     """
 
-    def run(second: Dict[str, Any]) -> Any:
-        site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
-        site.mind.scripts['test'] = [site.confirm(), site.confirm(**second)]
-        scan_id = site.start()
-        summary = site.ended(scan_id)['result_summary']['research']
-        [row] = site.research(scan_id)['hypotheses']
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [site.confirm(), site.confirm(control=second)]
+    scan_id = site.start()
+    summary = site.ended(scan_id)['result_summary']['research']
+    [row] = site.research(scan_id)['hypotheses']
 
-        assert 'leaves something open' in site.mind.text('test', 1)
-
-        return summary['requests'], len(row['proof']['caveats']), client.get(f'/api/v1/findings/{row["finding_id"]}').json()['confidence']
-
-    assert run({}) == (4, 1, 'tentative')
-    assert run({'control': '/invoices?id=3'}) == (8, 0, 'firm')
+    assert 'leaves something open' in site.mind.text('test', 1)
+    assert (summary['requests'], len(row['proof']['caveats'])) == (sent, caveats)
+    assert client.get(f'/api/v1/findings/{row["finding_id"]}').json()['confidence'] == confidence

@@ -118,3 +118,25 @@ request to resend.
   breadth. Growing the suite — more classes, deeper applications, authenticated
   flows — is the way to raise the bar, not loosening the scoring.
 - Every target binds to `127.0.0.1` only and serves no real data.
+
+## The proof benchmark
+
+The detection benchmark says nothing about [scan research](./scan-research.md),
+where a model claims something and hands in a proof. Whether that proof holds
+is decided without a model, so that decision can be measured:
+
+```bash
+python -m scripts.bench_proofs                   # every case
+python -m scripts.bench_proofs --only cold-cache # one case
+python -m scripts.bench_proofs --json out.json   # the numbers as JSON
+```
+
+Each case is a small loopback application, a claim about it, whether the
+claim is true, and a proof. The result counts true claims that were turned
+away and false ones that were confirmed, with and without a caveat.
+
+It does not measure how often a model hands in such proofs, or what the
+second look makes of them. The false claims are chosen to be hard, so a
+false-positive rate here is not the rate of a scan. The results so far, and
+how the cases were written, are in the
+[research journal](../reports/research-evolution.md).

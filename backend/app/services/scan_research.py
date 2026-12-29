@@ -43,7 +43,7 @@ class ScanResearchService(ScanService):
 
         rows = await self._rows(select(ScanHypothesis).where(ScanHypothesis.scan_id == scan_id).order_by(ScanHypothesis.id))
         steps = await self._rows(select(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id).order_by(ScanResearchStep.id.desc()).limit(STEPS_SHOWN))
-        requests = (await self.session.execute(select(func.count()).select_from(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id, ScanResearchStep.kind.in_(('look', 'send', 'check', 'repeat', 'control'))))).scalar_one()
+        requests = (await self.session.execute(select(func.count()).select_from(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id, ScanResearchStep.flow_id.is_not(None)))).scalar_one()
         talks = select(AgentConversation.id).where(AgentConversation.scan_id == scan_id)
         tokens = (await self.session.execute(select(func.coalesce(func.sum(AiUsage.input_tokens + AiUsage.output_tokens), 0)).where(AiUsage.conversation_id.in_(talks)))).scalar_one()
         approvals = await self._rows(select(AgentApproval).where(AgentApproval.conversation_id.in_(talks), AgentApproval.state == 'pending').order_by(AgentApproval.id)) if live else []

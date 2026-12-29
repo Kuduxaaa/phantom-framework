@@ -11,12 +11,13 @@ from typing import Any
 
 import pytest
 
-from app.bench import proof_cases, proof_cases_independent
+from app.bench import proof_cases, proof_cases_independent, proof_cases_second
 from app.bench.proofing import run_proofs
 from app.core.oob import Interaction, OobStore
 from app.core.research.functions import Proof, Request
 from app.core.research.proof import Expect
 from app.core.research.weighing import Exchange, caveats, differences, shape, timing_problem, unanswered
+from app.runtime.research.work import says_the_same
 
 
 def ask(path: str = '/', **fields: Any) -> Request:
@@ -121,7 +122,21 @@ def test_the_gate_keeps_its_numbers() -> None:
     wrong about what the answer means, which only the second look can see.
     """
 
-    card = run_proofs([*proof_cases.CASES, *proof_cases_independent.CASES])
+    card = run_proofs([*proof_cases.CASES, *proof_cases_independent.CASES, *proof_cases_second.CASES])
 
     assert [item.name for item in card.decisions if item.real and not item.accepted] == []
-    assert {item.name for item in card.decisions if not item.real and item.firm} == {'query-language', 'digits-kept', 'article-named-hosts'}
+    assert {item.name for item in card.decisions if not item.real and item.firm} == {
+        'query-language', 'digits-kept', 'article-named-hosts', 'server-without-database', 'only-for-the-sender', 'shared-on-purpose', 'own-dashboard', 'front-page-for-all',
+    }
+
+
+def test_the_same_weakness_elsewhere_is_another_hypothesis() -> None:
+    def idea(statement: str, url: Any = None) -> SimpleNamespace:
+        return SimpleNamespace(statement=statement, url=url)
+
+    first = idea('The id is not checked', 'http://shop.test/orders?id=1')
+
+    assert says_the_same(first, idea('ID is not checked.', 'http://shop.test/orders?id=2'))
+    assert says_the_same(first, idea('The id is not checked'))
+    assert not says_the_same(first, idea('The id is not checked', 'http://shop.test/invoices?id=1'))
+    assert not says_the_same(idea('Ann reads Ben'), idea('Ben reads Ann'))
