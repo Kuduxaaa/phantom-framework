@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from app.bench import proof_cases, proof_cases_independent, proof_cases_second
-from app.bench.proofing import run_proofs
+from app.bench.proofing import Decision, ProofCard, run_proofs
 from app.core.oob import Interaction, OobStore
 from app.core.research.functions import Extractor, Proof, Request
 from app.core.research.proof import Expect
@@ -161,3 +161,16 @@ def test_a_captured_secret_stays_with_its_host() -> None:
 
     with pytest.raises(Refused, match='only to the host it came from'):
         asyncio.run(sender.check(elsewhere))
+
+
+def test_the_scorecard_counts_against_the_truth() -> None:
+    def decision(real: bool, accepted: bool, *left: str) -> Decision:
+        return Decision('case', real, accepted, None if accepted else 'no', left, 4, 0.1)
+
+    card = ProofCard((decision(True, True), decision(True, True, 'open'), decision(True, False), decision(False, True), decision(False, True, 'open'), decision(False, False)))
+    data = card.to_json()
+
+    assert (data['accepted_true'], data['accepted_false'], data['firm_true'], data['firm_false']) == (2, 2, 1, 1)
+    assert (data['recall'], data['precision'], data['firm_precision'], data['false_negative_rate']) == (0.667, 0.5, 0.5, 0.333)
+    assert [item.right for item in card.decisions] == [True, True, False, False, True, True]
+    assert ProofCard().to_json()['precision'] is None
