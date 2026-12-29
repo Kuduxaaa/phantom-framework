@@ -14,10 +14,11 @@ import json
 import uuid
 
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import httpx
 
+from cryptography.fernet import InvalidToken
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +31,7 @@ from app.core.webhooks import body_for, payload, signed, webhook_event
 from app.models.webhook import Webhook, WebhookDelivery
 from app.services.webhooks.email import send_email
 from app.services.webhooks.service import KEPT_DELIVERIES, cipher
+from app.utils.logger import logger
 
 
 BACKOFF = (60, 300, 1800, 7200, 21600)
@@ -109,20 +111,47 @@ def rule_of(webhook: Webhook, refused_ports) -> EgressRule:
 
 async def attempt(delivery: WebhookDelivery, webhook: Webhook, settings: Settings, refused_ports, transport: Optional[httpx.AsyncBaseTransport] = None) -> None:
     """
-    Send one delivery and record the outcome on it.
+    Send one delivery and record the outcome on it. Whatever goes wrong
+    counts as a failed attempt: one that raised instead would stay the
+    first one due, and nothing behind it would ever be sent.
     """
 
     now = datetime.now(timezone.utc)
 
     delivery.attempts += 1
-    code: Optional[int] = None
-    error: Optional[str] = None
+
+    try:
+        code, error = await send(delivery, webhook, settings, refused_ports, transport)
+
+    except EgressRefusedError as refused:
+        code, error = None, f'refused: {refused.message}'
+
+    except InvalidToken:
+        code, error = None, 'The stored secret cannot be read with the current configuration key'
+
+    except (httpx.HTTPError, OSError) as failure:
+        code, error = None, f'{type(failure).__name__}: {failure}'
+
+    except Exception as failure:
+        logger.exception('Webhook delivery %s could not be sent', delivery.delivery_id)
+        code, error = None, f'{type(failure).__name__}: the delivery could not be prepared or sent'
+
+    finish(delivery, code, error, now)
+
+
+async def send(delivery: WebhookDelivery, webhook: Webhook, settings: Settings, refused_ports, transport: Optional[httpx.AsyncBaseTransport]) -> Tuple[Optional[int], Optional[str]]:
+    """
+    Send one delivery.
+
+    Returns:
+        The status code answered, None for email, and the error, None
+        when it was accepted.
+    """
 
     if webhook.format == 'email':
         password = cipher(settings).decrypt(webhook.smtp_password.encode('ascii')).decode('utf-8') if webhook.smtp_password else None
-        error = await send_email(webhook.url, webhook.mode, rule_of(webhook, refused_ports), webhook.smtp_username, password, list(webhook.email_to or []), delivery.payload)
 
-        return finish(delivery, None, error, now)
+        return None, await send_email(webhook.url, webhook.mode, rule_of(webhook, refused_ports), webhook.smtp_username, password, list(webhook.email_to or []), delivery.payload)
 
     body = json.dumps(body_for(webhook.format or 'phantom', delivery.payload), separators=(',', ':'), sort_keys=True).encode('utf-8')
     secret = cipher(settings).decrypt(webhook.secret.encode('ascii')).decode('utf-8')
@@ -131,27 +160,18 @@ async def attempt(delivery: WebhookDelivery, webhook: Webhook, settings: Setting
     if webhook.format == 'splunk' and webhook.auth_token:
         headers['Authorization'] = 'Splunk ' + cipher(settings).decrypt(webhook.auth_token.encode('ascii')).decode('utf-8')
 
-    try:
-        if transport is not None:
-            async with httpx.AsyncClient(transport=transport, timeout=TIMEOUT_SECONDS, follow_redirects=False) as client:
-                response = await client.post(webhook.url, content=body, headers=headers)
+    if transport is not None:
+        opened = httpx.AsyncClient(transport=transport, timeout=TIMEOUT_SECONDS, follow_redirects=False)
 
-        else:
-            async with guarded_client(webhook.url, rule_of(webhook, refused_ports), TIMEOUT_SECONDS) as client:
-                response = await client.post(webhook.url, content=body, headers=headers)
+    else:
+        opened = guarded_client(webhook.url, rule_of(webhook, refused_ports), TIMEOUT_SECONDS)
 
-        code = response.status_code
+    async with opened as client:
+        response = await client.post(webhook.url, content=body, headers=headers)
 
-        if not 200 <= code < 300:
-            error = f'answered {code}'
+    accepted = 200 <= response.status_code < 300
 
-    except EgressRefusedError as refused:
-        error = f'refused: {refused.message}'
-
-    except httpx.HTTPError as failure:
-        error = f'{type(failure).__name__}: {failure}'[:300]
-
-    finish(delivery, code, error, now)
+    return response.status_code, None if accepted else f'answered {response.status_code}'
 
 
 def finish(delivery: WebhookDelivery, code: Optional[int], error: Optional[str], now: datetime) -> None:

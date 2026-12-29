@@ -5,7 +5,9 @@ with backoff, redelivery with the same id, ping, URL checks, and that
 agents cannot manage them.
 """
 
+import asyncio
 import json
+import socket
 import threading
 import time
 
@@ -301,3 +303,45 @@ def test_a_splunk_webhook_sends_a_collector_event_with_its_token(client: TestCli
     changed = client.patch(f'{API}/{created["webhook"]["id"]}', json={'format': 'phantom'})
 
     assert changed.status_code == 422
+
+
+def test_a_delivery_that_cannot_be_sent_does_not_hold_the_others(client: TestClient, receiver: Receiver, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    A host that no longer resolves is a failed attempt with a retry; the
+    webhook behind it gets its event.
+    """
+
+    resolve = asyncio.BaseEventLoop.getaddrinfo
+
+    async def offline(loop: Any, host: Any, port: Any, **options: Any) -> Any:
+        if host == 'gone.invalid':
+            raise socket.gaierror(11001, 'getaddrinfo failed')
+
+        return await resolve(loop, host, port, **options)
+
+    monkeypatch.setattr(asyncio.BaseEventLoop, 'getaddrinfo', offline)
+
+    dead = client.post(API, json={'name': 'Dead', 'url': 'https://gone.invalid/hook', 'events': ['finding.created']})
+
+    assert dead.status_code == 201, dead.text
+
+    alive = create(client, receiver)['webhook']
+    finding(client, target(client, 'app.lab.test')['id'], title='Both should hear')
+
+    wait_for(lambda: [row for row in deliveries(client, alive['id']) if row['status'] == 'delivered'], timeout=15)
+
+    failed = deliveries(client, dead.json()['webhook']['id'])[0]
+
+    assert failed['status'] == 'pending' and failed['attempts'] == 1 and 'gaierror' in failed['error']
+
+
+def test_a_subject_is_one_line() -> None:
+    """
+    A line break in a finding title cannot break or extend the headers.
+    """
+
+    from app.services.webhooks.email import message
+
+    mail = message('a@b.test', ['c@d.test'], {'type': 'finding.created', 'id': '1', 'data': {'title': 'One\r\nBcc: x@evil.test'}})
+
+    assert '\n' not in mail['Subject'] and mail['Bcc'] is None
