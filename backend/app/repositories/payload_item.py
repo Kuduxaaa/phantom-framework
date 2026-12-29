@@ -19,17 +19,6 @@ ORDER = (PayloadItem.position, PayloadItem.id)
 CHUNK = 500
 
 
-def like_pattern(text: str) -> str:
-    """
-    A LIKE pattern matching the text literally anywhere, the `%`, `_` and
-    escape character escaped.
-    """
-
-    escaped = text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
-
-    return f'%{escaped}%'
-
-
 def chunks(values: Sequence[Any], size: int = CHUNK) -> Iterable[Sequence[Any]]:
     """
     Split a sequence into slices small enough for one IN clause.
@@ -94,7 +83,7 @@ class PayloadItemRepository(BaseRepository[PayloadItem]):
         query = select(PayloadItem).where(PayloadItem.collection_id == collection_id).order_by(*ORDER).limit(limit)
 
         if search:
-            query = query.where(func.lower(PayloadItem.value).like(like_pattern(search.lower()), escape='\\'))
+            query = query.where(func.lower(PayloadItem.value).contains(search.lower(), autoescape=True))
 
         if after is not None:
             query = query.where(after_condition(*after))

@@ -95,6 +95,16 @@ SORTS = {
 FLAGS = ('triage_active', 'fast_payments', 'safe_harbor', 'open_scope')
 
 
+def named_like(search: str) -> Any:
+    """
+    Programs whose name or handle holds the text as written.
+    """
+
+    text = search.strip().lower()
+
+    return func.lower(BountyProgram.name).contains(text, autoescape=True) | func.lower(BountyProgram.handle).contains(text, autoescape=True)
+
+
 def moment(value: Any) -> Optional[datetime]:
     """
     A provider timestamp as an aware datetime, or None.
@@ -471,8 +481,7 @@ class BountyService(BaseService):
         conditions = []
 
         if search:
-            pattern = f'%{search.strip().lower()}%'
-            conditions.append(func.lower(BountyProgram.name).like(pattern) | func.lower(BountyProgram.handle).like(pattern))
+            conditions.append(named_like(search))
 
         if submissions:
             conditions.append(BountyProgram.submissions == submissions)
@@ -550,8 +559,7 @@ class BountyService(BaseService):
         query = select(BountyProgram)
 
         if search:
-            pattern = f'%{search.strip().lower()}%'
-            query = query.where(func.lower(BountyProgram.name).like(pattern) | func.lower(BountyProgram.handle).like(pattern))
+            query = query.where(named_like(search))
 
         if submissions:
             query = query.where(BountyProgram.submissions == submissions)

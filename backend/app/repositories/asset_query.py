@@ -74,16 +74,6 @@ def annotated(*conditions: Any) -> Any:
     )
 
 
-def like_pattern(text: str) -> str:
-    """
-    A LIKE pattern matching the text anywhere, wildcards escaped.
-    """
-
-    escaped = text.lower().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
-
-    return f'%{escaped}%'
-
-
 def conditions(criteria: AssetFilter) -> List[Any]:
     """
     The WHERE clauses of a filter, without the cursor.
@@ -96,8 +86,8 @@ def conditions(criteria: AssetFilter) -> List[Any]:
             found.append(column.in_(values))
 
     if criteria.search:
-        pattern = like_pattern(criteria.search)
-        found.append(or_(func.lower(ResearchAsset.value).like(pattern, escape='\\'), ResearchAsset.key.like(pattern, escape='\\')))
+        text = criteria.search.lower()
+        found.append(or_(func.lower(ResearchAsset.value).contains(text, autoescape=True), ResearchAsset.key.contains(text, autoescape=True)))
 
     if criteria.tag_ids:
         found.append(annotated(Annotation.id.in_(select(annotation_tags.c.annotation_id).where(annotation_tags.c.tag_id.in_(criteria.tag_ids)))))

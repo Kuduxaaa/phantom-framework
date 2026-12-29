@@ -5,7 +5,7 @@ Conversation queries of the Agent Bridge.
 from dataclasses import dataclass
 from typing import List, Optional
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import or_, func, select, update
 
 from app.models import AgentConversation
 from app.repositories.base import BaseRepository
@@ -58,7 +58,7 @@ class ConversationRepository(BaseRepository[AgentConversation]):
             query = query.where(AgentConversation.pinned.is_(criteria.pinned))
 
         for word in (criteria.search or '').split()[:8]:
-            query = query.where(AgentConversation.title.ilike(f'%{word}%'))
+            query = query.where(func.lower(AgentConversation.title).contains(word.lower(), autoescape=True))
 
         query = query.order_by(
             AgentConversation.pinned.desc(),

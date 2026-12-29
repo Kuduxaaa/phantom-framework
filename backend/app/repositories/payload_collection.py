@@ -16,22 +16,6 @@ Archived = Literal['exclude', 'include', 'only']
 Builtin = Literal['exclude', 'include', 'only']
 
 
-def like_pattern(text: str) -> str:
-    """
-    A LIKE pattern matching the text literally anywhere.
-
-    Args:
-        text: Search text.
-
-    Returns:
-        Pattern with `%`, `_` and the escape character escaped.
-    """
-
-    escaped = text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
-
-    return f'%{escaped}%'
-
-
 @dataclass
 class CollectionFilter:
     """
@@ -89,18 +73,18 @@ class PayloadCollectionRepository(BaseRepository[PayloadCollection]):
             query = query.where(PayloadCollection.builtin_key.is_not(None))
 
         if criteria.search:
-            pattern = like_pattern(criteria.search.lower())
+            text = criteria.search.lower()
 
             query = query.where(or_(
-                func.lower(PayloadCollection.name).like(pattern, escape='\\'),
-                func.lower(func.coalesce(PayloadCollection.description, '')).like(pattern, escape='\\'),
+                func.lower(PayloadCollection.name).contains(text, autoescape=True),
+                func.lower(func.coalesce(PayloadCollection.description, '')).contains(text, autoescape=True),
             ))
 
         if criteria.category:
             query = query.where(PayloadCollection.category == criteria.category.lower())
 
         if criteria.tag:
-            query = query.where(cast(PayloadCollection.tags, String).like(like_pattern(f'"{criteria.tag.lower()}"'), escape='\\'))
+            query = query.where(cast(PayloadCollection.tags, String).contains(f'"{criteria.tag.lower()}"', autoescape=True))
 
         return await self.all(query)
 
