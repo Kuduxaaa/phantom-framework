@@ -2491,7 +2491,10 @@ def test_the_test_brief_includes_pages_and_files_the_crawler_found(client: TestC
     test_text = site.mind.text('test')
 
     assert 'Pages the crawler visited' in test_text, 'the TEST brief includes the pages the crawler visited'
-    assert 'Files the crawler noted' in test_text, 'the TEST brief includes the files the crawler noted'
+    # This lab links to no files, and the brief says so rather than leaving it out.
+    missing = next(line for line in test_text.splitlines() if line.startswith('Not found anywhere in this scan:'))
+
+    assert 'files the crawler noted' in missing, 'the TEST brief says the crawler noted no files'
 
 
 def test_the_research_step_shows_response_duration(client: TestClient, lab: Lab) -> None:

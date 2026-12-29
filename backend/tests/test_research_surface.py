@@ -52,6 +52,12 @@ def test_a_list_says_what_it_leaves_out() -> None:
     assert surface.section(surface.VALUES, rows, most=5).endswith('- and 9 more')
 
 
+def test_the_files_of_the_address_are_told() -> None:
+    told = surface.section(surface.FILES, ['http://app.test/a/report.pdf', 'http://app.test/b/other.pdf'], 'http://app.test/a/report.pdf')
+
+    assert told.startswith('Files the crawler noted') and 'report.pdf' in told and 'other.pdf' not in told
+
+
 def test_credentials_stay_masked() -> None:
     row = {'method': 'POST', 'path': '/login', 'parameter': 'password', 'value': 'x'}
     token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI3In0.c2lnbmF0dXJlLW9mLXRoZS10b2tlbg'
