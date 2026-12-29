@@ -28,7 +28,7 @@ Scripts send `Authorization: Bearer <token>` instead.
   with 429 until the window passes.
 - The health check (`/api/v1/system/health`) and the sign-in routes stay
   open. `/mcp` keeps its own authentication: agents use their personal
-  access tokens as before.
+  access tokens as before, also for MCP under `/api/v1` and the Bridge.
 - A refused request answers 401 with the code `login_required`; a refused
   socket closes with 4401. The interface returns to the sign-in screen
   when its session ends.

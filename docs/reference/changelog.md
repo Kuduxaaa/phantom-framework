@@ -14,6 +14,7 @@ migrations by itself; see the [release process](./releases.md).
 - **HTTPS through the proxy no longer fills memory** when one side is slower than the other, a refused upload gets its answer at once, and an exchange that breaks off stays in the history with what arrived.
 - **History and Access check open faster with large bodies**, and deleting many findings is no longer slow in a large workspace.
 - **An exposed workstation lets agents in with their own token** when an access token is set; before, they were refused.
+- **A malformed or cut request body ends its connection through the proxy.** What followed it could be relayed as a request of its own.
 - **Backups include installed plugins**, and a damaged archive is refused with a reason.
 - **The evidence of a finding is never pruned** by the history retention policy.
 - **XPath extractors read XML that declares its encoding.** Before, they came back empty on it.

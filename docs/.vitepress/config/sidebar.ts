@@ -203,6 +203,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Product direction',       link: '/en/roadmap/product-direction' },
       { text: 'Definition of done',      link: '/en/roadmap/definition-of-done' },
       { text: 'Quality gates',           link: '/en/roadmap/quality-gates' },
+      { text: 'Backend evolution',       link: '/en/roadmap/backend-evolution' },
       { text: 'References',              link: '/en/roadmap/references' },
       { text: 'M0 Core integrity',       link: '/en/roadmap/m0-core-integrity' },
       { text: 'M1 Proxy and HTTP',       link: '/en/roadmap/m1-proxy-http-workspace' },
