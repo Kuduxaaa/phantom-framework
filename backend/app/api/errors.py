@@ -13,7 +13,8 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
+from starlette.exceptions import HTTPException
 
 from app.core.exceptions import (
     AuthenticationError,
@@ -49,6 +50,12 @@ STATUS_BY_ERROR: Dict[Type[PhantomError], int] = {
     UnsupportedProtocolError: status.HTTP_426_UPGRADE_REQUIRED,
     ProviderFailedError:      status.HTTP_502_BAD_GATEWAY,
     PluginFailedError:        status.HTTP_502_BAD_GATEWAY,
+}
+
+
+HTTP_CODES = {
+    status.HTTP_404_NOT_FOUND:          'not_found',
+    status.HTTP_405_METHOD_NOT_ALLOWED: 'method_not_allowed',
 }
 
 
@@ -179,6 +186,43 @@ async def handle_overflow(_request: Request, error: OverflowError) -> JSONRespon
     )
 
 
+async def handle_data_error(_request: Request, _error: DataError) -> JSONResponse:
+    """
+    Answer a value the database cannot store, such as a number outside its
+    column's range on PostgreSQL, as a malformed value.
+    """
+
+    return JSONResponse(
+        status_code = status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content     = error_body('invalid_value', 'A value in the request cannot be stored'),
+    )
+
+
+async def handle_http_exception(_request: Request, error: HTTPException) -> JSONResponse:
+    """
+    Give the framework's own refusals (no such route, wrong method) the
+    standard error shape.
+    """
+
+    return JSONResponse(
+        status_code = error.status_code,
+        content     = error_body(HTTP_CODES.get(error.status_code, 'http_error'), str(error.detail)),
+        headers     = error.headers,
+    )
+
+
+async def handle_unexpected(_request: Request, _error: Exception) -> JSONResponse:
+    """
+    Answer a fault of the application itself. What failed is in the log,
+    under the trace id of the response, and not in the answer.
+    """
+
+    return JSONResponse(
+        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content     = error_body('internal_error', 'Phantom failed to handle this request; the log has the details'),
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     """
     Install the error handlers on an application.
@@ -191,3 +235,6 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, handle_validation_error)
     app.add_exception_handler(IntegrityError, handle_integrity_error)
     app.add_exception_handler(OverflowError, handle_overflow)
+    app.add_exception_handler(DataError, handle_data_error)
+    app.add_exception_handler(HTTPException, handle_http_exception)
+    app.add_exception_handler(Exception, handle_unexpected)

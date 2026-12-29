@@ -22,7 +22,7 @@ def parse_clock(value: Any) -> Optional[time]:
 def zone(name: Any) -> ZoneInfo:
     try:
         return ZoneInfo(str(name or 'UTC'))
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         return ZoneInfo('UTC')
 
 

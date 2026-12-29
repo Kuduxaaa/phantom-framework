@@ -16,7 +16,7 @@ from typing import Any, List, Optional
 
 from sqlalchemy import delete, func, or_, select, update
 
-from app.core.notifications.quiet import held_until
+from app.core.notifications.quiet import held_until, zone
 from app.models.notification import Notification
 from app.repositories import AppSettingRepository
 from app.schemas.notification import NotificationRead, QuietHours
@@ -122,7 +122,12 @@ class NotificationService(BaseService):
     async def quiet(self) -> QuietHours:
         setting = await AppSettingRepository(self.session).get_by_key(QUIET_KEY)
 
-        return QuietHours.model_validate(setting.value if setting is not None else {})
+        value = dict(setting.value) if setting is not None else {}
+
+        if value.get('daily'):
+            value['daily'] = {**value['daily'], 'tz': zone(value['daily'].get('tz')).key}
+
+        return QuietHours.model_validate(value)
 
     async def set_quiet(self, payload: QuietHours) -> QuietHours:
         """

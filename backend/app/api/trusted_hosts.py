@@ -10,8 +10,10 @@ which protects the loopback API from DNS rebinding.
 
 from typing import Iterable, Optional
 
-from starlette.responses import PlainTextResponse
+from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+from app.api.errors import error_body
 
 
 def host_of(header: str) -> Optional[str]:
@@ -85,4 +87,4 @@ class TrustedHosts:
 
             return
 
-        await PlainTextResponse('Invalid host header', status_code=400)(scope, receive, send)
+        await JSONResponse(error_body('invalid_host', 'Invalid host header'), status_code=400)(scope, receive, send)

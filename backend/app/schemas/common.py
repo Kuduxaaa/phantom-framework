@@ -74,12 +74,20 @@ def _ensure_utc(value: datetime) -> datetime:
 
     Returns:
         Timezone-aware datetime in UTC.
+
+    Raises:
+        ValueError: The moment does not exist in UTC (the first or last
+            hours a date can express, in another time zone).
     """
 
     if value.tzinfo is None:
         return value.replace(tzinfo=timezone.utc)
 
-    return value.astimezone(timezone.utc)
+    try:
+        return value.astimezone(timezone.utc)
+
+    except OverflowError as error:
+        raise ValueError('The date is out of range') from error
 
 
 UTCDateTime = Annotated[datetime, AfterValidator(_ensure_utc)]
