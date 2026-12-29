@@ -179,9 +179,11 @@ const filtered = computed(() => {
 }
 
 .p-targets__filter {
-  max-width: 320px;
-  margin-inline: 0;
   padding: 0;
+}
+
+.p-targets__filter :deep(.p-list-filter__field) {
+  max-width: 320px;
 }
 
 .p-targets__table {
