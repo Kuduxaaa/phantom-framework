@@ -101,6 +101,18 @@ completed (`severity` on the completion), so three chained mediums that reach
 across recon, initial access and lateral movement surface as a critical path,
 not three separate mediums.
 
+## Parallel dispatch
+
+The ready frontier is independent by construction — being ready means no
+objective in it waits on another — so more than one line of work can run at
+once. `plan_capacity` (or `GET /operation-plans/{id}/capacity`) is the pure
+accounting a dispatcher consults: given a concurrency ceiling (`max_active`),
+it reports the free slots, the ready objectives that fill them in dispatch
+order, and, given a shared `request_budget`, each concurrent line's even share
+of it — so one line cannot starve the rest. It accounts only and dispatches
+nothing; every request a dispatched objective sends still passes the
+engagement gate (scope, rules, budget, emergency stop).
+
 ## Progress and the finish gate
 
 An operator that dispatches the ready frontier in a loop needs to know when to
@@ -160,6 +172,7 @@ Over REST, under `/operation-plans`:
 | `POST /operation-plans/from-playbook` | Commit a plan from a playbook. |
 | `GET /operation-plans/{id}/attack-paths` | The attack paths the plan composes. |
 | `GET /operation-plans/{id}/progress` | Where the plan stands — the finish gate. |
+| `GET /operation-plans/{id}/capacity` | What may be dispatched in parallel now, and each line's budget. |
 | `GET /operation-plans/{id}/coverage` | Kill-chain coverage across the ATT&CK tactics. |
 | `PUT /operation-plans/{id}/objectives/{key}` | Advance one objective. |
 | `POST /operation-plans/{id}/facts` | Record a fact. |
@@ -167,6 +180,7 @@ Over REST, under `/operation-plans`:
 
 The same use cases are MCP tools for an agent: `plan_playbooks`,
 `plan_from_playbook`, `plan_commit`, `plan_replan`, `plan_list`, `plan_get`,
-`plan_frontier`, `plan_dispatch`, `plan_attack_paths`, `plan_progress`,
-`plan_coverage`, `plan_advance`, `plan_record_fact` and `plan_revoke_fact`. Progress is
+`plan_frontier`, `plan_dispatch`, `plan_attack_paths`, `plan_capacity`,
+`plan_progress`, `plan_coverage`, `plan_advance`, `plan_record_fact` and
+`plan_revoke_fact`. Progress is
 published on the realtime channel as `plan.updated`.

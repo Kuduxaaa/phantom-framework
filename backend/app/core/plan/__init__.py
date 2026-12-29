@@ -29,6 +29,7 @@ from app.core.plan.graph import (
 from app.core.plan.paths import Link, attack_paths, composite_severity
 from app.core.plan.killchain import TACTICS, TacticCoverage, coverage, normalize
 from app.core.plan.progress import Blocker, Progress, assess
+from app.core.plan.budget import Capacity, capacity
 
 __all__ = [
     'Link',
@@ -41,6 +42,8 @@ __all__ = [
     'Blocker',
     'Progress',
     'assess',
+    'Capacity',
+    'capacity',
     'FINAL',
     'OPEN',
     'Fact',

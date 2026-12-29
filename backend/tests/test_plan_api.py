@@ -145,6 +145,23 @@ def test_progress_is_the_finish_gate(client: TestClient, workspace: dict) -> Non
     assert done['severity'] == 'high'  # a's finding was recorded high
 
 
+def test_capacity_is_the_parallel_budget(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'a', 'title': 'A', 'priority': 5},
+        {'key': 'b', 'title': 'B', 'priority': 3},
+        {'key': 'c', 'title': 'C', 'priority': 1},
+    ]}).json()['id']
+
+    body = client.get(f'{BASE}/{plan_id}/capacity', params={'max_active': 2, 'request_budget': 100})
+    assert body.status_code == 200
+
+    cap = body.json()
+    assert cap['slots'] == 2
+    assert cap['dispatchable'] == ['a', 'b']  # priority order, capped at free slots
+    assert cap['lanes'] == 2
+    assert cap['per_objective_requests'] == 50  # 100 shared across 2 lanes
+
+
 def test_playbooks_are_listed(client: TestClient, workspace: dict) -> None:
     body = client.get(f'{BASE}/playbooks')
     assert body.status_code == 200
