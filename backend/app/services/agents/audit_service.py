@@ -12,11 +12,11 @@ from datetime import timedelta
 from typing import Any, Dict, Optional
 
 from app.core.agents.principal import Principal
+from app.core.clock import utc_now
 from app.models import AgentAudit
 from app.repositories import AuditFilter
 from app.schemas.connections import AuditPage, AuditRead
 from app.services.agents.access import AgentAccess
-from app.services.agents.status import utc_now
 
 
 KEEP_ROWS = 20_000

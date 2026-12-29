@@ -5,6 +5,7 @@ chosen findings, change details and branding, delete.
 
 from typing import Any, Dict, List
 
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidValueError
 from app.core.reports.limits import MAX_REPORTS_PER_WORKSPACE
 from app.core.reports.templates import TEMPLATES
@@ -13,7 +14,6 @@ from app.repositories import FileAttachmentRepository
 from app.schemas.reports import ReportCreate, ReportRead, ReportSummary, ReportUpdate, SectionSpecRead, TemplateRead
 from app.services.reports.access import DELETED_EVENT, current_actor
 from app.services.reports.builder import ReportBuilder
-from app.services.reports.views import utcnow
 from app.services.workspace_service import WorkspaceService
 
 
@@ -110,7 +110,7 @@ class ReportService(ReportBuilder):
             raise InvalidValueError(f'A workspace holds at most {MAX_REPORTS_PER_WORKSPACE} reports', details={'limit': MAX_REPORTS_PER_WORKSPACE})
 
         spec = TEMPLATES[payload.template]
-        now = utcnow()
+        now = utc_now()
         meta = payload.meta.model_dump(mode='json', exclude_none=True)
         meta.setdefault('version', '1.0')
 
@@ -143,7 +143,7 @@ class ReportService(ReportBuilder):
         """
 
         report = await self.editable(report_id)
-        changes: Dict[str, Any] = {'actor': current_actor(), 'updated_at': utcnow()}
+        changes: Dict[str, Any] = {'actor': current_actor(), 'updated_at': utc_now()}
 
         if payload.title is not None:
             changes['title'] = payload.title

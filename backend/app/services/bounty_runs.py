@@ -7,12 +7,12 @@ does not know (a sign its API changed). The newest MAX_RUNS per account
 are kept.
 """
 
-from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
 from sqlalchemy import delete, select
 
 from app.core.bounty.types import ProviderError
+from app.core.clock import utc_now
 from app.models import BountyAccount, BountySyncRun
 from app.schemas.bounty_research import SyncRunRead
 from app.services.base import BaseService
@@ -20,10 +20,6 @@ from app.services.bounty_access import user_only
 
 
 MAX_RUNS = 200
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class RunRecorder:
@@ -42,7 +38,7 @@ class RunRecorder:
         self.account = account
         self.kind = kind
         self.program_id = program_id
-        self.started = now()
+        self.started = utc_now()
 
     async def save(self, outcome: str, counts: Optional[Dict[str, Any]] = None, code: Optional[str] = None, error: Optional[str] = None, drift: Iterable[str] = ()) -> None:
         session = self.service.session
@@ -58,7 +54,7 @@ class RunRecorder:
             error       = (error or '')[:500] or None,
             drift       = sorted(set(drift))[:50],
             started_at  = self.started,
-            finished_at = now(),
+            finished_at = utc_now(),
         ))
         await session.flush()
 

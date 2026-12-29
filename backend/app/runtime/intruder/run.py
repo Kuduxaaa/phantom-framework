@@ -30,12 +30,13 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.clock import utc_now
 from app.core.events import EventBus
 from app.core.intruder.limits import RATE_WINDOW
 from app.core.proxy.capture_budget import MemoryBudget
 from app.models import AttackStatus
 from app.runtime.intruder.checks import Destinations
-from app.runtime.intruder.outcome import now, record
+from app.runtime.intruder.outcome import record
 from app.runtime.intruder.payloads import PayloadResolver, Resolved
 from app.runtime.intruder.prepare import prepare
 from app.runtime.intruder.rate import RateMeter, TokenBucket
@@ -168,7 +169,7 @@ class AttackRun:
 
         except Exception as error:
             logger.exception('Attack %d failed', self.attack_id)
-            await self._record(AttackStatus.FAILED, [AttackStatus.RUNNING], 'failed', error=f'{error.__class__.__name__}: {error}', finished_at=now())
+            await self._record(AttackStatus.FAILED, [AttackStatus.RUNNING], 'failed', error=f'{error.__class__.__name__}: {error}', finished_at=utc_now())
 
     async def _execute(self, setup: RunSetup) -> None:
         """
@@ -344,7 +345,7 @@ class AttackRun:
             self.reason = self.reason or 'storage'
 
         if self.reason is None:
-            await self._record(AttackStatus.COMPLETED, [AttackStatus.RUNNING], 'completed', finished_at=now(), next_index=setup.attack['total'])
+            await self._record(AttackStatus.COMPLETED, [AttackStatus.RUNNING], 'completed', finished_at=utc_now(), next_index=setup.attack['total'])
 
         elif self.reason == 'shutdown':
             await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=SHUTDOWN_REASON, next_index=resume_at)

@@ -19,10 +19,10 @@ from app.core.agents.permissions import Action
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import Delivery, EventType, MessageType
 from app.core.bridge.tasks import FINAL, TaskState
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidStateError, NotFoundError
 from app.models import AgentApproval, AgentConversation, AgentMessage, AgentTask
 from app.schemas.bridge import MessageRead
-from app.services.agents.status import utc_now
 from app.services.bridge.access import sender_key
 from app.services.bridge.messages import MessageService
 

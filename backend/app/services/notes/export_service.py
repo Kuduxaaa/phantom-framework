@@ -12,6 +12,7 @@ keeps them, `ask` needs an explicit choice per export.
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
+from app.core.clock import as_utc
 from app.core.redaction.spans import find_secrets
 from app.schemas.finding_transfer import ExportReview, ExportReviewItem
 from app.core.exceptions import ConflictError, InvalidValueError
@@ -24,7 +25,6 @@ from app.core.redaction.policy import EXPORT_SETTING, export_decision
 from app.models import Note, NoteFolder
 from app.services.notes.folder_service import NoteFolderService
 from app.services.notes.link_service import NoteLinkService
-from app.services.notes.views import as_utc
 from app.services.setting_service import SettingService
 
 

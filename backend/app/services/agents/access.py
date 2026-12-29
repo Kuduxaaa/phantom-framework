@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.agents.permissions import GrantSet
 from app.core.agents.presets import matching_preset
 from app.core.agents.tokens import label
+from app.core.clock import utc_now
 from app.core.events import EventBus
 from app.core.exceptions import NotFoundError, PermissionDeniedError
 from app.core.redaction import in_agent_call
@@ -17,7 +18,7 @@ from app.models import Agent, AgentToken
 from app.repositories import AgentAuditRepository, AgentRepository, AgentTokenRepository, AiProviderRepository
 from app.runtime.agents import AgentRuntime
 from app.schemas.connections import AgentRead, ProviderBrief, TokenRead
-from app.services.agents.status import agent_status, token_status, utc_now
+from app.services.agents.status import agent_status, token_status
 from app.services.base import BaseService
 
 

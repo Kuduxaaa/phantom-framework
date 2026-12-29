@@ -7,9 +7,9 @@ error code and a message safe to show).
 
 from typing import List
 
+from app.core.clock import utc_now
 from app.schemas.providers import ModelRead, TestResult
 from app.services.agents import refuse_agents
-from app.services.agents.status import utc_now
 from app.services.providers.access import ProviderAccess
 from app.services.providers.discovery_service import probe
 

@@ -16,10 +16,10 @@ from typing import Any, Dict, List
 
 from app.core.agents.permissions import GrantSet
 from app.core.agents.tokens import issue
+from app.core.clock import utc_now
 from app.models import AgentToken
 from app.schemas.connections import TokenCreate, TokenIssued, TokenRead, TokenUpdate
 from app.services.agents.access import REVOKED_EVENT, TOKEN_EVENT, refuse_agents
-from app.services.agents.status import utc_now
 from app.services.agents.token_checks import TokenChecks
 from app.services.bridge.authorization import BridgeWithdrawal
 

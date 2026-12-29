@@ -14,10 +14,10 @@ from typing import Any, Dict, Iterable, Optional
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import EventType
 from app.core.bridge.tasks import FINAL, LEASED, TaskState, ensure_move
+from app.core.clock import aware, utc_now
 from app.core.exceptions import ConflictError, InvalidStateError
 from app.models import AgentTask
 from app.schemas.bridge import TaskRead
-from app.services.agents.status import aware, utc_now
 from app.services.bridge.access import BridgeAccess
 from app.services.bridge.views import task_read
 

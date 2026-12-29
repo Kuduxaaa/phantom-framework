@@ -10,7 +10,7 @@ next interval; a run is skipped while the schedule's previous scan is
 still queued or running.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any, List, Optional
 
 from pydantic import ValidationError
@@ -18,6 +18,7 @@ from sqlalchemy import select
 
 from app.core.agents.context import in_agent_call
 from app.core.background import every
+from app.core.clock import aware, utc_now
 from app.core.exceptions import NotFoundError, PermissionDeniedError, PhantomError
 from app.models import Scan, ScanStatus
 from app.models.scan_schedule import ScanSchedule
@@ -33,17 +34,6 @@ EVENT = 'scan_schedule.updated'
 TICK_SECONDS = 60
 
 LIVE = (ScanStatus.QUEUED, ScanStatus.RUNNING)
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def aware(moment: Optional[datetime]) -> Optional[datetime]:
-    if moment is None or moment.tzinfo is not None:
-        return moment
-
-    return moment.replace(tzinfo=timezone.utc)
 
 
 def user_only(action: str) -> None:
@@ -84,7 +74,7 @@ class ScanScheduleService(ScanService):
         self.registry.validate(payload.config.engines)
         self.admit(payload.url or f'https://{target.identifier}', await WorkspaceService(self.session, self.bus).get())
 
-        first = now() + (timedelta(minutes=payload.first_in_minutes) if payload.first_in_minutes is not None else timedelta(hours=payload.every_hours))
+        first = utc_now() + (timedelta(minutes=payload.first_in_minutes) if payload.first_in_minutes is not None else timedelta(hours=payload.every_hours))
         row = ScanSchedule(
             target_id   = target.id,
             name        = payload.name or f'Every {payload.every_hours} h on {target.identifier}',
@@ -109,13 +99,13 @@ class ScanScheduleService(ScanService):
 
         if payload.every_hours is not None:
             row.every_hours = payload.every_hours
-            row.next_run_at = (aware(row.last_run_at) or now()) + timedelta(hours=payload.every_hours)
+            row.next_run_at = (aware(row.last_run_at) or utc_now()) + timedelta(hours=payload.every_hours)
 
         if payload.enabled is not None:
             row.enabled = payload.enabled
 
-            if payload.enabled and aware(row.next_run_at) < now():
-                row.next_run_at = now() + timedelta(minutes=1)
+            if payload.enabled and aware(row.next_run_at) < utc_now():
+                row.next_run_at = utc_now() + timedelta(minutes=1)
 
         await self.commit()
         await self.announce(EVENT, {'action': 'updated', 'id': row.id})
@@ -136,7 +126,7 @@ class ScanScheduleService(ScanService):
         or record why it could not run.
         """
 
-        moment = now()
+        moment = utc_now()
 
         if row.last_scan_id is not None:
             previous = await self.session.get(Scan, row.last_scan_id)
@@ -176,7 +166,7 @@ class ScanScheduleService(ScanService):
         if row is None:
             return
 
-        row.last_run_at = now()
+        row.last_run_at = utc_now()
         row.next_run_at = row.last_run_at + timedelta(hours=row.every_hours)
         row.last_outcome, row.last_message = 'refused', 'The scan could not be started because of an internal error; the log has the details'
         await self.commit()
@@ -197,7 +187,7 @@ async def run_due(session_factory: Any, bus: Any, runner: Any, registry: Any, mo
     does not keep the others from running.
     """
 
-    cutoff = moment or now()
+    cutoff = moment or utc_now()
 
     async with session_factory() as session:
         due = (await session.execute(select(ScanSchedule.id).where(ScanSchedule.enabled.is_(True), ScanSchedule.next_run_at <= cutoff).order_by(ScanSchedule.next_run_at))).scalars().all()

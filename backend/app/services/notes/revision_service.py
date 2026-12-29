@@ -4,12 +4,13 @@ Note revisions: list, read and restore.
 
 from typing import List
 
+from app.core.clock import utc_now
 from app.core.exceptions import NotFoundError
 from app.models import NoteRevision
 from app.schemas.notes import NoteRead, RevisionRead, RevisionSummary
 from app.services.notes.access import current_actor
 from app.services.notes.note_service import NoteService
-from app.services.notes.views import revision_read, revision_summary, utcnow
+from app.services.notes.views import revision_read, revision_summary
 
 
 class NoteRevisionService(NoteService):
@@ -57,7 +58,7 @@ class NoteRevisionService(NoteService):
 
         revision = await self.revision(note_id, revision_id)
         note = await self.owned(note_id)
-        now = utcnow()
+        now = utc_now()
         actor = current_actor()
 
         note.actor = actor

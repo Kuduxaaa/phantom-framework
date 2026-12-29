@@ -10,12 +10,13 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import select, update
 
 from app.core.bounty.types import parse_time
+from app.core.clock import utc_now
 from app.core.exceptions import NotFoundError
 from app.models import ExternalReport, Finding, Target
 from app.schemas.bounty import ExternalReportRead, ReportSyncResult
 from app.core.exceptions import InvalidValueError
 from app.services.bounty_runs import RunRecorder
-from app.services.bounty_service import EVENT, BountyService, now, user_only
+from app.services.bounty_service import EVENT, BountyService, user_only
 
 
 class BountyReportService(BountyService):
@@ -53,7 +54,7 @@ class BountyReportService(BountyService):
             values = {
                 'title': report.title[:500], 'state': report.state[:48], 'url': report.url[:500], 'program_handle': report.program_handle,
                 'severity': report.severity, 'reported_at': parse_time(report.created_at), 'closed_at': parse_time(report.closed_at),
-                'raw': report.raw, 'synced_at': now(),
+                'raw': report.raw, 'synced_at': utc_now(),
             }
             row = existing.get(report.provider_id)
 

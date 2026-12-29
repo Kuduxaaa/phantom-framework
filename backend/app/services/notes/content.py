@@ -5,6 +5,7 @@ references and revisions, in the caller's unit of work.
 
 from datetime import datetime, timedelta
 
+from app.core.clock import as_utc
 from app.core.exceptions import InvalidValueError
 from app.core.notes.limits import (
     MAX_BODY_BYTES,
@@ -17,7 +18,6 @@ from app.core.notes.links import distinct_links
 from app.core.notes.text import body_size, count_tasks
 from app.models import Note, NoteRevision
 from app.services.notes.access import NoteAccess
-from app.services.notes.views import as_utc
 
 
 WINDOW = timedelta(seconds=REVISION_WINDOW_SECONDS)

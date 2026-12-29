@@ -13,6 +13,7 @@ unless another revision already referenced it.
 
 from typing import AsyncIterator, Optional, Sequence, Tuple
 
+from app.core.clock import utc_now
 from app.core.exceptions import PayloadTooLargeError
 from app.core.files import LimitExceeded, Received, classify, extension, name_key
 from app.core.files.limits import MAX_TEXT_BYTES
@@ -22,7 +23,6 @@ from app.services.files.access import actor_identity
 from app.services.files.documents import NoteDocuments, note_sized
 from app.services.files.records import decoded, revision_row, single
 from app.services.notes.folder_service import TREE_LOCK
-from app.services.notes.views import utcnow
 
 
 class FileIngest(NoteDocuments):
@@ -169,7 +169,7 @@ class FileIngest(NoteDocuments):
                 return await self.create_note_file(folder_id, name, text, source, origin, pinned, tag_ids)
 
         actor, agent_id = actor_identity()
-        now = utcnow()
+        now = utc_now()
         tags = await self.workspace_tags(tag_ids)
 
         async with TREE_LOCK:

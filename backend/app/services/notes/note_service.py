@@ -5,6 +5,7 @@ append, archive, restore and delete.
 
 from typing import List, Optional
 
+from app.core.clock import utc_now
 from app.core.conflicts import changed_since
 from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.notes.limits import MAX_NOTES_PER_WORKSPACE, MAX_SEARCH_TERMS
@@ -18,7 +19,7 @@ from app.services.notes.backing import UNTITLED, attach_file, name_after_title
 from app.services.notes.content import NoteContent
 from app.services.notes.folder_service import TREE_LOCK, NoteFolderService
 from app.services.notes.link_service import NoteLinkService
-from app.services.notes.views import encode_cursor, note_summary, utcnow
+from app.services.notes.views import encode_cursor, note_summary
 
 
 def search_terms(search: Optional[str]) -> List[str]:
@@ -135,7 +136,7 @@ class NoteService(NoteContent):
         if payload.folder_id is not None:
             await self.folder(payload.folder_id)
 
-        now = utcnow()
+        now = utc_now()
         actor = current_actor()
         start = TEMPLATES[payload.template].render(now) if payload.template else {'title': UNTITLED, 'body': ''}
 
@@ -204,7 +205,7 @@ class NoteService(NoteContent):
         if 'tag_ids' in sent:
             note.tags = await self.workspace_tags(payload.tag_ids or [])
 
-        now = utcnow()
+        now = utc_now()
         actor = current_actor()
         body = appended(note.body, append) if append is not None else (payload.body if payload.body is not None else note.body)
 
@@ -235,7 +236,7 @@ class NoteService(NoteContent):
         """
 
         note = await self.owned(note_id)
-        now = utcnow()
+        now = utc_now()
 
         note.archived_at = now if archived else None
         note.actor = current_actor()

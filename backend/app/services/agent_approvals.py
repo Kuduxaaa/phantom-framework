@@ -19,13 +19,14 @@ one of the workspace's targets asks the same way (operation `host`,
 the agent's later requests to it go on without asking.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.agents.context import current_principal, in_agent_call
+from app.core.clock import utc_now
 from app.core.exceptions import ApprovalRequiredError, ConflictError, InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, ScopeViolationError
 from app.models.testing_approval import TestingApproval
 from app.schemas.agent_approval import AgentApprovalRead, ApprovalMode
@@ -50,10 +51,6 @@ PENDING_FOR = timedelta(hours=24)
 USE_WITHIN = timedelta(hours=1)
 
 EVENT = 'agent_approval.updated'
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 async def stored_mode(session: AsyncSession, default: str) -> str:
@@ -111,7 +108,7 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
         return
 
     host = (host or '').lower()[:255]
-    moment = now()
+    moment = utc_now()
 
     async with session_factory() as session:
         if await stored_mode(session, default) == 'allowed':
@@ -200,7 +197,7 @@ class AgentApprovalService(BaseService):
         Mark lapsed pending requests expired.
         """
 
-        await self.session.execute(update(TestingApproval).where(TestingApproval.status == 'pending', TestingApproval.expires_at <= now()).values(status='expired'))
+        await self.session.execute(update(TestingApproval).where(TestingApproval.status == 'pending', TestingApproval.expires_at <= utc_now()).values(status='expired'))
         await self.session.commit()
 
     async def list(self, status: Optional[str] = None, limit: int = 100) -> List[AgentApprovalRead]:
@@ -249,7 +246,7 @@ class AgentApprovalService(BaseService):
         if row.status != 'pending':
             raise InvalidStateError(f'This request is {row.status}', details={'status': row.status})
 
-        row.status, row.decided_at = ('approved' if approve else 'denied'), now()
+        row.status, row.decided_at = ('approved' if approve else 'denied'), utc_now()
 
         await self.session.commit()
 

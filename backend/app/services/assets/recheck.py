@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 
 from app.core.agents.context import in_agent_call
 from app.core.background import every
+from app.core.clock import utc_now
 from app.core.exceptions import PermissionDeniedError, PhantomError
 from app.models.research_asset import ResearchAsset
 from app.repositories import AppSettingRepository
@@ -39,10 +40,6 @@ from app.utils.logger import logger
 KEY = 'assets.recheck'
 
 TICK_SECONDS = 300
-
-
-def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def parse(value: Optional[Dict[str, Any]]) -> RecheckRead:
