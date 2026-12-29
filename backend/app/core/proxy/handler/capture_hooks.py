@@ -57,6 +57,16 @@ class CaptureMixin(HandlerBase):
             exchange.release()
             logger.exception('Flow sink rejected an exchange')
 
+    def _fail(self, exchange: CapturedExchange, error: BaseException) -> None:
+        """
+        Record an exchange the relay had to give up, with what it had
+        until then; one already recorded stays as it is.
+        """
+
+        if exchange.duration_ms is None:
+            reason = 'the connection was closed' if isinstance(error, asyncio.CancelledError) else error or type(error).__name__
+            self._emit(exchange, f'Relay interrupted: {reason}')
+
     def _new_exchange(
         self,
         method:       str,

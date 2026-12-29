@@ -82,7 +82,8 @@ def status_code(line: bytes) -> int:
 
 async def relay_length(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, remaining: int, tap) -> None:
     """
-    Relay a fixed number of body bytes in blocks.
+    Relay a fixed number of body bytes in blocks, no faster than the
+    destination takes them.
 
     Args:
         reader: Source stream.
@@ -104,10 +105,13 @@ async def relay_length(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
         writer.write(block)
         remaining -= len(block)
 
+        await writer.drain()
+
 
 async def relay_chunked(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, tap) -> bool:
     """
-    Relay a chunked body, including trailers, unchanged.
+    Relay a chunked body, including trailers, unchanged. A chunk is passed
+    on in blocks, so one of any size never has to fit in memory.
 
     Args:
         reader: Source stream.
@@ -128,14 +132,16 @@ async def relay_chunked(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
         except ValueError:
             return False
 
+        if chunk_size < 0:
+            return False
+
         if chunk_size == 0:
             await relay_trailers(reader, writer)
 
             return True
 
-        block = await reader.readexactly(chunk_size + 2)
-        tap(block[:-2])
-        writer.write(block)
+        await relay_length(reader, writer, chunk_size, tap)
+        writer.write(await reader.readexactly(2))
 
 
 async def read_trailers(reader: asyncio.StreamReader) -> List[bytes]:

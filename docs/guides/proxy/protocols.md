@@ -57,6 +57,14 @@ would take.
 - If the server closed the upstream connection while the tunnel was idle
   (for example while a request was held in intercept), it is reopened
   before the next request is written.
+- Bodies go no faster than the receiving side takes them, so a slow side
+  slows the other instead of filling memory; a chunk is passed on in
+  blocks whatever its size.
+- A server may answer before it has read the whole request (a refused
+  upload): the answer is passed on at once, and the rest of the body is
+  read from the client and dropped for up to 10 seconds.
+- An exchange that breaks off is recorded with what arrived until then and
+  `Relay interrupted: …` as its error.
 - Decrypted traffic is relayed as HTTP/1.x text, parsed by the handler:
   request line and headers, bodies framed by `Transfer-Encoding: chunked`
   or `Content-Length`, responses also by connection close. Keep-alive,
