@@ -24,6 +24,7 @@ from app.models import Attack, AttackResult
 from app.repositories import AttackResultRepository
 from app.runtime.intruder import RESTART_REASON
 from app.runtime.intruder.rate import TokenBucket
+from app.runtime.intruder import outcome, run
 from app.runtime.intruder.run import STORAGE_REASON
 from tests.conftest import _create_schema
 from tests.intruder_support import API, action, attacks_url, create, finished, get, results, target_server, template, wait_for
@@ -311,3 +312,35 @@ def test_results_that_cannot_be_stored_pause_the_attack_and_resume_repeats_only_
     assert paused['status'] == 'paused' and paused['error'] == STORAGE_REASON
     assert paused['next_index'] == len(kept) == paused['sent'] <= 3
     assert done['status'] == 'completed' and done['sent'] == 12 and everything == list(range(12))
+
+
+def test_an_unreachable_database_pauses_the_attack_once_it_is_back(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    A refused connection is no SQLAlchemy error, and it also stops the
+    pause from being recorded.
+    """
+
+    record = outcome.record
+    broken = {'on': True, 'tried': 0}
+
+    async def insert_many(_self, _rows):
+        raise ConnectionRefusedError('the database is not running')
+
+    async def unreachable(*args, **values):
+        broken['tried'] += 1
+
+        if broken['tried'] <= 2:
+            raise ConnectionRefusedError('the database is not running')
+
+        await record(*args, **values)
+
+    monkeypatch.setattr(AttackResultRepository, 'insert_many', insert_many)
+    monkeypatch.setattr(run, 'record', unreachable)
+    monkeypatch.setattr(run, 'RECORD_DELAYS', (0.05, 0.05))
+
+    with target_server() as target:
+        attack = slow(client, target, 6, ms=50)
+        action(client, attack['id'], 'start')
+        paused = wait_for(client, attack['id'], lambda item: item['status'] != 'running')
+
+    assert paused['status'] == 'paused' and paused['error'] == STORAGE_REASON and paused['next_index'] == 0

@@ -21,7 +21,6 @@ import time
 
 from typing import Any, Callable, Dict, List, Optional
 
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.events import EventBus
@@ -156,7 +155,7 @@ class ResultWriter:
                 workspace = await current_workspace(session)
                 await session.commit()
 
-        except SQLAlchemyError:
+        except Exception:
             logger.exception('Writing %d results of attack %d failed', len(rows), self._attack['id'])
             self.lost = min(row['idx'] for row in rows)
 

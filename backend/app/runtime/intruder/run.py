@@ -59,6 +59,11 @@ STORAGE_REASON = 'Paused because results could not be stored; free the disk or t
 
 ACTIONS = {'pause': 'paused', 'cancel': 'cancelled'}
 
+RECORD_DELAYS = (1.0, 5.0, 15.0, 60.0, 300.0)
+"""
+Seconds between the attempts to record how a run ended.
+"""
+
 AUTH_STATUSES = frozenset({401, 407, 419, 440})
 """
 Answers that say the session is not (or no longer) accepted. 403 is left
@@ -116,6 +121,7 @@ class AttackRun:
         self._issuer: Optional[asyncio.Task] = None
         self._workers: Dict[int, asyncio.Task] = {}
         self._issued = 0
+        self._ending = asyncio.Event()
 
         self.attack_id = attack_id
         self.meter = RateMeter(RATE_WINDOW)
@@ -140,6 +146,9 @@ class AttackRun:
             return
 
         self.reason = reason
+
+        if reason in ('cancel', 'shutdown'):
+            self._ending.set()
 
         if self._issuer is not None:
             self._issuer.cancel()
@@ -416,7 +425,26 @@ class AttackRun:
 
     async def _record(self, status: Optional[AttackStatus], expected: List[AttackStatus], action: str, **values: Any) -> None:
         """
-        Store and announce how the run ended.
+        Store and announce how the run ended. What stopped the results
+        from being stored may stop this too, so it is tried again for a
+        while; an attack left as running would look alive until the next
+        start of Phantom.
         """
 
-        await record(self._session_factory, self._bus, self.attack_id, status, expected, action, **values)
+        for delay in (*RECORD_DELAYS, None):
+            try:
+                await record(self._session_factory, self._bus, self.attack_id, status, expected, action, **values)
+
+                return
+
+            except Exception:
+                logger.exception('Recording the end of attack %d failed', self.attack_id)
+
+            if delay is None or self._ending.is_set():
+                return
+
+            try:
+                await asyncio.wait_for(self._ending.wait(), delay)
+
+            except asyncio.TimeoutError:
+                pass
