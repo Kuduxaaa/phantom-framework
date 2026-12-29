@@ -19,7 +19,7 @@ certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
 click==8.5.1
-cryptography==50.0.2
+cryptography==51.0.1
 dnspython==2.9.2
 docker==7.2.0
 fastapi==0.165.0
@@ -53,7 +53,7 @@ PyJWT==2.15.1
 python-docx==1.2.0
 python-dotenv==1.2.4
 python-multipart==0.0.34
-PyYAML==6.0.4
+PyYAML==6.0.5
 referencing==0.37.0
 regex==2026.11.30
 requests==2.34.2
