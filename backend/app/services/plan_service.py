@@ -30,7 +30,9 @@ from app.core.plan import (
     Prereqs,
     Status,
     invalidate_fact,
+    assess,
     attack_paths,
+    composite_severity,
     coverage,
     normalize,
     ordered_frontier,
@@ -47,7 +49,9 @@ from app.schemas.plan import (
     AttackPath,
     AttackPathLink,
     AttackPathsRead,
+    BlockerRead,
     CoverageRead,
+    ProgressRead,
     DispatchRead,
     TacticCoverageRead,
     DispatchRequest,
@@ -148,7 +152,8 @@ class PlanService(BaseService):
                 AttackPath(
                     length = len(chain),
                     terminal = chain[-1].objective,
-                    links = [AttackPathLink(objective=link.objective, title=link.title, outcome=link.outcome, evidence_path=link.evidence_path, via_facts=list(link.via_facts)) for link in chain],
+                    severity = composite_severity(chain),
+                    links = [AttackPathLink(objective=link.objective, title=link.title, outcome=link.outcome, evidence_path=link.evidence_path, severity=link.severity, tactic=link.tactic, via_facts=list(link.via_facts)) for link in chain],
                 )
                 for chain in chains
             ],
@@ -180,6 +185,39 @@ class PlanService(BaseService):
             )
 
         return CoverageRead(plan_id=plan.id, tactics=[read(entry) for entry in tactics], untagged=read(untagged))
+
+    async def progress(self, plan_id: int) -> ProgressRead:
+        """
+        Where the plan stands: counts by status, the ready frontier, whether
+        it is done, won or stuck, and what each remaining objective waits on
+        — the finish gate an autonomous operator reads between dispatches.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+        """
+
+        plan = await self._load(plan_id)
+        state = assess(self._core(plan))
+
+        return ProgressRead(
+            plan_id = plan.id,
+            total = state.total,
+            pending = state.pending,
+            active = state.active,
+            blocked = state.blocked,
+            completed = state.completed,
+            cancelled = state.cancelled,
+            proven = state.proven,
+            ready = list(state.ready),
+            done = state.done,
+            won = state.won,
+            stuck = state.stuck,
+            state = state.state,
+            blockers = [
+                BlockerRead(objective=blocker.objective, title=blocker.title, status=blocker.status, reason=blocker.reason)
+                for blocker in state.blockers
+            ],
+        )
 
     # -- playbooks -----------------------------------------------------------
 
@@ -573,6 +611,7 @@ class PlanService(BaseService):
 
             row.status = Status.COMPLETED.value
             row.outcome = data.outcome.value
+            row.severity = data.severity if data.outcome in (Outcome.FINDING, Outcome.OBJECTIVE_MET) else None
             row.evidence_path = data.evidence_path
             row.blocked_reason = None
 
@@ -662,6 +701,7 @@ class PlanService(BaseService):
             priority=row.priority,
             status=Status(row.status),
             outcome=Outcome(row.outcome) if row.outcome else None,
+            severity=row.severity,
             evidence_path=row.evidence_path,
             blocked_reason=row.blocked_reason,
         )

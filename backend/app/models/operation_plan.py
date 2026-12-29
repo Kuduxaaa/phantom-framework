@@ -63,6 +63,8 @@ class PlanObjective(BaseModel):
         parent_key: The umbrella objective this one belongs to, if any.
         status: `pending`, `blocked`, `active`, `completed` or `cancelled`.
         outcome: Once completed: `finding`, `no-finding` or `objective-met`.
+        severity: Severity of the finding, when the outcome is one:
+            `info`, `low`, `medium`, `high` or `critical`.
         evidence_path: Where the evidence for the outcome is kept.
         blocked_reason: Why it is blocked, when it is.
     """
@@ -85,6 +87,7 @@ class PlanObjective(BaseModel):
 
     status = Column(String(16), nullable=False, default='pending', server_default='pending', index=True)
     outcome = Column(String(16), nullable=True)
+    severity = Column(String(12), nullable=True)
     evidence_path = Column(Text, nullable=True)
     blocked_reason = Column(Text, nullable=True)
 

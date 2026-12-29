@@ -47,7 +47,7 @@ EXPECTED_TOOLS = {
     'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_duplicates', 'finding_request_link', 'finding_delete',
     'engine_list', 'scan_list', 'scan_start', 'scan_get', 'scan_logs', 'scan_research', 'scan_steer', 'scan_pause', 'scan_resume', 'scan_cancel', 'scan_delete',
     'autopilot_start', 'autopilot_list', 'autopilot_get', 'autopilot_redirect', 'autopilot_pause', 'autopilot_resume', 'autopilot_stop', 'autopilot_delete',
-    'plan_playbooks', 'plan_from_playbook', 'plan_commit', 'plan_replan', 'plan_list', 'plan_get', 'plan_frontier', 'plan_dispatch', 'plan_attack_paths', 'plan_coverage', 'plan_advance', 'plan_record_fact', 'plan_revoke_fact',
+    'plan_playbooks', 'plan_from_playbook', 'plan_commit', 'plan_replan', 'plan_list', 'plan_get', 'plan_frontier', 'plan_dispatch', 'plan_attack_paths', 'plan_progress', 'plan_coverage', 'plan_advance', 'plan_record_fact', 'plan_revoke_fact',
     'sandbox_tool', 'sandbox_run', 'sandbox_reset',
     'signature_list', 'signature_get', 'signature_validate', 'signature_create',
     'signature_update', 'signature_set_active', 'signature_delete',

@@ -1948,6 +1948,8 @@ def test_the_look_brief_shows_requests_left(client: TestClient, lab: Lab) -> Non
     looked = site.mind.text('look')
 
     assert 'Requests left for the whole scan' in looked, 'the LOOK brief shows requests left'
+    assert 'Time left' in looked, 'the LOOK brief shows time left'
+    assert 'Tokens left' in looked, 'the LOOK brief shows tokens left'
 
 
 def test_the_proof_stores_request_headers_in_the_finding(client: TestClient, lab: Lab) -> None:
@@ -2172,6 +2174,28 @@ def test_the_check_brief_shows_requests_left_like_the_test_brief(client: TestCli
     check_text = site.mind.text('check')
 
     assert 'requests left for the whole scan' in check_text.lower(), 'the CHECK brief shows requests left, like the TEST brief'
+    assert 'Time left' in check_text, 'the CHECK brief shows time left'
+    assert 'Tokens left' in check_text, 'the CHECK brief shows tokens left'
+
+
+def test_the_check_prompt_mentions_encode() -> None:
+    """
+    The CHECK prompt now mentions the encode function — so the CHECK model
+    knows it can use hmac_sha256_base64url to forge a signed JWT, base64url
+    to encode JWT parts, or hmac_sha256 to compute a webhook signature.
+    Without this the CHECK prompt said 'craft a well-formed request that
+    would disprove the claim' but never told the model encode was
+    available, so it couldn't craft signed requests to disprove JWT,
+    webhook, or API-signature claims.
+    """
+
+    from app.core.research.text import role_text
+
+    prompt = role_text('check')
+
+    assert 'encode' in prompt.lower(), 'the CHECK prompt mentions encode'
+    assert 'hmac' in prompt.lower(), 'the CHECK prompt mentions HMAC for JWT signatures'
+    assert 'base64url' in prompt.lower(), 'the CHECK prompt mentions base64url'
 
 
 def test_the_summary_counts_checking_hypotheses_as_not_tested(client: TestClient, lab: Lab) -> None:
