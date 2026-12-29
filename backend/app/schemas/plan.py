@@ -193,3 +193,62 @@ class DispatchRead(Schema):
 
     brief: ObjectiveBrief
     plan: PlanRead
+
+
+class AttackPathLink(Schema):
+    """
+    One step of an attack path: a proven objective and the won state it
+    received from the step before.
+    """
+
+    objective: str
+    title: str
+    outcome: str
+    evidence_path: str
+    via_facts: List[str] = Field(default_factory=list, description='The facts this link received from the previous one — the control that rules out coincidence.')
+
+
+class AttackPath(Schema):
+    """
+    One attack path: a chain of proven objectives composing a higher
+    outcome, from the first link to the terminal one.
+    """
+
+    length: int = Field(description='Number of links in the chain.')
+    terminal: str = Field(description='The objective key the chain composes to.')
+    links: List[AttackPathLink] = Field(default_factory=list)
+
+
+class AttackPathsRead(Schema):
+    """
+    The attack paths a plan composes, longest first.
+    """
+
+    plan_id: int
+    paths: List[AttackPath] = Field(default_factory=list)
+
+
+class TacticCoverageRead(Schema):
+    """
+    One kill-chain tactic's standing in the plan.
+    """
+
+    tactic: str
+    title: str
+    status: str = Field(description='proven, attempted, planned or absent.')
+    total: int = 0
+    proven: int = 0
+    attempted: int = 0
+    pending: int = 0
+    objectives: List[str] = Field(default_factory=list)
+
+
+class CoverageRead(Schema):
+    """
+    Kill-chain coverage: the MITRE ATT&CK tactics in kill-chain order, each
+    with its standing, and a bucket for objectives whose phase names none.
+    """
+
+    plan_id: int
+    tactics: List[TacticCoverageRead] = Field(default_factory=list)
+    untagged: TacticCoverageRead

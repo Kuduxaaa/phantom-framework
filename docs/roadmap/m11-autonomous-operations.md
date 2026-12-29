@@ -28,7 +28,7 @@ agent pulls the frontier and reports back) and the live view.
 ### CHAINING — State across findings [P1]
 
 - [x] Carry won state between steps: a credential, token or session proved by one finding becomes an input to the next, so a chain such as SQL injection → extracted credentials → authenticated IDOR can be built. — Shipped as the plan's facts: a completed objective records a fact with evidence, and a dependent objective's brief carries it as a resolved input (`required_fact_ids` → `inputs`). The research stage still only expands variants of a confirmed finding; the plan is where one finding's output becomes another's entry.
-- [ ] An attack-path record: how a chain of findings composes into a higher-severity outcome, with each link's own evidence and the control that rules out coincidence.
+- [x] An attack-path record: how a chain of findings composes into a higher-severity outcome, with each link's own evidence and the control that rules out coincidence. — Shipped: `plan_attack_paths` (and `GET /operation-plans/{id}/attack-paths`) reads the maximal chains of proven objectives off the plan, linked by a carried fact or an explicit prerequisite, each link carrying its evidence and the facts it received.
 - [ ] Let a static or suspected sink become a targeted dynamic check on the endpoint that reaches it, and let the dynamic result return to the code line — the two open SAST↔DAST items in [M10](m10-code-and-autonomy.md), which this chaining model is the natural home for.
 
 ### AUTHZ — Multi-identity testing [P1]

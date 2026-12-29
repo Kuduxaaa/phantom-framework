@@ -142,6 +142,42 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return (await services.plan.dispatch(plan_id, DispatchRequest(expected_revision=expected_revision))).model_dump(mode='json')
 
+    @toolkit.tool('plan_attack_paths', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_attack_paths(plan_id: PlanId) -> Dict[str, Any]:
+        """
+        The attack paths the plan composes: chains of two or more proven
+        objectives (findings or objectives met) linked by a fact one carried
+        to the next, or by an explicit prerequisite — longest first. Each
+        link carries its evidence and the facts it received, which is how a
+        chain such as SQL injection -> extracted credentials -> authenticated
+        IDOR is shown composing into a higher-severity outcome.
+
+        Returns:
+            {plan_id, paths: [{length, terminal, links: [{objective, title,
+            outcome, evidence_path, via_facts}]}]}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.attack_paths(plan_id)).model_dump(mode='json')
+
+    @toolkit.tool('plan_coverage', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_coverage(plan_id: PlanId) -> Dict[str, Any]:
+        """
+        Kill-chain coverage of the plan: the MITRE ATT&CK tactics in
+        kill-chain order, each marked proven, attempted, planned or absent
+        from the objectives (an objective's phase names its tactic, e.g.
+        "initial-access", "privilege-escalation", "lateral-movement"). Use
+        it to see which phases of the engagement are proven and which are
+        still gaps, and to pick what to plan next.
+
+        Returns:
+            {plan_id, tactics: [{tactic, title, status, total, proven,
+            attempted, pending, objectives}], untagged}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.coverage(plan_id)).model_dump(mode='json')
+
     @toolkit.tool('plan_advance', requires=(Resource.TESTING, Action.EXECUTE))
     async def plan_advance(
         plan_id:           PlanId,

@@ -79,6 +79,33 @@ objectives and add new ones, but it must carry objectives that are already
 active, completed or cancelled through unchanged — a replan cannot silently
 rewrite or drop work under way.
 
+## Attack paths
+
+Because won state flows along the graph as facts, the plan already holds the
+chain: an **attack path** is read straight off it. Its nodes are the completed
+objectives that proved something (a finding or an objective met); its edges are
+the real links between them — a recorded, un-revoked fact one produced that the
+next required (the won state carried forward), or an explicit prerequisite. The
+maximal chains of two or more such objectives, longest first, are the attack
+paths; each link carries its own evidence and the facts it received, which is
+the control that rules out coincidence. So a chain such as SQL injection →
+extracted credentials → authenticated IDOR is shown composing into a
+higher-severity outcome, with per-link proof. Read it with `plan_attack_paths`
+or `GET /operation-plans/{id}/attack-paths`.
+
+## Kill-chain coverage
+
+An objective's `phase` may name a MITRE ATT&CK Enterprise tactic
+(`reconnaissance`, `initial-access`, `privilege-escalation`,
+`lateral-movement`, `command-and-control`, `exfiltration`, … — common
+shorthand like `recon`, `privesc`, `c2` and `exfil` is understood). Kill-chain
+coverage then reads the plan as progress across the chain: the fourteen tactics
+in order, each **proven** (something in it is proven), **attempted** (work
+exists, nothing proven yet), **planned** (only pending objectives) or
+**absent** (the plan does not touch it), plus a bucket for phases that name no
+tactic. It shows at a glance which phases of an engagement are done and which
+are gaps. Read it with `plan_coverage` or `GET /operation-plans/{id}/coverage`.
+
 ## Surface
 
 Over REST, under `/operation-plans`:
@@ -89,11 +116,15 @@ Over REST, under `/operation-plans`:
 | `POST /operation-plans` | Commit a new plan from a validated graph. |
 | `GET /operation-plans/{id}` | One plan with its objectives, facts and ready frontier. |
 | `PUT /operation-plans/{id}` | Replan against the revision it was built on. |
+| `GET /operation-plans/{id}/frontier` | The ordered ready frontier, each objective with its brief. |
+| `POST /operation-plans/{id}/dispatch` | Dispatch the next ready objective and return its brief. |
+| `GET /operation-plans/{id}/attack-paths` | The attack paths the plan composes. |
+| `GET /operation-plans/{id}/coverage` | Kill-chain coverage across the ATT&CK tactics. |
 | `PUT /operation-plans/{id}/objectives/{key}` | Advance one objective. |
 | `POST /operation-plans/{id}/facts` | Record a fact. |
 | `POST /operation-plans/{id}/facts/{key}/revoke` | Revoke a fact. |
 
 The same use cases are MCP tools for an agent: `plan_commit`, `plan_replan`,
-`plan_list`, `plan_get`, `plan_advance`, `plan_record_fact` and
-`plan_revoke_fact`. Progress is published on the realtime channel as
-`plan.updated`.
+`plan_list`, `plan_get`, `plan_frontier`, `plan_dispatch`, `plan_attack_paths`,
+`plan_coverage`, `plan_advance`, `plan_record_fact` and `plan_revoke_fact`. Progress is
+published on the realtime channel as `plan.updated`.
