@@ -3,8 +3,9 @@
 #   backend     pytest suite, the GUI / REST / MCP parity check and the
 #               generated API contract types (frontend/src/api/generated), on the
 #               Python the Docker image ships (3.12) and the one used in
-#               development (3.14). mcp 2.3.0 declares requires-python >=3.10,
-#               so both are supported.
+#               development (3.14), each in two halves side by side.
+#               mcp 2.3.0 declares requires-python >=3.10, so both are
+#               supported.
 #   migrations  Alembic round trip on a throwaway SQLite database, then
 #               `alembic check` to prove the models and the migrations agree.
 #               The one workspace step (e8b3c5d7f9a1) cannot be undone, so
@@ -37,7 +38,7 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (Python ${{ matrix.python }})
+    name: Backend (Python ${{ matrix.python }}, part ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -45,6 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         python: ['3.12', '3.14']
+        part: [1, 2]
 
     defaults:
       run:
@@ -79,7 +81,7 @@ jobs:
         run: |
           echo "::remove-matcher owner=python::"
           set -o pipefail
-          timeout --signal=INT --kill-after=60 38m python -m pytest -v -p no:cacheprovider -rfE -o faulthandler_timeout=300 2>&1 | tee pytest.log || {
+          timeout --signal=INT --kill-after=60 38m python -m pytest $(find tests -name 'test_*.py' | sort | awk 'NR % 2 == ${{ matrix.part }} % 2') -v -p no:cacheprovider -rfE -o faulthandler_timeout=300 2>&1 | tee pytest.log || {
             grep -E '^(FAILED|ERROR) ' pytest.log | head -20 | sed 's/^/::error title=pytest::/' || true
             grep -m1 -A3000 -E 'Timeout \(0:' pytest.log | grep -E '^(Thread|Current thread)|File "[^"]*(/backend/app/|/backend/tests/|asyncio/|anyio/|starlette/|sqlalchemy/|aiosqlite/)' | head -60 | sed 's/^ *//' | awk 'BEGIN { ORS = "%0A" } { print }' | sed 's/^/::error title=hung test::/; s/$/\n/' || true
             sed -n '/=== Pending asyncio tasks/,/=== end of pending tasks/p' pytest.log | grep -vE 'site-packages/(anyio|starlette)/' | head -80 | sed 's/^ *//' | awk 'BEGIN { ORS = "%0A" } { print }' | sed 's/^/::error title=pending tasks::/; s/$/\n/' || true
