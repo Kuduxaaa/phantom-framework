@@ -1585,6 +1585,26 @@ export interface ExtractorRead {
   json_path?: string[]
 }
 
+export interface FactRead {
+  fact_key: string
+  producer_key: string
+  evidence_path: string
+  revoked?: boolean
+  revoked_reason?: string | null
+}
+
+export interface FactRecord {
+  fact_key: string
+  producer_key: string
+  evidence_path: string
+  expected_revision: number
+}
+
+export interface FactRevoke {
+  reason: string
+  expected_revision: number
+}
+
 export interface FileBrief {
   id: number
   name: string
@@ -2824,6 +2844,40 @@ export interface NumberSourceSpec {
   format?: string
 }
 
+export interface ObjectiveRead {
+  key: string
+  title: string
+  phase?: string | null
+  priority?: number
+  parent_key?: string | null
+  blocked_by?: string[]
+  any_of?: string[][]
+  required_fact_ids?: string[]
+  produces_fact_ids?: string[]
+  status: Status
+  outcome?: Outcome | null
+  evidence_path?: string | null
+  blocked_reason?: string | null
+}
+
+export interface ObjectiveSpec {
+  key: string
+  title: string
+  prereqs?: PrereqsSpec
+  produces_fact_ids?: string[]
+  parent_key?: string | null
+  phase?: string | null
+  priority?: number
+}
+
+export interface ObjectiveUpdate {
+  status: Status
+  outcome?: Outcome | null
+  evidence_path?: string | null
+  blocked_reason?: string | null
+  expected_revision: number
+}
+
 export interface ObservationExample {
   flow_id: number
   path: string
@@ -2902,6 +2956,8 @@ export interface OpenApiImportResult {
   collection?: CollectionDetail | null
 }
 
+export type Outcome = 'finding' | 'no-finding' | 'objective-met'
+
 export interface OverviewRow {
   program_id: number
   program_name: string
@@ -2947,6 +3003,26 @@ export interface PermissionModel {
 
 export interface PlainStep {
   op: 'url_decode' | 'base64_encode' | 'base64_decode' | 'hex_encode' | 'hex_decode'
+}
+
+export interface PlanCommit {
+  objectives: ObjectiveSpec[]
+  goal?: string | null
+  conversation_id?: number | null
+  target_id?: number | null
+  expected_revision?: number | null
+}
+
+export interface PlanRead {
+  id: number
+  conversation_id?: number | null
+  target_id?: number | null
+  goal?: string | null
+  status: string
+  revision: number
+  objectives?: ObjectiveRead[]
+  facts?: FactRead[]
+  ready?: string[]
 }
 
 export interface PlanStep {
@@ -3067,6 +3143,12 @@ export interface PostmanImportResult {
   requests: number
   preview?: string[]
   collection?: CollectionDetail | null
+}
+
+export interface PrereqsSpec {
+  blocked_by?: string[]
+  any_of?: string[][]
+  required_fact_ids?: string[]
 }
 
 export interface PresetCatalog {
@@ -4623,6 +4705,8 @@ export interface StaticPreset {
   mime_types: string[]
   mime_prefixes: string[]
 }
+
+export type Status = 'pending' | 'blocked' | 'active' | 'completed' | 'cancelled'
 
 export interface StatusChange {
   status: ReportStatus

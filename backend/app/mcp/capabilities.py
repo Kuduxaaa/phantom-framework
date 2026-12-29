@@ -1040,6 +1040,22 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'Scope-checked; runs through the same engagement gate as a scan',
     ),
     Capability(
+        name   = 'Operation plan (an executable graph of objectives for an engagement)',
+        rest   = (
+            'GET /operation-plans',
+            'POST /operation-plans',
+            'GET /operation-plans/{plan_id}',
+            'PUT /operation-plans/{plan_id}',
+            'PUT /operation-plans/{plan_id}/objectives/{obj_key}',
+            'POST /operation-plans/{plan_id}/facts',
+            'POST /operation-plans/{plan_id}/facts/{fact_key}/revoke',
+        ),
+        tests  = ('test_plan_api.py', 'test_plan_service.py', 'test_plan_graph.py'),
+        policy = 'Scope-checked; every objective runs inside the engagement rules, like any other work',
+        status = 'available',
+        notes  = (('mcp', 'the orchestrator that drives a plan is not yet exposed as MCP tools or in the interface'), ('gui', 'planned')),
+    ),
+    Capability(
         name   = 'Scan research (hypotheses a model tests during a scan)',
         mcp    = ('scan_research', 'scan_steer'),
         rest   = (

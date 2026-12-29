@@ -1,0 +1,86 @@
+"""
+Operation-plan endpoints: a plan is committed and read back with its ready
+frontier, objectives and facts are advanced through the API, a malformed
+graph is refused, a change built on a stale revision is a conflict, and a
+missing plan is a 404.
+"""
+
+from fastapi.testclient import TestClient
+
+
+BASE = '/api/v1/operation-plans'
+
+
+def test_commit_read_and_advance_a_plan(client: TestClient, workspace: dict) -> None:
+    created = client.post(BASE, json={'objectives': [
+        {'key': 'recon', 'title': 'Map the target'},
+        {'key': 'exploit', 'title': 'Exploit a weakness', 'prereqs': {'blocked_by': ['recon']}, 'produces_fact_ids': ['shell']},
+        {'key': 'loot', 'title': 'Collect loot', 'prereqs': {'required_fact_ids': ['shell']}},
+    ]})
+
+    assert created.status_code == 201, created.text
+
+    plan = created.json()
+    plan_id = plan['id']
+
+    assert plan['revision'] == 1
+    assert plan['ready'] == ['recon']
+    assert {objective['key'] for objective in plan['objectives']} == {'recon', 'exploit', 'loot'}
+
+    # Dispatch and complete recon; exploit becomes ready.
+    client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'active', 'expected_revision': 1}).raise_for_status()
+    done = client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'completed', 'outcome': 'no-finding', 'expected_revision': 2})
+
+    assert done.status_code == 200
+    assert done.json()['ready'] == ['exploit']
+
+    # Complete exploit and record the fact it produces; loot becomes ready.
+    client.put(f'{BASE}/{plan_id}/objectives/exploit', json={'status': 'active', 'expected_revision': 3}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/exploit', json={'status': 'completed', 'outcome': 'finding', 'evidence_path': '/workspace/shell.json', 'expected_revision': 4}).raise_for_status()
+
+    recorded = client.post(f'{BASE}/{plan_id}/facts', json={'fact_key': 'shell', 'producer_key': 'exploit', 'evidence_path': '/workspace/shell.json', 'expected_revision': 5})
+
+    assert recorded.status_code == 201
+    assert recorded.json()['ready'] == ['loot']
+
+    # Revoke the fact; loot is gated again.
+    revoked = client.post(f'{BASE}/{plan_id}/facts/shell/revoke', json={'reason': 'shell lost', 'expected_revision': 6})
+
+    assert revoked.status_code == 200
+    assert 'loot' not in revoked.json()['ready']
+
+    assert client.get(f'{BASE}/{plan_id}').json()['id'] == plan_id
+    assert any(item['id'] == plan_id for item in client.get(BASE).json())
+
+
+def test_a_malformed_graph_is_a_422(client: TestClient, workspace: dict) -> None:
+    response = client.post(BASE, json={'objectives': [
+        {'key': 'a', 'title': 'A', 'prereqs': {'blocked_by': ['ghost']}},
+    ]})
+
+    assert response.status_code == 422
+
+
+def test_a_stale_revision_is_a_409(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [{'key': 'recon', 'title': 'Recon'}]}).json()['id']
+
+    client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'active', 'expected_revision': 1}).raise_for_status()
+
+    stale = client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'completed', 'outcome': 'no-finding', 'expected_revision': 1})
+
+    assert stale.status_code == 409
+
+
+def test_dispatching_before_ready_is_a_409(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'recon', 'title': 'Recon'},
+        {'key': 'exploit', 'title': 'Exploit', 'prereqs': {'blocked_by': ['recon']}},
+    ]}).json()['id']
+
+    response = client.put(f'{BASE}/{plan_id}/objectives/exploit', json={'status': 'active', 'expected_revision': 1})
+
+    assert response.status_code == 409
+
+
+def test_a_missing_plan_is_a_404(client: TestClient, workspace: dict) -> None:
+    assert client.get(f'{BASE}/999999').status_code == 404
