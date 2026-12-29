@@ -1,7 +1,7 @@
 """index the references to rows deleted in bulk
 
 Revision ID: b7e4d2c9a1f6
-Revises: a1b2c3d4e5f6
+Revises: b2c3d4e5f6a7
 Create Date: 2026-12-30 02:30:00
 
 Deleting a finding, a flow or a hypothesis looks up every row that refers
@@ -16,7 +16,7 @@ from alembic import op
 
 
 revision: str = 'b7e4d2c9a1f6'
-down_revision: Union[str, None] = 'a1b2c3d4e5f6'
+down_revision: Union[str, None] = 'b2c3d4e5f6a7'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

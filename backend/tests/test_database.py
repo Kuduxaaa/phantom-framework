@@ -1,15 +1,18 @@
 """
 The database layer: errors never quote stored values, and rows deleted
-in bulk have indexed references.
+in bulk have indexed references, and the migrations form one chain.
 """
 
 import asyncio
 
 import pytest
 
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import UniqueConstraint, text
 from sqlalchemy.exc import OperationalError
 
+from app.config import BACKEND_DIR
 from app.database import Base, build_engine
 
 
@@ -57,3 +60,14 @@ def test_references_to_rows_deleted_in_bulk_are_indexed() -> None:
         ]
 
     assert missing == []
+
+
+def test_the_migrations_have_one_head() -> None:
+    """
+    Two migrations written side by side from the same parent stop the
+    application from starting.
+    """
+
+    script = ScriptDirectory.from_config(Config(str(BACKEND_DIR / 'alembic.ini')))
+
+    assert len(script.get_heads()) == 1, script.get_heads()
