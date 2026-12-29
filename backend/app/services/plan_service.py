@@ -14,9 +14,10 @@ its evidence; revoking a fact blocks, transitively, every objective that
 depended on it and kept no other route.
 """
 
-from typing import List, Optional
+from typing import Awaitable, Callable, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.events import EventBus
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, NotFoundError
@@ -200,13 +201,13 @@ class PlanService(BaseService):
 
         self.session.add(plan)
 
-        await self.session.flush()
+        await self._write(self.session.flush)
 
         plan = await self._load(plan.id)
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -271,13 +272,13 @@ class PlanService(BaseService):
 
         plan.revision += 1
 
-        await self.session.flush()
+        await self._write(self.session.flush)
 
         plan = await self._load(plan.id)
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -312,7 +313,7 @@ class PlanService(BaseService):
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -348,7 +349,7 @@ class PlanService(BaseService):
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         plan = await self._load(plan.id)
@@ -398,7 +399,7 @@ class PlanService(BaseService):
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -441,7 +442,7 @@ class PlanService(BaseService):
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -467,6 +468,23 @@ class PlanService(BaseService):
     def _guard_revision(self, plan: OperationPlan, expected: Optional[int]) -> None:
         if expected is not None and expected != plan.revision:
             raise ConflictError(f'The plan has moved on; its revision is {plan.revision}', details={'revision': plan.revision})
+
+    async def _write(self, store: Callable[[], Awaitable[None]]) -> None:
+        """
+        Flush or commit a change to a plan.
+
+        Raises:
+            ConflictError: Another change was stored after this one read
+                the plan.
+        """
+
+        try:
+            await store()
+
+        except StaleDataError as error:
+            await self.session.rollback()
+
+            raise ConflictError('The plan was changed at the same moment; read it again') from error
 
     def _guard_unchanged(self, row: PlanObjective, spec: ObjectiveSpec) -> None:
         spec_values = {

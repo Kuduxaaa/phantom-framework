@@ -9,8 +9,8 @@ A plan never widens scope or permissions: every objective runs inside the
 engagement's scope, rules and emergency stop, exactly as any other work.
 """
 
-from sqlalchemy import Boolean, Column, ForeignKey, Integer, JSON, String, Text, false
-from sqlalchemy.orm import backref, relationship
+from sqlalchemy import Boolean, Column, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, false
+from sqlalchemy.orm import relationship
 
 from app.models.base import BaseModel
 
@@ -26,6 +26,8 @@ class OperationPlan(BaseModel):
         status: `active` while it is being worked, `closed` once it is done.
         revision: Bumped on every committed change, so a caller that holds
             a stale view is told to re-read rather than overwrite silently.
+            The database checks it too: of two changes made at the same
+            moment from one revision, only the first is stored.
     """
 
     __tablename__ = 'operation_plans'
@@ -39,6 +41,8 @@ class OperationPlan(BaseModel):
 
     objectives = relationship('PlanObjective', backref='plan', cascade='all, delete-orphan', order_by='PlanObjective.position')
     facts = relationship('PlanFact', backref='plan', cascade='all, delete-orphan')
+
+    __mapper_args__ = {'version_id_col': revision, 'version_id_generator': False}
 
 
 class PlanObjective(BaseModel):
@@ -84,6 +88,10 @@ class PlanObjective(BaseModel):
     evidence_path = Column(Text, nullable=True)
     blocked_reason = Column(Text, nullable=True)
 
+    __table_args__ = (
+        UniqueConstraint('plan_id', 'obj_key', name='uq_plan_objective_key'),
+    )
+
 
 class PlanFact(BaseModel):
     """
@@ -110,3 +118,7 @@ class PlanFact(BaseModel):
     evidence_path = Column(Text, nullable=False)
     revoked = Column(Boolean, nullable=False, default=False, server_default=false())
     revoked_reason = Column(Text, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint('plan_id', 'fact_key', name='uq_plan_fact_key'),
+    )
