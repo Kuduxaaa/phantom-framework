@@ -6,7 +6,7 @@ objectives, the recorded facts, and the ready frontier the orchestrator
 may dispatch now.
 """
 
-from typing import Annotated, Dict, List, Optional
+from typing import Annotated, Dict, List, Literal, Optional
 
 from pydantic import Field, StringConstraints, field_validator
 
@@ -17,6 +17,7 @@ from app.schemas.common import ReadSchema, Schema
 Key = Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
 Title = Annotated[str, StringConstraints(min_length=1, max_length=2000, strip_whitespace=True)]
 Phase = Annotated[str, StringConstraints(max_length=40, strip_whitespace=True)]
+Severity = Literal['info', 'low', 'medium', 'high', 'critical']
 
 
 class PrereqsSpec(Schema):
@@ -76,6 +77,7 @@ class ObjectiveUpdate(Schema):
 
     status: Status = Field(description='The status to move the objective to.')
     outcome: Optional[Outcome] = Field(default=None, description='Required to complete an objective.')
+    severity: Optional[Severity] = Field(default=None, description='Severity of the finding, when completing with one: info, low, medium, high or critical.')
     evidence_path: Optional[str] = Field(default=None, max_length=4096, description='Where the evidence is kept; required when the outcome is a finding or an objective met.')
     blocked_reason: Optional[str] = Field(default=None, max_length=2000, description='Why it is blocked; required when blocking.')
     expected_revision: int = Field(ge=1, description='The plan revision this change is built on.')
@@ -118,6 +120,7 @@ class ObjectiveRead(ReadSchema):
     produces_fact_ids: List[str] = Field(default_factory=list)
     status: Status
     outcome: Optional[Outcome] = None
+    severity: Optional[str] = None
     evidence_path: Optional[str] = None
     blocked_reason: Optional[str] = None
 
@@ -205,6 +208,8 @@ class AttackPathLink(Schema):
     title: str
     outcome: str
     evidence_path: str
+    severity: Optional[str] = Field(default=None, description='Severity of this link, when it recorded one.')
+    tactic: Optional[str] = Field(default=None, description='The ATT&CK tactic this link belongs to, if its phase names one.')
     via_facts: List[str] = Field(default_factory=list, description='The facts this link received from the previous one — the control that rules out coincidence.')
 
 
@@ -216,6 +221,7 @@ class AttackPath(Schema):
 
     length: int = Field(description='Number of links in the chain.')
     terminal: str = Field(description='The objective key the chain composes to.')
+    severity: Optional[str] = Field(default=None, description='The severity the chain composes: the worst link, raised one level when it crosses three or more ATT&CK tactics.')
     links: List[AttackPathLink] = Field(default_factory=list)
 
 
@@ -226,6 +232,56 @@ class AttackPathsRead(Schema):
 
     plan_id: int
     paths: List[AttackPath] = Field(default_factory=list)
+
+
+class BlockerRead(Schema):
+    """
+    One objective still in the way, and what it waits on.
+    """
+
+    objective: str
+    title: str
+    status: str
+    reason: str
+
+
+class ProgressRead(Schema):
+    """
+    Where a plan stands: counts, the ready frontier, the single state word an
+    operator acts on, and what each remaining objective waits on.
+    """
+
+    plan_id: int
+    total: int
+    pending: int
+    active: int
+    blocked: int
+    completed: int
+    cancelled: int
+    proven: int
+    ready: List[str] = Field(default_factory=list)
+    done: bool
+    won: bool
+    stuck: bool
+    state: str = Field(description='empty, won, done, active, ready or stuck.')
+    severity: Optional[str] = Field(default=None, description='The worst severity the plan has reached, attack-path composition included; null when nothing proven carries one.')
+    blockers: List[BlockerRead] = Field(default_factory=list)
+
+
+class CapacityRead(Schema):
+    """
+    What a plan may dispatch right now: free concurrency slots, the ready
+    objectives that fill them, and each concurrent line's share of a shared
+    request budget.
+    """
+
+    plan_id: int
+    active: int
+    max_active: int
+    slots: int
+    dispatchable: List[str] = Field(default_factory=list, description='Ready objectives that fit the free slots, in dispatch order — independent, so they may run in parallel.')
+    lanes: int
+    per_objective_requests: Optional[int] = Field(default=None, description='The shared request budget divided evenly among the lanes; null when no budget was given or there are no lanes.')
 
 
 class PlaybookRead(Schema):

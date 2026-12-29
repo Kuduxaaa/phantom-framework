@@ -195,6 +195,50 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return (await services.plan.attack_paths(plan_id)).model_dump(mode='json')
 
+    @toolkit.tool('plan_capacity', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_capacity(
+        plan_id:        PlanId,
+        max_active:     Annotated[int, Field(description='The most objectives allowed in flight at once.', ge=1, le=64)] = 1,
+        request_budget: Annotated[Optional[int], Field(description='A shared request budget to divide evenly among the concurrent lines.', ge=0)] = None,
+    ) -> Dict[str, Any]:
+        """
+        What the plan may dispatch now, for running more than one line of
+        work at once. The ready frontier is independent — nothing in it waits
+        on another — so its objectives are parallel-safe. Returns the free
+        concurrency slots, the ready objectives that fill them in dispatch
+        order, and, when you pass request_budget, each concurrent line's even
+        share of it, so one line cannot starve the rest. It accounts only;
+        every dispatched request still passes the engagement gate.
+
+        Returns:
+            {plan_id, active, max_active, slots, dispatchable, lanes,
+            per_objective_requests}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.capacity(plan_id, max_active=max_active, request_budget=request_budget)).model_dump(mode='json')
+
+    @toolkit.tool('plan_progress', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_progress(plan_id: PlanId) -> Dict[str, Any]:
+        """
+        Where the plan stands — the finish gate to read between dispatches.
+        Returns counts by status, the ordered ready frontier, and a single
+        state word to act on: "ready" (dispatch the frontier), "active"
+        (work in flight), "stuck" (nothing ready or running but work
+        remains — replan or escalate), "won" (done, with a proof), "done"
+        (all objectives final, none proven) or "empty". Each remaining
+        objective that is in the way is listed with what it waits on, so you
+        know what to produce or replan next.
+
+        Returns:
+            {plan_id, total, pending, active, blocked, completed, cancelled,
+            proven, ready, done, won, stuck, state, blockers:[{objective,
+            title, status, reason}]}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.progress(plan_id)).model_dump(mode='json')
+
     @toolkit.tool('plan_coverage', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def plan_coverage(plan_id: PlanId) -> Dict[str, Any]:
         """

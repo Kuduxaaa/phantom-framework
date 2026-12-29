@@ -26,16 +26,29 @@ from app.core.plan.graph import (
     unmet,
     validate,
 )
-from app.core.plan.paths import Link, attack_paths
+from app.core.plan.paths import Link, attack_paths, composite_severity
 from app.core.plan.killchain import TACTICS, TacticCoverage, coverage, normalize
+from app.core.plan.progress import Blocker, Progress, assess
+from app.core.plan.budget import Capacity, capacity
+from app.core.plan.dispatcher import DriveResult, Executor, StepResult, drive
 
 __all__ = [
     'Link',
     'attack_paths',
+    'composite_severity',
     'TACTICS',
     'TacticCoverage',
     'coverage',
     'normalize',
+    'Blocker',
+    'Progress',
+    'assess',
+    'Capacity',
+    'capacity',
+    'DriveResult',
+    'Executor',
+    'StepResult',
+    'drive',
     'FINAL',
     'OPEN',
     'Fact',

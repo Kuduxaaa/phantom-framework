@@ -460,6 +460,7 @@ export interface AttackCreate {
 export interface AttackPath {
   length: number
   terminal: string
+  severity?: string | null
   links?: AttackPathLink[]
 }
 
@@ -468,6 +469,8 @@ export interface AttackPathLink {
   title: string
   outcome: string
   evidence_path: string
+  severity?: string | null
+  tactic?: string | null
   via_facts?: string[]
 }
 
@@ -625,6 +628,13 @@ export interface AutopilotSummary {
 export interface Backlinks {
   object: NoteLinkRead
   notes: NoteSummary[]
+}
+
+export interface BlockerRead {
+  objective: string
+  title: string
+  status: string
+  reason: string
 }
 
 export interface BodyStoreStats {
@@ -827,6 +837,16 @@ export interface CapabilityCheck {
   grant?: string | null
   agents?: boolean
   granted?: boolean | null
+}
+
+export interface CapacityRead {
+  plan_id: number
+  active: number
+  max_active: number
+  slots: number
+  dispatchable?: string[]
+  lanes: number
+  per_objective_requests?: number | null
 }
 
 export interface CaptureCounters {
@@ -2894,6 +2914,7 @@ export interface ObjectiveRead {
   produces_fact_ids?: string[]
   status: Status
   outcome?: Outcome | null
+  severity?: string | null
   evidence_path?: string | null
   blocked_reason?: string | null
 }
@@ -2911,6 +2932,7 @@ export interface ObjectiveSpec {
 export interface ObjectiveUpdate {
   status: Status
   outcome?: Outcome | null
+  severity?: 'info' | 'low' | 'medium' | 'high' | 'critical' | null
   evidence_path?: string | null
   blocked_reason?: string | null
   expected_revision: number
@@ -3385,6 +3407,24 @@ export interface ProgramViewUpdate {
 
 export interface ProgramWorkspace {
   confirm?: boolean
+}
+
+export interface ProgressRead {
+  plan_id: number
+  total: number
+  pending: number
+  active: number
+  blocked: number
+  completed: number
+  cancelled: number
+  proven: number
+  ready?: string[]
+  done: boolean
+  won: boolean
+  stuck: boolean
+  state: string
+  severity?: string | null
+  blockers?: BlockerRead[]
 }
 
 export interface ProofRead {

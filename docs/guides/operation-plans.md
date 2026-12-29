@@ -93,12 +93,65 @@ extracted credentials → authenticated IDOR is shown composing into a
 higher-severity outcome, with per-link proof. Read it with `plan_attack_paths`
 or `GET /operation-plans/{id}/attack-paths`.
 
+Each path also composes a **severity**: the worst severity among its links,
+raised one level (capped at critical) when the chain crosses three or more
+ATT&CK tactics — because a long cross-tactic chain is worse than its worst
+single step. A link's severity is the one recorded when the objective
+completed (`severity` on the completion), so three chained mediums that reach
+across recon, initial access and lateral movement surface as a critical path,
+not three separate mediums.
+
+## The automated dispatcher
+
+Everything above is also wired into a control loop that drives a plan to
+completion by itself: `app.core.plan.dispatcher.drive`. Each tick it re-checks
+the engagement gate (the emergency stop), asks `capacity` how many ready
+objectives the concurrency ceiling allows, hands each to an **executor**, and
+folds the proven result back in — so a fact one objective produces unblocks
+the next on the following tick — until the finish gate reports done, won or
+stuck. The executor is the one thing injected: an LLM agent harness or
+Autopilot runs the objective with real tools inside the engagement's scope and
+rules, and returns what it proved. The loop itself never runs a scanner,
+widens scope or relaxes the gate; it only decides what may be dispatched and
+records the result. So the same control flow serves both an agent pulling the
+frontier by hand (via `plan_dispatch`/`plan_advance`) and a fully automated
+run.
+
+## Parallel dispatch
+
+The ready frontier is independent by construction — being ready means no
+objective in it waits on another — so more than one line of work can run at
+once. `plan_capacity` (or `GET /operation-plans/{id}/capacity`) is the pure
+accounting a dispatcher consults: given a concurrency ceiling (`max_active`),
+it reports the free slots, the ready objectives that fill them in dispatch
+order, and, given a shared `request_budget`, each concurrent line's even share
+of it — so one line cannot starve the rest. It accounts only and dispatches
+nothing; every request a dispatched objective sends still passes the
+engagement gate (scope, rules, budget, emergency stop).
+
+## Progress and the finish gate
+
+An operator that dispatches the ready frontier in a loop needs to know when to
+stop and when it cannot go on. `plan_progress` (or
+`GET /operation-plans/{id}/progress`) is that finish gate: counts by status,
+the ready frontier, and a single **state** word to act on — `ready` (dispatch
+the frontier), `active` (work in flight), `stuck` (nothing ready or running
+but work remains — replan or escalate), `won` (every objective final, with a
+proof), `done` (every objective final, none proven) or `empty`. It also lists
+each objective still in the way with the reason it waits — a prerequisite not
+yet complete, or a fact not yet produced — so the operator knows exactly what
+to produce or replan next rather than spinning. It also carries the
+engagement's **severity** — the worst the plan has reached, attack-path
+composition included — so how bad the engagement is right now reads off the
+same gate.
+
 ## Playbooks
 
 Starting a plan from a blank page wastes the methodology an experienced
 operator already carries. A **playbook** is that methodology as a
 ready-to-commit graph for a kind of engagement — `web-app`, `api`,
-`external-network`. Its objectives carry real prerequisites and facts, so the
+`external-network`, `supply-chain`, `authentication`, `cloud` and `mobile`.
+Its objectives carry real prerequisites and facts, so the
 method is in the graph, not a prose checklist: mapping comes before testing, a
 credential one step extracts becomes the next step's input, and each objective
 is tagged with its ATT&CK tactic so the plan reads as kill-chain progress from
@@ -134,6 +187,8 @@ Over REST, under `/operation-plans`:
 | `GET /operation-plans/playbooks` | The methodology playbooks. |
 | `POST /operation-plans/from-playbook` | Commit a plan from a playbook. |
 | `GET /operation-plans/{id}/attack-paths` | The attack paths the plan composes. |
+| `GET /operation-plans/{id}/progress` | Where the plan stands — the finish gate. |
+| `GET /operation-plans/{id}/capacity` | What may be dispatched in parallel now, and each line's budget. |
 | `GET /operation-plans/{id}/coverage` | Kill-chain coverage across the ATT&CK tactics. |
 | `PUT /operation-plans/{id}/objectives/{key}` | Advance one objective. |
 | `POST /operation-plans/{id}/facts` | Record a fact. |
@@ -141,6 +196,7 @@ Over REST, under `/operation-plans`:
 
 The same use cases are MCP tools for an agent: `plan_playbooks`,
 `plan_from_playbook`, `plan_commit`, `plan_replan`, `plan_list`, `plan_get`,
-`plan_frontier`, `plan_dispatch`, `plan_attack_paths`, `plan_coverage`,
-`plan_advance`, `plan_record_fact` and `plan_revoke_fact`. Progress is
+`plan_frontier`, `plan_dispatch`, `plan_attack_paths`, `plan_capacity`,
+`plan_progress`, `plan_coverage`, `plan_advance`, `plan_record_fact` and
+`plan_revoke_fact`. Progress is
 published on the realtime channel as `plan.updated`.
