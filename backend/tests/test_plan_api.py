@@ -226,6 +226,33 @@ def test_an_unknown_playbook_is_a_404(client: TestClient, workspace: dict) -> No
     assert client.post(f'{BASE}/from-playbook', json={'playbook': 'nope'}).status_code == 404
 
 
+def test_a_plan_is_committed_from_static_sinks(client: TestClient, workspace: dict) -> None:
+    created = client.post(f'{BASE}/from-sinks', json={'goal': 'Confirm the SAST hits', 'sinks': [
+        {'title': 'SQL injection in source code', 'cwe': 'CWE-89', 'file': 'app/views/orders.py', 'line': 42,
+         'affected_url': 'https://shop.test/orders', 'affected_parameter': 'id', 'severity': 'high'},
+        # No endpoint: skipped, not committed.
+        {'title': 'Command injection in source code', 'cwe': 'CWE-78', 'file': 'app/jobs/run.py', 'line': 9, 'severity': 'high'},
+    ]})
+    assert created.status_code == 201
+
+    plan = created.json()
+    assert plan['goal'] == 'Confirm the SAST hits'
+    # Only the routed sink became an objective; it is ready at once and produces the code-line fact.
+    assert len(plan['objectives']) == 1
+    objective = plan['objectives'][0]
+    assert objective['phase'] == 'execution'
+    assert objective['produces_fact_ids'] == ['sink:app/views/orders.py:42']
+    assert plan['ready'] == [objective['key']]
+
+
+def test_sinks_with_no_endpoint_are_refused(client: TestClient, workspace: dict) -> None:
+    # Nothing to confirm against → 422, no empty plan committed.
+    refused = client.post(f'{BASE}/from-sinks', json={'sinks': [
+        {'title': 'Command injection', 'cwe': 'CWE-78', 'file': 'app/jobs/run.py', 'line': 9},
+    ]})
+    assert refused.status_code == 422
+
+
 def test_kill_chain_coverage(client: TestClient, workspace: dict) -> None:
     plan_id = client.post(BASE, json={'objectives': [
         {'key': 'recon', 'title': 'Recon', 'phase': 'reconnaissance'},

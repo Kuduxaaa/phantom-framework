@@ -308,6 +308,34 @@ class PlaybookCommit(Schema):
     target_id: Optional[int] = Field(default=None, ge=1)
 
 
+class SinkSpec(Schema):
+    """
+    One static-analysis sink to confirm dynamically: a tainted value reaching
+    a dangerous call in the source, as a source-code scan reported it.
+    """
+
+    title: Title = Field(description='What the static scan called the weakness.')
+    cwe: Annotated[str, StringConstraints(min_length=1, max_length=20, strip_whitespace=True)] = Field(description='The CWE id, e.g. CWE-89; places the confirmation in a kill-chain phase.')
+    file: Annotated[str, StringConstraints(min_length=1, max_length=1024, strip_whitespace=True)] = Field(description='The source file the sink is in.')
+    line: int = Field(ge=1, description='The line of the dangerous call.')
+    affected_url: Optional[Annotated[str, StringConstraints(max_length=2048, strip_whitespace=True)]] = Field(default=None, description='The URL the sink is reached through; a sink with none is skipped, as there is nothing to confirm it against.')
+    affected_parameter: Optional[Annotated[str, StringConstraints(max_length=255, strip_whitespace=True)]] = Field(default=None, description='The request parameter that carries the tainted value, when known.')
+    severity: Severity = Field(default='medium', description="The static scan's severity, which sets the confirmation's priority.")
+
+
+class SinkCommit(Schema):
+    """
+    Commit a new plan that confirms static-analysis sinks dynamically — the
+    SAST↔DAST bridge: each sink that names an endpoint becomes an objective to
+    prove that weakness on the running application.
+    """
+
+    sinks: List[SinkSpec] = Field(min_length=1, description='The static sinks to bridge into confirmation objectives.')
+    goal: Optional[Annotated[str, StringConstraints(max_length=4000, strip_whitespace=True)]] = Field(default=None, description='What this operation is for, in your words.')
+    conversation_id: Optional[int] = Field(default=None, ge=1)
+    target_id: Optional[int] = Field(default=None, ge=1)
+
+
 class TacticCoverageRead(Schema):
     """
     One kill-chain tactic's standing in the plan.

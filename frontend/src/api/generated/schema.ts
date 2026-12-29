@@ -4737,6 +4737,23 @@ export interface SignatureValidate {
   template: string
 }
 
+export interface SinkCommit {
+  sinks: SinkSpec[]
+  goal?: string | null
+  conversation_id?: number | null
+  target_id?: number | null
+}
+
+export interface SinkSpec {
+  title: string
+  cwe: string
+  file: string
+  line: number
+  affected_url?: string | null
+  affected_parameter?: string | null
+  severity?: 'info' | 'low' | 'medium' | 'high' | 'critical'
+}
+
 export interface SitePage {
   url: string
   status?: number | null
