@@ -14,14 +14,17 @@ from typing import Iterator
 import pytest
 
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.database import build_engine
 from app.main import create_app
 from app.models import Attack, AttackResult
+from app.repositories import AttackResultRepository
 from app.runtime.intruder import RESTART_REASON
 from app.runtime.intruder.rate import TokenBucket
+from app.runtime.intruder.run import STORAGE_REASON
 from tests.conftest import _create_schema
 from tests.intruder_support import API, action, attacks_url, create, finished, get, results, target_server, template, wait_for
 
@@ -275,3 +278,36 @@ def test_token_bucket_paces_evenly() -> None:
         return time.monotonic() - started
 
     assert 0.17 <= asyncio.run(measure()) <= 0.4
+
+
+def test_results_that_cannot_be_stored_pause_the_attack_and_resume_repeats_only_them(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    A failed write (disk full, database locked) pauses the attack with the
+    reason; once writing works again, resuming fills every gap.
+    """
+
+    store = AttackResultRepository.insert_many
+    broken = {'on': True}
+
+    async def insert_many(self, rows):
+        if broken['on'] and any(row['idx'] >= 3 for row in rows):
+            raise OperationalError('INSERT', {}, Exception('database or disk is full'))
+
+        await store(self, rows)
+
+    monkeypatch.setattr(AttackResultRepository, 'insert_many', insert_many)
+
+    with target_server() as target:
+        attack = slow(client, target, 12, ms=100)
+        action(client, attack['id'], 'start')
+        paused = wait_for(client, attack['id'], lambda item: item['status'] != 'running')
+        kept = [row['index'] for row in results(client, attack['id'])]
+
+        broken['on'] = False
+        action(client, attack['id'], 'resume')
+        done = finished(client, attack['id'])
+        everything = [row['index'] for row in results(client, attack['id'])]
+
+    assert paused['status'] == 'paused' and paused['error'] == STORAGE_REASON
+    assert paused['next_index'] == len(kept) == paused['sent'] <= 3
+    assert done['status'] == 'completed' and done['sent'] == 12 and everything == list(range(12))

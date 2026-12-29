@@ -11,7 +11,9 @@ matched, last_index}` (counts only, never payloads), and at most every
 `EVENT_INTERVAL` an `attack.updated` progress event with the live rate.
 The workspace's scope is re-read with every write, so narrowing the scope
 takes effect while the attack runs. When the attack row is gone
-(deleted with its workspace), `gone` is set and the run stops.
+(deleted with its workspace), `gone` is set and the run stops. When a
+write fails, `lost` is the first request without a stored result and the
+run pauses there, so resuming sends again exactly what was not stored.
 """
 
 import asyncio
@@ -41,6 +43,7 @@ class ResultWriter:
         errors: Stored results with an error.
         matched: Stored results that matched.
         gone: The attack no longer exists.
+        lost: Lowest request index whose result could not be stored.
     """
 
     def __init__(
@@ -67,6 +70,7 @@ class ResultWriter:
         self.errors = attack['errors']
         self.matched = attack['matched']
         self.gone = False
+        self.lost: Optional[int] = None
 
     def start(self) -> None:
         """
@@ -132,7 +136,8 @@ class ResultWriter:
         rows, buffers = self._rows, self._buffers
         self._rows, self._buffers = [], []
 
-        if not rows or self.gone:
+        if not rows or self.gone or self.lost is not None:
+            self._lose(rows)
             self._release(buffers)
 
             return
@@ -153,7 +158,7 @@ class ResultWriter:
 
         except SQLAlchemyError:
             logger.exception('Writing %d results of attack %d failed', len(rows), self._attack['id'])
-            self.gone = True
+            self.lost = min(row['idx'] for row in rows)
 
             return
 
@@ -168,6 +173,14 @@ class ResultWriter:
         self._meter.add(len(rows))
 
         await self._announce(rows)
+
+    def _lose(self, rows: List[Dict[str, Any]]) -> None:
+        """
+        Remember rows that finished after a write had failed.
+        """
+
+        if self.lost is not None:
+            self.lost = min([self.lost, *(row['idx'] for row in rows)])
 
     async def _announce(self, rows: List[Dict[str, Any]]) -> None:
         """

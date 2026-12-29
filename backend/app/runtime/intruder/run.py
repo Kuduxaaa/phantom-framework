@@ -14,6 +14,7 @@ Stopping:
   written, and the attack resumes at the first request not issued;
 - cancel stops the issuer and abandons the requests in flight; results
   already finished are kept;
+- results that cannot be stored pause the attack at the first of them;
 - a stopping workstation does the same as cancel, then marks the attack
   paused at the lowest request not finished, never resuming it on its
   own.
@@ -52,6 +53,8 @@ from app.services.session_profile_service import SessionProfileService
 
 
 SHUTDOWN_REASON = 'Phantom stopped while the attack was running; resume it to continue'
+
+STORAGE_REASON = 'Paused because results could not be stored; free the disk or the database, then resume'
 
 ACTIONS = {'pause': 'paused', 'cancel': 'cancelled'}
 
@@ -224,6 +227,9 @@ class AttackRun:
                 if writer.gone:
                     self.stop('cancel')
 
+                elif writer.lost is not None and self.reason is None:
+                    self.stop('storage')
+
             except asyncio.CancelledError:
                 if exchange is not None and exchange.body is not None:
                     exchange.body.release()
@@ -333,11 +339,18 @@ class AttackRun:
         if writer.gone:
             return
 
+        if writer.lost is not None:
+            resume_at = min(resume_at, writer.lost)
+            self.reason = self.reason or 'storage'
+
         if self.reason is None:
             await self._record(AttackStatus.COMPLETED, [AttackStatus.RUNNING], 'completed', finished_at=now(), next_index=setup.attack['total'])
 
         elif self.reason == 'shutdown':
             await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=SHUTDOWN_REASON, next_index=resume_at)
+
+        elif self.reason == 'storage':
+            await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=STORAGE_REASON, next_index=resume_at)
 
         elif self.reason == 'auth':
             message = f'Paused after {self.auth_streak} answers in a row of {self.auth_status}: the session is not accepted. Renew it, then resume.'
