@@ -5,9 +5,11 @@ findings and reports instead of staying in the chat. An agent without the
 grant is told it cannot, and to write the vulnerability in its answer.
 """
 
+from types import SimpleNamespace
+
 from app.core.agents.permissions import GrantSet
 from app.core.agents.principal import Principal, PrincipalKind
-from app.services.providers.turns.framing import limits_text, system_text
+from app.services.providers.turns.framing import HISTORY_MESSAGES, history, limits_text, system_text
 
 
 def agent(grants: dict) -> Principal:
@@ -41,3 +43,27 @@ def test_an_agent_without_the_grant_is_told_to_write_it_in_the_answer() -> None:
 
     assert 'You cannot record findings' in limits
     assert 'write a confirmed vulnerability in your answer' in limits
+
+
+def said(sender: str, content: str) -> SimpleNamespace:
+    """
+    A stored text message from `sender`.
+    """
+
+    return SimpleNamespace(type='text', streaming=False, sender_kind=sender, content=content, refs=[], share_sensitive=False)
+
+
+def test_a_long_run_of_work_keeps_the_request_it_answers() -> None:
+    """
+    When the provider wrote more messages since the user last spoke than
+    the history holds, the user's request still opens the history instead
+    of the provider's text being dropped for want of a user message.
+    """
+
+    rows = [said('user', 'test the login form')] + [said('provider', f'step {number}') for number in range(HISTORY_MESSAGES + 5)] + [said('user', 'Please try again.')]
+
+    messages, _withheld = history(rows, agent({}))
+
+    assert messages[0].role == 'user' and messages[0].text == 'test the login form'
+    assert messages[-1].text == 'Please try again.'
+    assert messages[-2].text == f'step {HISTORY_MESSAGES + 4}'

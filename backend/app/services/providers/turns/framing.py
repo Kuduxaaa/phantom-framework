@@ -149,14 +149,20 @@ def user_text(message: AgentMessage, principal: Principal) -> Tuple[str, int]:
 def history(rows: List[AgentMessage], principal: Principal) -> Tuple[Tuple[ChatMessage, ...], int]:
     """
     The bounded conversation history: user and provider text only,
-    newest kept, starting with a user message.
+    newest kept, starting with a user message. When the kept part starts
+    with the provider's own text (a long run of work since the user last
+    spoke), the user message that work answers is put in front of it, so
+    the model never loses what it was asked to do.
     """
 
     picked: List[ChatMessage] = []
     used = 0
     withheld = 0
+    oldest = len(rows)
 
-    for row in reversed(rows):
+    for index in range(len(rows) - 1, -1, -1):
+        row = rows[index]
+
         if row.type != 'text' or row.streaming:
             continue
 
@@ -174,8 +180,17 @@ def history(rows: List[AgentMessage], principal: Principal) -> Tuple[Tuple[ChatM
 
         picked.append(message)
         used += len(message.text)
+        oldest = index
 
     picked.reverse()
+
+    if picked and picked[0].role != 'user':
+        asked = next((row for row in reversed(rows[:oldest]) if row.type == 'text' and row.sender_kind == 'user' and not row.streaming), None)
+
+        if asked is not None:
+            text, hidden = user_text(asked, principal)
+            withheld += hidden
+            picked.insert(0, ChatMessage('user', text[:HISTORY_CHARS]))
 
     while picked and picked[0].role != 'user':
         picked.pop(0)

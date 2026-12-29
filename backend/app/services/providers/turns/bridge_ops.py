@@ -143,14 +143,24 @@ class TurnBridge:
 
     async def history(self, conversation_id: int, limit: int = 120) -> List[AgentMessage]:
         """
-        The latest messages of a conversation, oldest first.
+        The latest text messages of a conversation, oldest first. Function
+        calls and their results are left out, so a long run of work does not
+        push what was said out of reach. When the oldest one is not the
+        user's, the user message before it is added in front.
         """
 
-        async with self.services() as bridge:
-            query = select(AgentMessage).where(AgentMessage.conversation_id == conversation_id).order_by(AgentMessage.seq.desc()).limit(limit)
-            rows = list((await bridge.messages.session.execute(query)).scalars().all())
+        said = (AgentMessage.conversation_id == conversation_id, AgentMessage.type == 'text')
 
-        return list(reversed(rows))
+        async with self.services() as bridge:
+            session = bridge.messages.session
+            query = select(AgentMessage).where(*said).order_by(AgentMessage.seq.desc()).limit(limit)
+            rows = list(reversed((await session.execute(query)).scalars().all()))
+
+            if rows and rows[0].sender_kind != 'user':
+                query = select(AgentMessage).where(*said, AgentMessage.sender_kind == 'user', AgentMessage.seq < rows[0].seq).order_by(AgentMessage.seq.desc()).limit(1)
+                rows = list((await session.execute(query)).scalars().all()) + rows
+
+        return rows
 
     async def context(self, principal: Principal, conversation_id: int) -> Tuple[Optional[dict], str]:
         """
