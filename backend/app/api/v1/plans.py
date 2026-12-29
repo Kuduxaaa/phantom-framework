@@ -15,7 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, status
 
 from app.api.deps import Plans
-from app.schemas.plan import DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlanRead
+from app.schemas.plan import AttackPathsRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -39,6 +39,26 @@ async def create_plan(payload: PlanCommit, plans: Plans) -> PlanRead:
     """
 
     return await plans.create(payload)
+
+
+@router.get('/playbooks', response_model=List[PlaybookRead])
+async def list_playbooks(plans: Plans) -> List[PlaybookRead]:
+    """
+    The methodology playbooks: ready-to-commit plan templates for common
+    engagements (web application, API, external network).
+    """
+
+    return await plans.playbooks()
+
+
+@router.post('/from-playbook', response_model=PlanRead, status_code=status.HTTP_201_CREATED)
+async def create_from_playbook(payload: PlaybookCommit, plans: Plans) -> PlanRead:
+    """
+    Commit a new plan from a playbook's objectives, then replan as the
+    operation learns.
+    """
+
+    return await plans.from_playbook(payload)
 
 
 @router.get('/{plan_id}', response_model=PlanRead)
@@ -82,6 +102,28 @@ async def dispatch(plan_id: int, payload: DispatchRequest, plans: Plans) -> Disp
     """
 
     return await plans.dispatch(plan_id, payload)
+
+
+@router.get('/{plan_id}/attack-paths', response_model=AttackPathsRead)
+async def attack_paths(plan_id: int, plans: Plans) -> AttackPathsRead:
+    """
+    The attack paths the plan composes: the chains of two or more proven
+    objectives linked by a carried fact or an explicit prerequisite,
+    longest first, each link with its evidence and the facts it received.
+    """
+
+    return await plans.attack_paths(plan_id)
+
+
+@router.get('/{plan_id}/coverage', response_model=CoverageRead)
+async def coverage(plan_id: int, plans: Plans) -> CoverageRead:
+    """
+    Kill-chain coverage: the MITRE ATT&CK tactics in kill-chain order, each
+    proven, attempted, planned or absent from the plan, so the gaps in the
+    chain are visible.
+    """
+
+    return await plans.coverage(plan_id)
 
 
 @router.put('/{plan_id}/objectives/{obj_key}', response_model=PlanRead)

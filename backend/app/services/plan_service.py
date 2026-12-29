@@ -29,16 +29,26 @@ from app.core.plan import (
     Prereqs,
     Status,
     invalidate_fact,
+    attack_paths,
+    coverage,
+    normalize,
     ordered_frontier,
     prereqs_satisfied,
     ready_frontier,
     resolved_inputs,
     validate,
 )
+from app.core.plan import killchain, playbooks
+from app.core.plan.playbooks import Playbook
 from app.models import OperationPlan, PlanFact, PlanObjective
 from app.repositories import OperationPlanRepository
 from app.schemas.plan import (
+    AttackPath,
+    AttackPathLink,
+    AttackPathsRead,
+    CoverageRead,
     DispatchRead,
+    TacticCoverageRead,
     DispatchRequest,
     FactRecord,
     FactRevoke,
@@ -47,6 +57,8 @@ from app.schemas.plan import (
     ObjectiveSpec,
     ObjectiveUpdate,
     PlanCommit,
+    PlaybookCommit,
+    PlaybookRead,
     PlanRead,
 )
 from app.services.base import BaseService
@@ -113,6 +125,103 @@ class PlanService(BaseService):
             plan_id = plan.id,
             revision = plan.revision,
             ready = [self._brief(core, rows[key]) for key in ordered_frontier(core)],
+        )
+
+    async def attack_paths(self, plan_id: int) -> AttackPathsRead:
+        """
+        The attack paths the plan composes: the chains of two or more proven
+        objectives linked by a carried fact or an explicit prerequisite,
+        longest first, each link with its evidence and the facts it received.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+        """
+
+        plan = await self._load(plan_id)
+
+        chains = attack_paths(self._core(plan))
+
+        return AttackPathsRead(
+            plan_id = plan.id,
+            paths = [
+                AttackPath(
+                    length = len(chain),
+                    terminal = chain[-1].objective,
+                    links = [AttackPathLink(objective=link.objective, title=link.title, outcome=link.outcome, evidence_path=link.evidence_path, via_facts=list(link.via_facts)) for link in chain],
+                )
+                for chain in chains
+            ],
+        )
+
+    async def coverage(self, plan_id: int) -> CoverageRead:
+        """
+        Kill-chain coverage: the MITRE ATT&CK tactics in kill-chain order,
+        each proven, attempted, planned or absent from the plan's
+        objectives, with a bucket for objectives whose phase names none.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+        """
+
+        plan = await self._load(plan_id)
+        tactics, untagged = coverage(self._core(plan))
+
+        def read(entry) -> TacticCoverageRead:
+            return TacticCoverageRead(
+                tactic = entry.tactic,
+                title = entry.title,
+                status = entry.status,
+                total = entry.total,
+                proven = entry.proven,
+                attempted = entry.attempted,
+                pending = entry.pending,
+                objectives = list(entry.objectives),
+            )
+
+        return CoverageRead(plan_id=plan.id, tactics=[read(entry) for entry in tactics], untagged=read(untagged))
+
+    # -- playbooks -----------------------------------------------------------
+
+    async def playbooks(self) -> List[PlaybookRead]:
+        """
+        The methodology playbooks: ready-to-commit plan templates for
+        common engagements.
+        """
+
+        return [self._playbook_read(playbook) for playbook in playbooks.all_playbooks()]
+
+    async def from_playbook(self, data: PlaybookCommit) -> PlanRead:
+        """
+        Commit a new plan from a playbook's objectives.
+
+        Raises:
+            NotFoundError: If the playbook id is unknown.
+        """
+
+        playbook = playbooks.get(data.playbook)
+
+        if playbook is None:
+            raise NotFoundError('Playbook', data.playbook)
+
+        specs = [ObjectiveSpec(**objective) for objective in playbook.objectives]
+
+        return await self.create(PlanCommit(objectives=specs, goal=data.goal, conversation_id=data.conversation_id, target_id=data.target_id))
+
+    def _playbook_read(self, playbook: Playbook) -> PlaybookRead:
+        seen: List[str] = []
+
+        for objective in playbook.objectives:
+            tactic = normalize(objective['phase'])
+
+            if tactic and tactic not in seen:
+                seen.append(tactic)
+
+        return PlaybookRead(
+            id = playbook.id,
+            title = playbook.title,
+            description = playbook.description,
+            objective_count = len(playbook.objectives),
+            phases = [tactic for tactic in killchain.ORDER if tactic in seen],
         )
 
     # -- commit and replan ---------------------------------------------------
