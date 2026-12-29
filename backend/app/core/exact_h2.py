@@ -155,7 +155,7 @@ class Http2Exchange:
             if kind == 'data':
                 data, size = value
                 feed(data)
-                await self._endpoint.acknowledge(self._stream.id, size)
+                await self._endpoint.acknowledge(self._stream, size)
 
             elif kind == 'trailers':
                 trailers = split(value)[1]
