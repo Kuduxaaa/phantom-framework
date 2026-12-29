@@ -205,6 +205,21 @@ async def decided(sender: LoopbackSender, proof: Proof) -> Tuple[Optional[str], 
     return proving.problem, proving.caveats
 
 
+def caller(oob: OobStore, token: str) -> Callable[[float], None]:
+    """
+    Lets a case's application, which runs in a thread of its own, reach
+    the callback address.
+    """
+
+    loop = asyncio.get_running_loop()
+
+    def call_back(delay: float) -> None:
+        reached = Interaction(token=token, protocol='http', method='GET', path='/', headers=(), body='', remote='127.0.0.1', at=time.time())
+        loop.call_soon_threadsafe(loop.call_later, delay, oob.record, reached)
+
+    return call_back
+
+
 async def judged(case: ProofCase) -> Decision:
     """
     Put one case through the gate.
@@ -212,13 +227,8 @@ async def judged(case: ProofCase) -> Decision:
 
     oob = OobStore('http://callbacks.test')
     token = oob.mint(case.name)
-    loop = asyncio.get_running_loop()
 
-    def call_back(delay: float) -> None:
-        reached = Interaction(token=token, protocol='http', method='GET', path='/', headers=(), body='', remote='127.0.0.1', at=time.time())
-        loop.call_soon_threadsafe(loop.call_later, delay, oob.record, reached)
-
-    with serving(case.name, 'real' if case.real else 'unreal', case.app(Outside(call_back))) as served:
+    with serving(case.name, 'real' if case.real else 'unreal', case.app(Outside(caller(oob, token)))) as served:
         started = time.monotonic()
 
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15), cookie_jar=aiohttp.DummyCookieJar()) as http:
