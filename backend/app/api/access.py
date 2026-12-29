@@ -6,7 +6,8 @@ the realtime socket must prove it knows the token: by the session
 cookie the sign-in route sets (HttpOnly, SameSite=Strict), or by
 `Authorization: Bearer <token>` from scripts. The cookie holds an HMAC of
 the token, never the token itself. Sign-in, its status and the health
-check stay open; `/mcp` keeps its own agent-token authentication. With no
+check stay open; `/mcp` and the Bridge keep their own agent-token
+authentication, so there an agent needs only its own token. With no
 token configured no sign-in is asked: the workstation is meant for loopback,
 and the launcher refuses a non-loopback address without a token.
 """
@@ -53,6 +54,14 @@ def cookie_of(header: Optional[str]) -> Optional[str]:
             return value
 
     return None
+
+
+def carries_agent_token(scope: Scope) -> bool:
+    """
+    Whether a request presents an agent token, valid or not.
+    """
+
+    return any(key.lower() == b'authorization' and value.strip().lower().startswith(b'bearer ' + PREFIX.encode()) for key, value in scope.get('headers', []))
 
 
 class Attempts:
@@ -103,6 +112,9 @@ class AccessGuard:
         if self.token is None or not path.startswith(self.prefix) or path in self.open_paths or path.startswith(self.open_prefixes):
             return True
 
+        if scope['type'] == 'http' and self.for_agents(path) and carries_agent_token(scope):
+            return True
+
         headers = {key.decode('latin-1').lower(): value.decode('latin-1') for key, value in scope.get('headers', [])}
         bearer = headers.get('authorization', '')
 
@@ -125,10 +137,14 @@ class AccessGuard:
         if not path.startswith(self.prefix) or path.startswith(self.open_prefixes):
             return False
 
-        if any(path.rstrip('/') == allowed.rstrip('/') or (allowed.endswith('/') and path.startswith(allowed)) for allowed in self.agent_paths):
-            return False
+        return not self.for_agents(path) and carries_agent_token(scope)
 
-        return any(key.lower() == b'authorization' and value.strip().lower().startswith(b'bearer ' + PREFIX.encode()) for key, value in scope.get('headers', []))
+    def for_agents(self, path: str) -> bool:
+        """
+        Whether the routes of a path authenticate agent tokens themselves.
+        """
+
+        return any(path.rstrip('/') == allowed.rstrip('/') or (allowed.endswith('/') and path.startswith(allowed)) for allowed in self.agent_paths)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope['type'] == 'http' and self.names_agent(scope):
