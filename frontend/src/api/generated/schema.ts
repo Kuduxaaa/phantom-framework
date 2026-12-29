@@ -460,6 +460,7 @@ export interface AttackCreate {
 export interface AttackPath {
   length: number
   terminal: string
+  severity?: string | null
   links?: AttackPathLink[]
 }
 
@@ -468,6 +469,8 @@ export interface AttackPathLink {
   title: string
   outcome: string
   evidence_path: string
+  severity?: string | null
+  tactic?: string | null
   via_facts?: string[]
 }
 
@@ -2901,6 +2904,7 @@ export interface ObjectiveRead {
   produces_fact_ids?: string[]
   status: Status
   outcome?: Outcome | null
+  severity?: string | null
   evidence_path?: string | null
   blocked_reason?: string | null
 }
@@ -2918,6 +2922,7 @@ export interface ObjectiveSpec {
 export interface ObjectiveUpdate {
   status: Status
   outcome?: Outcome | null
+  severity?: 'info' | 'low' | 'medium' | 'high' | 'critical' | null
   evidence_path?: string | null
   blocked_reason?: string | null
   expected_revision: number

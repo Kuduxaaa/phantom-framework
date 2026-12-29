@@ -82,6 +82,7 @@ class Objective:
     priority:          int = 0
     status:            Status = Status.PENDING
     outcome:           Optional[Outcome] = None
+    severity:          Optional[str] = None
     evidence_path:     Optional[str] = None
     blocked_reason:    Optional[str] = None
 

@@ -93,6 +93,14 @@ extracted credentials → authenticated IDOR is shown composing into a
 higher-severity outcome, with per-link proof. Read it with `plan_attack_paths`
 or `GET /operation-plans/{id}/attack-paths`.
 
+Each path also composes a **severity**: the worst severity among its links,
+raised one level (capped at critical) when the chain crosses three or more
+ATT&CK tactics — because a long cross-tactic chain is worse than its worst
+single step. A link's severity is the one recorded when the objective
+completed (`severity` on the completion), so three chained mediums that reach
+across recon, initial access and lateral movement surface as a critical path,
+not three separate mediums.
+
 ## Progress and the finish gate
 
 An operator that dispatches the ready frontier in a loop needs to know when to

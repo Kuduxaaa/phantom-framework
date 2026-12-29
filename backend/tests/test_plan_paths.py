@@ -5,7 +5,7 @@ findings and objectives-met are links; a lone finding is not a path, and a
 revoked fact breaks the link it carried.
 """
 
-from app.core.plan import Fact, Objective, Outcome, Plan, Prereqs, Status, attack_paths
+from app.core.plan import Fact, Objective, Outcome, Plan, Prereqs, Status, attack_paths, composite_severity
 
 
 def proven(key: str, outcome: Outcome = Outcome.FINDING, **kwargs) -> Objective:
@@ -83,3 +83,40 @@ def test_the_longest_chain_comes_first() -> None:
 
     assert [link.objective for link in paths[0]] == ['a', 'b', 'c']
     assert ['x', 'y'] in [[link.objective for link in chain] for chain in paths]
+
+
+def test_composite_severity_is_the_worst_link() -> None:
+    plan = Plan(
+        [
+            proven('a', produces_fact_ids=('f1',), severity='low', phase='reconnaissance'),
+            proven('b', prereqs=Prereqs(required_fact_ids=('f1',)), severity='high', phase='credential-access'),
+        ],
+        facts=[Fact('f1', 'a', '/workspace/f1.json')],
+    )
+
+    chain = attack_paths(plan)[0]
+    assert chain[1].severity == 'high'
+    assert composite_severity(chain) == 'high'  # two tactics only: no bump
+
+
+def test_a_cross_tactic_chain_raises_severity_one_level() -> None:
+    plan = Plan(
+        [
+            proven('a', produces_fact_ids=('f1',), severity='medium', phase='reconnaissance'),
+            proven('b', prereqs=Prereqs(required_fact_ids=('f1',)), produces_fact_ids=('f2',), severity='high', phase='initial-access'),
+            proven('c', prereqs=Prereqs(required_fact_ids=('f2',)), severity='medium', phase='lateral-movement'),
+        ],
+        facts=[Fact('f1', 'a', '/workspace/f1.json'), Fact('f2', 'b', '/workspace/f2.json')],
+    )
+
+    # Three distinct tactics: worst link high, raised to critical.
+    assert composite_severity(attack_paths(plan)[0]) == 'critical'
+
+
+def test_composite_severity_is_none_without_graded_links() -> None:
+    plan = Plan(
+        [proven('a', produces_fact_ids=('f1',)), proven('b', prereqs=Prereqs(required_fact_ids=('f1',)))],
+        facts=[Fact('f1', 'a', '/workspace/f1.json')],
+    )
+
+    assert composite_severity(attack_paths(plan)[0]) is None

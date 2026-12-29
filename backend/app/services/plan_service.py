@@ -31,6 +31,7 @@ from app.core.plan import (
     invalidate_fact,
     assess,
     attack_paths,
+    composite_severity,
     coverage,
     normalize,
     ordered_frontier,
@@ -150,7 +151,8 @@ class PlanService(BaseService):
                 AttackPath(
                     length = len(chain),
                     terminal = chain[-1].objective,
-                    links = [AttackPathLink(objective=link.objective, title=link.title, outcome=link.outcome, evidence_path=link.evidence_path, via_facts=list(link.via_facts)) for link in chain],
+                    severity = composite_severity(chain),
+                    links = [AttackPathLink(objective=link.objective, title=link.title, outcome=link.outcome, evidence_path=link.evidence_path, severity=link.severity, tactic=link.tactic, via_facts=list(link.via_facts)) for link in chain],
                 )
                 for chain in chains
             ],
@@ -591,6 +593,7 @@ class PlanService(BaseService):
 
             row.status = Status.COMPLETED.value
             row.outcome = data.outcome.value
+            row.severity = data.severity if data.outcome in (Outcome.FINDING, Outcome.OBJECTIVE_MET) else None
             row.evidence_path = data.evidence_path
             row.blocked_reason = None
 
@@ -680,6 +683,7 @@ class PlanService(BaseService):
             priority=row.priority,
             status=Status(row.status),
             outcome=Outcome(row.outcome) if row.outcome else None,
+            severity=row.severity,
             evidence_path=row.evidence_path,
             blocked_reason=row.blocked_reason,
         )

@@ -14,9 +14,10 @@ Everything here is pure: it derives paths from the plan and never mutates.
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from app.core.plan.graph import Objective, Outcome, Plan, Status, by_id
+from app.core.plan.killchain import normalize
 
 
 PROVEN = frozenset({Outcome.FINDING, Outcome.OBJECTIVE_MET})
@@ -24,6 +25,14 @@ PROVEN = frozenset({Outcome.FINDING, Outcome.OBJECTIVE_MET})
 
 MAX_PATHS = 50
 """Upper bound on enumerated paths, so a dense graph cannot blow up."""
+
+SEVERITY_ORDER = ('info', 'low', 'medium', 'high', 'critical')
+"""Severity names low to high; a path's severity is one of these or None."""
+
+_RANK = {name: index for index, name in enumerate(SEVERITY_ORDER)}
+
+CROSS_TACTIC_BUMP = 3
+"""A path crossing this many ATT&CK tactics is one severity level worse."""
 
 
 @dataclass(frozen=True)
@@ -38,6 +47,31 @@ class Link:
     outcome:       str
     evidence_path: str
     via_facts:     Tuple[str, ...] = ()
+    severity:      Optional[str] = None
+    tactic:        Optional[str] = None
+
+
+def composite_severity(links: List[Link]) -> Optional[str]:
+    """
+    The severity a chain composes: the worst severity among its links,
+    raised one level (capped at critical) when the chain crosses
+    ``CROSS_TACTIC_BUMP`` or more distinct ATT&CK tactics — because a long
+    cross-tactic chain is worse than its worst single step. None when no
+    link carries a severity.
+    """
+
+    graded = [link for link in links if link.severity in _RANK]
+
+    if not graded:
+        return None
+
+    rank = max(_RANK[link.severity] for link in graded)
+    tactics = {link.tactic for link in graded if link.tactic}
+
+    if len(tactics) >= CROSS_TACTIC_BUMP:
+        rank = min(len(SEVERITY_ORDER) - 1, rank + 1)
+
+    return SEVERITY_ORDER[rank]
 
 
 def _proven(objective: Objective) -> bool:
@@ -130,7 +164,7 @@ def attack_paths(plan: Plan) -> List[List[Link]]:
         walk(start, (), [], set())
 
     chains = [
-        [Link(objective=key, title=nodes[key].title, outcome=nodes[key].outcome.value, evidence_path=nodes[key].evidence_path or '', via_facts=carried) for key, carried in trail]
+        [Link(objective=key, title=nodes[key].title, outcome=nodes[key].outcome.value, evidence_path=nodes[key].evidence_path or '', via_facts=carried, severity=nodes[key].severity, tactic=normalize(nodes[key].phase)) for key, carried in trail]
         for trail in paths
     ]
 

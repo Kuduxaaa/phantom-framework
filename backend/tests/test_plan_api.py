@@ -103,10 +103,10 @@ def test_attack_paths_compose_the_chain(client: TestClient, workspace: dict) -> 
 
     # Prove both links and carry the fact between them.
     client.put(f'{BASE}/{plan_id}/objectives/sqli', json={'status': 'active', 'expected_revision': 1}).raise_for_status()
-    client.put(f'{BASE}/{plan_id}/objectives/sqli', json={'status': 'completed', 'outcome': 'finding', 'evidence_path': '/workspace/sqli.json', 'expected_revision': 2}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/sqli', json={'status': 'completed', 'outcome': 'finding', 'severity': 'medium', 'evidence_path': '/workspace/sqli.json', 'expected_revision': 2}).raise_for_status()
     client.post(f'{BASE}/{plan_id}/facts', json={'fact_key': 'creds', 'producer_key': 'sqli', 'evidence_path': '/workspace/creds.json', 'expected_revision': 3}).raise_for_status()
     client.put(f'{BASE}/{plan_id}/objectives/idor', json={'status': 'active', 'expected_revision': 4}).raise_for_status()
-    client.put(f'{BASE}/{plan_id}/objectives/idor', json={'status': 'completed', 'outcome': 'finding', 'evidence_path': '/workspace/idor.json', 'expected_revision': 5}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/idor', json={'status': 'completed', 'outcome': 'finding', 'severity': 'high', 'evidence_path': '/workspace/idor.json', 'expected_revision': 5}).raise_for_status()
 
     paths = client.get(f'{BASE}/{plan_id}/attack-paths')
     assert paths.status_code == 200
@@ -118,6 +118,8 @@ def test_attack_paths_compose_the_chain(client: TestClient, workspace: dict) -> 
     assert chain['terminal'] == 'idor'
     assert [link['objective'] for link in chain['links']] == ['sqli', 'idor']
     assert chain['links'][1]['via_facts'] == ['creds']
+    assert chain['links'][1]['severity'] == 'high'
+    assert chain['severity'] == 'high'  # worst link; only two tactics, so no cross-tactic bump
 
 
 def test_progress_is_the_finish_gate(client: TestClient, workspace: dict) -> None:
