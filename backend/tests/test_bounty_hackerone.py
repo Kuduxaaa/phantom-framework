@@ -10,6 +10,7 @@ and snapshot diffs say when scope widened.
 import asyncio
 import base64
 
+import httpx
 import pytest
 
 from app.core.bounty.diff import scope_diff
@@ -124,3 +125,18 @@ def test_diffs_say_when_scope_widened() -> None:
 
     assert opened['changed'][0]['fields'] == {'in_scope': [False, True]} and opened['widened'] is True
     assert scope_diff(before, [*before, {'provider_id': '3', 'identifier': 'c.test', 'in_scope': True}])['widened'] is True
+
+
+def test_an_answer_that_is_not_an_object_is_a_changed_api() -> None:
+    async def go():
+        provider = HackerOneProvider('alice', 'secret-token', transport=httpx.MockTransport(lambda request: httpx.Response(200, json=[])), sleep=no_wait)
+
+        try:
+            await provider.programs()
+        finally:
+            await provider.close()
+
+    with pytest.raises(ProviderError) as raised:
+        run(go())
+
+    assert raised.value.code == 'api_changed'
