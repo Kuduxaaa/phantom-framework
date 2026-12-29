@@ -9,6 +9,7 @@ use a loopback server; nothing else reaches a network.
 import asyncio
 import socket
 
+import httpx
 import pytest
 
 from app.agents.providers.transport import GuardedBackend, guarded_client
@@ -264,3 +265,20 @@ def test_changing_a_local_port_needs_a_new_confirmation(client):
     same = client.patch(f'{PROVIDERS}/{created["id"]}', json={'base_url': 'http://127.0.0.1:1235/api/v1'})
 
     assert same.status_code == 200
+
+
+def test_a_host_that_does_not_resolve_is_a_connection_error():
+    """
+    The resolver's own error is an OSError that no caller of an HTTP
+    client expects.
+    """
+
+    async def missing(host: str, port: int) -> list:
+        raise socket.gaierror(socket.EAI_NONAME, 'Name or service not known')
+
+    async def ask() -> None:
+        async with guarded_client('https://tracker.example.test', REMOTE, 5, missing) as http:
+            await http.get('https://tracker.example.test/')
+
+    with pytest.raises(httpx.ConnectError, match='did not resolve'):
+        asyncio.run(ask())
