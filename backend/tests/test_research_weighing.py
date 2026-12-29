@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from app.bench import proof_cases, proof_cases_independent, proof_cases_second
+from app.bench import proof_cases, proof_cases_independent, proof_cases_second, proof_cases_third
 from app.bench.proofing import Decision, ProofCard, run_proofs
 from app.core.oob import Interaction, OobStore
 from app.core.research.functions import Extractor, Proof, Request
@@ -124,11 +124,12 @@ def test_the_gate_keeps_its_numbers() -> None:
     wrong about what the answer means, which only the second look can see.
     """
 
-    card = run_proofs([*proof_cases.CASES, *proof_cases_independent.CASES, *proof_cases_second.CASES])
+    card = run_proofs([*proof_cases.CASES, *proof_cases_independent.CASES, *proof_cases_second.CASES, *proof_cases_third.CASES])
 
     assert [item.name for item in card.decisions if item.real and not item.accepted] == []
     assert {item.name for item in card.decisions if not item.real and item.firm} == {
         'query-language', 'digits-kept', 'article-named-hosts', 'server-without-database', 'only-for-the-sender', 'shared-on-purpose', 'own-dashboard', 'front-page-for-all',
+        'sum-in-the-search', 'sixth-of-five', 'inside-the-text-area', 'only-a-quote', 'not-an-address', 'taken-for-a-guest', 'kept-for-yourself', 'long-text-long-wait',
     }
 
 

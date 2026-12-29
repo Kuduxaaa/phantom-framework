@@ -21,7 +21,7 @@ from typing import List
 from app.bench.proofing import render, run_proofs
 
 
-SETS = ('proof_cases', 'proof_cases_independent', 'proof_cases_second')
+SETS = ('proof_cases', 'proof_cases_independent', 'proof_cases_second', 'proof_cases_third')
 
 
 def main(argv: List[str]) -> int:
