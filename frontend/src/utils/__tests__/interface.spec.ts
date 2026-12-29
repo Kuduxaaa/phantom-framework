@@ -60,6 +60,12 @@ describe('the interface keeps to its rules', () => {
     expect(breaking(/backdrop-filter:|filter:\s*blur/g)).toEqual([])
   })
 
+  it('has no colours written into utility classes', () => {
+    const found = COMPONENTS.flatMap(({ path, text }) => [...text.matchAll(/[a-z]+-\[[^\]\s]*(?:rgba?\(|#[0-9a-f]{3,8})[^\]\s]*\]/g)].map((match) => `${path}: ${match[0]}`))
+
+    expect(found).toEqual([])
+  })
+
   it('uses only tokens that exist', () => {
     const known = new Set(FILES.flatMap(({ text }) => [...text.matchAll(/(--[a-z][\w-]*)['"]?\s*:/g)].map((match) => match[1])))
 

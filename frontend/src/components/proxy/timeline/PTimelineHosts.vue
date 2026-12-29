@@ -89,4 +89,14 @@ defineProps<Props>()
 .p-timeline-hosts__num.is-err {
   color: var(--err);
 }
+
+@media (max-width: 639.98px) {
+  .p-timeline-hosts__row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .p-timeline-hosts__meter {
+    display: none;
+  }
+}
 </style>

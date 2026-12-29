@@ -28,6 +28,10 @@
   color: var(--fg-faint);
 }
 
+.p-asset-table__span {
+  display: contents;
+}
+
 .p-asset-table__site {
   display: flex;
   align-items: center;

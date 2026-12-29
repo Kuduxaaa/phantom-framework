@@ -44,6 +44,10 @@
   color: var(--warn);
 }
 
+.p-file-row__cell {
+  display: contents;
+}
+
 .p-file-row__box {
   position: absolute;
   inset: 0;

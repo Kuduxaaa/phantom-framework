@@ -102,7 +102,7 @@
 }
 
 .p-scope-row.is-idle {
-  opacity: 0.88;
+  --fg: var(--fg-muted);
 }
 
 .p-scope-row__line {

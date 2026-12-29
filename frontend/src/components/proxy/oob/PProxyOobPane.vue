@@ -304,9 +304,6 @@ function time(value: string): string {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
 }
 
 .p-oob__setup h2 {

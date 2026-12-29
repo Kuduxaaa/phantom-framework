@@ -106,6 +106,10 @@
   color: var(--fg-muted);
 }
 
+.p-file-browser__table {
+  display: contents;
+}
+
 .p-file-browser__list {
   display: flex;
   flex-direction: column;

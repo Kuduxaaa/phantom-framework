@@ -231,4 +231,19 @@ defineExpose({ edit })
 .p-payrow__source.is-flow {
   color: var(--fg);
 }
+
+@media (max-width: 639.98px) {
+  .p-payrow {
+    gap: 8px;
+    padding-right: 8px;
+  }
+
+  .p-payrow__number {
+    width: 32px;
+  }
+
+  .p-payrow__copy {
+    display: none;
+  }
+}
 </style>
