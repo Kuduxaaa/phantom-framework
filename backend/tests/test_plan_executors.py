@@ -9,7 +9,7 @@ import json
 
 from pathlib import Path
 
-from app.core.plan import Objective, Plan, Prereqs, drive, header_scan
+from app.core.plan import Objective, Plan, Prereqs, access_probe, drive, header_scan
 
 
 def obj(key: str, **prereqs) -> Objective:
@@ -60,3 +60,40 @@ def test_the_dispatcher_drives_the_real_header_scanner(tmp_path: Path) -> None:
 
     # The engagement's severity rolls up from the proven finding.
     assert result.progress.severity == 'medium'
+
+
+def test_the_dispatcher_proves_idor_with_the_real_access_judge(tmp_path: Path) -> None:
+    owner_order = b'{"order_id": 4021, "buyer_name": "Alice Brown", "buyer_email": "alice@example.com", "shipping_address": "14 Elm St", "total": 42.50}'
+    json_headers = {'content-type': 'application/json'}
+
+    cases = {
+        # A second identity requests /orders/4021 and is served the owner's record.
+        'bola': {
+            'resource': 'GET /orders/4021',
+            'owner': {'status': 200, 'headers': json_headers, 'body': owner_order},
+            'other': {'status': 200, 'headers': json_headers, 'body': owner_order},
+        },
+        # A properly scoped endpoint: the second identity gets its own order.
+        'scoped': {
+            'resource': 'GET /orders/9988',
+            'owner': {'status': 200, 'headers': json_headers, 'body': owner_order},
+            'other': {'status': 200, 'headers': json_headers,
+                      'body': b'{"order_id": 9988, "buyer_name": "Carol Diaz", "buyer_email": "carol@example.com", "shipping_address": "2 Oak Ave", "total": 7.00}'},
+        },
+    }
+
+    plan = Plan([obj('bola'), obj('scoped')])
+    result = drive(plan, access_probe(cases, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+
+    # The cross-identity exposure is a proven high finding.
+    assert by_id['bola'].outcome.value == 'finding'
+    assert by_id['bola'].severity == 'high'
+    verdict = json.loads(Path(by_id['bola'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['verdict'] == 'same'  # the real judge decided the other identity got the owner's data
+
+    # The scoped endpoint is clean under the same real judge.
+    assert by_id['scoped'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'scoped.json').exists()

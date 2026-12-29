@@ -130,11 +130,16 @@ detector (`app.core.scanners.headers`) on a target's captured response,
 writes the issues it finds to the engagement workspace as the objective's
 evidence, and returns a finding carrying the worst issue's severity — so a
 weak target completes as a proven medium finding and a hardened one as a clean
-no-finding, decided by the same detector the scanner uses. The dispatcher
-driving this real detector end to end is covered by
-`tests/test_plan_executors.py`. Further bindings — recon, the injection
-scanners, the access-check judge — follow the same shape, and an LLM agent is
-itself just an executor that chooses its own tools.
+no-finding, decided by the same detector the scanner uses. `access_probe` is
+the second: it drives the real access judge (`app.core.access.judge`) across
+two identities, so an objective that replays a resource as another account
+completes as a proven high IDOR / BOLA finding when that account received the
+owner's own data, and as a clean no-finding when the endpoint is scoped — the
+top paid bug-bounty class, run inside the same gated, chained loop as every
+other objective. The dispatcher driving both real tools end to end is covered
+by `tests/test_plan_executors.py`. Further bindings — recon, the injection
+scanners — follow the same shape, and an LLM agent is itself just an executor
+that chooses its own tools.
 
 ## Parallel dispatch
 

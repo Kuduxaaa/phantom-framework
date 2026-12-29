@@ -20,6 +20,8 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from app.core.access.content import Answer, read_content
+from app.core.access.judge import judge
 from app.core.plan.dispatcher import Executor, StepResult
 from app.core.plan.graph import Objective, Outcome
 from app.core.plan.paths import SEVERITY_ORDER
@@ -81,5 +83,83 @@ def header_scan(
         path.write_text(json.dumps(issues, indent=2), encoding='utf-8')
 
         return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=_worst(issues))
+
+    return execute
+
+
+def _answer(response: Dict) -> Answer:
+    """
+    A captured response — ``{'status', 'headers', 'body'}`` — as an `Answer`.
+    """
+
+    body = response.get('body', b'')
+    body = body if isinstance(body, bytes) else str(body).encode('utf-8')
+
+    return Answer(
+        status  = response.get('status'),
+        headers = list((response.get('headers') or {}).items()),
+        body    = body,
+        size    = len(body),
+    )
+
+
+def access_probe(
+    cases:        Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that proves broken object-level authorization (IDOR / BOLA)
+    across two identities.
+
+    For each objective it replays the resource as a second identity and asks
+    Phantom's real access judge (`app.core.access.judge.judge`) whether that
+    identity received the owner's own data. When it did — the judge returns
+    ``same`` and the owner's answer held personal data — the objective is a
+    high finding, with the judge's verdict written to the workspace as its
+    evidence; when the second identity got its own or was refused, it is a
+    clean no-finding. An objective with no case in the map is a no-finding, so
+    the dispatcher does not stall on work this executor cannot run.
+
+    Args:
+        cases: Each objective id mapped to a case — ``{'resource', 'owner',
+            'other'}`` — where ``owner`` and ``other`` are the captured
+            responses (``{'status', 'headers', 'body'}``) the owner and a
+            second identity got for the same resource.
+        evidence_dir: The workspace directory the verdicts are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        case = cases.get(objective.id)
+
+        if case is None:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        owner_answer = _answer(case['owner'])
+        owner        = read_content(owner_answer)
+        other_answer = _answer(case['other'])
+        other        = read_content(other_answer)
+
+        verdict = judge(owner_answer, owner, other_answer, other)
+
+        exposed = verdict.verdict == 'same' and owner.personal
+
+        if not exposed:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'resource':   case.get('resource', objective.id),
+            'verdict':    verdict.verdict,
+            'reason':     verdict.reason,
+            'similarity': verdict.similarity,
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
 
     return execute
