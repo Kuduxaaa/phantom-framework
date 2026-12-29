@@ -8,9 +8,9 @@ Re-encrypt every stored secret with the current configuration key
 Every value encrypted at rest is decrypted with whichever key (the
 current one or a previous one) encrypted it and written again with the
 current key, in one transaction: provider API keys and other encrypted
-settings, bug bounty tokens, session accounts, tracker tokens, webhook
-secrets, SMTP passwords and Splunk tokens, passive provider keys and
-the upstream proxy password. Nothing is written when any value cannot be
+settings, bug bounty tokens, session accounts, tracker, Slack and Linear
+tokens, webhook secrets, SMTP passwords and Splunk tokens, passive
+provider keys and the upstream proxy password. Nothing is written when any value cannot be
 decrypted with the keys given; the script says which. Afterwards the old
 keys can be removed from PHANTOM_CONFIG_KEY_PREVIOUS. `--check` only
 reports what would be rotated.
@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.database import build_engine
 from app.models import AppSetting, SystemConfig
 from app.models.bounty import BountyAccount
+from app.models.integration import Integration
 from app.models.session_profile import SessionProfile
 from app.models.tracker import Tracker
 from app.models.webhook import Webhook
@@ -42,6 +43,7 @@ COLUMNS: List[Tuple[Any, str, Callable[[Any], bool]]] = [
     (SystemConfig, 'value', lambda row: bool(row.is_encrypted)),
     (BountyAccount, 'secret', lambda row: True),
     (SessionProfile, 'secrets', lambda row: True),
+    (Integration, 'secrets', lambda row: True),
     (Tracker, 'token', lambda row: True),
     (Webhook, 'secret', lambda row: True),
     (Webhook, 'smtp_password', lambda row: True),
