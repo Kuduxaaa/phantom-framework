@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section v-if="!compact || items.length" class="p-object-notes" :class="{ 'is-compact': compact }" aria-label="Notes">
+  <section v-if="!compact || items.length" class="p-object-notes" aria-label="Notes">
     <header>
       <span>Notes</span>
       <button type="button" @click="create"><PIcon name="plus" :size="13" /> New note</button>
@@ -107,10 +107,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.p-object-notes.is-compact {
-  padding: 0 4px;
-}
-
 .p-object-notes header {
   display: flex;
   align-items: center;
@@ -126,6 +122,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 5px;
   height: 24px;
+  margin-right: -8px;
   padding: 0 8px;
   border-radius: var(--r-1);
   font-size: var(--t-sm);
@@ -150,7 +147,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 0;
+  margin: 0 -8px;
   padding: 0;
   list-style: none;
 }
