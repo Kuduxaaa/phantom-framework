@@ -2618,7 +2618,7 @@ export interface LoginRead {
 }
 
 export interface LoginRecipe {
-  steps?: LoginStep[]
+  steps: LoginStep[]
   apply?: LoginApply[]
   refresh_minutes?: number | null
 }
