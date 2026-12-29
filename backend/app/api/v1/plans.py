@@ -15,7 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, status
 
 from app.api.deps import Plans
-from app.schemas.plan import AttackPathsRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlanRead
+from app.schemas.plan import AttackPathsRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -39,6 +39,26 @@ async def create_plan(payload: PlanCommit, plans: Plans) -> PlanRead:
     """
 
     return await plans.create(payload)
+
+
+@router.get('/playbooks', response_model=List[PlaybookRead])
+async def list_playbooks(plans: Plans) -> List[PlaybookRead]:
+    """
+    The methodology playbooks: ready-to-commit plan templates for common
+    engagements (web application, API, external network).
+    """
+
+    return await plans.playbooks()
+
+
+@router.post('/from-playbook', response_model=PlanRead, status_code=status.HTTP_201_CREATED)
+async def create_from_playbook(payload: PlaybookCommit, plans: Plans) -> PlanRead:
+    """
+    Commit a new plan from a playbook's objectives, then replan as the
+    operation learns.
+    """
+
+    return await plans.from_playbook(payload)
 
 
 @router.get('/{plan_id}', response_model=PlanRead)

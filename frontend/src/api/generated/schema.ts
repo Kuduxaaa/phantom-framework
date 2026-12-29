@@ -3070,6 +3070,21 @@ export interface PlanStep {
 
 export type PlatformType = 'hackerone' | 'bugcrowd' | 'intigriti' | 'yeswehack' | 'custom'
 
+export interface PlaybookCommit {
+  playbook: string
+  goal?: string | null
+  conversation_id?: number | null
+  target_id?: number | null
+}
+
+export interface PlaybookRead {
+  id: string
+  title: string
+  description: string
+  objective_count: number
+  phases?: string[]
+}
+
 export interface PluginContribution {
   plugin: string
   plugin_name: string

@@ -12,7 +12,7 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.core.plan import Outcome, Status
 from app.mcp.toolkit import Toolkit
-from app.schemas.plan import DispatchRequest, FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit
+from app.schemas.plan import DispatchRequest, FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit, PlaybookCommit
 
 
 PlanId = Annotated[int, Field(description='The operation plan id.', ge=1)]
@@ -27,6 +27,41 @@ def register(toolkit: Toolkit) -> None:
     Args:
         toolkit: Tool registry bound to the runtime.
     """
+
+    @toolkit.tool('plan_playbooks', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_playbooks() -> List[Dict[str, Any]]:
+        """
+        The methodology playbooks: ready-to-commit operation-plan templates
+        for common engagements (web application, API, external network).
+        Each encodes expert methodology as a graph — mapping before testing,
+        won state carried between steps, objectives tagged with their ATT&CK
+        tactic. Start from one with plan_from_playbook instead of a blank
+        plan, then replan as you learn.
+
+        Returns:
+            [{id, title, description, objective_count, phases}].
+        """
+
+        async with toolkit.services() as services:
+            return [playbook.model_dump(mode='json') for playbook in await services.plan.playbooks()]
+
+    @toolkit.tool('plan_from_playbook', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_from_playbook(
+        playbook:        Annotated[str, Field(description='The playbook id, from plan_playbooks (e.g. "web-app", "api", "external-network").', min_length=1, max_length=80)],
+        goal:            Annotated[Optional[str], Field(description='What this operation is for, in your words.', max_length=4000)] = None,
+        conversation_id: Annotated[Optional[int], Field(description='The agent conversation the plan is driven from.', ge=1)] = None,
+        target_id:       Annotated[Optional[int], Field(description='The target the plan assesses.', ge=1)] = None,
+    ) -> Dict[str, Any]:
+        """
+        Commit a new operation plan from a playbook's objectives. The
+        response carries the ready frontier, as plan_commit does.
+
+        Returns:
+            The plan with its objectives, facts and ready frontier.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.from_playbook(PlaybookCommit(playbook=playbook, goal=goal, conversation_id=conversation_id, target_id=target_id))).model_dump(mode='json')
 
     @toolkit.tool('plan_commit', requires=(Resource.TESTING, Action.EXECUTE))
     async def plan_commit(
