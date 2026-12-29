@@ -1252,14 +1252,6 @@ export interface CookieRead {
   hint?: string
 }
 
-export interface CoverageRead {
-  targets: number
-  tested_recent: number
-  never_tested: number
-  scans_recent: number
-  assets: number
-}
-
 export interface CrawlOptions {
   depth?: number
   max_pages?: number
@@ -1552,7 +1544,7 @@ export interface ExecutiveSummary {
   risk: RiskRead
   trend: WeekRead[]
   remediation: RemediationRead
-  coverage: CoverageRead
+  coverage: app__services__executive_summary__CoverageRead
   scope: ScopeRead
 }
 
@@ -4956,6 +4948,17 @@ export interface TabUpdate {
   session_profile_id?: number | null
 }
 
+export interface TacticCoverageRead {
+  tactic: string
+  title: string
+  status: string
+  total?: number
+  proven?: number
+  attempted?: number
+  pending?: number
+  objectives?: string[]
+}
+
 export type TagColor = 'gray' | 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'violet' | 'pink'
 
 export interface TagCreate {
@@ -5933,6 +5936,12 @@ export interface app__schemas__payloads__transfer__ImportResult {
   collection: CollectionRead
 }
 
+export interface app__schemas__plan__CoverageRead {
+  plan_id: number
+  tactics?: TacticCoverageRead[]
+  untagged: TacticCoverageRead
+}
+
 export interface app__schemas__providers__ProviderRead {
   id: number
   agent_id: string | null
@@ -6099,4 +6108,12 @@ export interface app__schemas__workflow__TemplateRead {
   requires: string[]
   steps: (Record<string, unknown>)[]
   triggers: (Record<string, unknown>)[]
+}
+
+export interface app__services__executive_summary__CoverageRead {
+  targets: number
+  tested_recent: number
+  never_tested: number
+  scans_recent: number
+  assets: number
 }

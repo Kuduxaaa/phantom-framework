@@ -160,6 +160,24 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return (await services.plan.attack_paths(plan_id)).model_dump(mode='json')
 
+    @toolkit.tool('plan_coverage', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_coverage(plan_id: PlanId) -> Dict[str, Any]:
+        """
+        Kill-chain coverage of the plan: the MITRE ATT&CK tactics in
+        kill-chain order, each marked proven, attempted, planned or absent
+        from the objectives (an objective's phase names its tactic, e.g.
+        "initial-access", "privilege-escalation", "lateral-movement"). Use
+        it to see which phases of the engagement are proven and which are
+        still gaps, and to pick what to plan next.
+
+        Returns:
+            {plan_id, tactics: [{tactic, title, status, total, proven,
+            attempted, pending, objectives}], untagged}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.coverage(plan_id)).model_dump(mode='json')
+
     @toolkit.tool('plan_advance', requires=(Resource.TESTING, Action.EXECUTE))
     async def plan_advance(
         plan_id:           PlanId,

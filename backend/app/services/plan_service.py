@@ -30,6 +30,7 @@ from app.core.plan import (
     Status,
     invalidate_fact,
     attack_paths,
+    coverage,
     ordered_frontier,
     prereqs_satisfied,
     ready_frontier,
@@ -42,7 +43,9 @@ from app.schemas.plan import (
     AttackPath,
     AttackPathLink,
     AttackPathsRead,
+    CoverageRead,
     DispatchRead,
+    TacticCoverageRead,
     DispatchRequest,
     FactRecord,
     FactRevoke,
@@ -144,6 +147,33 @@ class PlanService(BaseService):
                 for chain in chains
             ],
         )
+
+    async def coverage(self, plan_id: int) -> CoverageRead:
+        """
+        Kill-chain coverage: the MITRE ATT&CK tactics in kill-chain order,
+        each proven, attempted, planned or absent from the plan's
+        objectives, with a bucket for objectives whose phase names none.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+        """
+
+        plan = await self._load(plan_id)
+        tactics, untagged = coverage(self._core(plan))
+
+        def read(entry) -> TacticCoverageRead:
+            return TacticCoverageRead(
+                tactic = entry.tactic,
+                title = entry.title,
+                status = entry.status,
+                total = entry.total,
+                proven = entry.proven,
+                attempted = entry.attempted,
+                pending = entry.pending,
+                objectives = list(entry.objectives),
+            )
+
+        return CoverageRead(plan_id=plan.id, tactics=[read(entry) for entry in tactics], untagged=read(untagged))
 
     # -- commit and replan ---------------------------------------------------
 

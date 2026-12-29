@@ -120,6 +120,28 @@ def test_attack_paths_compose_the_chain(client: TestClient, workspace: dict) -> 
     assert chain['links'][1]['via_facts'] == ['creds']
 
 
+def test_kill_chain_coverage(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'recon', 'title': 'Recon', 'phase': 'reconnaissance'},
+        {'key': 'foothold', 'title': 'Get in', 'phase': 'initial-access'},
+        {'key': 'misc', 'title': 'Misc', 'phase': 'whatever'},
+    ]}).json()['id']
+
+    client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'active', 'expected_revision': 1}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'completed', 'outcome': 'finding', 'evidence_path': '/workspace/r.json', 'expected_revision': 2}).raise_for_status()
+
+    body = client.get(f'{BASE}/{plan_id}/coverage')
+    assert body.status_code == 200
+
+    data = body.json()
+    tactics = {t['tactic']: t for t in data['tactics']}
+    assert len(data['tactics']) == 14
+    assert tactics['reconnaissance']['status'] == 'proven'
+    assert tactics['initial-access']['status'] == 'planned'
+    assert tactics['lateral-movement']['status'] == 'absent'
+    assert data['untagged']['objectives'] == ['misc']
+
+
 def test_a_malformed_graph_is_a_422(client: TestClient, workspace: dict) -> None:
     response = client.post(BASE, json={'objectives': [
         {'key': 'a', 'title': 'A', 'prereqs': {'blocked_by': ['ghost']}},

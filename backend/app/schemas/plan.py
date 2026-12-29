@@ -226,3 +226,29 @@ class AttackPathsRead(Schema):
 
     plan_id: int
     paths: List[AttackPath] = Field(default_factory=list)
+
+
+class TacticCoverageRead(Schema):
+    """
+    One kill-chain tactic's standing in the plan.
+    """
+
+    tactic: str
+    title: str
+    status: str = Field(description='proven, attempted, planned or absent.')
+    total: int = 0
+    proven: int = 0
+    attempted: int = 0
+    pending: int = 0
+    objectives: List[str] = Field(default_factory=list)
+
+
+class CoverageRead(Schema):
+    """
+    Kill-chain coverage: the MITRE ATT&CK tactics in kill-chain order, each
+    with its standing, and a bucket for objectives whose phase names none.
+    """
+
+    plan_id: int
+    tactics: List[TacticCoverageRead] = Field(default_factory=list)
+    untagged: TacticCoverageRead
