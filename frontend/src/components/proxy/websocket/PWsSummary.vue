@@ -115,7 +115,7 @@ onBeforeUnmount(() => window.clearInterval(ticker))
 }
 
 .p-wssum__figures dd.is-warn {
-  color: var(--sev-medium);
+  color: var(--warn);
 }
 
 .p-wssum__error {

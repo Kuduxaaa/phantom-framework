@@ -142,7 +142,7 @@ function what(item: TestingApproval): string {
   padding: 10px 12px;
   border-radius: var(--r-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  background: var(--surface-1);
+  background: var(--surface-2);
 }
 
 .p-approvals__row:focus-visible {
@@ -188,10 +188,10 @@ function what(item: TestingApproval): string {
 
 .p-approvals__recent [data-status='approved'],
 .p-approvals__recent [data-status='used'] {
-  color: var(--success-text, var(--fg));
+  color: var(--ok);
 }
 
 .p-approvals__recent [data-status='denied'] {
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 </style>

@@ -162,8 +162,8 @@ const commit = (): void => props.builder.commit()
   border-radius: var(--r-3);
   font-size: 12.5px;
   line-height: 1.55;
-  color: var(--sev-medium);
-  background: color-mix(in srgb, var(--sev-medium) 8%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
 }
 
 .p-sig-builder__notice.is-lock {

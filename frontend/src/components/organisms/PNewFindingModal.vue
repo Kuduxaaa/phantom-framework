@@ -200,7 +200,7 @@ async function submit(): Promise<void> {
   font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--err);
-  background: var(--sev-critical-bg);
+  background: var(--err-bg);
   border-radius: var(--r-2);
 }
 </style>

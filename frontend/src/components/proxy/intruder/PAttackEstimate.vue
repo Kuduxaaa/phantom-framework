@@ -50,7 +50,7 @@ defineProps<Props>()
 }
 
 .p-attack-estimate.is-blocked {
-  background: color-mix(in srgb, var(--sev-medium) 7%, var(--surface-3));
+  background: color-mix(in srgb, var(--warn) 7%, var(--surface-3));
 }
 
 .p-attack-estimate__line {
@@ -95,7 +95,7 @@ defineProps<Props>()
 }
 
 .p-attack-estimate__problems {
-  color: var(--sev-medium);
+  color: var(--warn);
 }
 
 .p-attack-estimate__warnings {

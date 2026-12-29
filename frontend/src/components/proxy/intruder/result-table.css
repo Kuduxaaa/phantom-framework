@@ -125,11 +125,11 @@
 }
 
 .is-s3 {
-  color: var(--sev-low);
+  color: var(--ok);
 }
 
 .is-s4 {
-  color: var(--sev-medium);
+  color: var(--warn);
 }
 
 .is-s5,

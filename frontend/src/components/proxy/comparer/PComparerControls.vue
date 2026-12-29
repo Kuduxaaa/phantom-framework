@@ -166,7 +166,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
 }
 
 .p-compare__toggle.is-warn {
-  background: var(--sev-medium-bg);
+  background: var(--warn-bg);
   box-shadow: none;
   color: var(--warn);
 }

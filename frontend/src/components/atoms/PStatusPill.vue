@@ -20,9 +20,9 @@ interface PillTones {
 const TONES: Record<FindingStatus, PillTones> = {
   SUSPECTED: { fg: 'var(--fg-muted)', dot: 'var(--fg-faint)' },
   NEW: { fg: 'var(--fg-muted)', dot: 'var(--fg-faint)' },
-  TRIAGING: { fg: 'var(--sev-medium)', dot: 'var(--sev-medium)' },
+  TRIAGING: { fg: 'var(--warn)', dot: 'var(--warn)' },
   VALIDATED: { fg: 'var(--fg)', dot: 'var(--fg)' },
-  REPORTED: { fg: 'var(--sev-info)', dot: 'var(--sev-info)' },
+  REPORTED: { fg: 'var(--note)', dot: 'var(--note)' },
   ACCEPTED: { fg: 'var(--ok)', dot: 'var(--ok)' },
   RESOLVED: { fg: 'var(--ok)', dot: 'var(--ok)' },
   DUPLICATE: { fg: 'var(--fg-subtle)', dot: 'var(--fg-faint)' },

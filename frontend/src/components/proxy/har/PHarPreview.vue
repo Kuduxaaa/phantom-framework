@@ -126,8 +126,8 @@ const figures = computed(() => [
 }
 
 .p-harprev__note.is-warn {
-  color: var(--sev-medium);
-  background: color-mix(in srgb, var(--sev-medium) 9%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
 }
 
 .p-harprev__block h3 {

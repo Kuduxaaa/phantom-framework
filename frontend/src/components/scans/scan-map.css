@@ -53,7 +53,7 @@
 }
 
 .p-scan-map__zoom button:disabled {
-  color: var(--fg-disabled);
+  color: var(--fg-faint);
 }
 
 .p-scan-map__zoom output {
@@ -92,7 +92,7 @@
 }
 
 .p-scan-map .is-idea {
-  --tone: var(--sev-info);
+  --tone: var(--note);
 }
 
 .p-scan-map .is-testing {
@@ -104,7 +104,7 @@
 }
 
 .p-scan-map .is-settled {
-  --tone: var(--fg-disabled);
+  --tone: var(--fg-faint);
 }
 
 .p-scan-map path {
@@ -233,7 +233,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
-  color: var(--sev-low);
+  color: var(--ok);
 }
 
 .p-scan-map__page b {

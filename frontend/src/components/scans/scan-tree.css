@@ -125,7 +125,7 @@
   white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 11.5px;
-  color: var(--sev-low);
+  color: var(--ok);
 }
 
 .p-scan-tree__name em {
@@ -139,7 +139,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--sev-info);
+  background: var(--note);
 }
 
 .p-scan-tree__name em i.is-testing {
@@ -151,7 +151,7 @@
 }
 
 .p-scan-tree__name em i.is-settled {
-  background: var(--fg-disabled);
+  background: var(--fg-faint);
 }
 
 .p-scan-tree__name b {

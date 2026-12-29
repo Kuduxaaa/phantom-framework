@@ -58,9 +58,17 @@
   --sev-info-bd:     rgba(93, 69, 168, 0.24);
 
   --ok:         #2b6e42;
+  --ok-bg:      rgba(43, 110, 66, 0.08);
   --warn:       #865600;
+  --warn-bg:    rgba(166, 110, 10, 0.1);
+  --warn-bd:    rgba(134, 86, 0, 0.26);
   --err:        #b02f1c;
+  --err-bg:     rgba(176, 47, 28, 0.08);
+  --err-bd:     rgba(176, 47, 28, 0.24);
   --err-strong: #8e2413;
+  --note:       #5d45a8;
+  --note-bg:    rgba(93, 69, 168, 0.08);
+  --note-bd:    rgba(93, 69, 168, 0.24);
   --star:       #a86f00;
 
   --selection:         rgba(0, 0, 0, 0.12);

@@ -73,7 +73,7 @@ onMounted(() => void load())
 }
 
 .p-audit-integrity[data-ok='false'] {
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 
 .p-audit-integrity__text {
@@ -92,7 +92,7 @@ onMounted(() => void load())
 }
 
 .p-audit-integrity[data-ok='false'] .p-audit-integrity__text strong {
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 
 .p-audit-integrity__head {

@@ -125,7 +125,7 @@ function run(action: TagObjectAction): void {
 }
 
 .p-tag-row__star {
-  color: var(--sev-medium);
+  color: var(--warn);
 }
 
 .p-tag-row__go {

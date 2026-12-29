@@ -108,7 +108,7 @@
 }
 
 .p-task__plan li[data-state='failed'] {
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 
 .p-task__result {

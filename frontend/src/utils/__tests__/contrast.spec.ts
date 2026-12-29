@@ -26,7 +26,7 @@ const SURFACES = ['--bg', '--bg-sunken', '--surface', '--surface-2', '--surface-
 
 const TEXT = [
   '--fg', '--fg-muted', '--fg-subtle', '--fg-faint',
-  '--accent', '--ok', '--warn', '--err',
+  '--accent', '--ok', '--warn', '--err', '--note',
   '--sev-critical', '--sev-high', '--sev-medium', '--sev-low', '--sev-info',
   '--m-get', '--m-post', '--m-put', '--m-delete', '--m-patch', '--m-other',
   '--syn-key', '--syn-str', '--syn-num', '--syn-keyword',

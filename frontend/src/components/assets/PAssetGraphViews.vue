@@ -190,7 +190,7 @@ async function remove(view: GraphView): Promise<void> {
   background: var(--accent);
   font: inherit;
   font-size: 12px;
-  color: var(--accent-fg, #fff);
+  color: var(--on-solid);
   cursor: pointer;
 }
 

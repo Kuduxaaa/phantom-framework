@@ -221,7 +221,7 @@ function current(entry: CatalogEntry): boolean {
 
 .p-catalogs__error {
   margin: 0;
-  color: var(--warn-text);
+  color: var(--warn);
   font-size: 12px;
 }
 
@@ -283,6 +283,6 @@ function current(entry: CatalogEntry): boolean {
 }
 
 .p-catalogs__mark[data-signed='true'] {
-  color: var(--success-text);
+  color: var(--ok);
 }
 </style>

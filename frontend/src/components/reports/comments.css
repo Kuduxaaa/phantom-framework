@@ -86,8 +86,8 @@
   font-size: 10px;
   font-style: normal;
   font-weight: 500;
-  color: var(--sev-info);
-  box-shadow: inset 0 0 0 1px var(--sev-info-bd);
+  color: var(--note);
+  box-shadow: inset 0 0 0 1px var(--note-bd);
 }
 
 .p-comments__where {
