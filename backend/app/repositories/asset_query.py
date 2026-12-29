@@ -122,6 +122,14 @@ def ordering(sort: str) -> Tuple[Any, bool]:
     return SORTS.get(sort, SORTS['last_seen'])
 
 
+def sorted_by(sort: str) -> type:
+    """
+    The Python type of a sort's values.
+    """
+
+    return ordering(sort)[0].type.python_type
+
+
 def after_cursor(sort: str, value: Any, last_id: int) -> Any:
     """
     The rows after a cursor in the sort's order.

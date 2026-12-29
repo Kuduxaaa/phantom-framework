@@ -110,7 +110,7 @@ class AssetExportService(AssetAccess):
         cursor: Optional[str] = None
 
         while True:
-            rows = await self.assets.page(criteria, 'value', decode_cursor(cursor), PAGE)
+            rows = await self.assets.page(criteria, 'value', decode_cursor(cursor, str), PAGE)
             found += [summary(row).model_dump(mode='json', exclude={'bookmarked', 'tag_ids', 'has_note', 'finding_count'}) for row in rows]
 
             if len(rows) < PAGE:

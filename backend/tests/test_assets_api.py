@@ -38,6 +38,12 @@ def test_list_filters_and_keyset_paging(client: TestClient) -> None:
     assert listing(client, 422, type='planet')['error']['code'] == 'invalid_value'
     assert listing(client, 422, cursor='not-a-cursor')['error']['code'] == 'invalid_value'
 
+    for sort in ('last_seen', 'first_seen', 'confidence', 'observations'):
+        page = listing(client, limit=3, sort=sort)
+
+        assert listing(client, limit=3, sort=sort, cursor=page['next_cursor'])['items'], sort
+        assert listing(client, 422, sort=sort, cursor=first['next_cursor'])['error']['code'] == 'invalid_value', sort
+
 
 def test_counts_detail_review_fields_and_note(client: TestClient) -> None:
     """
