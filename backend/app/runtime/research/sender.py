@@ -9,6 +9,7 @@ request history hold as for any other. Redirects are followed when the
 model asks, each hop scope-checked.
 """
 
+import asyncio
 import json
 import re
 import time
@@ -22,7 +23,8 @@ from app.core.intruder.request import host_of
 from app.core.redaction import redact_flow, redact_text
 from app.core.redaction.patterns import is_sensitive_header
 from app.core.research.functions import SAFE_METHODS, Request
-from app.core.research.proof import Expect, failed_checks, passed_checks, passes
+from app.core.research.proof import MAX_REGEX_BODY, Expect, failed_checks, passes
+from app.core.research.weighing import Exchange, Proving, caveats, control_problem, telling, timing_problem, unanswered
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile, matching_cookies, parse_cookie_header
@@ -44,7 +46,12 @@ OOB_WAIT = 6.0
 Seconds to wait for out-of-band callbacks after a proof request.
 """
 
-RESERVED = REPEATS + 1
+OOB_QUIET = 1.0
+"""
+Seconds without a callback after which no more are expected.
+"""
+
+RESERVED = REPEATS * 2
 """
 Requests kept back so that a proof can still be repeated at the end.
 """
@@ -105,6 +112,7 @@ def shown(flow: FlowDetail) -> Dict[str, Any]:
         'body':        text[:BODY_SHOWN],
         'body_cut':    len(text) > BODY_SHOWN,
         'size':        body.get('size', 0),
+        'length':      len(text) if body.get('encoding') == 'utf-8' else 0,
         'duration_ms': flow.duration_ms,
         'error':       record.get('error'),
     }
@@ -117,6 +125,7 @@ class Sender:
     Attributes:
         sent: Requests that went out.
         flows: Their ids in the history.
+        silent: Those the application did not really answer.
     """
 
     def __init__(self, runtime: Any, site: Site, limit: int):
@@ -125,6 +134,7 @@ class Sender:
         self.limit = limit
         self.sent = 0
         self.flows: Set[int] = set()
+        self.silent: Set[int] = set()
         # Cookie jar per account: cookies the target set during research
         # are kept and sent back with the next request of the same account,
         # so the model does not have to read Set-Cookie and add a Cookie
@@ -317,6 +327,9 @@ class Sender:
 
         self.flows.add(flow.id)
 
+        if unanswered(flow):
+            self.silent.add(flow.id)
+
         if self.site.seen is not None:
             await self.site.seen(flow)
 
@@ -412,94 +425,109 @@ class Sender:
 
         return name.strip(), cookie_value, cookie_path, max_age, expires
 
-    async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Tuple[List[Tuple[FlowDetail, int, List[FlowDetail]]], FlowDetail, int, Optional[str], List[List[FlowDetail]]]:
+    async def prove(self, request: Request, control: Request, expect: List[Expect], steps: Optional[List[Any]] = None) -> Proving:
         """
-        Repeat a proof, then its control. When the proof has steps, the
-        chain runs before each repeat and before the control, with
-        extractors capturing values the next step uses as {{name}}.
+        Repeat a proof and its control, in the order request, control,
+        control, request. A limit that is reached, a cache that warms up,
+        a slowdown and two servers taking turns all change answers with
+        time alone; in this order none of them can favour the request
+        both times. It ends at the first answer that settles it.
 
-        Returns:
-            (the repeats as (flow, before_count, step_flows) tuples, the
-            control flow, the control's before count, what did not hold
-            or None, the step flows per repeat and the control so a
-            second look can verify the setup worked).
-
-        The before counts are the OOB interaction counts at the time
-        each request was sent, so callback checks only count interactions
-        that arrived AFTER the request. They are returned (not discarded)
-        so verify() can build an accurate per-check matrix for the CHECK
-        model — including callback checks it cannot evaluate itself.
+        With steps, the chain runs before each of the four, extractors
+        capturing values the next step uses as {{name}}.
 
         Raises:
-            Refused: One of them may not go out.
+            Refused: One of them may not go out, or too few are left.
+            ValueError: A placeholder has no value.
         """
 
-        # Snapshot the interaction count before each send, so a callback
-        # check only counts interactions that arrived after the request.
-        oob = self.runtime.oob
-        callback_tokens = [check.callback for check in expect if check.type == 'callback' and check.callback]
+        needed = (len(steps or []) + 1) * REPEATS * 2
 
-        def before() -> int:
-            return max((len(oob.interactions(token)) for token in callback_tokens), default=0) if callback_tokens and oob is not None else 0
+        if self.sent + needed > self.limit:
+            raise Refused(f'This proof takes {needed} requests and the scan has {max(0, self.limit - self.sent)} left. Shorten its steps, or decide with what you have.')
 
-        async def run_chain(final: Request) -> Tuple[FlowDetail, int, List[FlowDetail]]:
-            """
-            Run the step chain (if any) with variable substitution, then
-            the final request. Returns the final flow, the callback count
-            before it, and the step flows (in order) so a second look can
-            verify the setup worked — not just the final answer.
-            """
-            variables: Dict[str, str] = {}
-            step_flows: List[FlowDetail] = []
+        tokens = {check.callback for check in expect if check.type == 'callback'}
+        first = await self._exchange(request, steps, tokens)
 
-            for step in (steps or []):
-                step_request = self._substitute_step(step.request, variables)
-                step_flow = await self.send(step_request, reserve=True)
-                step_flows.append(step_flow)
+        if not await passes(expect, first.flow, first):
+            return Proving((first,), (), f'The request did not pass its checks: {"; ".join(await failed_checks(expect, first.flow, first))}')
 
-                for extractor in (step.extractors or []):
-                    value = self._extract_value(extractor, step_flow)
-
-                    if value is not None:
-                        variables[extractor.name] = value
-
-            count = before()
-            final_flow = await self.send(self._substitute_step(final, variables), reserve=True)
-
-            if callback_tokens and oob is not None:
-                for token in callback_tokens:
-                    await oob.wait(token, OOB_WAIT)
-
-            return final_flow, count, step_flows
-
-        repeats: List[Tuple[FlowDetail, int, List[FlowDetail]]] = []
+        controls: Tuple[Exchange, ...] = ()
 
         for _ in range(REPEATS):
-            flow, count, step_flows = await run_chain(request)
-            repeats.append((flow, count, step_flows))
+            other = await self._exchange(control, steps, tokens)
+            controls += (other,)
+            problem = await control_problem(expect, first, other)
 
-        control_count = before()
-        other_flow, _, control_steps = await run_chain(control)
+            if problem is not None:
+                return Proving((first,), controls, problem)
 
-        held = [await passes(expect, flow, oob, count) for flow, count, _ in repeats]
+        again = await self._exchange(request, steps, tokens)
+        repeats = (first, again)
 
-        if not all(held):
-            # Tell the model which checks did not hold, not just how many
-            # times the request passed — so it can fix the proof instead
-            # of guessing what went wrong.
-            failed = await failed_checks(expect, repeats[-1][0], oob, repeats[-1][1])
-            detail = '; '.join(failed) if failed else 'no checks held'
-            return repeats, other_flow, control_count, f'The request passed its checks {sum(held)} of {REPEATS} times: {detail}', [step_flows for _, _, step_flows in repeats] + [control_steps]
+        if not await passes(expect, again.flow, again):
+            return Proving(repeats, controls, f'The request passed its checks once and not when it was repeated: {"; ".join(await failed_checks(expect, again.flow, again))}. Something other than the request decides the answer')
 
-        if other_flow.error or not other_flow.status_code:
-            return repeats, other_flow, control_count, 'The control got no answer, so it shows nothing', [step_flows for _, _, step_flows in repeats] + [control_steps]
+        checks = await telling(expect, controls)
 
-        if await passes(expect, other_flow, oob, control_count):
-            passed = await passed_checks(expect, other_flow, oob, control_count)
-            detail = '; '.join(passed) if passed else 'all checks held'
-            return repeats, other_flow, control_count, f'The control passed the same checks: {detail}. Change the control so it differs in what the claim is about, so it does not pass them.', [step_flows for _, _, step_flows in repeats] + [control_steps]
+        return Proving(repeats, controls, timing_problem(checks, repeats, controls), caveats(request, control, checks, repeats, controls))
 
-        return repeats, other_flow, control_count, None, [step_flows for _, _, step_flows in repeats] + [control_steps]
+    async def _exchange(self, final: Request, steps: Optional[List[Any]], tokens: Set[str]) -> Exchange:
+        """
+        One request of a proof: its steps, the request, and the callbacks
+        that follow it.
+        """
+
+        variables: Dict[str, str] = {}
+        setup: List[Request] = []
+        answers: List[FlowDetail] = []
+
+        for step in steps or []:
+            setup.append(self._substitute_step(step.request, variables))
+            answer = await self.send(setup[-1], reserve=True)
+            answers.append(answer)
+
+            for extractor in step.extractors:
+                value = extracted(extractor, answer)
+
+                if value is not None:
+                    variables[extractor.name] = value
+
+        filled = self._substitute_step(final, variables)
+        before = self._callbacks(tokens)
+        flow = await self.send(filled, reserve=True)
+
+        return Exchange(filled, flow, tuple(answers), tuple(setup), await self._listen(before))
+
+    def _callbacks(self, tokens: Set[str]) -> Dict[str, int]:
+        oob = self.runtime.oob
+
+        return {token: len(oob.interactions(token)) for token in tokens} if oob is not None else {}
+
+    async def _listen(self, before: Dict[str, int]) -> Dict[str, int]:
+        """
+        The callbacks that arrive now, by token. After the first it goes
+        on listening until it is quiet, so that a target that calls twice
+        is not heard again in the next request's turn.
+        """
+
+        if not before:
+            return {}
+
+        await asyncio.gather(*(self.runtime.oob.wait(token, OOB_WAIT, after=count) for token, count in before.items()))
+        latest = self._callbacks(set(before))
+        until = time.monotonic() + OOB_WAIT
+
+        while latest != before and time.monotonic() < until:
+            await asyncio.sleep(OOB_QUIET)
+            now = self._callbacks(set(before))
+
+            if now == latest:
+                break
+
+            latest = now
+
+        return {token: latest[token] - count for token, count in before.items()}
 
     @staticmethod
     def _substitute_step(request: Request, variables: Dict[str, str]) -> Request:
@@ -555,45 +583,56 @@ class Sender:
 
         return substituted
 
-    def _extract_value(self, extractor: Any, flow: FlowDetail) -> Optional[str]:
-        """
-        Run one extractor on one flow and return the captured value.
-        """
 
-        answer = shown(flow)
-        body = answer.get('body') or ''
-        headers = {name.lower(): value for name, value in (answer.get('headers') or [])}
+def extracted(extractor: Any, flow: FlowDetail) -> Optional[str]:
+    """
+    Run one extractor on one answer. It reads the answer as it came, not
+    as the model is shown it: a session token is masked there, and a long
+    page is cut.
+    """
 
-        if extractor.type == 'regex':
-            for pattern in extractor.regex:
-                match = re.search(pattern, body[:100_000], re.MULTILINE)
+    body = flow.response_body.content if flow.response_body is not None and flow.response_body.encoding == 'utf-8' else ''
 
-                if match:
-                    return match.group(1) if match.groups() else match.group(0)
+    if extractor.type == 'regex':
+        for pattern in extractor.regex:
+            match = re.search(pattern, body[:MAX_REGEX_BODY], re.MULTILINE)
 
-        elif extractor.type == 'header':
-            return headers.get(extractor.header.lower() if extractor.header else '')
-
-        elif extractor.type == 'json':
-            try:
-                data = json.loads(body) if body else {}
-            except (ValueError, TypeError):
-                return None
-
-            for path in extractor.json_path:
-                current: Any = data
-
-                for part in path.split('.'):
-                    if isinstance(current, dict) and part in current:
-                        current = current[part]
-                    else:
-                        current = None
-                        break
-
-                if current is not None:
-                    return str(current)
+            if match:
+                return match.group(1) if match.groups() else match.group(0)
 
         return None
+
+    if extractor.type == 'header':
+        return next((value for name, value in flow.response_headers if name.lower() == extractor.header.lower()), None)
+
+    try:
+        data = json.loads(body) if body else {}
+
+    except ValueError:
+        return None
+
+    for path in extractor.json_path:
+        current: Any = data
+
+        for part in path.split('.'):
+            current = current.get(part) if isinstance(current, dict) else None
+
+        if current is not None:
+            return str(current)
+
+    return None
+
+
+def readable(value: str, flow: FlowDetail) -> str:
+    """
+    A captured value for the model: itself when the masked answer still
+    shows it, and only the fact that there is one otherwise.
+    """
+
+    record = redact_flow(flow)
+    texts = [(record.get('response_body') or {}).get('content') or '', *(text for _name, text in record.get('response_headers') or [])]
+
+    return value if value in json.dumps(texts, ensure_ascii=False) or any(value in text for text in texts) else '(captured and masked; use it by its name)'
 
 
 def changes_data(*requests: Request) -> bool:

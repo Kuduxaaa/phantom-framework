@@ -188,8 +188,8 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     found = site.research(scan_id)
     [row] = found['hypotheses']
 
-    assert (summary['status'], summary['ended'], summary['confirmed'], summary['requests']) == ('done', 'done', 1, 10)
-    assert found['requests'] == 10 and found['tokens'] == summary['tokens'] > 0 and found['live'] is False
+    assert (summary['status'], summary['ended'], summary['confirmed'], summary['requests']) == ('done', 'done', 1, 8)
+    assert found['requests'] == 8 and found['tokens'] == summary['tokens'] > 0 and found['live'] is False
     assert row['state'] == 'confirmed' and row['reason'] == 'A stranger reads a customer name.'
     # The summary now carries a severity breakdown for confirmed findings,
     # so a scan that found 1 critical is distinguishable from one that found
@@ -201,10 +201,17 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     detail = client.get(f'/api/v1/findings/{finding["id"]}').json()
 
     assert row['finding_id'] == finding['id'] and scan['findings_count'] == 1
-    assert (finding['title'], finding['severity'], finding['status'], detail['confidence']) == ('Invoices are shown to anybody', 'high', 'new', 'firm')
-    assert len(client.get(f'/api/v1/findings/{finding["id"]}/requests').json()) == 3
+    assert (finding['title'], finding['severity'], finding['status'], detail['confidence']) == ('Invoices are shown to anybody', 'high', 'new', 'tentative')
+    assert len(client.get(f'/api/v1/findings/{finding["id"]}/requests').json()) == 4
 
-    assert 'passed its checks 0 of 2' in site.mind.text('test', 2)
+    # The control asks for an invoice that does not exist, which leaves
+    # open whether a legitimate request is answered any differently.
+    [caveat] = row['proof']['caveats']
+
+    assert 'ended in an error (404)' in caveat and caveat in site.mind.text('check')
+    assert [step['why'] for step in found['steps'] if step['kind'] == 'caveat'] == [caveat]
+
+    assert 'did not pass its checks' in site.mind.text('test', 2)
     assert 'control passed the same checks' in site.mind.text('test', 3).lower()
 
     # The proof that backs the confirmed finding is now attached to the
@@ -234,9 +241,9 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     # callback checks they cannot evaluate in the UI (no OOB access).
     assert len(row['proof']['matrix']) == 2, 'the proof matrix has one row per check'
     assert row['proof']['matrix'][0]['check'].startswith('status check'), 'the first matrix row is the status check'
-    assert row['proof']['matrix'][0]['held'] == [True, True, False], 'the request passed the status check, the control did not'
+    assert row['proof']['matrix'][0]['held'] == [True, True, False, False], 'the request passed the status check, the control did not'
     assert row['proof']['matrix'][1]['check'].startswith('word check'), 'the second matrix row is the word check'
-    assert row['proof']['matrix'][1]['held'] == [True, True, False], 'the request passed the word check, the control did not'
+    assert row['proof']['matrix'][1]['held'] == [True, True, False, False], 'the request passed the word check, the control did not'
 
     checked = site.mind.text('check')
 
@@ -523,8 +530,8 @@ def test_limits_hold(client: TestClient, lab: Lab) -> None:
     scan_id = site.start(research={'max_requests': 20})
     summary = site.ended(scan_id)['result_summary']['research']
 
-    assert (summary['requests'], summary['ended']) == (17, 'requests')
-    assert 'used its 20 research requests' in site.mind.text('test', 18)
+    assert (summary['requests'], summary['ended']) == (16, 'requests')
+    assert 'used its 20 research requests' in site.mind.text('test', 17)
 
     tokens = site.start(research={'max_tokens': 10_000})
 
@@ -1418,12 +1425,12 @@ def test_a_proof_failure_tells_the_model_which_check_failed_and_the_flow_ids(cli
         scan_id = site.start()
         scan = site.ended(scan_id)
 
-    # The proof fails because the admin panel returns 403. The control
+    # The proof fails because the admin panel returns 403. The repeat
     # step records the problem message, which names the failed check and
     # the flow_ids so the model can call flow_get to see the full response.
     research = site.research(scan_id)
-    control = next(step for step in research['steps'] if step['kind'] == 'control')
-    outcome = control['outcome'] or ''
+    repeat = next(step for step in research['steps'] if step['kind'] == 'repeat')
+    outcome = repeat['outcome'] or ''
 
     assert 'status check' in outcome or 'word check' in outcome, 'the error names the failed check'
     assert 'Flows:' in outcome, 'the error includes flow_ids the model can call flow_get on'
@@ -1486,9 +1493,9 @@ def test_proof_exhaustion_forces_a_decision_and_does_not_loop(client: TestClient
     # The model did not loop forever: it tried 3 times, the 4th was
     # rejected, and it decided inconclusive.
     research = site.research(scan_id)
-    control_steps = [step for step in research['steps'] if step['kind'] == 'control']
+    proof_steps = [step for step in research['steps'] if step['kind'] == 'repeat']
 
-    assert len(control_steps) == 3, 'the proof ran 3 times (not 4, not 37)'
+    assert len(proof_steps) == 3, 'the proof ran 3 times (not 4, not 37)'
     verdict = next(step for step in research['steps'] if step['kind'] == 'verdict')
     assert verdict['outcome'] == 'inconclusive', 'the model decided inconclusive after exhaustion'
 
@@ -2489,3 +2496,66 @@ def test_the_research_step_shows_response_duration(client: TestClient, lab: Lab)
     # response_duration_ms via _step_read.
     [row] = research['hypotheses']
     assert row['state'] == 'confirmed', 'the finding was confirmed'
+
+
+def test_a_request_that_was_turned_away_refutes_nothing(client: TestClient, lab: Lab) -> None:
+    """
+    A rate limit or a timeout is not the answer that disproves a claim: a
+    refutation has to name a request the application dealt with.
+    """
+
+    def busy(_lab: Lab, request: web.Request) -> web.Response:
+        if request.path == '/busy':
+            return web.Response(status=429, text='Slow down')
+
+        return web.Response(text='<a href="/busy">Orders</a>', content_type='text/html')
+
+    def refute(request: Any) -> List[Any]:
+        flow = int(request.messages[-1].text.split('"flow_id": ')[1].split(',')[0])
+
+        return call('hypothesis_verdict', verdict='refuted', reason='It was refused.', evidence=[flow])
+
+    with serving(Lab(mode='shop'), busy) as busy_lab:
+        site = bench(client, busy_lab, look=[idea()])
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/busy'), why='See whether orders are shown'), refute,
+            call('hypothesis_verdict', verdict='inconclusive', reason='The target limits requests.'),
+        ]
+        scan_id = site.start()
+        site.ended(scan_id)
+
+    assert 'they disprove nothing' in site.mind.text('test', 2)
+    assert site.research(scan_id)['hypotheses'][0]['state'] == 'inconclusive'
+
+
+def test_a_masked_token_can_be_used_but_not_read(client: TestClient, lab: Lab) -> None:
+    """
+    A session token is captured as it came, so the next request works, and
+    the model learns only that there is one.
+    """
+
+    token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI3In0.c2lnbmF0dXJlLW9mLXRoaXMtdG9rZW4'
+    held: List[str] = []
+
+    def signed(_lab: Lab, request: web.Request) -> web.Response:
+        if request.path == '/login':
+            return web.json_response({'access_token': token})
+
+        held.append(request.headers.get('Authorization', ''))
+
+        return web.Response(text='<a href="/login">Sign in</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), signed) as signed_lab:
+        site = bench(client, signed_lab, look=[idea()])
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/login'), why='Get a token', extractors=[{'name': 'token', 'type': 'json', 'json_path': ['access_token']}]),
+            call('test_send', method='GET', url=site.url('/me'), why='Use it', headers={'Authorization': 'Bearer {{token}}'}),
+            call('hypothesis_verdict', verdict='inconclusive', reason='Enough.'),
+        ]
+        scan_id = site.start()
+        site.ended(scan_id)
+
+    assert f'Bearer {token}' in held, 'the target gets the token itself'
+    assert 'captured and masked' in site.mind.text('test', 1)
+    assert all(token not in site.mind.text('test', index) for index in range(3))
+    assert token not in json.dumps(site.research(scan_id))

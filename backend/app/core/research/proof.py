@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Literal, Sequence
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.core.signatures.expressions import ExpressionError, parse
 from app.core.signatures.matchers import MatcherEngine
 
 
@@ -104,6 +105,13 @@ class Expect(BaseModel):
                 if len(expression) > MAX_REGEX_LENGTH:
                     raise ValueError(f'a dsl expression is longer than {MAX_REGEX_LENGTH} characters')
 
+                # An expression that cannot be read never holds, and its
+                # negation always does: neither says anything of an answer.
+                try:
+                    parse(expression)
+                except ExpressionError as error:
+                    raise ValueError(f'the dsl expression {expression!r} cannot be read: {error}') from error
+
         if self.type == 'callback' and not self.callback:
             raise ValueError('a callback check needs its token')
 
@@ -127,6 +135,9 @@ def answer_of(flow: Any) -> Dict[str, Any]:
         'status_code': flow.status_code or 0,
         'headers':     headers,
         'body':        body_text,
+        # A length may be counted in characters, in bytes, or as it came
+        # over the wire; the model is shown the last, so all are known.
+        'sizes':       {len(body_text), len(body_text.encode('utf-8', 'replace')), getattr(body, 'size', None) or 0},
         'elapsed':     (flow.duration_ms or 0) / 1000.0,
     }
 
@@ -169,7 +180,7 @@ async def failed_checks(expect: Sequence[Expect], flow: Any, oob: Any = None, be
 
     for check in expect:
         if not await _check_one(check, response, oob, before):
-            lines.append(_describe_check(check))
+            lines.append(_describe_check(check, response))
 
     return lines
 
@@ -194,35 +205,33 @@ async def passed_checks(expect: Sequence[Expect], flow: Any, oob: Any = None, be
     return lines
 
 
-async def check_matrix(expect: Sequence[Expect], flows: Sequence[Any], oob: Any = None, before: Sequence[int] = ()) -> List[Dict[str, Any]]:
+async def holds(check: Expect, flow: Any, oob: Any = None) -> bool:
     """
-    For each check, whether it held for each flow. The CHECK model sees
-    which checks discriminate the request from the control at a glance —
-    including callback checks it cannot evaluate itself (no OOB access).
+    Whether one check holds for an answer; none does for no answer.
     """
 
-    matrix: List[Dict[str, Any]] = []
-
-    for check in expect:
-        row = {'check': _describe_check_neutral(check), 'held': []}
-
-        for index, flow in enumerate(flows):
-            count = before[index] if index < len(before) else 0
-
-            if flow is None or flow.error or not flow.status_code:
-                row['held'].append(False)
-            else:
-                row['held'].append(await _check_one(check, answer_of(flow), oob, count))
-
-        matrix.append(row)
-
-    return matrix
+    return not flow.error and bool(flow.status_code) and await _check_one(check, answer_of(flow), oob)
 
 
-def _describe_check(check: Expect) -> str:
+async def check_matrix(expect: Sequence[Expect], exchanges: Sequence[Any]) -> List[Dict[str, Any]]:
     """
-    One line describing what a check expected, for the failure message.
+    For each check, whether it held for each exchange of a proof. The
+    CHECK model sees which checks discriminate the request from the
+    control at a glance, callback checks included: each exchange knows
+    the callbacks that arrived for it.
     """
+
+    return [{'check': _describe_check_neutral(check), 'held': [await holds(check, item.flow, item) for item in exchanges]} for check in expect]
+
+
+def _describe_check(check: Expect, response: Dict[str, Any]) -> str:
+    """
+    One line on a check that did not hold: what it wanted and, where that
+    is a number, what came instead.
+    """
+
+    if check.negative:
+        return f'{_describe_check_neutral(check)} found what must not be there'
 
     if check.type == 'word':
         words = ', '.join(repr(word) for word in check.words)
@@ -230,17 +239,17 @@ def _describe_check(check: Expect) -> str:
 
     if check.type == 'status':
         statuses = ', '.join(str(code) for code in check.status)
-        return f'status check did not get {statuses} (or any of them)'
+        return f'status check did not get {statuses} (or any of them) but {response["status_code"]}'
 
     if check.type == 'regex':
         return f'regex check did not match'
 
     if check.type == 'size':
         sizes = ', '.join(str(size) for size in check.size)
-        return f'size check did not match {sizes}'
+        return f'size check did not match {sizes}; the body has {len(response["body"])}'
 
     if check.type == 'dsl':
-        return f'dsl check did not hold'
+        return f'dsl check did not hold: {" and ".join(check.dsl)}, with duration {response["elapsed"]:.2f}, status_code {response["status_code"]}, content_length {len(response["body"])}'
 
     if check.type == 'callback':
         return f'callback check did not fire'
@@ -353,5 +362,8 @@ async def _check_one(check: Expect, response: Dict[str, Any], oob: Any = None, b
         result = any(re.search(pattern, content, re.MULTILINE) is not None for pattern in check.regex)
 
         return not result if check.negative else result
+
+    if check.type == 'size':
+        return bool(response['sizes'].intersection(check.size)) is not check.negative
 
     return MatcherEngine.match({**check.model_dump(), 'condition': 'and'}, response, dsl_engine=None)

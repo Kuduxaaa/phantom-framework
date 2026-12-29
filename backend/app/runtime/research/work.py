@@ -29,11 +29,12 @@ from app.core.redaction import redact_text
 from app.core.research.functions import CHECK, LOOK, MAX_ADDED, SAFE_METHODS, TEST, Proof, Request, parsed, specs
 from app.core.research.proof import check_matrix
 from app.core.research.text import role_text
+from app.core.research.weighing import Proving
 from app.core.team.duties import READ
 from app.engines.base import FindingReport, ScanContext
 from app.engines.signature import strip_query
 from app.models import AgentConversation, AiProvider, AiUsage, Finding, ScanHypothesis, ScanResearchStep, SessionProfile
-from app.runtime.research.sender import Refused, Sender, Site, changes_data, described, shown
+from app.runtime.research.sender import Refused, Sender, Site, changes_data, described, extracted, readable, shown
 from app.services.agents import AgentServices
 from app.services.finding_requests import FindingRequestService
 from app.services.notes.link_service import NoteLinkService
@@ -63,6 +64,11 @@ LOOK_REQUESTS = 25
 _VAR = re.compile(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}')
 
 PROOF_TRIES = 3
+
+SENT = ('First time', 'Second time', 'Control', 'Control again')
+"""
+The exchanges of a proof, as the second look is told of them.
+"""
 
 CHECK_TRIES = 2
 
@@ -424,7 +430,7 @@ class Role:
         # for the next request in this turn.
         captured = self._extracted(payload, flow)
 
-        return {**shown(flow), 'requests_left': self.work.sender.left, 'captured': captured}
+        return {**shown(flow), 'requests_left': self.work.sender.left, 'time_left_seconds': int(max(0, self.work.deadline - time.monotonic())), 'captured': captured}
 
     def _substituted(self, payload: Any) -> Any:
         """
@@ -478,55 +484,18 @@ class Role:
     def _extracted(self, payload: Any, flow: Any) -> Dict[str, str]:
         """
         Run the request's extractors on the answer and store the captured
-        values into this turn's variable store. Returns what was captured.
+        values into this turn's variable store. Returns what was captured,
+        as the model may see it.
         """
 
         captured: Dict[str, str] = {}
 
-        if not payload.extractors or flow.status_code is None or flow.error:
-            return captured
-
-        answer = shown(flow)
-        body = answer.get('body') or ''
-        headers = {name.lower(): value for name, value in (answer.get('headers') or [])}
-
-        for extractor in payload.extractors:
-            value = None
-
-            if extractor.type == 'regex':
-                for pattern in extractor.regex:
-                    match = re.search(pattern, body[:100_000], re.MULTILINE)
-
-                    if match:
-                        value = match.group(1) if match.groups() else match.group(0)
-                        break
-
-            elif extractor.type == 'header':
-                value = headers.get(extractor.header.lower() if extractor.header else '')
-
-            elif extractor.type == 'json':
-                try:
-                    data = json.loads(body) if body else {}
-                except (ValueError, TypeError):
-                    data = {}
-
-                for path in extractor.json_path:
-                    current: Any = data
-
-                    for part in path.split('.'):
-                        if isinstance(current, dict) and part in current:
-                            current = current[part]
-                        else:
-                            current = None
-                            break
-
-                    if current is not None:
-                        value = str(current)
-                        break
+        for extractor in payload.extractors if flow.status_code and not flow.error else ():
+            value = extracted(extractor, flow)
 
             if value is not None:
-                captured[extractor.name] = value
                 self.variables[extractor.name] = value
+                captured[extractor.name] = readable(value, flow)
 
         return captured
 
@@ -543,6 +512,9 @@ class Role:
         if unknown:
             raise ValueError(f'Not a request of this scan: {", ".join(unknown)}. Use the flow_id your own requests returned.')
 
+        if payload.verdict == 'refuted' and self.work.sender.silent.issuperset(payload.evidence):
+            raise ValueError('None of those requests was really answered (no answer, a rate limit or a gateway error), so they disprove nothing. Name one the application dealt with, send it again, or decide inconclusive.')
+
         if payload.verdict != 'confirmed':
             await self.work.mark(self.row_id, ('testing',), state=payload.verdict, reason=payload.reason, evidence=flow_refs(payload.evidence))
             await self.work.step('verdict', payload.reason, payload.verdict, self.row_id)
@@ -550,23 +522,16 @@ class Role:
 
             return {'recorded': payload.verdict}
 
-        repeated, step_flows, before_counts = await self.prove(payload.proof)
-        evidence = flow_refs([*payload.evidence, *(flow.id for flow in repeated)])
+        proving = await self.prove(payload.proof)
+        evidence = flow_refs([*payload.evidence, *proving.flow_ids])
         await self.work.mark(self.row_id, ('testing',), state='checking', reason=payload.reason, proof=payload.proof.model_dump(), evidence=evidence)
-        self.verdict, self.done = (payload, repeated, step_flows, before_counts), True
+        self.verdict, self.done = (payload, proving), True
 
-        return {'recorded': 'the proof repeats', 'note': 'It is checked once more, apart from you.'}
+        return {'recorded': 'the proof repeats', 'note': 'It is checked once more, apart from you.', 'caveats': list(proving.caveats)}
 
-    async def prove(self, proof: Proof) -> Tuple[List[Any], List[List[Any]], List[int]]:
+    async def prove(self, proof: Proof) -> Proving:
         """
         Repeat a proof without the model.
-
-        Returns:
-            The repeats (including the control), the step flows per repeat
-            and the control, and the before counts (OOB interaction counts
-            at the time each request was sent) so verify() can build an
-            accurate per-check matrix — including callback checks the
-            CHECK model cannot evaluate itself.
 
         Raises:
             ValueError: It does not hold.
@@ -596,11 +561,11 @@ class Role:
             # proof's setup steps sail through consent.
             if changes_data(proof.request, proof.control, *(step.request for step in steps)):
                 if step_whats:
-                    await self.approve(f'Repeat the proof of "{self.row.statement}": first {" then ".join(step_whats)} to set up state, then {what} twice, then {against} once.')
+                    await self.approve(f'Repeat the proof of "{self.row.statement}": first {" then ".join(step_whats)} to set up state, then {what} twice and {against} twice.')
                 else:
-                    await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice, then {against} once.')
+                    await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice and {against} twice.')
 
-            repeats, control, control_count, problem, step_flows = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
+            proving = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
 
         except Refused as error:
             # Name the request that was actually refused: if a step was
@@ -626,24 +591,25 @@ class Role:
 
             raise ValueError(str(error)) from error
 
-        for flow, _, _ in repeats:
-            await self.work.step('repeat', 'Phantom repeated the proof', f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
-
+        problem = proving.problem
         tries_left = PROOF_TRIES - self.tries
-        tries_note = f' You have {tries_left} try left.' if tries_left == 1 else f' You have {tries_left} tries left.'
-        await self.work.step('control', 'The control must not pass the same checks', f'{against}: {control.error or control.status_code}. {problem or "The proof holds."} Flows: {", ".join(str(flow.id) for flow, _, _ in repeats) + ", " + str(control.id)}{tries_note if problem else ""}', self.row_id, control.id)
+        tries_note = f'You have {tries_left} {"try" if tries_left == 1 else "tries"} left.'
+        last = proving.controls[-1] if proving.controls else proving.repeats[-1]
+        outcome = f'. {problem}. Flows: {", ".join(str(flow_id) for flow_id in proving.flow_ids)}. {tries_note}' if problem else '. The proof holds.'
+
+        for kind, why, line, items in (
+            ('repeat', 'Phantom repeated the proof', what, proving.repeats), ('control', 'The control must not pass the same checks', against, proving.controls),
+        ):
+            for item in items:
+                await self.work.step(kind, why, f'{line}: {item.flow.error or item.flow.status_code}{outcome if item is last else ""}', self.row_id, item.flow.id)
+
+        for caveat in proving.caveats if problem is None else ():
+            await self.work.step('caveat', caveat, None, self.row_id)
 
         if problem is not None:
-            flow_ids = ', '.join(str(flow.id) for flow, _, _ in repeats) + ', ' + str(control.id)
-            tries_left = PROOF_TRIES - self.tries
-            raise ValueError(f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof. You have {tries_left} try left.' if tries_left == 1 else f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof. You have {tries_left} tries left.')
+            raise ValueError(f'{problem}. Flows: {", ".join(str(flow_id) for flow_id in proving.flow_ids)}. Call flow_get on one to see the full response, or correct the proof. {tries_note}')
 
-        # Surface the before counts (OOB interaction counts at the time each
-        # request was sent) so verify() can build an accurate per-check matrix
-        # — including callback checks the CHECK model cannot evaluate itself.
-        before_counts = [count for _, count, _ in repeats] + [control_count]
-
-        return [flow for flow, _, _ in repeats] + [control], step_flows, before_counts
+        return proving
 
     async def on_check_verdict(self, payload: Any) -> Dict[str, Any]:
         self.verdict, self.done = payload, True
@@ -1638,68 +1604,34 @@ class Work:
             self.current = None
             await self.progress()
 
-    async def verify(self, row: ScanHypothesis, claim: Any, repeated: Sequence[Any], step_flows: Sequence[Sequence[Any]] = (), before_counts: Sequence[int] = ()) -> None:
+    async def verify(self, row: ScanHypothesis, claim: Any, proving: Proving) -> None:
         """
         A second look at a proof that repeats: a conversation that holds
-        the claim, the proof and its answers, and nothing else. When the
-        proof has steps, the step answers are shown alongside the final
-        answer, so the check can verify the setup worked — not just the
-        final response.
+        the claim, the proof, its answers and what the proof leaves open,
+        and nothing else. Each answer stands beside the request that drew
+        it and the steps before it, so the check can see whether the
+        setup worked and what the control really changed.
         """
 
-        names = ('First time', 'Second time', 'Control')
-        # Show the request alongside the response, so the check can verify
-        # what was sent vs. what came back — not just the response. The
-        # control's request is the one that must NOT pass the same checks,
-        # so the check needs to see it to judge whether the proof's logic
-        # holds.
-        request_desc = described(claim.proof.request)
-        control_desc = described(claim.proof.control)
-        descs = (request_desc, request_desc, control_desc)
+        parts = []
 
-        if any(step_flows):
-            # Each entry in step_flows is the list of step flows for one
-            # repeat or the control. Show them before the final answer,
-            # so the check sees whether the setup (login, token fetch)
-            # actually worked.
-            parts = []
+        for name, item, request in zip(SENT, proving.exchanges, (claim.proof.request, claim.proof.request, claim.proof.control, claim.proof.control)):
+            steps = [f'  Step {index}: {json.dumps(shown(flow), default=str)}' for index, flow in enumerate(item.steps, 1)]
+            answer = json.dumps(shown(item.flow), default=str)
+            parts.append('\n'.join([f'{name} ({described(request)}):', *steps, f'  Final: {answer}' if steps else answer]))
 
-            for name, flow, steps_for, desc in zip(names, repeated, step_flows, descs):
-                lines = [f'{name} ({desc}):']
-
-                for index, step_flow in enumerate(steps_for, 1):
-                    lines.append(f'  Step {index}: {json.dumps(shown(step_flow), default=str)}')
-
-                lines.append(f'  Final: {json.dumps(shown(flow), default=str)}')
-                parts.append('\n'.join(lines))
-
-            answers = '\n\n'.join(parts)
-        else:
-            answers = '\n\n'.join(f'{name} ({desc}):\n{json.dumps(shown(flow), default=str)}' for name, flow, desc in zip(names, repeated, descs))
-
+        answers = '\n\n'.join(parts)
         test_material = await self.test_material(row.url)
-        # Build the per-check pass/fail matrix so the CHECK model sees which
-        # checks discriminate the request from the control at a glance —
-        # including callback checks it cannot evaluate itself (no OOB access).
-        # The `repeated` sequence is [request, request, control]. The before
-        # counts (OOB interaction counts at the time each request was sent)
-        # make callback checks discriminate: a request that triggers a
-        # callback has len(interactions) > before, a control that doesn't
-        # has len(interactions) == before. Without the real counts, the
-        # matrix would show the control as passing callback checks it didn't.
-        counts = list(before_counts) if before_counts else [0, 0, 0]
-        matrix = await check_matrix(claim.proof.expect, repeated, self.oob, counts)
-        matrix_text = '\n'.join(f'- {row["check"]}: first {"yes" if row["held"][0] else "no"}, second {"yes" if row["held"][1] else "no"}, control {"yes" if row["held"][2] else "no"}' for row in matrix) or '- no checks'
+        matrix = await check_matrix(claim.proof.expect, proving.exchanges)
+        matrix_text = '\n'.join(f'- {line["check"]}: ' + ', '.join(f'{name} {"yes" if held else "no"}' for name, held in zip(('first', 'second', 'control', 'control again'), line['held'])) for line in matrix)
+        open_text = '\n'.join(f'- {caveat}' for caveat in proving.caveats) or '- nothing Phantom can see from the answers alone'
         # The CHECK model sees the hypothesis's own success/failure
         # criteria (confirm_if/refute_if) so it can design a disproof test
-        # against the hypothesis's own criteria. It does NOT see `because`
-        # (why the hypothesis was suspected) — the CHECK model must
-        # independently verify the claim, not be biased by why it was
-        # suspected. The TEST model saw `because` when forming the proof;
-        # the CHECK model judges only the proof.
+        # against them, and what Phantom itself found open. It does NOT see
+        # `because`: why the hypothesis was suspected must not sway it.
         role = Role(self, CHECK, (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat would prove it: {row.confirm_if}\nWhat would disprove it: {row.refute_if}\nWhat it allows: {claim.impact}\n'
-            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\n{test_material}\n\n{await self.accounts()}\n\n{await self.budget()}'
+            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\nWhat the proof leaves open:\n{open_text}\n\n{test_material}\n\n{await self.accounts()}\n\n{await self.budget()}'
         ), row)
         handle = await self.turn(role, f'Check: {row.statement}')
         judged = role.verdict
@@ -1726,49 +1658,43 @@ class Work:
 
         if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
             await self.step('verdict', reason, 'confirmed', row.id)
-            await self.record(row, claim, reason, list(repeated), step_flows, matrix)
+            await self.record(row, claim, reason, proving, matrix)
 
-    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[Any], step_flows: Sequence[Sequence[Any]] = (), matrix: Sequence[Dict[str, Any]] = ()) -> None:
+    async def record(self, row: ScanHypothesis, claim: Any, reason: str, proving: Proving, matrix: Sequence[Dict[str, Any]]) -> None:
         """
         Make a proven hypothesis a finding, with its requests linked. The
         step flows (login, token fetch, resource creation) are linked as
         setup steps, so the user can click through from the finding to see
         the full request/response — not just the request and control.
 
-        The flows are the repeated request flows (twice) and the control
-        flow; their status codes are stored in the finding's evidence so
-        the user can see what the proof returned, not just what it sent.
-        The per-check matrix is stored too — the proof's discriminating
-        power at a glance, including callback checks the user cannot
-        evaluate in the UI (no OOB access).
+        The status codes of the proof are stored in the finding's evidence
+        so the user can see what it returned, not just what it sent, with
+        the per-check matrix and whatever the proof leaves open. A proof
+        that leaves something open makes a tentative finding: the second
+        look agreed, but the evidence alone does not settle it.
         """
 
         request: Request = claim.proof.request
-        request_status = flows[0].status_code if flows else None
-        control_status = flows[2].status_code if len(flows) > 2 else None
-        # Correlate step definitions with their actual responses (the first
-        # repeat's step flows, in order) so each step's status code is stored
-        # alongside its request — the user can verify the setup worked from
-        # the finding alone, not just what the request and control returned.
-        first_step_flows = step_flows[0] if step_flows and len(step_flows) > 0 and step_flows[0] else []
+        first, control = proving.repeats[0], proving.controls[0]
         finding_id = await self.context.report(FindingReport(
             title        = row.statement,
             severity     = row.severity,
             affected_url = redact_text(strip_query(request.url)),
             description  = f'{claim.impact}\n\n{claim.reason}',
             remediation  = claim.remediation,
-            confidence   = 'firm',
+            confidence   = 'tentative' if proving.caveats else 'firm',
             evidence     = {
-                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': request_status, 'headers': _headers_of(request), 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
+                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': first.flow.status_code, 'headers': _headers_of(request), 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
                 'total_matches': 1,
                 'hypothesis_id': row.id,
                 'because':       row.because,
                 'checked':       reason,
                 'expect':        [item.model_dump() for item in claim.proof.expect],
-                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'headers': _headers_of(claim.proof.control), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control_status},
-                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'headers': _headers_of(step.request), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first_step_flows[index].status_code if index < len(first_step_flows) else None} for index, step in enumerate(claim.proof.steps or [])],
-                'matrix':       [{'check': row['check'], 'held': row['held']} for row in matrix] if matrix else [],
-                'flow_ids':      [flow.id for flow in flows] + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else [flow.id for flow in flows],
+                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'headers': _headers_of(claim.proof.control), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control.flow.status_code},
+                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'headers': _headers_of(step.request), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first.steps[index].status_code} for index, step in enumerate(claim.proof.steps or [])],
+                'matrix':       list(matrix),
+                'caveats':      list(proving.caveats),
+                'flow_ids':      proving.flow_ids + [flow.id for item in proving.exchanges for flow in item.steps],
             },
         ))
 
@@ -1777,29 +1703,20 @@ class Work:
 
         await self.mark(row.id, ('confirmed',), finding_id=finding_id)
 
-        flow_ids = [flow.id for flow in flows]
+        # The setup steps (login, token fetch) are linked too, so the user
+        # can click through to the full exchange and not just the proof's own.
+        linked = [*zip(proving.flow_ids, ('Shows the problem', 'The same again', 'The control', 'The control again'))]
+        linked += [(flow.id, f'Setup step {index}') for item in proving.exchanges for index, flow in enumerate(item.steps, 1)]
 
         async with self.sessions() as session:
             links = FindingRequestService(session, self.runtime.bus)
 
-            for flow_id, note in zip(flow_ids, ('Shows the problem', 'The same again', 'The control')):
+            for flow_id, note in linked:
                 try:
                     await links.link(finding_id, flow_id, note)
 
                 except PhantomError as error:
                     logger.debug('Request %s was not linked to finding %s: %s', flow_id, finding_id, error)
-
-            # Link the setup steps (login, token fetch, resource creation)
-            # so the user can click through from the finding to the full
-            # step request/response — not just the request and control.
-            if any(step_flows):
-                for steps_for in step_flows:
-                    for index, step_flow in enumerate(steps_for, 1):
-                        try:
-                            await links.link(finding_id, step_flow.id, f'Setup step {index}')
-
-                        except PhantomError as error:
-                            logger.debug('Request %s was not linked to finding %s: %s', step_flow.id, finding_id, error)
 
     async def progress(self) -> None:
         rows = await self.rows()

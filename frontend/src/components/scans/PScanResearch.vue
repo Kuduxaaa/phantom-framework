@@ -78,6 +78,9 @@ async function say(): Promise<void> {
         <PRunningPulse />
         <p><strong>{{ now.item ? plainRefs(now.item.statement) : t('scans.research.looking') }}</strong><span v-if="now.step">{{ plainRefs(now.step.why) }}</span></p>
       </div>
+      <div v-if="data.objective" class="p-research__objective">
+        <small>{{ t('scans.research.objective') }}: {{ data.objective }}</small>
+      </div>
       <small>{{ usage }}</small>
     </header>
 
@@ -153,7 +156,16 @@ async function say(): Promise<void> {
                         <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[0], 'is-no': !row.held[0] }">{{ t('scans.research.proof.matrixFirst') }} {{ row.held[0] ? '✓' : '✗' }}</span>
                         <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[1], 'is-no': !row.held[1] }">{{ t('scans.research.proof.matrixSecond') }} {{ row.held[1] ? '✓' : '✗' }}</span>
                         <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[2], 'is-no': !row.held[2] }">{{ t('scans.research.proof.matrixControl') }} {{ row.held[2] ? '✓' : '✗' }}</span>
+                        <span v-if="row.held.length > 3" class="p-research__matrix-flow" :class="{ 'is-yes': row.held[3], 'is-no': !row.held[3] }">{{ t('scans.research.proof.matrixAgain') }} {{ row.held[3] ? '✓' : '✗' }}</span>
                       </li>
+                    </ul>
+                  </dd>
+                </template>
+                <template v-if="item.proof.caveats.length">
+                  <dt>{{ t('scans.research.proof.caveats') }}</dt>
+                  <dd>
+                    <ul class="p-research__checks">
+                      <li v-for="caveat in item.proof.caveats" :key="caveat">{{ caveat }}</li>
                     </ul>
                   </dd>
                 </template>

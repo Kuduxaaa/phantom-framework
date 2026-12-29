@@ -71,6 +71,7 @@ export interface Proof {
   control: ProofRequest
   steps:   ProofStep[]
   matrix:  CheckResult[]
+  caveats: string[]
 }
 
 export interface Hypothesis {
@@ -97,7 +98,7 @@ export interface Hypothesis {
 export interface ResearchStep {
   id:               number
   hypothesis_id:    number | null
-  kind:             'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick' | 'callback'
+  kind:             'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick' | 'callback' | 'caveat'
   why:              string
   outcome:          string | null
   flow_id:          number | null
@@ -113,6 +114,7 @@ export interface ResearchStep {
 export interface ScanResearch {
   scan_id:      number
   live:         boolean
+  objective:    string
   requests:     number
   max_requests: number
   tokens:       number

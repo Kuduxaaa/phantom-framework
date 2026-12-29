@@ -313,6 +313,7 @@ const scans: ScansMessages = {
     tab:         'Исследование',
     live:        'Прямо сейчас',
     looking:     'Ищет, что стоит проверить',
+    objective:   'Цель',
     usage:       'Запросов: {requests} из {limit}, токенов: {tokens}',
     none:        'Ничего, что стоило бы проверить, не нашлось.',
     soon:        'Идеи появятся здесь, как только исследование их запишет.',
@@ -350,6 +351,8 @@ const scans: ScansMessages = {
       matrixFirst:  'запрос',
       matrixSecond: 'повтор',
       matrixControl:'контроль',
+      matrixAgain:  'контроль повторно',
+      caveats:    'Что остаётся под вопросом',
       types: {
         word:     'содержит текст',
         status:   'имеет статус',
@@ -389,6 +392,7 @@ const scans: ScansMessages = {
       note:     'Вы сказали',
       pick:     'Вы выбрали',
       callback: 'Создан коллбек',
+      caveat:   'Под вопросом',
     },
   },
 }

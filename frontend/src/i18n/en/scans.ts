@@ -311,6 +311,7 @@ const scans = {
     tab:         'Research',
     live:        'Right now',
     looking:     'Looking for what is worth testing',
+    objective:   'Objective',
     usage:       '{requests} of {limit} requests, {tokens} tokens',
     none:        'Nothing stood out as worth testing.',
     soon:        'Ideas appear here as the research writes them down.',
@@ -348,6 +349,8 @@ const scans = {
       matrixFirst:  'request',
       matrixSecond: 'repeat',
       matrixControl:'control',
+      matrixAgain:  'control again',
+      caveats:    'What it leaves open',
       types: {
         word:     'contains the text',
         status:   'has the status',
@@ -387,6 +390,7 @@ const scans = {
       note:     'You said',
       pick:     'You chose',
       callback: 'Minted a callback',
+      caveat:   'Left open',
     },
   },
 }

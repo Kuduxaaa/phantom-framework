@@ -200,9 +200,9 @@ async def decided(sender: LoopbackSender, proof: Proof) -> Tuple[Optional[str], 
     What the gate says: the problem it found, if any, and its caveats.
     """
 
-    _repeats, _control, _count, problem, _steps = await sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
+    proving = await sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
 
-    return problem, ()
+    return proving.problem, proving.caveats
 
 
 async def judged(case: ProofCase) -> Decision:
@@ -238,7 +238,7 @@ async def judged(case: ProofCase) -> Decision:
 
 
 async def run(cases: Sequence[ProofCase]) -> ProofCard:
-    gate.OOB_WAIT = CALLBACK_WAIT
+    gate.OOB_WAIT, gate.OOB_QUIET = CALLBACK_WAIT, CALLBACK_WAIT / 2
     room = asyncio.Semaphore(TOGETHER)
 
     async def one(case: ProofCase) -> Decision:
@@ -253,13 +253,13 @@ def run_proofs(cases: Sequence[ProofCase]) -> ProofCard:
     Run cases through the gate, from code that has no event loop.
     """
 
-    waited = gate.OOB_WAIT
+    waited = gate.OOB_WAIT, gate.OOB_QUIET
 
     try:
         return asyncio.run(run(cases))
 
     finally:
-        gate.OOB_WAIT = waited
+        gate.OOB_WAIT, gate.OOB_QUIET = waited
 
 
 def render(card: ProofCard) -> str:

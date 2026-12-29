@@ -297,7 +297,9 @@ class ScanResearchService(ScanService):
                 held=[bool(value) for value in held] if isinstance(held, list) else [],
             ))
 
-        return ProofRead(request=request, expect=expect, control=control, steps=steps, matrix=matrix)
+        caveats = [redact_text(str(text)) for text in evidence.get('caveats') or []]
+
+        return ProofRead(request=request, expect=expect, control=control, steps=steps, matrix=matrix, caveats=caveats)
 
     async def _rows(self, query: Any) -> List[Any]:
         return list((await self.session.execute(query)).scalars())

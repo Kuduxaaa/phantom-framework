@@ -145,9 +145,9 @@ class Proof(BaseModel):
     steps:   List[ProofStep] = Field(default_factory=list, max_length=4, description='A chain of requests that establishes the state the proof needs before the final request. When set, request is the final step and the chain runs before each repeat. Extractors on each step capture values the next step uses as {{name}}.')
 
     @model_validator(mode='after')
-    def consistent(self) -> 'Proof':
-        if self.steps and not all(step.extractors or index == len(self.steps) - 1 for index, step in enumerate(self.steps)):
-            pass  # intermediate steps may have no extractors if they only set cookies
+    def positive(self) -> 'Proof':
+        if all(check.negative for check in self.expect):
+            raise ValueError('at least one check must say what the answer has: an error page lacks everything, so only looking for what is missing proves nothing')
 
         return self
 

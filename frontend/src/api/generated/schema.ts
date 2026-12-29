@@ -3367,6 +3367,7 @@ export interface ProofRead {
   control: ProofRequestRead
   steps?: ProofStepRead[]
   matrix?: CheckResultRead[]
+  caveats?: string[]
 }
 
 export interface ProofRequestRead {

@@ -1,0 +1,127 @@
+"""
+How a repeated proof is weighed (`app.core.research.weighing`): what ends
+it, what it leaves open, and that the benchmark of claims with a known
+answer keeps its numbers.
+"""
+
+import asyncio
+
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from app.bench import proof_cases, proof_cases_independent
+from app.bench.proofing import run_proofs
+from app.core.oob import Interaction, OobStore
+from app.core.research.functions import Proof, Request
+from app.core.research.proof import Expect
+from app.core.research.weighing import Exchange, caveats, differences, shape, timing_problem, unanswered
+
+
+def ask(path: str = '/', **fields: Any) -> Request:
+    return Request(method='GET', url=f'http://shop.test{path}', **fields)
+
+
+def answered(request: Request, body: str = '', status: int = 200, took: int = 10, **headers: str) -> Exchange:
+    pairs = [(name.replace('_', '-'), value) for name, value in headers.items()]
+
+    return Exchange(request, SimpleNamespace(id=1, status_code=status, error=None, duration_ms=took, response_headers=pairs, response_body=SimpleNamespace(content=body, encoding='utf-8', size=len(body))))
+
+
+def left_open(first: Exchange, control: Exchange, *checks: Expect) -> str:
+    return ' '.join(caveats(first.request, control.request, checks, (first, first), (control, control)))
+
+
+def words(*text: str, **fields: Any) -> Expect:
+    return Expect(type='word', words=list(text), **fields)
+
+
+SLOW = Expect(type='dsl', dsl=['duration > 0.5'])
+
+
+def test_an_echo_is_told_from_a_result_and_from_markup() -> None:
+    plain, control = ask('/?q=%3Becho%20abc77'), answered(ask('/?q=x'))
+    markup = ask('/?q=%3Csvg%3E')
+
+    assert 'in the request itself' in left_open(answered(plain, 'no host ;echo abc77'), control, words('abc77'))
+    assert left_open(answered(plain, 'uid=33'), control, words('uid=33')) == ''
+    assert left_open(answered(markup, '<p><svg></p>', content_type='text/html'), control, words('<svg>')) == ''
+    assert 'in the request itself' in left_open(answered(markup, '{"q": "<svg>"}', content_type='application/json'), control, words('<svg>'))
+
+
+def test_a_redirect_and_an_allowed_origin_need_their_effect() -> None:
+    control, away = answered(ask('/?to=/home'), status=302, location='/home'), 'https://away.test/'
+    check = words(away, part='header')
+
+    assert left_open(answered(ask(f'/?to={away}'), status=302, location=away), control, check) == ''
+    assert 'stays on shop.test' in left_open(answered(ask(f'/?to={away}'), status=302, location=f'/leaving?to={away}'), control, check)
+
+    asked, check = ask(headers={'Origin': 'https://a.test'}), words('https://a.test', part='header')
+
+    assert 'without credentials' in left_open(answered(asked, access_control_allow_origin='https://a.test'), answered(ask()), check)
+    assert left_open(answered(asked, access_control_allow_origin='https://a.test', access_control_allow_credentials='true'), answered(ask()), check) == ''
+
+
+def test_a_control_is_judged_by_what_it_changes() -> None:
+    assert differences(ask('/a?x=1&y=2'), ask('/a?x=2&y=2')) == ['parameter x']
+    assert differences(ask('/a', account='7', headers={'X-A': '1'}), ask('/b', account='none')) == ['the path', 'the account', 'header x-a']
+
+    first, check = answered(ask('/a', account='7'), 'Ann'), words('Ann')
+
+    assert 'sent as nobody' in left_open(first, answered(ask('/a', account='none'), status=401), check)
+    assert left_open(first, answered(ask('/a', account='8'), status=403), check) == ''
+    assert 'ended in an error (404)' in left_open(first, answered(ask('/b', account='7'), status=404), check)
+
+
+def test_a_delay_stands_clear_of_the_control() -> None:
+    long, none = ask('/?id=1;SLEEP(5)'), ask('/?id=1;SLEEP(0)')
+    slow = (answered(long, took=5100), answered(long, took=5200))
+
+    assert timing_problem([SLOW], slow, (answered(none, took=90), answered(none, took=400))) is None
+    assert 'too close' in timing_problem([SLOW], (answered(long, took=560), answered(long, took=550)), (answered(none, took=430), answered(none, took=440)))
+    assert timing_problem([SLOW, words('x')], slow, (answered(none, took=5000),) * 2) is None
+
+    assert shape('1;SLEEP(5.5)') == shape('1;SLEEP(0)') != shape('1')
+    assert left_open(slow[0], answered(none), SLOW) == ''
+    assert 'leaves the payload out' in left_open(slow[0], answered(ask('/?id=1')), SLOW)
+
+
+def test_what_does_not_count_as_an_answer() -> None:
+    assert [unanswered(answered(ask(), status=status).flow) for status in (200, 403, 404, 429, 500, 503)] == [False, False, False, True, False, True]
+
+
+def test_checks_that_say_nothing_are_refused() -> None:
+    request = {'method': 'GET', 'url': 'http://shop.test/'}
+
+    with pytest.raises(ValueError, match='what the answer has'):
+        Proof.model_validate({'request': request, 'control': request, 'expect': [{'type': 'word', 'words': ['Sign in'], 'negative': True}]})
+
+    with pytest.raises(ValueError, match='cannot be read'):
+        Expect(type='dsl', dsl=['duration >'], negative=True)
+
+
+def test_waiting_for_one_more_callback() -> None:
+    async def go() -> int:
+        store = OobStore('http://callbacks.test')
+        token = store.mint()
+        reached = Interaction(token=token, protocol='http', method='GET', path='/', headers=(), body='', remote='', at=0)
+        store.record(reached)
+        asyncio.get_running_loop().call_later(0.05, store.record, reached)
+
+        return len(await store.wait(token, 2, after=1))
+
+    assert asyncio.run(go()) == 2
+
+
+def test_the_gate_keeps_its_numbers() -> None:
+    """
+    Every true claim gets through. The false ones that still pass without
+    a caveat are known by name: their proofs are sound as experiments and
+    wrong about what the answer means, which only the second look can see.
+    """
+
+    card = run_proofs([*proof_cases.CASES, *proof_cases_independent.CASES])
+
+    assert [item.name for item in card.decisions if item.real and not item.accepted] == []
+    assert {item.name for item in card.decisions if not item.real and item.firm} == {'query-language', 'digits-kept', 'article-named-hosts'}
