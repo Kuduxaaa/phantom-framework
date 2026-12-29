@@ -21,7 +21,6 @@ from app.schemas.retention import RetentionLimits
 from app.schemas.workspace import DataPolicy
 from app.services.base import BaseService
 from app.services.capture.retention_service import RetentionService
-from app.utils.logger import logger
 
 
 EVERY = 6 * 60 * 60
