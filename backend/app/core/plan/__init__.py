@@ -19,8 +19,10 @@ from app.core.plan.graph import (
     Status,
     invalidate_fact,
     met_parents,
+    ordered_frontier,
     prereqs_satisfied,
     ready_frontier,
+    resolved_inputs,
     unmet,
     validate,
 )
@@ -36,8 +38,10 @@ __all__ = [
     'Status',
     'invalidate_fact',
     'met_parents',
+    'ordered_frontier',
     'prereqs_satisfied',
     'ready_frontier',
+    'resolved_inputs',
     'unmet',
     'validate',
 ]

@@ -293,6 +293,21 @@ def unmet(plan: Plan, objective: Objective) -> Optional[str]:
     return _prereqs_met(objective, completed, _satisfied_facts(plan, completed))
 
 
+def prereqs_satisfied(plan: Plan, objective: Objective) -> bool:
+    """
+    Whether an objective's prerequisites all hold right now, ignoring its
+    status and whether it is a leaf — the test the plan service uses to
+    move an objective between pending and blocked.
+    """
+
+    index = by_id(plan.objectives)
+
+    def completed(ref: str) -> bool:
+        return ref in index and index[ref].status == Status.COMPLETED
+
+    return _prereqs_met(objective, completed, _satisfied_facts(plan, completed)) is None
+
+
 def ready_frontier(plan: Plan) -> List[str]:
     """
     The ids of the pending leaf objectives whose prerequisites are all
@@ -301,6 +316,40 @@ def ready_frontier(plan: Plan) -> List[str]:
     """
 
     return [objective.id for objective in plan.objectives if unmet(plan, objective) is None]
+
+
+def ordered_frontier(plan: Plan) -> List[str]:
+    """
+    The ready frontier in dispatch order: higher priority first, then the
+    order the objectives were committed in. All of them are independent —
+    being ready means none waits on another — so the orchestrator may run
+    them in this order, or in parallel within its budget.
+    """
+
+    position = {objective.id: index for index, objective in enumerate(plan.objectives)}
+    priority = by_id(plan.objectives)
+
+    return sorted(ready_frontier(plan), key=lambda key: (-priority[key].priority, position[key]))
+
+
+def resolved_inputs(plan: Plan, objective: Objective) -> Dict[str, str]:
+    """
+    The facts an objective requires that currently hold, as fact id to
+    evidence path — the won state an executor starts the objective with.
+    """
+
+    index = by_id(plan.objectives)
+
+    def completed(ref: str) -> bool:
+        return ref in index and index[ref].status == Status.COMPLETED
+
+    required = set(objective.prereqs.required_fact_ids)
+
+    return {
+        fact.id: fact.evidence_path
+        for fact in plan.facts
+        if fact.id in required and not fact.revoked and fact.evidence_path and completed(fact.producer_id)
+    }
 
 
 def met_parents(plan: Plan) -> List[str]:

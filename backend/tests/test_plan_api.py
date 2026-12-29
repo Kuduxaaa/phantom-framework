@@ -53,6 +53,48 @@ def test_commit_read_and_advance_a_plan(client: TestClient, workspace: dict) -> 
     assert any(item['id'] == plan_id for item in client.get(BASE).json())
 
 
+def test_frontier_and_dispatch(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'recon', 'title': 'Map the target', 'priority': 1, 'produces_fact_ids': ['hosts']},
+        {'key': 'scan', 'title': 'Scan services', 'priority': 5},
+        {'key': 'exploit', 'title': 'Exploit', 'prereqs': {'required_fact_ids': ['hosts']}},
+    ]}).json()['id']
+
+    # The frontier is ready objectives in priority order, each with a brief;
+    # exploit is gated by the fact and absent.
+    frontier = client.get(f'{BASE}/{plan_id}/frontier').json()
+    assert [brief['objective'] for brief in frontier['ready']] == ['scan', 'recon']
+    assert client.get(f'{BASE}/{plan_id}/frontier').json()['ready'][1]['produces'] == ['hosts']
+
+    # Dispatch marks the highest-priority ready objective active and returns its brief.
+    dispatched = client.post(f'{BASE}/{plan_id}/dispatch', json={'expected_revision': 1})
+    assert dispatched.status_code == 200
+
+    body = dispatched.json()
+    assert body['brief']['objective'] == 'scan'
+    assert next(o for o in body['plan']['objectives'] if o['key'] == 'scan')['status'] == 'active'
+
+    # Once recon completes and its fact is recorded, exploit's brief carries the input.
+    client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'active', 'expected_revision': 2}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/recon', json={'status': 'completed', 'outcome': 'no-finding', 'expected_revision': 3}).raise_for_status()
+    client.post(f'{BASE}/{plan_id}/facts', json={'fact_key': 'hosts', 'producer_key': 'recon', 'evidence_path': '/workspace/hosts.json', 'expected_revision': 4}).raise_for_status()
+
+    ready = {brief['objective']: brief for brief in client.get(f'{BASE}/{plan_id}/frontier').json()['ready']}
+    assert ready['exploit']['inputs'] == {'hosts': '/workspace/hosts.json'}
+
+
+def test_dispatch_with_nothing_ready_is_a_409(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'a', 'title': 'A'},
+        {'key': 'b', 'title': 'B', 'prereqs': {'blocked_by': ['a']}},
+    ]}).json()['id']
+
+    # Dispatch 'a' (the only ready one); then nothing is ready until it completes.
+    client.post(f'{BASE}/{plan_id}/dispatch', json={'expected_revision': 1}).raise_for_status()
+
+    assert client.post(f'{BASE}/{plan_id}/dispatch', json={'expected_revision': 2}).status_code == 409
+
+
 def test_a_malformed_graph_is_a_422(client: TestClient, workspace: dict) -> None:
     response = client.post(BASE, json={'objectives': [
         {'key': 'a', 'title': 'A', 'prereqs': {'blocked_by': ['ghost']}},

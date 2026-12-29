@@ -15,7 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, status
 
 from app.api.deps import Plans
-from app.schemas.plan import FactRecord, FactRevoke, ObjectiveUpdate, PlanCommit, PlanRead
+from app.schemas.plan import DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlanRead
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -60,6 +60,28 @@ async def replan(plan_id: int, payload: PlanCommit, plans: Plans) -> PlanRead:
     """
 
     return await plans.replan(plan_id, payload)
+
+
+@router.get('/{plan_id}/frontier', response_model=FrontierRead)
+async def plan_frontier(plan_id: int, plans: Plans) -> FrontierRead:
+    """
+    The ready frontier in dispatch order: the objectives whose
+    prerequisites all hold, each with a bounded brief — its inputs, what
+    it produces and the outcomes it may complete with.
+    """
+
+    return await plans.frontier(plan_id)
+
+
+@router.post('/{plan_id}/dispatch', response_model=DispatchRead)
+async def dispatch(plan_id: int, payload: DispatchRequest, plans: Plans) -> DispatchRead:
+    """
+    Dispatch the next ready objective: mark the highest-priority ready
+    objective active and return it with its brief. The executor carries it
+    out inside the engagement rules and reports back by updating it.
+    """
+
+    return await plans.dispatch(plan_id, payload)
 
 
 @router.put('/{plan_id}/objectives/{obj_key}', response_model=PlanRead)

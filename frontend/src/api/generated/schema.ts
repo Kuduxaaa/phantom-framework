@@ -1362,6 +1362,15 @@ export interface DiffRead {
   diff: string
 }
 
+export interface DispatchRead {
+  brief: ObjectiveBrief
+  plan: PlanRead
+}
+
+export interface DispatchRequest {
+  expected_revision: number
+}
+
 export interface DraftDiscover {
   kind: 'openai' | 'anthropic' | 'deepseek' | 'gemini' | 'openai_compatible' | 'ollama' | 'lmstudio'
   base_url: string
@@ -2010,6 +2019,12 @@ export interface FolderRead {
 export interface FolderUpdate {
   name?: string | null
   parent_id?: number | null
+}
+
+export interface FrontierRead {
+  plan_id: number
+  revision: number
+  ready?: ObjectiveBrief[]
 }
 
 export interface GateFinding {
@@ -2842,6 +2857,18 @@ export interface NumberSourceSpec {
   stop: number
   step?: number
   format?: string
+}
+
+export interface ObjectiveBrief {
+  objective: string
+  title: string
+  phase?: string | null
+  priority?: number
+  inputs?: Record<string, string>
+  produces?: string[]
+  outcomes?: string[]
+  evidence_required_for?: string[]
+  note?: string | null
 }
 
 export interface ObjectiveRead {

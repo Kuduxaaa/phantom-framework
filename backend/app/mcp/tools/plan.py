@@ -12,7 +12,7 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.core.plan import Outcome, Status
 from app.mcp.toolkit import Toolkit
-from app.schemas.plan import FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit
+from app.schemas.plan import DispatchRequest, FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit
 
 
 PlanId = Annotated[int, Field(description='The operation plan id.', ge=1)]
@@ -105,6 +105,42 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return (await services.plan.get(plan_id)).model_dump(mode='json')
+
+    @toolkit.tool('plan_frontier', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_frontier(plan_id: PlanId) -> Dict[str, Any]:
+        """
+        The ready frontier in dispatch order: the objectives you may run
+        now, highest priority first, each with a bounded brief — the won
+        state it starts with (inputs: fact id to evidence path), the facts
+        it should produce, and the outcomes it may complete with.
+
+        Read this to decide what to work on next and with what context.
+
+        Returns:
+            {plan_id, revision, ready: [brief]}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.frontier(plan_id)).model_dump(mode='json')
+
+    @toolkit.tool('plan_dispatch', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_dispatch(plan_id: PlanId, expected_revision: Revision) -> Dict[str, Any]:
+        """
+        Dispatch the next ready objective: the highest-priority objective
+        whose prerequisites all hold is marked active and returned with its
+        brief. Carry it out inside the engagement rules, then report back
+        with plan_advance (completed, with a typed outcome and evidence).
+
+        Being ready never grants scope or authorization — every request you
+        send still goes through the engagement gate. Fails with "conflict"
+        on a stale revision and "invalid_state" if nothing is ready.
+
+        Returns:
+            {brief, plan}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.dispatch(plan_id, DispatchRequest(expected_revision=expected_revision))).model_dump(mode='json')
 
     @toolkit.tool('plan_advance', requires=(Resource.TESTING, Action.EXECUTE))
     async def plan_advance(

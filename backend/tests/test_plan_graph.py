@@ -17,7 +17,9 @@ from app.core.plan import (
     Status,
     invalidate_fact,
     met_parents,
+    ordered_frontier,
     ready_frontier,
+    resolved_inputs,
     validate,
 )
 
@@ -100,6 +102,37 @@ def test_a_parent_and_a_non_pending_objective_are_not_in_the_frontier() -> None:
     plan = Plan([obj('parent'), obj('child', parent_id='parent'), obj('busy', status=Status.ACTIVE)])
 
     assert ready_frontier(plan) == ['child']
+
+
+def test_the_frontier_is_ordered_by_priority_then_commit_order() -> None:
+    plan = Plan([
+        obj('a', priority=1),
+        obj('b', priority=5),
+        obj('c', priority=5),
+    ])
+
+    # Higher priority first; ties keep commit order.
+    assert ordered_frontier(plan) == ['b', 'c', 'a']
+
+
+def test_resolved_inputs_are_the_required_facts_that_hold() -> None:
+    plan = Plan(
+        [
+            obj('src', status=Status.COMPLETED, produces_fact_ids=('creds', 'host')),
+            obj('use', prereqs=Prereqs(required_fact_ids=('creds',))),
+        ],
+        facts=[
+            Fact('creds', 'src', '/workspace/creds.json'),
+            Fact('host', 'src', '/workspace/host.json'),
+        ],
+    )
+
+    # Only the facts the objective requires, mapped to their evidence.
+    assert resolved_inputs(plan, plan.objectives[1]) == {'creds': '/workspace/creds.json'}
+
+    # A revoked fact is not an input.
+    plan.facts[0].revoked = True
+    assert resolved_inputs(plan, plan.objectives[1]) == {}
 
 
 # --- met parents ------------------------------------------------------------

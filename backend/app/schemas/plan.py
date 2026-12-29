@@ -6,7 +6,7 @@ objectives, the recorded facts, and the ready frontier the orchestrator
 may dispatch now.
 """
 
-from typing import Annotated, List, Optional
+from typing import Annotated, Dict, List, Optional
 
 from pydantic import Field, StringConstraints, field_validator
 
@@ -148,3 +148,48 @@ class PlanRead(ReadSchema):
     objectives: List[ObjectiveRead] = Field(default_factory=list)
     facts: List[FactRead] = Field(default_factory=list)
     ready: List[str] = Field(default_factory=list, description='Objective keys the orchestrator may dispatch now.')
+
+
+class ObjectiveBrief(Schema):
+    """
+    A bounded hand-off for one ready objective: what to do, the won state
+    it starts with, and what to record when it is done. An executor needs
+    nothing else to carry the objective out inside the engagement rules.
+    """
+
+    objective: str = Field(description='The objective key.')
+    title: str
+    phase: Optional[str] = None
+    priority: int = 0
+    inputs: Dict[str, str] = Field(default_factory=dict, description='Required facts that hold, as fact id to evidence path — the won state to build on.')
+    produces: List[str] = Field(default_factory=list, description='Fact ids to record on completion.')
+    outcomes: List[str] = Field(default_factory=list, description='The typed outcomes the objective may complete with.')
+    evidence_required_for: List[str] = Field(default_factory=list, description='The outcomes that need an evidence path.')
+    note: Optional[str] = Field(default=None, description='Any standing note on the objective, such as why it was last blocked.')
+
+
+class FrontierRead(Schema):
+    """
+    The ready frontier in dispatch order, each objective with its brief.
+    """
+
+    plan_id: int
+    revision: int
+    ready: List[ObjectiveBrief] = Field(default_factory=list)
+
+
+class DispatchRequest(Schema):
+    """
+    Dispatch the next ready objective of a plan.
+    """
+
+    expected_revision: int = Field(ge=1, description='The plan revision this dispatch is built on.')
+
+
+class DispatchRead(Schema):
+    """
+    The objective just dispatched, with its brief, and the plan as it is now.
+    """
+
+    brief: ObjectiveBrief
+    plan: PlanRead

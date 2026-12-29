@@ -40,6 +40,21 @@ def test_an_agent_commits_and_advances_a_plan(client: TestClient, workspace: dic
     assert any(item['id'] == plan_id for item in tool(client, 'plan_list'))
 
 
+def test_an_agent_reads_the_frontier_and_dispatches(client: TestClient, workspace: dict) -> None:
+    plan = tool(client, 'plan_commit', objectives=[
+        {'key': 'recon', 'title': 'Recon', 'priority': 1},
+        {'key': 'scan', 'title': 'Scan', 'priority': 5},
+    ])
+    plan_id = plan['id']
+
+    frontier = tool(client, 'plan_frontier', plan_id=plan_id)
+    assert [brief['objective'] for brief in frontier['ready']] == ['scan', 'recon']
+
+    dispatched = tool(client, 'plan_dispatch', plan_id=plan_id, expected_revision=1)
+    assert dispatched['brief']['objective'] == 'scan'
+    assert next(o for o in dispatched['plan']['objectives'] if o['key'] == 'scan')['status'] == 'active'
+
+
 def test_a_malformed_graph_is_refused(client: TestClient, workspace: dict) -> None:
     error = tool_error(client, 'plan_commit', objectives=[
         {'key': 'a', 'title': 'A', 'prereqs': {'blocked_by': ['ghost']}},

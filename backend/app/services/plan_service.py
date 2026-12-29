@@ -29,13 +29,26 @@ from app.core.plan import (
     Prereqs,
     Status,
     invalidate_fact,
+    ordered_frontier,
     prereqs_satisfied,
     ready_frontier,
+    resolved_inputs,
     validate,
 )
 from app.models import OperationPlan, PlanFact, PlanObjective
 from app.repositories import OperationPlanRepository
-from app.schemas.plan import FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit, PlanRead
+from app.schemas.plan import (
+    DispatchRead,
+    DispatchRequest,
+    FactRecord,
+    FactRevoke,
+    FrontierRead,
+    ObjectiveBrief,
+    ObjectiveSpec,
+    ObjectiveUpdate,
+    PlanCommit,
+    PlanRead,
+)
 from app.services.base import BaseService
 
 
@@ -81,6 +94,26 @@ class PlanService(BaseService):
         """
 
         return [self._read(plan) for plan in await self.plans.list_all(conversation_id, target_id)]
+
+    async def frontier(self, plan_id: int) -> FrontierRead:
+        """
+        The ready frontier in dispatch order, each objective with a bounded
+        brief: its inputs (the won state it starts with), what it produces,
+        and the outcomes it may complete with.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+        """
+
+        plan = await self._load(plan_id)
+        core = self._core(plan)
+        rows = {row.obj_key: row for row in plan.objectives}
+
+        return FrontierRead(
+            plan_id = plan.id,
+            revision = plan.revision,
+            ready = [self._brief(core, rows[key]) for key in ordered_frontier(core)],
+        )
 
     # -- commit and replan ---------------------------------------------------
 
@@ -223,6 +256,45 @@ class PlanService(BaseService):
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
+
+    async def dispatch(self, plan_id: int, data: DispatchRequest) -> DispatchRead:
+        """
+        Dispatch the next ready objective: the highest-priority leaf whose
+        prerequisites all hold. It is marked active and returned with its
+        brief; the executor carries it out inside the engagement rules and
+        reports back with update_objective. The ready check never grants
+        scope or authorization — every request still goes through the gate.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+            ConflictError: If the plan has moved on since expected_revision.
+            InvalidStateError: If no objective is ready to dispatch.
+        """
+
+        plan = await self._load(plan_id)
+
+        self._guard_revision(plan, data.expected_revision)
+
+        order = ordered_frontier(self._core(plan))
+
+        if not order:
+            raise InvalidStateError('No objective is ready to dispatch')
+
+        row = self._objective(plan, order[0])
+
+        self._transition(plan, row, ObjectiveUpdate(status=Status.ACTIVE, expected_revision=data.expected_revision))
+
+        plan.revision += 1
+
+        self._reconcile(plan)
+
+        await self.commit()
+        await self._announce(plan)
+
+        plan = await self._load(plan.id)
+        brief = self._brief(self._core(plan), self._objective(plan, row.obj_key))
+
+        return DispatchRead(brief=brief, plan=self._read(plan))
 
     async def record_fact(self, plan_id: int, data: FactRecord) -> PlanRead:
         """
@@ -471,6 +543,19 @@ class PlanService(BaseService):
         return Plan(
             objectives=[self._core_obj(row) for row in plan.objectives],
             facts=[Fact(id=fact.fact_key, producer_id=fact.producer_key, evidence_path=fact.evidence_path or '', revoked=fact.revoked) for fact in plan.facts],
+        )
+
+    def _brief(self, core: Plan, row: PlanObjective) -> ObjectiveBrief:
+        return ObjectiveBrief(
+            objective = row.obj_key,
+            title = row.title,
+            phase = row.phase,
+            priority = row.priority,
+            inputs = resolved_inputs(core, self._core_obj(row)),
+            produces = list(row.produces_fact_ids or []),
+            outcomes = [outcome.value for outcome in Outcome],
+            evidence_required_for = [Outcome.FINDING.value, Outcome.OBJECTIVE_MET.value],
+            note = row.blocked_reason,
         )
 
     def _read(self, plan: OperationPlan) -> PlanRead:
