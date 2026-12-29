@@ -42,18 +42,23 @@
   --on-solid:           #ffffff;
 
   --sev-critical:    #b42a17;
+  --sev-critical-fill: #d63a24;
   --sev-critical-bg: rgba(180, 42, 23, 0.08);
   --sev-critical-bd: rgba(180, 42, 23, 0.24);
   --sev-high:        #a44a06;
+  --sev-high-fill: #dd6f0c;
   --sev-high-bg:     rgba(164, 74, 6, 0.08);
   --sev-high-bd:     rgba(164, 74, 6, 0.24);
   --sev-medium:      #735c00;
+  --sev-medium-fill: #b38c00;
   --sev-medium-bg:   rgba(115, 92, 0, 0.08);
   --sev-medium-bd:   rgba(115, 92, 0, 0.24);
   --sev-low:         #2a5ca8;
+  --sev-low-fill: #3f7ad6;
   --sev-low-bg:      rgba(42, 92, 168, 0.08);
   --sev-low-bd:      rgba(42, 92, 168, 0.24);
   --sev-info:        #5f5f5f;
+  --sev-info-fill: #8c8c8c;
   --sev-info-bg:     rgba(95, 95, 95, 0.08);
   --sev-info-bd:     rgba(95, 95, 95, 0.24);
 

@@ -55,7 +55,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
         </div>
 
         <div v-if="openTotal" class="p-exec__split" aria-hidden="true">
-          <span v-for="severity in levels" :key="severity" :style="{ flexGrow: summary.risk.open[severity], background: `var(--sev-${severity})` }" />
+          <span v-for="severity in levels" :key="severity" :style="{ flexGrow: summary.risk.open[severity], background: `var(--sev-${severity}-fill)` }" />
         </div>
 
         <ul v-if="openTotal" class="p-exec__severities">
