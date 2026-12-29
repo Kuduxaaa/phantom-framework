@@ -3259,6 +3259,7 @@ export interface ProofRead {
 export interface ProofRequestRead {
   method: string
   url: string
+  headers?: string | null
   body?: string | null
   status_code?: number | null
 }
