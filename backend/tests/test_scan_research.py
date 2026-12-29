@@ -1770,6 +1770,61 @@ def test_the_check_brief_includes_confirm_if_and_refute_if(client: TestClient, l
     assert 'Why it was suspected:' not in checked, 'the CHECK brief does not include because'
 
 
+def test_the_look_brief_shows_requests_left(client: TestClient, lab: Lab) -> None:
+    """
+    The LOOK brief now shows 'Requests left for the whole scan' — the LOOK
+    model uses the scan's request budget for exploration (up to 25 GET
+    requests) and decides how many hypotheses to add (each will consume
+    requests during TEST). Without this it didn't know how many requests
+    remained — the TEST and CHECK briefs showed it, but the LOOK brief
+    didn't. With a tight budget the LOOK model might waste requests on
+    exploration and add too many hypotheses to test; with a generous
+    budget it might be too conservative.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    looked = site.mind.text('look')
+
+    assert 'Requests left for the whole scan' in looked, 'the LOOK brief shows requests left'
+
+
+def test_the_proof_stores_request_headers_in_the_finding(client: TestClient, lab: Lab) -> None:
+    """
+    The proof's request headers are now stored in the finding's evidence
+    and shown in the UI — so the user can see the headers that demonstrated
+    the vulnerability (Authorization, X-Webhook-Signature, Content-Type,
+    custom headers) without clicking through to the proxy flow. For
+    header-based vulnerabilities (JWT bypass, webhook forgery, header
+    injection) the headers ARE the attack vector. Without this the finding
+    stored the method, URL, body and status but lost the headers.
+    """
+
+    site = bench(client, lab, look=[idea('Invoices are shown to anybody')], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), headers={'X-Test-Header': 'custom-value'}, why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(headers={'X-Test-Header': 'custom-value'}),
+    ]
+    scan_id = site.start()
+    scan = site.ended(scan_id)
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+
+    found = site.research(scan_id)
+    [row] = found['hypotheses']
+
+    # The headers are stored in the finding's evidence and shown in the UI.
+    assert row['proof']['request']['headers'] is not None, 'the proof request headers are stored'
+    assert 'X-Test-Header' in row['proof']['request']['headers'], 'the X-Test-Header header is stored'
+    assert 'custom-value' in row['proof']['request']['headers'], 'the header value is stored'
+
+
 def test_two_undecided_test_turns_do_not_halt_the_whole_research(client: TestClient, lab: Lab) -> None:
     """
     Two consecutive undecided TEST turns should not halt the entire

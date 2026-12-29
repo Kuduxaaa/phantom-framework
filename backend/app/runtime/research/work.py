@@ -148,6 +148,26 @@ def body_of(request: Request) -> Optional[str]:
     return None
 
 
+def _headers_of(request: Request) -> Optional[str]:
+    """
+    The request headers as a single string, redacted, so the finding's
+    evidence keeps the headers that demonstrated the vulnerability
+    (Authorization, X-Webhook-Signature, Content-Type, custom headers).
+    Without this the finding stores the method, URL, body and status but
+    loses the headers — and for header-based vulnerabilities (JWT bypass,
+    webhook forgery, header injection) the headers ARE the attack vector.
+    Returns None when the request has no headers, so the schema's optional
+    field stays null and the UI hides the line.
+    """
+
+    if not request.headers:
+        return None
+
+    lines = [f'{name}: {value}' for name, value in request.headers.items()]
+
+    return redact_text('\n'.join(lines))[:4000] or None
+
+
 def told(row: ScanHypothesis) -> str:
     """
     A hypothesis in a line, for a model. A confirmed hypothesis names its
@@ -1437,7 +1457,7 @@ class Work:
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
         ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? For each confirmed finding, consider whether the same vulnerability applies to a related endpoint, parameter, or encoding — if so, add it as a hypothesis that follows from the confirmed one. Add it, naming the hypotheses it came from. If not, say so and stop.'
-        role = Role(self, LOOK, f'The scanned address: {self.site.url}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
         await self.progress()
@@ -1656,14 +1676,14 @@ class Work:
             remediation  = claim.remediation,
             confidence   = 'firm',
             evidence     = {
-                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': request_status, 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
+                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': request_status, 'headers': _headers_of(request), 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
                 'total_matches': 1,
                 'hypothesis_id': row.id,
                 'because':       row.because,
                 'checked':       reason,
                 'expect':        [item.model_dump() for item in claim.proof.expect],
-                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control_status},
-                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first_step_flows[index].status_code if index < len(first_step_flows) else None} for index, step in enumerate(claim.proof.steps or [])],
+                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'headers': _headers_of(claim.proof.control), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control_status},
+                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'headers': _headers_of(step.request), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first_step_flows[index].status_code if index < len(first_step_flows) else None} for index, step in enumerate(claim.proof.steps or [])],
                 'matrix':       [{'check': row['check'], 'held': row['held']} for row in matrix] if matrix else [],
                 'flow_ids':      [flow.id for flow in flows] + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else [flow.id for flow in flows],
             },

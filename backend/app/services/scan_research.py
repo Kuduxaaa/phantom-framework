@@ -198,6 +198,7 @@ class ScanResearchService(ScanService):
         request = ProofRequestRead(
             method      = str(first.get('method') or 'GET'),
             url         = redact_text(str(first.get('url') or '')),
+            headers     = redact_text(str(first.get('headers') or ''))[:4000] if first.get('headers') else None,
             body        = redact_text(str(first.get('body') or ''))[:4000] if first.get('body') else None,
             status_code = first.get('status_code'),
         )
@@ -228,6 +229,7 @@ class ScanResearchService(ScanService):
             control = ProofRequestRead(
                 method      = str(control_data.get('method') or 'GET'),
                 url         = redact_text(str(control_data.get('url') or '')),
+                headers     = redact_text(str(control_data.get('headers') or ''))[:4000] if control_data.get('headers') else None,
                 body        = redact_text(str(control_data.get('body') or ''))[:4000] if control_data.get('body') else None,
                 status_code = control_data.get('status_code'),
             )
@@ -268,6 +270,7 @@ class ScanResearchService(ScanService):
                 request=ProofRequestRead(
                     method=str(req.get('method') or 'GET'),
                     url=redact_text(str(req.get('url') or '')),
+                    headers=redact_text(str(req.get('headers') or ''))[:4000] if req.get('headers') else None,
                     body=redact_text(str(req.get('body') or ''))[:4000] if req.get('body') else None,
                     status_code=item.get('status_code'),
                 ),
