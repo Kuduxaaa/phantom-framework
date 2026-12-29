@@ -55,6 +55,23 @@ def test_an_agent_reads_the_frontier_and_dispatches(client: TestClient, workspac
     assert next(o for o in dispatched['plan']['objectives'] if o['key'] == 'scan')['status'] == 'active'
 
 
+def test_an_agent_reads_the_attack_path(client: TestClient, workspace: dict) -> None:
+    plan = tool(client, 'plan_commit', objectives=[
+        {'key': 'sqli', 'title': 'SQLi', 'produces_fact_ids': ['creds']},
+        {'key': 'idor', 'title': 'IDOR', 'prereqs': {'required_fact_ids': ['creds']}},
+    ])
+    pid = plan['id']
+
+    tool(client, 'plan_advance', plan_id=pid, objective='sqli', status='active', expected_revision=1)
+    tool(client, 'plan_advance', plan_id=pid, objective='sqli', status='completed', outcome='finding', evidence_path='/workspace/sqli.json', expected_revision=2)
+    tool(client, 'plan_record_fact', plan_id=pid, fact='creds', producer='sqli', evidence_path='/workspace/creds.json', expected_revision=3)
+    tool(client, 'plan_advance', plan_id=pid, objective='idor', status='active', expected_revision=4)
+    tool(client, 'plan_advance', plan_id=pid, objective='idor', status='completed', outcome='finding', evidence_path='/workspace/idor.json', expected_revision=5)
+
+    paths = tool(client, 'plan_attack_paths', plan_id=pid)
+    assert [link['objective'] for link in paths['paths'][0]['links']] == ['sqli', 'idor']
+
+
 def test_a_malformed_graph_is_refused(client: TestClient, workspace: dict) -> None:
     error = tool_error(client, 'plan_commit', objectives=[
         {'key': 'a', 'title': 'A', 'prereqs': {'blocked_by': ['ghost']}},

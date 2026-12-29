@@ -15,7 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, status
 
 from app.api.deps import Plans
-from app.schemas.plan import DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlanRead
+from app.schemas.plan import AttackPathsRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlanRead
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -82,6 +82,17 @@ async def dispatch(plan_id: int, payload: DispatchRequest, plans: Plans) -> Disp
     """
 
     return await plans.dispatch(plan_id, payload)
+
+
+@router.get('/{plan_id}/attack-paths', response_model=AttackPathsRead)
+async def attack_paths(plan_id: int, plans: Plans) -> AttackPathsRead:
+    """
+    The attack paths the plan composes: the chains of two or more proven
+    objectives linked by a carried fact or an explicit prerequisite,
+    longest first, each link with its evidence and the facts it received.
+    """
+
+    return await plans.attack_paths(plan_id)
 
 
 @router.put('/{plan_id}/objectives/{obj_key}', response_model=PlanRead)
