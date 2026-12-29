@@ -178,7 +178,24 @@ _CLOUD = Playbook(
 )
 
 
-PLAYBOOKS: Tuple[Playbook, ...] = (_WEB_APP, _API, _EXTERNAL_NETWORK, _SUPPLY_CHAIN, _AUTHENTICATION, _CLOUD)
+# --- mobile -----------------------------------------------------------------
+
+_MOBILE = Playbook(
+    id    = 'mobile',
+    title = 'Mobile application assessment',
+    description = 'Map the app and its backend, then work both sides: recover secrets and assess local data protection on the client, and test backend authorization and client-trust assumptions on the server — the mistakes a mobile client makes that its backend then honours.',
+    objectives = (
+        _objective('recon', 'Map the mobile app and its backend: platform, endpoints, third-party SDKs and permissions', 'reconnaissance', priority=9, produces=('surface',)),
+        _objective('client-secrets', 'Recover secrets, API keys and endpoints from the client package and its storage', 'credential-access', priority=6, required=('surface',), produces=('keys',)),
+        _objective('local-storage', 'Assess local data protection: cleartext storage, logs, caches and backups', 'collection', priority=5, required=('surface',)),
+        _objective('backend-authz', 'Test backend object- and function-level authorization across accounts and devices (BOLA / BFLA)', 'privilege-escalation', priority=7, required=('surface',)),
+        _objective('logic', 'Test client-trust and business logic: values set client-side, replay and device spoofing', 'impact', priority=4, required=('surface',)),
+        _objective('compose', 'Compose the client and backend weaknesses into an attack path and report', 'impact', priority=1, blocked_by=('backend-authz',)),
+    ),
+)
+
+
+PLAYBOOKS: Tuple[Playbook, ...] = (_WEB_APP, _API, _EXTERNAL_NETWORK, _SUPPLY_CHAIN, _AUTHENTICATION, _CLOUD, _MOBILE)
 
 _BY_ID: Dict[str, Playbook] = {playbook.id: playbook for playbook in PLAYBOOKS}
 

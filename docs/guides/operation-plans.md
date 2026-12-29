@@ -134,8 +134,8 @@ same gate.
 Starting a plan from a blank page wastes the methodology an experienced
 operator already carries. A **playbook** is that methodology as a
 ready-to-commit graph for a kind of engagement — `web-app`, `api`,
-`external-network`, `supply-chain`, `authentication` and `cloud`. Its
-objectives carry real prerequisites and facts, so the
+`external-network`, `supply-chain`, `authentication`, `cloud` and `mobile`.
+Its objectives carry real prerequisites and facts, so the
 method is in the graph, not a prose checklist: mapping comes before testing, a
 credential one step extracts becomes the next step's input, and each objective
 is tagged with its ATT&CK tactic so the plan reads as kill-chain progress from
