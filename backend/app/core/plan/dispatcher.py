@@ -18,8 +18,10 @@ keeps the control flow pure and testable end to end against a stand-in
 executor, while the real executor stays the caller's.
 """
 
+import asyncio
+
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Awaitable, Callable, Dict, List, Optional, Tuple
 
 from app.core.plan.budget import capacity
 from app.core.plan.graph import Fact, Objective, Outcome, Plan, Status, resolved_inputs
@@ -57,6 +59,10 @@ class StepResult:
 # (required facts that hold, as fact id to evidence path), and returns what it
 # proved. It runs inside the engagement's scope and rules; this loop does not.
 Executor = Callable[[Objective, Dict[str, str]], StepResult]
+
+# The concurrent dispatcher's executor is the same contract, async: it is
+# awaited, so several objectives can be in flight at once.
+AsyncExecutor = Callable[[Objective, Dict[str, str]], Awaitable[StepResult]]
 
 
 @dataclass
@@ -158,3 +164,67 @@ def drive(
             break
 
     return DriveResult(ticks=ticks, dispatched=dispatched, stopped=was_stopped, progress=assess(plan))
+
+
+async def drive_async(
+    plan:       Plan,
+    execute:    AsyncExecutor,
+    *,
+    max_active: int = 1,
+    stopped:    Optional[Callable[[], bool]] = None,
+) -> DriveResult:
+    """
+    Drive a plan with real concurrency: keep up to ``max_active`` objectives
+    in flight at once, starting a new ready one the moment a slot frees,
+    rather than finishing a whole batch before the next starts — so one slow
+    line cannot stall the rest.
+
+    Each objective is marked active when it is launched (so `capacity` counts
+    it against the ceiling), and its result is folded in when it finishes,
+    which may unblock further objectives for the freed slot. The gate is
+    re-checked before launching each objective; when it halts, no new work is
+    launched and the loop waits for what is already in flight to settle.
+
+    Args:
+        plan: The plan to drive; it is advanced in place.
+        execute: The async executor — the seam to the agent or Autopilot.
+        max_active: The most objectives in flight at once.
+        stopped: The engagement gate's emergency-stop check.
+
+    Returns:
+        The run's tally and the finish-gate reading when it ended.
+    """
+
+    index = {objective.id: objective for objective in plan.objectives}
+    dispatched: List[str] = []
+    was_stopped = False
+    rounds = 0
+    in_flight: Dict[asyncio.Future, str] = {}
+
+    def gate_open() -> bool:
+        return not (stopped is not None and stopped())
+
+    while True:
+        rounds += 1
+
+        if gate_open():
+            # Fill every free slot with ready, not-yet-running objectives.
+            for key in capacity(plan, max_active=max_active).dispatchable:
+                objective = index[key]
+                objective.status = Status.ACTIVE
+                task = asyncio.ensure_future(execute(objective, resolved_inputs(plan, objective)))
+                in_flight[task] = key
+                dispatched.append(key)
+        else:
+            was_stopped = True
+
+        if not in_flight:
+            break
+
+        done, _pending = await asyncio.wait(in_flight, return_when=asyncio.FIRST_COMPLETED)
+
+        for task in done:
+            objective = index[in_flight.pop(task)]
+            _apply(plan, objective, task.result())
+
+    return DriveResult(ticks=rounds, dispatched=dispatched, stopped=was_stopped, progress=assess(plan))
