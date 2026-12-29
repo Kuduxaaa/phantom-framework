@@ -1050,10 +1050,13 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /operation-plans/{plan_id}/facts',
             'POST /operation-plans/{plan_id}/facts/{fact_key}/revoke',
         ),
-        tests  = ('test_plan_api.py', 'test_plan_service.py', 'test_plan_graph.py'),
+        mcp    = (
+            'plan_commit', 'plan_replan', 'plan_list', 'plan_get', 'plan_advance', 'plan_record_fact', 'plan_revoke_fact',
+        ),
+        tests  = ('test_plan_api.py', 'test_plan_tools.py', 'test_plan_service.py', 'test_plan_graph.py'),
         policy = 'Scope-checked; every objective runs inside the engagement rules, like any other work',
         status = 'available',
-        notes  = (('mcp', 'the orchestrator that drives a plan is not yet exposed as MCP tools or in the interface'), ('gui', 'planned')),
+        notes  = (('gui', 'planned'),),
     ),
     Capability(
         name   = 'Scan research (hypotheses a model tests during a scan)',

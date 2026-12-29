@@ -1,0 +1,182 @@
+"""
+Operation-plan tools: commit an executable graph of objectives for an
+engagement, read its ready frontier, and advance it one objective or fact
+at a time. Validation, the ready frontier and fact invalidation are the
+plan's; every objective still runs inside the engagement rules.
+"""
+
+from typing import Annotated, Any, Dict, List, Optional
+
+from pydantic import Field
+
+from app.core.agents.permissions import Action, Resource
+from app.core.plan import Outcome, Status
+from app.mcp.toolkit import Toolkit
+from app.schemas.plan import FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit
+
+
+PlanId = Annotated[int, Field(description='The operation plan id.', ge=1)]
+ObjectivesArg = Annotated[List[ObjectiveSpec], Field(description='The complete set of objectives. Each has a stable "key", a "title", optional "prereqs" (blocked_by, any_of, required_fact_ids), "produces_fact_ids" and "parent_key". Prerequisites are real gates: an objective is dispatched only once they all hold.')]
+Revision = Annotated[int, Field(description='The plan revision this change is built on, from the last plan you read; a stale revision is refused.', ge=1)]
+
+
+def register(toolkit: Toolkit) -> None:
+    """
+    Register the operation-plan tools.
+
+    Args:
+        toolkit: Tool registry bound to the runtime.
+    """
+
+    @toolkit.tool('plan_commit', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_commit(
+        objectives:      ObjectivesArg,
+        goal:            Annotated[Optional[str], Field(description='What the operation is for, in plain words.', max_length=4000)] = None,
+        conversation_id: Annotated[Optional[int], Field(description='The agent conversation the plan is driven from.', ge=1)] = None,
+        target_id:       Annotated[Optional[int], Field(description='The target the plan assesses.', ge=1)] = None,
+    ) -> Dict[str, Any]:
+        """
+        Commit a new operation plan: a graph of bounded objectives whose
+        edges are real prerequisites, not advice. The response carries the
+        ready frontier — the objective keys you may dispatch now.
+
+        An objective is ready when every objective in its blocked_by has
+        completed, at least one objective in each any_of group has
+        completed, and each required fact holds (its producer completed and
+        its evidence is recorded). The graph is refused if an id is
+        duplicated or unknown, a prerequisite forms a cycle, or a required
+        fact is produced by no objective.
+
+        Returns:
+            The plan with its objectives, facts and "ready" frontier.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.create(PlanCommit(objectives=objectives, goal=goal, conversation_id=conversation_id, target_id=target_id))).model_dump(mode='json')
+
+    @toolkit.tool('plan_replan', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_replan(
+        plan_id:           PlanId,
+        objectives:        ObjectivesArg,
+        expected_revision: Revision,
+        goal:              Annotated[Optional[str], Field(description='Change what the operation is for; omitted, it is left as it was.', max_length=4000)] = None,
+    ) -> Dict[str, Any]:
+        """
+        Re-commit a plan's graph as the operation learns. You may rework
+        pending or blocked objectives and add new ones, but objectives that
+        are already active, completed or cancelled must be carried through
+        unchanged — a replan cannot silently rewrite or drop work under way.
+
+        Fails with "conflict" if the plan moved on since expected_revision,
+        and with "invalid_state" if it would rewrite or drop work under way.
+
+        Returns:
+            The plan as it is now, with a bumped revision.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.replan(plan_id, PlanCommit(objectives=objectives, goal=goal, expected_revision=expected_revision))).model_dump(mode='json')
+
+    @toolkit.tool('plan_list', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_list(
+        conversation_id: Annotated[Optional[int], Field(description='Only plans of this conversation.', ge=1)] = None,
+        target_id:       Annotated[Optional[int], Field(description='Only plans of this target.', ge=1)] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        List operation plans, newest first.
+
+        Returns:
+            [Plan] each with its objectives, facts and ready frontier.
+        """
+
+        async with toolkit.services() as services:
+            return [plan.model_dump(mode='json') for plan in await services.plan.list(conversation_id, target_id)]
+
+    @toolkit.tool('plan_get', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_get(plan_id: PlanId) -> Dict[str, Any]:
+        """
+        One plan: its objectives, the facts recorded so far, and the ready
+        frontier you may dispatch now. Read it before advancing the plan,
+        to use its current revision.
+
+        Returns:
+            The plan with its "revision", objectives, facts and "ready".
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.get(plan_id)).model_dump(mode='json')
+
+    @toolkit.tool('plan_advance', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_advance(
+        plan_id:           PlanId,
+        objective:         Annotated[str, Field(description='The key of the objective to move.', min_length=1, max_length=80)],
+        status:            Annotated[Status, Field(description='Where to move it: "active" to dispatch a ready objective, "completed" to finish it, "blocked" to set it aside, or "cancelled".')],
+        expected_revision: Revision,
+        outcome:           Annotated[Optional[Outcome], Field(description='Required to complete: "finding", "no-finding" or "objective-met".')] = None,
+        evidence_path:     Annotated[Optional[str], Field(description='Where the evidence is kept; required when the outcome is a finding or an objective met.', max_length=4096)] = None,
+        blocked_reason:    Annotated[Optional[str], Field(description='Why it is blocked; required when blocking.', max_length=2000)] = None,
+    ) -> Dict[str, Any]:
+        """
+        Move one objective along. Dispatch a ready objective ("active"),
+        record a typed outcome and its evidence when it is done
+        ("completed"), set one aside with a reason ("blocked"), or drop it
+        ("cancelled"). Completing an objective may unblock its dependents;
+        the response shows the new ready frontier.
+
+        Fails with "conflict" on a stale revision, "invalid_state" if the
+        move is not allowed from the objective's current status (for
+        example dispatching one whose prerequisites are not met), and
+        "invalid_value" if a completion lacks an outcome or a block a reason.
+
+        Returns:
+            The plan as it is now.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.update_objective(plan_id, objective, ObjectiveUpdate(status=status, outcome=outcome, evidence_path=evidence_path, blocked_reason=blocked_reason, expected_revision=expected_revision))).model_dump(mode='json')
+
+    @toolkit.tool('plan_record_fact', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_record_fact(
+        plan_id:           PlanId,
+        fact:              Annotated[str, Field(description='The fact id, unique within the plan; some objectives list it in their required_fact_ids.', min_length=1, max_length=80)],
+        producer:          Annotated[str, Field(description='The completed objective that produced it; it must declare the fact in its produces_fact_ids.', min_length=1, max_length=80)],
+        evidence_path:     Annotated[str, Field(description='Where the evidence for the fact is kept.', min_length=1, max_length=4096)],
+        expected_revision: Revision,
+    ) -> Dict[str, Any]:
+        """
+        Record a fact a completed objective produced, backed by evidence.
+        It may unblock objectives that required it; the response shows the
+        new ready frontier.
+
+        Fails with "conflict" on a stale revision, "invalid_value" if the
+        producer does not declare the fact, and "invalid_state" if the
+        producer has not completed or the fact is already recorded.
+
+        Returns:
+            The plan as it is now.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.record_fact(plan_id, FactRecord(fact_key=fact, producer_key=producer, evidence_path=evidence_path, expected_revision=expected_revision))).model_dump(mode='json')
+
+    @toolkit.tool('plan_revoke_fact', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_revoke_fact(
+        plan_id:           PlanId,
+        fact:              Annotated[str, Field(description='The fact id to withdraw.', min_length=1, max_length=80)],
+        reason:            Annotated[str, Field(description='Why the fact no longer holds.', min_length=1, max_length=2000)],
+        expected_revision: Revision,
+    ) -> Dict[str, Any]:
+        """
+        Withdraw a fact that no longer holds. Every objective that depended
+        on it and kept no other route becomes blocked, transitively,
+        including work that had already completed on the strength of it.
+
+        Fails with "conflict" on a stale revision and "invalid_state" if
+        the fact is already revoked.
+
+        Returns:
+            The plan as it is now.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.revoke_fact(plan_id, fact, FactRevoke(reason=reason, expected_revision=expected_revision))).model_dump(mode='json')

@@ -17,6 +17,7 @@ from app.services.annotations import AnnotationServices
 from app.services.bridge import BridgeServices
 from app.services.assets import AssetServices
 from app.services.autopilot_service import AutopilotService
+from app.services.plan_service import PlanService
 from app.services.capture import RetentionService
 from app.services.access import AccessService
 from app.services.browser_drive import BrowserDriveService
@@ -156,6 +157,14 @@ class Services:
         return AutopilotService(
             self.session, self.container.bus, self.container.runner, self.container.registry, self.container.autopilot,
         )
+
+    @property
+    def plan(self) -> PlanService:
+        """
+        Operation-plan use cases.
+        """
+
+        return PlanService(self.session, self.container.bus)
 
     @property
     def sandbox(self) -> SandboxService:
