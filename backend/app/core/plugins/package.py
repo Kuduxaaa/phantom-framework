@@ -12,9 +12,11 @@ show exactly what was installed.
 import hashlib
 import io
 import json
+import lzma
 import shutil
 import stat
 import zipfile
+import zlib
 
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -104,6 +106,30 @@ def _strip_root(files: Dict[str, bytes]) -> Dict[str, bytes]:
     return files
 
 
+def _refuse_clashes(files: Dict[str, bytes]) -> None:
+    """
+    Refuse names that cannot exist side by side: two that differ only in
+    letter case, or a file that is also a folder.
+
+    Raises:
+        PackageError: Two entries clash.
+    """
+
+    taken = {name.casefold(): name for name in files}
+
+    if len(taken) != len(files):
+        raise PackageError('two files have names that differ only in letter case')
+
+    for name in files:
+        folder = name.casefold().rpartition('/')[0]
+
+        while folder:
+            if folder in taken:
+                raise PackageError(f'{taken[folder]!r} is both a file and a folder')
+
+            folder = folder.rpartition('/')[0]
+
+
 def read_package(data: bytes) -> Package:
     """
     Check a package archive and read its manifest.
@@ -146,7 +172,11 @@ def read_package(data: bytes) -> Package:
             if entry.compress_size and entry.file_size / entry.compress_size > MAX_RATIO:
                 raise PackageError(f'{name!r} is compressed suspiciously well')
 
-            content = archive.read(entry)
+            try:
+                content = archive.read(entry)
+
+            except (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, OSError, RuntimeError) as error:
+                raise PackageError(f'{name!r} cannot be unpacked') from error
 
             if len(content) != entry.file_size:
                 raise PackageError(f'{name!r} does not match its declared size')
@@ -154,6 +184,7 @@ def read_package(data: bytes) -> Package:
             files[name] = content
 
     files = _strip_root(files)
+    _refuse_clashes(files)
 
     if MANIFEST not in files:
         raise PackageError(f'{MANIFEST} is missing')
@@ -161,7 +192,7 @@ def read_package(data: bytes) -> Package:
     try:
         manifest = Manifest.model_validate(json.loads(files[MANIFEST]))
 
-    except (ValueError, ValidationError) as error:
+    except (ValueError, ValidationError, RecursionError) as error:
         raise PackageError(f'{MANIFEST} is invalid: {_reason(error)}') from error
 
     if manifest.entry not in files:
