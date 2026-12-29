@@ -157,6 +157,12 @@ dynamic. A sink the scan could not route to an endpoint is skipped, since there
 is nothing to confirm it against, and the objectives it emits validate and
 drive like any other graph.
 
+`POST /operation-plans/from-sinks` and the `plan_from_sinks` MCP tool expose
+this: give them the sink descriptors a source-code scan produced and they
+commit the confirmation plan, ready to dispatch. Where the sinks come from —
+a live scan, an import, or stored findings — is the caller's concern, so the
+plan surface stays decoupled from the findings store.
+
 ## Parallel dispatch
 
 The ready frontier is independent by construction — being ready means no
@@ -226,6 +232,7 @@ Over REST, under `/operation-plans`:
 | `POST /operation-plans/{id}/dispatch` | Dispatch the next ready objective and return its brief. |
 | `GET /operation-plans/playbooks` | The methodology playbooks. |
 | `POST /operation-plans/from-playbook` | Commit a plan from a playbook. |
+| `POST /operation-plans/from-sinks` | Commit a plan that confirms static-analysis sinks dynamically. |
 | `GET /operation-plans/{id}/attack-paths` | The attack paths the plan composes. |
 | `GET /operation-plans/{id}/progress` | Where the plan stands — the finish gate. |
 | `GET /operation-plans/{id}/capacity` | What may be dispatched in parallel now, and each line's budget. |
@@ -235,7 +242,7 @@ Over REST, under `/operation-plans`:
 | `POST /operation-plans/{id}/facts/{key}/revoke` | Revoke a fact. |
 
 The same use cases are MCP tools for an agent: `plan_playbooks`,
-`plan_from_playbook`, `plan_commit`, `plan_replan`, `plan_list`, `plan_get`,
+`plan_from_playbook`, `plan_from_sinks`, `plan_commit`, `plan_replan`, `plan_list`, `plan_get`,
 `plan_frontier`, `plan_dispatch`, `plan_attack_paths`, `plan_capacity`,
 `plan_progress`, `plan_coverage`, `plan_advance`, `plan_record_fact` and
 `plan_revoke_fact`. Progress is

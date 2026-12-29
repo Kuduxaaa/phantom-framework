@@ -1048,6 +1048,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'PUT /operation-plans/{plan_id}',
             'GET /operation-plans/playbooks',
             'POST /operation-plans/from-playbook',
+            'POST /operation-plans/from-sinks',
             'GET /operation-plans/{plan_id}/frontier',
             'POST /operation-plans/{plan_id}/dispatch',
             'GET /operation-plans/{plan_id}/attack-paths',
@@ -1059,7 +1060,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /operation-plans/{plan_id}/facts/{fact_key}/revoke',
         ),
         mcp    = (
-            'plan_playbooks', 'plan_from_playbook', 'plan_commit', 'plan_replan', 'plan_list', 'plan_get', 'plan_frontier', 'plan_dispatch', 'plan_attack_paths', 'plan_capacity', 'plan_progress', 'plan_coverage', 'plan_advance', 'plan_record_fact', 'plan_revoke_fact',
+            'plan_playbooks', 'plan_from_playbook', 'plan_from_sinks', 'plan_commit', 'plan_replan', 'plan_list', 'plan_get', 'plan_frontier', 'plan_dispatch', 'plan_attack_paths', 'plan_capacity', 'plan_progress', 'plan_coverage', 'plan_advance', 'plan_record_fact', 'plan_revoke_fact',
         ),
         tests  = ('test_plan_api.py', 'test_plan_tools.py', 'test_plan_service.py', 'test_plan_graph.py', 'test_plan_paths.py', 'test_plan_killchain.py', 'test_plan_playbooks.py', 'test_plan_progress.py', 'test_plan_budget.py', 'test_plan_dispatcher.py', 'test_plan_executors.py', 'test_plan_bridge.py'),
         policy = 'Scope-checked; every objective runs inside the engagement rules, like any other work',
