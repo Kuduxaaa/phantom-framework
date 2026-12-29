@@ -108,7 +108,7 @@ onMounted(() => {
 }
 
 .p-tls__loading span {
-  height: 38px;
+  height: var(--ctl);
   border-radius: var(--r-3);
 }
 </style>

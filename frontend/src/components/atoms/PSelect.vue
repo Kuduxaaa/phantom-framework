@@ -61,7 +61,7 @@ const fieldLabel = useFieldLabel()
   color: var(--fg);
   border: 1px solid var(--field-line);
   border-radius: var(--r-2);
-  padding: 0 30px 0 12px;
+  padding: 0 30px 0 11px;
   font-size: var(--t-base);
   outline: none;
   cursor: pointer;
@@ -71,13 +71,12 @@ const fieldLabel = useFieldLabel()
 }
 
 .p-select--sm .p-select__field {
-  height: 28px;
-  font-size: var(--t-sm);
+  height: var(--ctl-sm);
   padding-right: 24px;
 }
 
 .p-select--md .p-select__field {
-  height: 36px;
+  height: var(--ctl);
 }
 
 .p-select__field:hover {
@@ -85,8 +84,7 @@ const fieldLabel = useFieldLabel()
 }
 
 .p-select__field:focus {
-  box-shadow:
-    0 0 0 1px var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
   border-color: var(--focus);
 }
 

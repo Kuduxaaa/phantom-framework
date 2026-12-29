@@ -62,7 +62,7 @@ async function apply(): Promise<void> {
 
 .p-tls-ca__row {
   display: flex;
-  height: 38px;
+  height: var(--ctl);
   border-radius: var(--r-3);
   background: var(--bg-sunken);
   overflow: hidden;

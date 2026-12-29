@@ -66,10 +66,6 @@ const host = defineModel<string>({ required: true })
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-.p-settings-interfaces__option:active:not(:disabled) {
-  transform: scale(0.99);
-}
-
 .p-settings-interfaces__option:disabled {
   cursor: default;
   opacity: 0.7;

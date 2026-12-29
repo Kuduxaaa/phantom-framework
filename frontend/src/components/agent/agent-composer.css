@@ -155,10 +155,6 @@
   background: color-mix(in srgb, var(--fg) 86%, var(--bg));
 }
 
-.p-composer__send:active:not(:disabled) {
-  transform: scale(0.94);
-}
-
 .p-composer__send.is-stop {
   background: var(--fg);
   color: var(--bg);

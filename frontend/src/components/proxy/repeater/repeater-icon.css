@@ -28,10 +28,6 @@
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-.p-repeater__icon:active:not(:disabled) {
-  transform: scale(0.94);
-}
-
 .p-repeater__icon:disabled {
   opacity: 0.4;
 }

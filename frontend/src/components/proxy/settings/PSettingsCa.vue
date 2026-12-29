@@ -103,7 +103,7 @@ async function regenerate(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
+  height: var(--ctl);
   padding: 0 16px;
   border-radius: var(--r-3);
   background: var(--fg);
@@ -117,10 +117,6 @@ async function regenerate(): Promise<void> {
 
 .p-settings-ca__download:hover {
   opacity: 0.9;
-}
-
-.p-settings-ca__download:active {
-  transform: scale(0.97);
 }
 
 .p-settings-ca__hint {

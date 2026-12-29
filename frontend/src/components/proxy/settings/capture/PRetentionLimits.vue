@@ -101,7 +101,7 @@ function setNumber(key: 'max_flows' | 'max_age_days', value: string): void {
 
 .p-limits__input {
   width: 120px;
-  height: 36px;
+  height: var(--ctl);
   padding: 0 12px;
   border: 0;
   outline: none;

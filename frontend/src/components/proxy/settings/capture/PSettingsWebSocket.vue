@@ -100,7 +100,7 @@ async function restoreDefaults(): Promise<void> {
 }
 
 .p-wsset__fields input {
-  height: 36px;
+  height: var(--ctl);
   padding: 0 12px;
   border: 0;
   border-radius: var(--r-3);

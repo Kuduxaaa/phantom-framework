@@ -65,6 +65,8 @@
   --dur-long: 480ms;
 
   --nav-row: 30px;
+  --ctl: 34px;
+  --ctl-sm: 30px;
 
   --title: var(--t-2xl);
   --page-top: 28px;
@@ -73,9 +75,11 @@
   --page-text: 860px;
 }
 
-/* A finger needs a taller row than a pointer. */
+/* A finger needs a taller target than a pointer. */
 @media (pointer: coarse) {
   :root {
     --nav-row: 40px;
+    --ctl: 40px;
+    --ctl-sm: 36px;
   }
 }

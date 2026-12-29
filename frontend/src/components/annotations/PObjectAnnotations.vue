@@ -149,10 +149,6 @@ function openTag(event: Event, tag: Tag): void {
   background: var(--hover);
 }
 
-.p-objannot__star:active {
-  transform: scale(0.86);
-}
-
 .p-objannot__star.is-on {
   color: var(--star);
 }

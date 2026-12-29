@@ -61,7 +61,7 @@
 }
 
 .p-field {
-  height: 34px;
+  height: var(--ctl);
   padding: 0 11px;
   border: 0;
   border-radius: var(--r-2);

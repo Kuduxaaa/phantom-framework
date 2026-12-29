@@ -69,8 +69,7 @@ const fieldLabel = useFieldLabel()
 }
 
 .p-textarea:focus {
-  box-shadow:
-    0 0 0 1px var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
   border-color: var(--focus);
 }
 

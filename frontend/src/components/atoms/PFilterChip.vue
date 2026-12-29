@@ -47,8 +47,8 @@ defineEmits<{ click: [] }>()
 }
 
 .p-filter-chip--pill {
-  padding: 4px 8px;
-  font-size: var(--t-sm);
+  padding: 4px 9px;
+  font-size: var(--t-base);
   border-radius: var(--r-2);
 }
 

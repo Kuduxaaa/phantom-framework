@@ -77,10 +77,6 @@ defineEmits<{
   background: var(--hover);
 }
 
-.p-rail-button:active {
-  transform: scale(0.95);
-}
-
 .p-rail-button.is-active {
   color: var(--fg);
   background: transparent;

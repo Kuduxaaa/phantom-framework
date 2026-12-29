@@ -81,7 +81,7 @@ async function add(): Promise<void> {
 
 .p-tls-hosts__add {
   display: flex;
-  height: 38px;
+  height: var(--ctl);
   border-radius: var(--r-3);
   background: var(--bg-sunken);
   overflow: hidden;

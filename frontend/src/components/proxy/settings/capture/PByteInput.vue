@@ -63,7 +63,7 @@ function update(): void {
   display: inline-flex;
   align-items: center;
   width: 190px;
-  height: 36px;
+  height: var(--ctl);
   border-radius: var(--r-3);
   background: var(--bg-sunken);
   overflow: hidden;
