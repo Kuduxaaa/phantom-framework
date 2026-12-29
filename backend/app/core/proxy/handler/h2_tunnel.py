@@ -137,6 +137,7 @@ class H2TunnelMixin(CaptureMixin):
         if await self._refused_by_scope(upstream.host, upstream.port, exchange.url):
             exchange.release()
             await self._h2_answer(client, stream.id, SCOPE_REFUSAL.format(what=exchange.url.partition('?')[0]), status=403)
+            await client.reset(stream, ErrorCodes.NO_ERROR)
 
             return
 
