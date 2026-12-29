@@ -36,8 +36,8 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-intercept__dir.is-request {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--fg);
+  background: var(--active);
 }
 
 .p-intercept__dir.is-response {

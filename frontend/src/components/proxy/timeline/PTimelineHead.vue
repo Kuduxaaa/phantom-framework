@@ -93,7 +93,7 @@ const emit = defineEmits<{ zoom: []; reset: [] }>()
 
 .p-timeline-head__legend .is-lat {
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .p-timeline-head__actions {

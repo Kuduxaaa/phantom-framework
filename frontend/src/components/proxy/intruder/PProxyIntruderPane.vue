@@ -154,7 +154,7 @@ function copy(): void {
 
 .p-intruder__tabs button.is-on {
   color: var(--fg);
-  box-shadow: inset 0 -2px 0 var(--accent);
+  box-shadow: inset 0 -2px 0 var(--fg);
 }
 
 .p-intruder__tabs button:disabled {

@@ -124,6 +124,6 @@ const tone = computed<string>(() => (props.line.sign === '-' ? 'is-minus' : prop
 }
 
 .p-uni.is-cursor .p-uni__no {
-  color: var(--accent);
+  color: var(--fg);
 }
 </style>

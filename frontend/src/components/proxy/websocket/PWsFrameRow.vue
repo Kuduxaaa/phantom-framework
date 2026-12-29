@@ -79,7 +79,7 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 }
 
 .is-client .p-wsrow__dir {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .is-server .p-wsrow__dir {

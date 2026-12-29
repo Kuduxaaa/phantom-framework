@@ -89,7 +89,7 @@ const events = computed(() => [...findingTimeline(props.finding), ...changes.val
 }
 
 .p-finding-timeline li:first-child .p-finding-timeline__rail span {
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .p-finding-timeline li div {

@@ -159,13 +159,13 @@ defineExpose({ mark })
 }
 
 .is-marker {
-  color: var(--accent);
+  color: var(--warn);
   font-weight: 500;
 }
 
 .is-value {
   border-radius: var(--r-1);
   color: var(--fg);
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
 }
 </style>

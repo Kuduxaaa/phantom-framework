@@ -71,7 +71,7 @@ function exposed(counts: Record<string, number>): number {
 }
 
 .p-access-list__dot.is-running {
-  background: var(--accent);
+  background: var(--fg);
   animation: p-access-pulse 1.4s ease-in-out infinite;
 }
 

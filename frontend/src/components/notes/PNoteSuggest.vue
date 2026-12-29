@@ -92,7 +92,7 @@ const emit = defineEmits<{
 .p-suggest__kind {
   font-size: var(--t-sm);
   font-weight: 400;
-  color: var(--accent-hover);
+  color: var(--fg);
 }
 
 .p-suggest__label {

@@ -148,8 +148,8 @@
   font-family: var(--font-mono);
   font-size: var(--t-xs);
   font-style: normal;
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--warn);
+  background: var(--warn-bg);
 }
 
 .is-matched em {

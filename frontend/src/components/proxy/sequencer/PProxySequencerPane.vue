@@ -75,7 +75,6 @@ async function run(): Promise<void> {
   <div class="p-sequencer">
     <div class="p-sequencer__column">
       <header class="p-sequencer__head">
-        <h1>Sequencer</h1>
         <p>Estimate how unpredictable session ids, CSRF or reset tokens are. Only statistics come back; the tokens never leave the backend.</p>
       </header>
 

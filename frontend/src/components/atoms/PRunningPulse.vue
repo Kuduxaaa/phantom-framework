@@ -24,7 +24,7 @@ withDefaults(defineProps<Props>(), {
   width: 6px;
   height: 6px;
   border-radius: var(--r-full);
-  background: var(--accent);
+  background: var(--fg);
   animation: phPulse 1.4s var(--ease) infinite;
 }
 

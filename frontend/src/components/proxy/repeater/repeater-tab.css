@@ -55,7 +55,7 @@
   inset: -3px;
   border-radius: 50%;
   border: 1.5px solid transparent;
-  border-top-color: var(--accent);
+  border-top-color: var(--fg);
   animation: p-repeater-spin 0.8s linear infinite;
 }
 

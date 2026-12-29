@@ -55,7 +55,7 @@
 }
 
 .p-rules__pick.is-include {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-rules__pick.is-exclude {
@@ -103,13 +103,13 @@
   width: 30px;
   height: 18px;
   flex-shrink: 0;
-  border-radius: var(--r-3);
-  background: var(--fill-5);
+  border-radius: var(--r-full);
+  background: var(--fill-6);
   transition: background-color var(--dur) var(--ease);
 }
 
 .p-rules__switch[aria-checked='true'] {
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .p-rules__switch span {
@@ -120,10 +120,11 @@
   height: 14px;
   border-radius: 50%;
   background: var(--knob);
-  transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: transform var(--dur) var(--ease);
 }
 
 .p-rules__switch[aria-checked='true'] span {
+  background: var(--bg);
   transform: translateX(12px);
 }
 

@@ -67,7 +67,7 @@
   height: 12px;
   border-radius: 50%;
   border: 1.5px solid var(--line-strong);
-  border-top-color: var(--accent);
+  border-top-color: var(--fg);
   animation: p-note-spin 0.7s linear infinite;
 }
 

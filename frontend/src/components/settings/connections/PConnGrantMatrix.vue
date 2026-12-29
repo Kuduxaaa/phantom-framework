@@ -121,7 +121,7 @@ function flip(resource: string, action: string): void {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--err);
 }
 
 .p-grants__short {

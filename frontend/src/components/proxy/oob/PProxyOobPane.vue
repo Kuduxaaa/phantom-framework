@@ -172,13 +172,12 @@ function time(value: string): string {
     <div class="p-oob__column">
       <header class="p-oob__head">
         <div>
-          <h2>Out-of-band callbacks</h2>
           <p>Put a callback URL in a request. When the target's server calls it, the request shows up here. Blind SSRF, XXE and injection show themselves this way.</p>
         </div>
       </header>
 
       <section v-if="status && (!status.available || changing)" class="p-oob__setup">
-        <h3>Where can targets reach Phantom?</h3>
+        <h2>Where can targets reach Phantom?</h2>
         <p>A target on the internet needs a public address that forwards to this machine, such as a tunnel. Scans use it too, and skip checks that need a callback until it is set.</p>
 
         <form class="p-oob__new" @submit.prevent="setAddress(address.trim())">
@@ -310,10 +309,10 @@ function time(value: string): string {
   background: var(--surface-2);
 }
 
-.p-oob__setup h3 {
+.p-oob__setup h2 {
   margin: 0;
   font-size: var(--t-md);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -426,8 +425,8 @@ function time(value: string): string {
 }
 
 .p-oob__count.is-hit {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--warn);
 }
 
 .p-oob__more {

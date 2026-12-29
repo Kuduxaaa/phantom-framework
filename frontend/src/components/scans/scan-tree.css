@@ -29,7 +29,7 @@
 }
 
 .p-scan-tree li.is-at {
-  background: var(--accent-soft);
+  background: var(--active);
 }
 
 .p-scan-tree__guide {
@@ -147,7 +147,7 @@
 }
 
 .p-scan-tree__name em i.is-confirmed {
-  background: var(--accent);
+  background: var(--err);
 }
 
 .p-scan-tree__name em i.is-settled {
@@ -185,7 +185,7 @@
 @keyframes p-scan-tree-in {
   from {
     opacity: 0;
-    background: var(--accent-soft);
+    background: var(--active);
     transform: translateX(-6px);
   }
 }

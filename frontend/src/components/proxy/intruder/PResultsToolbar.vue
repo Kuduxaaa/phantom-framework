@@ -119,7 +119,7 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
 
 .p-results-bar__toggle.is-on {
   color: var(--fg);
-  background: var(--accent-soft);
+  background: var(--active);
   box-shadow: none;
 }
 

@@ -352,7 +352,7 @@ async function say(): Promise<void> {
 .p-research__cause {
   display: block;
   text-align: left;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-research__cause:hover {
@@ -464,7 +464,7 @@ async function say(): Promise<void> {
 }
 
 .p-research__extractors code {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-research__matrix {
@@ -536,7 +536,7 @@ async function say(): Promise<void> {
 .p-research__step-request {
   font-family: var(--font-mono);
   font-size: var(--t-xs);
-  color: var(--accent);
+  color: var(--fg);
   white-space: pre-wrap;
 }
 
@@ -576,7 +576,7 @@ a.p-research__step-request:hover {
 }
 
 .p-research__more footer a {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-research__talk {
@@ -590,7 +590,7 @@ a.p-research__step-request:hover {
   margin: 0;
   padding: 8px 13px;
   border-radius: var(--r-3) var(--r-3) var(--r-1) var(--r-3);
-  background: var(--accent-soft);
+  background: var(--active);
   font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg);

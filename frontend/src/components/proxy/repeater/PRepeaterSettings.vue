@@ -201,7 +201,7 @@ function saveNote(): void {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--fg);
 }
 </style>
 

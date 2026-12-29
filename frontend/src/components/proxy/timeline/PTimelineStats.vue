@@ -26,32 +26,30 @@ defineProps<Props>()
 .p-timeline-stats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
+  padding-block: 16px;
+  border-block: 1px solid var(--line-soft);
 }
 
 .p-timeline-stats__stat {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+  gap: 4px;
 }
 
 .p-timeline-stats__stat span {
-  font-size: var(--t-sm);
-  color: var(--fg-faint);
+  font-size: var(--t-base);
+  color: var(--fg-subtle);
 }
 
 .p-timeline-stats__stat b {
-  font-family: var(--font-display);
-  font-size: var(--t-2xl);
-  font-weight: 600;
+  font-size: var(--t-xl);
+  font-weight: 500;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.is-err {
+.p-timeline-stats__stat .is-err {
   color: var(--err);
 }
 

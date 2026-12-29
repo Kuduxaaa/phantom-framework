@@ -127,6 +127,6 @@ const cells = computed<Record<DiffSide, DiffCell>>(() => {
 }
 
 .p-compare__row.is-cursor .p-compare__no {
-  color: var(--accent);
+  color: var(--fg);
 }
 </style>

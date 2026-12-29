@@ -100,7 +100,7 @@ const stats = computed(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--fg);
   animation: p-imppre-pulse 0.9s var(--ease) infinite alternate;
 }
 

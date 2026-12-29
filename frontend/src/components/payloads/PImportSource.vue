@@ -158,7 +158,7 @@ function onDrop(event: DragEvent): void {
 }
 
 .p-impsrc__drop.is-dragging {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--fg);
 }
 
 .p-impsrc__drop strong {

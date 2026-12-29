@@ -85,7 +85,7 @@ const options = computed(() => [
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .p-layout-switch__option:focus-visible {

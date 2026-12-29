@@ -99,7 +99,7 @@
 }
 
 .p-scan-map .is-confirmed {
-  --tone: var(--accent);
+  --tone: var(--err);
 }
 
 .p-scan-map .is-settled {
@@ -139,7 +139,7 @@
 
 .p-scan-map g path.p-scan-map__flow,
 .p-scan-map g.is-page path.p-scan-map__flow {
-  stroke: var(--accent);
+  stroke: var(--fg);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: 14 86;
@@ -263,8 +263,8 @@
 }
 
 .p-scan-map__page.is-at {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--fg);
+  box-shadow: 0 0 0 3px var(--active);
 }
 
 .p-scan-map__rest {
@@ -274,7 +274,7 @@
 }
 
 .p-scan-map__rest.is-at {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-scan-map__idea {

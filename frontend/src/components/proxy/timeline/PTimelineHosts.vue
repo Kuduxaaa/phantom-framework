@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Card listing the busiest hosts in the focused timeline range, each with
+ * The busiest hosts in the focused timeline range, each with
  * a meter relative to the busiest one, its error count and average
  * latency.
  */
@@ -31,23 +31,15 @@ defineProps<Props>()
 </template>
 
 <style scoped>
-.p-timeline-hosts {
-  padding: 16px 18px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
 .p-timeline-hosts__title {
-  font-family: var(--font-display);
-  font-size: var(--t-lg);
+  font-size: var(--t-md);
   font-weight: 500;
 }
 
 .p-timeline-hosts__list {
   display: grid;
   gap: 2px;
-  margin-top: 10px;
+  margin: 6px -8px 0;
 }
 
 .p-timeline-hosts__row {
@@ -69,11 +61,13 @@ defineProps<Props>()
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
 .p-timeline-hosts__meter {
-  height: 6px;
+  height: 4px;
   border-radius: var(--r-1);
   background: var(--fill-1);
   overflow: hidden;

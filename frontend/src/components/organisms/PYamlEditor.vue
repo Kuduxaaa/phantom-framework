@@ -185,7 +185,7 @@ function onTab(event: KeyboardEvent): void {
 }
 
 .p-yaml-editor__input::selection {
-  background: var(--accent-soft);
+  background: var(--active);
   color: transparent;
 }
 
@@ -222,7 +222,7 @@ function onTab(event: KeyboardEvent): void {
 }
 
 .p-yaml-editor__status.is-checking .p-yaml-editor__status-dot {
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .p-yaml-editor__errors {

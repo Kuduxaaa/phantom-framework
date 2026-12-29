@@ -242,5 +242,5 @@ function title(row: AccessRow): string {
 
 .p-access-matrix__tag.is-new { color: var(--err); }
 .p-access-matrix__tag.is-fixed { color: var(--fg-muted); }
-.p-access-matrix__tag.is-finding { color: var(--accent); }
+.p-access-matrix__tag.is-finding { color: var(--warn); }
 </style>

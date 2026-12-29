@@ -37,7 +37,7 @@
 }
 
 .p-attack-head__name:focus {
-  box-shadow: 0 1px 0 var(--accent);
+  box-shadow: 0 1px 0 var(--fg);
 }
 
 .p-attack-head__title p {
@@ -61,7 +61,7 @@
 
 .p-attack-head__status.is-running {
   color: var(--fg);
-  background: var(--accent-soft);
+  background: var(--active);
 }
 
 .p-attack-head__status.is-completed {
@@ -134,7 +134,7 @@
 }
 
 .p-attack-head__pulse .is-hit b {
-  color: var(--accent);
+  color: var(--warn);
 }
 
 .p-attack-head__reason {

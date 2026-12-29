@@ -150,7 +150,7 @@
   margin-left: 2px;
   margin-right: -4px;
   vertical-align: -0.15em;
-  background: var(--accent);
+  background: var(--fg);
   animation: p-caret 1s steps(2, start) infinite;
 }
 

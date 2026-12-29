@@ -161,7 +161,7 @@ async function submit(): Promise<void> {
 }
 
 .p-harimp__drop.is-dragging {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--fg);
 }
 
 .p-harimp__drop strong {

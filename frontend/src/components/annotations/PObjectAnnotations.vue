@@ -170,7 +170,7 @@ function openTag(event: Event, tag: Tag): void {
 }
 
 .p-objannot__chip:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--active);
 }
 
 .p-objannot__chip:hover {

@@ -164,7 +164,7 @@ function expected(row: AccessRow, value: boolean): void {
 
 .p-access__progress {
   font-size: var(--t-sm);
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-access__status {

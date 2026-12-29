@@ -134,7 +134,6 @@
 }
 
 .p-diag__main .p-diag__facts {
-  font-family: var(--font-mono);
   font-size: var(--t-sm);
   color: var(--fg-faint);
   overflow-wrap: anywhere;

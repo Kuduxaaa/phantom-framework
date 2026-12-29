@@ -99,9 +99,9 @@
 
 .tok-mark {
   color: var(--fg);
-  background: var(--accent-strong);
+  background: var(--warn-bd);
   border-radius: var(--r-1);
-  box-shadow: 0 0 0 1px var(--accent-strong);
+  box-shadow: 0 0 0 1px var(--warn-bd);
 }
 
 .tok-secret {

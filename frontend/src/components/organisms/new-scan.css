@@ -255,7 +255,7 @@
 
 .p-new-scan__link {
   font-size: inherit;
-  color: var(--accent);
+  color: var(--fg);
   cursor: pointer;
 }
 

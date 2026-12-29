@@ -136,7 +136,7 @@ onMounted(() => {
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--r-2);
-  background: var(--accent-soft);
+  background: var(--active);
   font-size: var(--t-base);
   color: var(--fg);
 }

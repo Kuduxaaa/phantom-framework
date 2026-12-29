@@ -32,7 +32,7 @@ const { view, selection, extent, windowRange, focus, buckets, stats, hosts, zoom
   </div>
 
   <div v-else class="p-timeline">
-    <section class="p-timeline__card">
+    <section>
       <PTimelineHead :focus="focus" :view="view" :selection="selection" @zoom="zoomToSelection" @reset="resetView" />
 
       <PTimelineChart v-model:view="view" v-model:selection="selection" :buckets="buckets" :window-range="windowRange" :extent="extent" />
@@ -59,8 +59,8 @@ const { view, selection, extent, windowRange, focus, buckets, stats, hosts, zoom
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px 24px;
+  gap: 24px;
+  padding: 16px 20px 24px;
 }
 
 .p-timeline__empty {
@@ -70,13 +70,6 @@ const { view, selection, extent, windowRange, focus, buckets, stats, hosts, zoom
 
 .p-timeline__empty > * {
   flex: 1;
-}
-
-.p-timeline__card {
-  padding: 16px 18px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-timeline__hint {

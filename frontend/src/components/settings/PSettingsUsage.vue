@@ -92,7 +92,6 @@ watch(days, load)
 
 .p-usage__totals dd {
   margin: 2px 0 0;
-  font-family: var(--font-mono);
   font-size: var(--t-xl);
   font-variant-numeric: tabular-nums;
   color: var(--fg);

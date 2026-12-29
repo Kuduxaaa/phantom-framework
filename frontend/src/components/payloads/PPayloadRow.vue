@@ -128,7 +128,7 @@ defineExpose({ edit })
 }
 
 .p-payrow.is-selected {
-  background: var(--accent-soft);
+  background: var(--active);
 }
 
 .p-payrow__number {

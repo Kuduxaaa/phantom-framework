@@ -155,7 +155,7 @@ defineExpose({ scrollToRow })
 }
 
 .p-bytes__row.is-cursor .p-bytes__offset {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-bytes__offset {

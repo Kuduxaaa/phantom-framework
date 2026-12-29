@@ -129,7 +129,7 @@ function label(suggestion: Suggestion): string {
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg);
-  background: var(--accent-soft);
+  background: var(--active);
   transition: filter var(--dur-fast) var(--ease);
 }
 

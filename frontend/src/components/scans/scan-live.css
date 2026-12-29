@@ -73,7 +73,7 @@
 }
 
 .p-live__pace i.is-on {
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .p-live__map {

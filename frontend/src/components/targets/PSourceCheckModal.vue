@@ -375,7 +375,7 @@ async function submit(): Promise<void> {
 }
 
 .p-srcck__drop.is-dragging {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--fg);
 }
 
 .p-srcck__drop strong {

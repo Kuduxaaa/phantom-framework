@@ -168,7 +168,7 @@ onMounted(() => attempt(bounty.load))
 }
 
 .p-programs__grid button.is-used {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--fg);
 }
 
 .p-programs__top {

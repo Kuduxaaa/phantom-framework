@@ -66,7 +66,7 @@ const tone = computed<string>(() => (provider.value ? budgetTone(today.value, pr
 }
 
 .p-agent-budget.is-near {
-  color: var(--warn, var(--accent));
+  color: var(--warn);
 }
 
 .p-agent-budget.is-over {

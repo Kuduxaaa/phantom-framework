@@ -190,7 +190,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--accent-soft);
+  background: var(--active);
   color: var(--fg);
   font-size: var(--t-xs);
   font-weight: 500;

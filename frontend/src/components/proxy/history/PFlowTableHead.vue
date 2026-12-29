@@ -206,6 +206,6 @@ function onHeaderDrop(target: string): void {
 
 .p-flows__resize:hover::after,
 .p-flows__resize.is-resizing::after {
-  background: var(--accent);
+  background: var(--fg);
 }
 </style>
