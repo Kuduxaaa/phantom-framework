@@ -141,6 +141,22 @@ by `tests/test_plan_executors.py`. Further bindings — recon, the injection
 scanners — follow the same shape, and an LLM agent is itself just an executor
 that chooses its own tools.
 
+## From a static sink to a dynamic proof
+
+A source-code scan reports a tainted value reaching a dangerous call — a SQL
+string, a shell command, a template — and names the line, the CWE and, when it
+could follow the route, the endpoint the sink is reached through. On its own
+that is a suspicion. `app.core.plan.bridge.objectives_from_sinks` turns each
+such sink into a plan objective to confirm it against the running application,
+placed in the kill-chain phase its weakness class sits in (injection →
+execution, reflected XSS → initial access, SSRF → discovery, traversal and XXE
+→ collection). The objective produces one fact named for the code location,
+`sink:<file>:<line>`, so completing the dynamic check records the proof against
+the exact source line the scan flagged — the round trip between static and
+dynamic. A sink the scan could not route to an endpoint is skipped, since there
+is nothing to confirm it against, and the objectives it emits validate and
+drive like any other graph.
+
 ## Parallel dispatch
 
 The ready frontier is independent by construction — being ready means no
