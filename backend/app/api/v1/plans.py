@@ -15,7 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, status
 
 from app.api.deps import Plans
-from app.schemas.plan import AttackPathsRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead
+from app.schemas.plan import AttackPathsRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead, ProgressRead
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -113,6 +113,18 @@ async def attack_paths(plan_id: int, plans: Plans) -> AttackPathsRead:
     """
 
     return await plans.attack_paths(plan_id)
+
+
+@router.get('/{plan_id}/progress', response_model=ProgressRead)
+async def progress(plan_id: int, plans: Plans) -> ProgressRead:
+    """
+    Where the plan stands: counts, the ready frontier, the single state word
+    (empty, won, done, active, ready or stuck), and what each remaining
+    objective waits on — the finish gate an operator reads between
+    dispatches.
+    """
+
+    return await plans.progress(plan_id)
 
 
 @router.get('/{plan_id}/coverage', response_model=CoverageRead)

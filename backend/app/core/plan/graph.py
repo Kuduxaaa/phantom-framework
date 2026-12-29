@@ -273,6 +273,20 @@ def _prereqs_met(objective: Objective, completed: Callable[[str], bool], facts: 
     return None
 
 
+def prereq_reason(plan: Plan, objective: Objective) -> Optional[str]:
+    """
+    Why an objective's prerequisites are not met, or None when they are,
+    ignoring the objective's own status and whether it is a leaf.
+    """
+
+    index = by_id(plan.objectives)
+
+    def completed(ref: str) -> bool:
+        return ref in index and index[ref].status == Status.COMPLETED
+
+    return _prereqs_met(objective, completed, _satisfied_facts(plan, completed))
+
+
 def unmet(plan: Plan, objective: Objective) -> Optional[str]:
     """
     Why an objective is not ready, or None when it is a ready leaf. A
@@ -285,12 +299,7 @@ def unmet(plan: Plan, objective: Objective) -> Optional[str]:
     if objective.id in _parents(plan.objectives):
         return 'has children'
 
-    index = by_id(plan.objectives)
-
-    def completed(ref: str) -> bool:
-        return ref in index and index[ref].status == Status.COMPLETED
-
-    return _prereqs_met(objective, completed, _satisfied_facts(plan, completed))
+    return prereq_reason(plan, objective)
 
 
 def prereqs_satisfied(plan: Plan, objective: Objective) -> bool:
@@ -300,12 +309,7 @@ def prereqs_satisfied(plan: Plan, objective: Objective) -> bool:
     move an objective between pending and blocked.
     """
 
-    index = by_id(plan.objectives)
-
-    def completed(ref: str) -> bool:
-        return ref in index and index[ref].status == Status.COMPLETED
-
-    return _prereqs_met(objective, completed, _satisfied_facts(plan, completed)) is None
+    return prereq_reason(plan, objective) is None
 
 
 def ready_frontier(plan: Plan) -> List[str]:

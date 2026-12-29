@@ -228,6 +228,39 @@ class AttackPathsRead(Schema):
     paths: List[AttackPath] = Field(default_factory=list)
 
 
+class BlockerRead(Schema):
+    """
+    One objective still in the way, and what it waits on.
+    """
+
+    objective: str
+    title: str
+    status: str
+    reason: str
+
+
+class ProgressRead(Schema):
+    """
+    Where a plan stands: counts, the ready frontier, the single state word an
+    operator acts on, and what each remaining objective waits on.
+    """
+
+    plan_id: int
+    total: int
+    pending: int
+    active: int
+    blocked: int
+    completed: int
+    cancelled: int
+    proven: int
+    ready: List[str] = Field(default_factory=list)
+    done: bool
+    won: bool
+    stuck: bool
+    state: str = Field(description='empty, won, done, active, ready or stuck.')
+    blockers: List[BlockerRead] = Field(default_factory=list)
+
+
 class PlaybookRead(Schema):
     """
     A methodology playbook: a ready-to-commit plan template for a kind of
