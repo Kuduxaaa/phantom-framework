@@ -393,6 +393,7 @@ const scans: ScansMessages = {
       pick:     'Вы выбрали',
       callback: 'Создан коллбек',
       caveat:   'Под вопросом',
+      setup:    'Подготовило',
     },
   },
 }

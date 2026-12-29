@@ -98,7 +98,7 @@ export interface Hypothesis {
 export interface ResearchStep {
   id:               number
   hypothesis_id:    number | null
-  kind:             'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick' | 'callback' | 'caveat'
+  kind:             'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick' | 'callback' | 'caveat' | 'setup'
   why:              string
   outcome:          string | null
   flow_id:          number | null

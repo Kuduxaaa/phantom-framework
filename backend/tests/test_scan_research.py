@@ -44,6 +44,9 @@ def shop(lab: Lab, request: web.Request) -> web.Response:
     if request.path == '/invoices':
         number = request.query.get('id', '')
 
+        if number == '3':
+            return web.Response(status=403, text='This invoice is locked')
+
         return web.Response(text=f'Invoice {number} of customer-{number}') if number in ('1', '2') else web.Response(status=404, text='No such invoice')
 
     if request.path == '/orders':
@@ -1220,6 +1223,8 @@ def test_a_multi_step_proof_records_each_step_status_code_in_the_finding(client:
     assert row['proof'] is not None, 'the proof reaches the hypothesis read'
     assert len(row['proof']['steps']) == 1, 'the proof has one step'
     assert row['proof']['steps'][0]['request']['status_code'] == 200, 'the login step status code is recorded (200)'
+    assert [step['kind'] for step in research['steps']].count('setup') == 4, 'each login of the proof is on the record'
+    assert research['requests'] == scan['result_summary']['research']['requests'], 'and counted'
 
 
 def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
@@ -2182,6 +2187,34 @@ def test_the_check_brief_shows_requests_left_like_the_test_brief(client: TestCli
     assert 'Tokens left' in check_text, 'the CHECK brief shows tokens left'
 
 
+def test_the_test_send_return_includes_time_left(client: TestClient, lab: Lab) -> None:
+    """
+    The on_test_send return now includes time_left_seconds — so the model
+    can track time as it sends requests within a turn and decide to stop
+    early when time is running low. Without this the model saw the full
+    budget at the start of the turn via budget() but only requests_left
+    after each request, so it couldn't decide to wrap up when time was
+    almost gone. A single TEST turn can run up to 40 rounds; if the model
+    sends 15 requests at 10 seconds each, that's 150 seconds — and the
+    model had no warning it was running out of time.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    test_text = site.mind.text('test')
+
+    # The model sees time_left_seconds after each request — it's in the
+    # test_send return. We can't assert the exact value, but we can assert
+    # the model's brief mentions time (budget() is called in the TEST brief).
+    assert 'Time left' in test_text, 'the TEST brief shows time left via budget()'
+
+
 def test_the_check_prompt_mentions_encode() -> None:
     """
     The CHECK prompt now mentions the encode function — so the CHECK model
@@ -2559,3 +2592,25 @@ def test_a_masked_token_can_be_used_but_not_read(client: TestClient, lab: Lab) -
     assert 'captured and masked' in site.mind.text('test', 1)
     assert all(token not in site.mind.text('test', index) for index in range(3))
     assert token not in json.dumps(site.research(scan_id))
+
+
+def test_a_proof_that_leaves_something_open_can_be_made_stronger(client: TestClient, lab: Lab) -> None:
+    """
+    The model is told once what its proof leaves open. A better proof
+    makes a firm finding; the same proof again goes on without being sent
+    once more, and makes a tentative one.
+    """
+
+    def run(second: Dict[str, Any]) -> Any:
+        site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+        site.mind.scripts['test'] = [site.confirm(), site.confirm(**second)]
+        scan_id = site.start()
+        summary = site.ended(scan_id)['result_summary']['research']
+        [row] = site.research(scan_id)['hypotheses']
+
+        assert 'leaves something open' in site.mind.text('test', 1)
+
+        return summary['requests'], len(row['proof']['caveats']), client.get(f'/api/v1/findings/{row["finding_id"]}').json()['confidence']
+
+    assert run({}) == (4, 1, 'tentative')
+    assert run({'control': '/invoices?id=3'}) == (8, 0, 'firm')

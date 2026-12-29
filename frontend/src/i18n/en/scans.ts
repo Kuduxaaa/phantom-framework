@@ -391,6 +391,7 @@ const scans = {
       pick:     'You chose',
       callback: 'Minted a callback',
       caveat:   'Left open',
+      setup:    'Set up',
     },
   },
 }

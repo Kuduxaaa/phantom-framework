@@ -183,6 +183,22 @@ def _headers_of(request: Request) -> Optional[str]:
     return redact_text('\n'.join(lines))[:4000] or None
 
 
+def says_the_same(row: Any, other: Any) -> bool:
+    """
+    Whether two hypotheses are one: the same words, but for articles and
+    punctuation, about the same path. The same weakness on another path
+    is a variant of its own.
+    """
+
+    def words(text: str) -> List[str]:
+        return [word for word in (part.strip('.,;:!?"\'()') for part in text.lower().split()) if word not in ('', 'a', 'an', 'the')]
+
+    if words(row.statement) != words(other.statement):
+        return False
+
+    return not (row.url and other.url) or urlsplit(row.url).path.rstrip('/') == urlsplit(other.url).path.rstrip('/')
+
+
 def told(row: ScanHypothesis) -> str:
     """
     A hypothesis in a line, for a model. A confirmed hypothesis names its
@@ -247,6 +263,9 @@ class Role:
         self.sends = 0
         self.tries = 0
         self.verdict: Optional[Any] = None
+        # A proof that holds and leaves something open, kept while the
+        # model has its one chance to hand in a better one.
+        self.held: Optional[Tuple[Any, Proving]] = None
         self.unanswered = False
         # Variable store per turn: values captured by extractors from one
         # response are substituted into the next request as {{name}}.
@@ -522,9 +541,31 @@ class Role:
 
             return {'recorded': payload.verdict}
 
+        if self.held is not None and payload.proof == self.held[0].proof:
+            return await self.hand_over(payload, self.held[1])
+
         proving = await self.prove(payload.proof)
+
+        if proving.caveats and self.held is None and self.tries < PROOF_TRIES:
+            self.held = (payload, proving)
+
+            return {
+                'recorded': 'nothing yet: the proof holds and leaves something open', 'caveats': list(proving.caveats),
+                'note': 'Hand in a proof that settles this if there is one, for example with a better control. If there is none, hand in the same proof again: nothing is sent, and it goes on to the second look with the caveats.',
+            }
+
+        return await self.hand_over(payload, proving)
+
+    async def hand_over(self, payload: Any, proving: Proving) -> Dict[str, Any]:
+        """
+        Pass a proof that holds on to the second look.
+        """
+
         evidence = flow_refs([*payload.evidence, *proving.flow_ids])
         await self.work.mark(self.row_id, ('testing',), state='checking', reason=payload.reason, proof=payload.proof.model_dump(), evidence=evidence)
+        for caveat in proving.caveats:
+            await self.work.step('caveat', caveat, None, self.row_id)
+
         self.verdict, self.done = (payload, proving), True
 
         return {'recorded': 'the proof repeats', 'note': 'It is checked once more, apart from you.', 'caveats': list(proving.caveats)}
@@ -540,8 +581,8 @@ class Role:
         self.tries += 1
 
         if self.tries > PROOF_TRIES:
-            self.done = True
-            raise ValueError('The proof did not hold three times. You must decide refuted or inconclusive — confirmed is no longer an option for this hypothesis.')
+            self.done = self.held is None
+            raise ValueError('You have used your three tries. ' + ('Hand in the proof that held, or decide.' if self.held else 'The proof did not hold three times. You must decide refuted or inconclusive — confirmed is no longer an option for this hypothesis.'))
 
 
         what, against = described(proof.request), described(proof.control)
@@ -601,10 +642,10 @@ class Role:
             ('repeat', 'Phantom repeated the proof', what, proving.repeats), ('control', 'The control must not pass the same checks', against, proving.controls),
         ):
             for item in items:
-                await self.work.step(kind, why, f'{line}: {item.flow.error or item.flow.status_code}{outcome if item is last else ""}', self.row_id, item.flow.id)
+                for step, flow in zip(steps, item.steps):
+                    await self.work.step('setup', 'Set up what the proof needs', f'{described(step.request)}: {flow.error or flow.status_code}', self.row_id, flow.id)
 
-        for caveat in proving.caveats if problem is None else ():
-            await self.work.step('caveat', caveat, None, self.row_id)
+                await self.work.step(kind, why, f'{line}: {item.flow.error or item.flow.status_code}{outcome if item is last else ""}', self.row_id, item.flow.id)
 
         if problem is not None:
             raise ValueError(f'{problem}. Flows: {", ".join(str(flow_id) for flow_id in proving.flow_ids)}. Call flow_get on one to see the full response, or correct the proof. {tries_note}')
@@ -851,7 +892,7 @@ class Work:
         if len(known) >= MAX_HYPOTHESES:
             raise ValueError(f'This scan already has {MAX_HYPOTHESES} hypotheses')
 
-        same = next((row for row in known.values() if row.statement.lower() == payload.statement.lower()), None)
+        same = next((row for row in known.values() if says_the_same(row, payload)), None)
 
         if same is not None:
             raise ValueError(f'Hypothesis {same.id} says the same ({same.state})')
@@ -1582,6 +1623,11 @@ class Work:
                 + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}'
             ), row)
             handle = await self.turn(role, f'Research: {row.statement}')
+
+            # A turn that ends on a proof that held has shown something; it
+            # goes to the second look as it is.
+            if role.verdict is None and role.held is not None and not role.done and (await self.row(row.id)).state == 'testing':
+                await role.hand_over(*role.held)
 
             if role.verdict is not None:
                 await self.verify(row, *role.verdict)
