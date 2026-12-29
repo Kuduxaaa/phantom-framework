@@ -173,7 +173,7 @@ Code: `frontend/src/components/proxy/websocket/`, `composables/useWsFrames.ts`,
   JSON lines under the export redaction policy, like the HAR menu: "Secrets
   masked" always, "As captured" only when the policy allows; the export is
   probed first so a 409 or 403 shows as a toast.
-- **Settings:** Proxy → Settings → WebSocket sessions edits `ws_max_frames`
+- **Settings:** Settings › Proxy & TLS › WebSocket sessions edits `ws_max_frames`
   and `ws_max_bytes` (defaults are sent as null so they keep following
   the backend) and shows `ws_dropped_frames`; the storage card adds frame
   bytes and the session count.

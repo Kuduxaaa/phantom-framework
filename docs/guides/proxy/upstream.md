@@ -2,7 +2,7 @@
 
 Phantom can send its research traffic through another proxy: a second
 intercepting proxy you chain to, a corporate proxy, Tor, or an SSH tunnel
-(`ssh -D 1080 host`). Open **Proxy › Settings › Upstream proxy**.
+(`ssh -D 1080 host`). Open **Settings › Proxy & TLS › Upstream proxy**.
 
 ## What goes through it
 
@@ -39,7 +39,7 @@ says whether it worked and how long it took.
   starts TLS with the site inside the tunnel, so the upstream proxy sees
   only the encrypted connection. To inspect the traffic in a second
   intercepting proxy, that proxy must act as a normal forward proxy, and
-  Phantom must trust its CA (Proxy › Settings › Upstream TLS, extra CA
+  Phantom must trust its CA (Settings › Proxy & TLS › Upstream TLS, extra CA
   file).
 - **Plain HTTP and SOCKS.** Browser traffic over plain `http://` cannot
   go through a SOCKS upstream: Phantom refuses those requests with an

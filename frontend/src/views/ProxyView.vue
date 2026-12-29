@@ -27,7 +27,6 @@ import PProxyInterceptPane from '@/components/proxy/intercept/PProxyInterceptPan
 import PProxyIntruderPane from '@/components/proxy/intruder/PProxyIntruderPane.vue'
 import PProxyAccessPane from '@/components/proxy/access/PProxyAccessPane.vue'
 import PProxyRepeaterPane from '@/components/proxy/repeater/PProxyRepeaterPane.vue'
-import PProxySettings from '@/components/proxy/settings/PProxySettings.vue'
 import PProxyTimelinePane from '@/components/proxy/timeline/PProxyTimelinePane.vue'
 import { openHistoryFrom } from '@/composables/useHistoryFilters'
 import { useProxyContext } from '@/composables/useProxyContext'
@@ -54,13 +53,17 @@ const decoder = useDecoderStore()
 const annotations = useAnnotationsStore()
 const workspace = useWorkspaceStore()
 
-const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'access', 'comparer', 'decoder', 'sequencer', 'oob', 'collections', 'timeline', 'settings']
+const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'access', 'comparer', 'decoder', 'sequencer', 'oob', 'collections', 'timeline']
 
 const route = useRoute()
 const router = useRouter()
 
 const requested = String(route.query.tool ?? '') as ProxyTool
 const tool = ref<ProxyTool>(TOOLS.includes(requested) ? requested : 'history')
+
+if (route.query.tool === 'settings') {
+  void router.replace({ path: '/settings', query: { section: 'proxy' } })
+}
 
 useProxyContext(() => tool.value)
 const scope = ref<ProxyScope>('all')
@@ -115,7 +118,16 @@ function openInRepeater(flow: FlowDetail, send = false): void {
   }
 }
 
+/**
+ * The proxy's settings moved to Settings; their earlier address follows.
+ */
 watch(() => route.query.tool, (value) => {
+  if (value === 'settings') {
+    void router.replace({ path: '/settings', query: { section: 'proxy' } })
+
+    return
+  }
+
   const next = String(value ?? '') as ProxyTool
 
   if (TOOLS.includes(next)) {
@@ -183,8 +195,6 @@ watch(() => decoder.repeaterTick, () => {
     <PProxyCollectionsPane v-else-if="tool === 'collections'" @opened="tool = 'repeater'" />
 
     <PProxyTimelinePane v-else-if="tool === 'timeline'" />
-
-    <PProxySettings v-else-if="tool === 'settings'" />
 
     <PProxyRepeaterPane v-show="tool === 'repeater'" ref="repeater" :visible="tool === 'repeater'" @compared="tool = 'comparer'" />
   </PMainPanel>

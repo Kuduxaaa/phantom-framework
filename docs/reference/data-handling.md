@@ -25,7 +25,7 @@ a server.
 
 | Data | Kept |
 |---|---|
-| Captured traffic | by the retention policy (count, body size, age per workspace; annotated requests kept); Proxy › Settings |
+| Captured traffic | by the retention policy (count, body size, age per workspace; annotated requests kept); Settings › Proxy & TLS |
 | Scans | by the scan retention setting |
 | Audit trail | newest 20,000 rows and the last 90 days, removed in whole sealed blocks |
 | Webhook deliveries | newest 200 per webhook |

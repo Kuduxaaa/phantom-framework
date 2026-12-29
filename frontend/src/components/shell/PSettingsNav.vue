@@ -2,7 +2,6 @@
 /**
  * The sidebar while Settings is open: the way back to where the user
  * was, a filter over the sections, and the sections in their groups.
- * The proxy's own settings live in the Proxy module; its row goes there.
  */
 
 import { computed, ref } from 'vue'
@@ -35,10 +34,7 @@ const search = ref<string>('')
 
 const place = computed(() => placeOf(route.query))
 
-const rows = computed<Row[]>(() => [
-  ...SECTIONS.map((item) => ({ key: item.key, label: item.label, sub: item.sub, icon: item.icon, group: item.group, to: { path: '/settings', query: queryOf(item.key as SettingsSection) } })),
-  { key: 'proxy', label: t('settings.sections.proxy'), sub: t('settings.sections.proxySub'), icon: 'proxy', group: 'general', to: { path: '/proxy', query: { tool: 'settings' } } },
-])
+const rows = computed<Row[]>(() => SECTIONS.map((item) => ({ key: item.key, label: item.label, sub: item.sub, icon: item.icon, group: item.group, to: { path: '/settings', query: queryOf(item.key as SettingsSection) } })))
 
 const groups = computed(() => {
   const query = search.value.trim().toLowerCase()

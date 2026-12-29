@@ -102,10 +102,11 @@ describe('settings sections', () => {
   it('reads ?section= and ?tab=, falling back to AI & Agents', () => {
     expect(placeOf({})).toEqual({ section: 'ai', tab: 'connections', add: null })
     expect(placeOf({ section: 'admin' }).section).toBe('ai')
+    expect(placeOf({ section: 'proxy' }).section).toBe('proxy')
     expect(placeOf({ section: 'ai', tab: 'access' })).toEqual({ section: 'ai', tab: 'access', add: null })
     expect(placeOf({ section: 'ai', tab: 'nope' }).tab).toBe('connections')
     expect(placeOf({ section: 'ai', new: 'bridge' }).add).toBe('bridge')
-    expect(SECTIONS.map((entry) => entry.key)).toEqual(['ai', 'privacy', 'appearance', 'programs', 'scans', 'cves', 'webhooks', 'plugins', 'environments', 'diagnostics'])
+    expect(SECTIONS.map((entry) => entry.key)).toEqual(['ai', 'privacy', 'appearance', 'programs', 'proxy', 'scans', 'cves', 'webhooks', 'plugins', 'environments', 'diagnostics'])
     expect(placeOf({ section: 'appearance' }).section).toBe('appearance')
     expect(placeOf({ section: 'environments' }).section).toBe('environments')
     expect(queryOf('appearance')).toEqual({ section: 'appearance' })

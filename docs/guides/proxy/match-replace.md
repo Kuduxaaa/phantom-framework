@@ -6,7 +6,7 @@ feature flag on in a response, or point one path at another while you
 test. Rules work whether intercept is on or off, and nothing is held: a
 rewritten message goes on at once.
 
-Open **Proxy › Settings › Match and replace**.
+Open **Settings › Proxy & TLS › Match and replace**.
 
 ## How a rule reads
 

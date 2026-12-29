@@ -65,7 +65,7 @@ would take.
 
 ### HTTP/2
 
-HTTP/2 is on by default (Proxy › Settings › HTTP/2, `GET`/`PUT
+HTTP/2 is on by default (Settings › Proxy & TLS › HTTP/2, `GET`/`PUT
 /api/v1/proxy/protocols` with `{"http2": true}`).
 
 - The upstream connection of a tunnel offers `h2` and `http/1.1` by
