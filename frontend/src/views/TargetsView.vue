@@ -69,6 +69,21 @@ watch(() => [Number(route.query.finding), findings.items.length, route.path, tar
 
 const shown = computed(() => (id.value === null ? undefined : targets.byId(id.value)))
 
+/**
+ * A linked finding is being looked up: the page waits, so the list does
+ * not flash by on the way to its target.
+ */
+const arriving = computed<boolean>(() => {
+  const wanted = Number(route.query.finding)
+
+  return Boolean(wanted) && ((findings.loading && !findings.items.length) || findings.items.some((item) => item.id === wanted))
+})
+
+/**
+ * The list is the page to show.
+ */
+const listed = computed<boolean>(() => targets.ready && id.value === null && !arriving.value)
+
 const search = ref<string>('')
 const filter = ref<FilterKey>('all')
 
@@ -108,7 +123,7 @@ const filtered = computed(() => {
 
 <template>
   <PMainPanel>
-    <div v-if="!shown && workspace.current && !(targets.ready && id === null)" class="p-targets__loading" role="status" aria-busy="true" aria-label="Loading">
+    <div v-if="!shown && workspace.current && !listed" class="p-targets__loading" role="status" aria-busy="true" aria-label="Loading">
       <span class="phantom-skeleton is-title" aria-hidden="true" />
       <span class="phantom-skeleton is-row" aria-hidden="true" />
       <span class="phantom-skeleton is-card" aria-hidden="true" />
@@ -117,7 +132,7 @@ const filtered = computed(() => {
     <Transition name="p-targets-swap" mode="out-in">
       <PTargetPage v-if="shown" :key="shown.id" :target="shown" />
 
-      <div v-else-if="workspace.current && targets.ready && id === null" key="list" class="p-page">
+      <div v-else-if="workspace.current && listed" key="list" class="p-page">
         <div class="p-page__body">
           <PPageHead title="Targets" :hint="!targets.items.length ? undefined : filtered.length < targets.items.length ? `${filtered.length} of ${targets.items.length}` : `${targets.items.length} added`">
             <template #tabs><PGroupTabs v-if="group" class="p-targets__tabs" :group="group" :view="view" /></template>
