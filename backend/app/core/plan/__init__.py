@@ -26,8 +26,11 @@ from app.core.plan.graph import (
     unmet,
     validate,
 )
+from app.core.plan.paths import Link, attack_paths
 
 __all__ = [
+    'Link',
+    'attack_paths',
     'FINAL',
     'OPEN',
     'Fact',

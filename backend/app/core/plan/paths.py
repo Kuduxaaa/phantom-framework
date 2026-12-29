@@ -1,0 +1,139 @@
+"""
+Attack paths (`docs/roadmap/m11-autonomous-operations.md`, CHAINING): how a
+chain of findings composes into a higher outcome.
+
+A path is read off a committed plan, not stored separately. Its nodes are
+the completed objectives that proved something — a finding or an objective
+met — and its edges are the real links between them: a fact one objective
+produced that the next required (the won state carried forward, such as a
+credential extracted by one finding and used by the next), or an explicit
+prerequisite between the two. Each link carries its own evidence and the
+facts it passed on, which is the control that rules out coincidence.
+
+Everything here is pure: it derives paths from the plan and never mutates.
+"""
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Set, Tuple
+
+from app.core.plan.graph import Objective, Outcome, Plan, Status, by_id
+
+
+PROVEN = frozenset({Outcome.FINDING, Outcome.OBJECTIVE_MET})
+"""The outcomes that make a completed objective a link in an attack path."""
+
+MAX_PATHS = 50
+"""Upper bound on enumerated paths, so a dense graph cannot blow up."""
+
+
+@dataclass(frozen=True)
+class Link:
+    """
+    One step of an attack path: a proven objective and the won state it
+    received from the step before.
+    """
+
+    objective:     str
+    title:         str
+    outcome:       str
+    evidence_path: str
+    via_facts:     Tuple[str, ...] = ()
+
+
+def _proven(objective: Objective) -> bool:
+    return objective.status == Status.COMPLETED and objective.outcome in PROVEN
+
+
+def _edges(plan: Plan, nodes: Dict[str, Objective]) -> Dict[str, Dict[str, Tuple[str, ...]]]:
+    """
+    Edges between proven objectives, as predecessor -> successor -> the
+    fact ids carried across. An edge exists when the predecessor produced a
+    recorded, un-revoked fact the successor required, or when the successor
+    names the predecessor as an explicit prerequisite.
+    """
+
+    live_facts: Dict[str, Set[str]] = {}
+
+    for fact in plan.facts:
+        if not fact.revoked and fact.evidence_path and fact.producer_id in nodes:
+            live_facts.setdefault(fact.producer_id, set()).add(fact.id)
+
+    out: Dict[str, Dict[str, Tuple[str, ...]]] = {key: {} for key in nodes}
+
+    for successor in nodes.values():
+        prerequisites = set(successor.prereqs.blocked_by)
+
+        for group in successor.prereqs.any_of:
+            prerequisites.update(group)
+
+        required = set(successor.prereqs.required_fact_ids)
+
+        for predecessor in nodes.values():
+            if predecessor.id == successor.id:
+                continue
+
+            carried = tuple(sorted(live_facts.get(predecessor.id, set()) & required))
+
+            if carried or predecessor.id in prerequisites:
+                out[predecessor.id][successor.id] = carried
+
+    return out
+
+
+def attack_paths(plan: Plan) -> List[List[Link]]:
+    """
+    The attack paths of a plan: the maximal chains of two or more proven
+    objectives, longest first. Each chain runs from a proven objective that
+    nothing proven led to, to one that leads to nothing proven further, and
+    every link carries its evidence and the facts it received.
+
+    Returns:
+        Chains of Links; empty when no two proven objectives are linked.
+    """
+
+    nodes = {objective.id: objective for objective in plan.objectives if _proven(objective)}
+
+    if len(nodes) < 2:
+        return []
+
+    edges = _edges(plan, nodes)
+    has_incoming = {successor for successors in edges.values() for successor in successors}
+    sources = [key for key in nodes if key not in has_incoming]
+
+    # A node reachable only inside a (hypothetical) cycle would have no
+    # source; the prerequisite graph is acyclic, so fall back to all nodes.
+    starts = sources or list(nodes)
+
+    paths: List[List[Tuple[str, Tuple[str, ...]]]] = []
+
+    def walk(node: str, carried: Tuple[str, ...], trail: List[Tuple[str, Tuple[str, ...]]], seen: Set[str]) -> None:
+        trail = trail + [(node, carried)]
+
+        successors = {nxt: viz for nxt, viz in edges[node].items() if nxt not in seen}
+
+        if not successors:
+            if len(trail) >= 2:
+                paths.append(trail)
+
+            return
+
+        for nxt, viz in successors.items():
+            if len(paths) >= MAX_PATHS:
+                return
+
+            walk(nxt, viz, trail, seen | {node})
+
+    for start in starts:
+        if len(paths) >= MAX_PATHS:
+            break
+
+        walk(start, (), [], set())
+
+    chains = [
+        [Link(objective=key, title=nodes[key].title, outcome=nodes[key].outcome.value, evidence_path=nodes[key].evidence_path or '', via_facts=carried) for key, carried in trail]
+        for trail in paths
+    ]
+
+    chains.sort(key=len, reverse=True)
+
+    return chains
