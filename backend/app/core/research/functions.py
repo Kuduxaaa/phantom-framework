@@ -181,8 +181,9 @@ class CallbackIn(BaseModel):
 
 
 class EncodeIn(BaseModel):
-    operation: Literal['base64', 'base64_decode', 'url_encode', 'url_decode', 'hex_encode', 'hex_decode', 'md5', 'sha1', 'sha256', 'rand_text_alphanumeric'] = Field(description='The transformation to apply. base64/base64_decode: encode/decode a string. url_encode/url_decode: percent-encode/decode. hex_encode/hex_decode: hex string. md5/sha1/sha256: a hex digest. rand_text_alphanumeric: a random canary of a given length.')
+    operation: Literal['base64', 'base64_decode', 'base64url', 'base64url_decode', 'url_encode', 'url_decode', 'hex_encode', 'hex_decode', 'md5', 'sha1', 'sha256', 'hmac_sha256', 'hmac_sha1', 'hmac_md5', 'rand_text_alphanumeric'] = Field(description='The transformation to apply. base64/base64_decode: encode/decode a string. base64url/base64url_decode: URL-safe base64 (JWT parts). url_encode/url_decode: percent-encode/decode. hex_encode/hex_decode: hex string. md5/sha1/sha256: a hex digest. hmac_sha256/hmac_sha1/hmac_md5: a keyed HMAC digest (needs key). rand_text_alphanumeric: a random canary of a given length.')
     input:     Optional[str] = Field(default=None, max_length=10_000, description='The text to transform. Not needed for rand_text_alphanumeric.')
+    key:       Optional[str] = Field(default=None, max_length=10_000, description='For hmac_*: the secret key.')
     length:    Optional[int] = Field(default=None, ge=1, le=64, description='For rand_text_alphanumeric: how many characters to generate.')
 
     @model_validator(mode='after')
@@ -192,6 +193,9 @@ class EncodeIn(BaseModel):
 
         if self.operation != 'rand_text_alphanumeric' and self.input is None:
             raise ValueError(f'{self.operation} needs input')
+
+        if self.operation.startswith('hmac_') and self.key is None:
+            raise ValueError(f'{self.operation} needs a key')
 
         return self
 
@@ -203,7 +207,7 @@ FUNCTIONS: Dict[str, Tuple[type, str, Tuple[str, ...]]] = {
     'hypothesis_verdict': (VerdictIn, 'Your decision on the hypothesis you were given. Call it once, when your tests have settled it or cannot.', (TEST,)),
     'check_verdict':      (CheckIn, 'Your decision on the claim you were given. Call it once.', (CHECK,)),
     'callback_create':    (CallbackIn, 'Mint a one-time callback URL a target can reach, to prove a blind vulnerability (SSRF, XXE, command injection). Put the URL it returns in a request; if the target calls it, the callback holds. Available only when callbacks are set up.', (LOOK, TEST, CHECK)),
-    'encode':             (EncodeIn, 'Encode or transform a value: base64, URL-encode, hex, a hash (md5, sha1, sha256), or a random canary. Use it to build a payload (a base64 JWT, a URL-encoded path, a hex body) or a unique marker for an enumeration test, without hand-rolling the encoding in your head.', (LOOK, TEST, CHECK)),
+    'encode':             (EncodeIn, 'Encode or transform a value: base64, base64url (JWT parts), URL-encode, hex, a hash (md5, sha1, sha256), an HMAC digest (hmac_sha256, hmac_sha1, hmac_md5 — needs key), or a random canary. Use it to build a payload (a base64url JWT, a URL-encoded path, a hex body, a signed webhook) or a unique marker for an enumeration test, without hand-rolling the encoding in your head.', (LOOK, TEST, CHECK)),
 }
 
 

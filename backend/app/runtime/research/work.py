@@ -643,6 +643,13 @@ class Role:
             if op == 'base64_decode':
                 return {'result': _base64.b64decode(text.encode()).decode()}
 
+            if op == 'base64url':
+                return {'result': _base64.urlsafe_b64encode(text.encode()).decode().rstrip('=')}
+
+            if op == 'base64url_decode':
+                padding = 4 - (len(text) % 4)
+                return {'result': _base64.urlsafe_b64decode((text + '=' * padding).encode()).decode()}
+
             if op == 'url_encode':
                 return {'result': quote(text, safe='')}
 
@@ -663,6 +670,15 @@ class Role:
 
             if op == 'sha256':
                 return {'result': _hashlib.sha256(text.encode()).hexdigest()}
+
+            if op == 'hmac_sha256':
+                return {'result': _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.sha256).hexdigest()}
+
+            if op == 'hmac_sha1':
+                return {'result': _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.sha1).hexdigest()}
+
+            if op == 'hmac_md5':
+                return {'result': _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.md5).hexdigest()}
 
             if op == 'rand_text_alphanumeric':
                 alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -1571,8 +1587,15 @@ class Work:
         counts = list(before_counts) if before_counts else [0, 0, 0]
         matrix = await check_matrix(claim.proof.expect, repeated, self.oob, counts)
         matrix_text = '\n'.join(f'- {row["check"]}: first {"yes" if row["held"][0] else "no"}, second {"yes" if row["held"][1] else "no"}, control {"yes" if row["held"][2] else "no"}' for row in matrix) or '- no checks'
+        # The CHECK model sees the hypothesis's own success/failure
+        # criteria (confirm_if/refute_if) so it can design a disproof test
+        # against the hypothesis's own criteria. It does NOT see `because`
+        # (why the hypothesis was suspected) — the CHECK model must
+        # independently verify the claim, not be biased by why it was
+        # suspected. The TEST model saw `because` when forming the proof;
+        # the CHECK model judges only the proof.
         role = Role(self, CHECK, (
-            f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat it allows: {claim.impact}\n'
+            f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat would prove it: {row.confirm_if}\nWhat would disprove it: {row.refute_if}\nWhat it allows: {claim.impact}\n'
             f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\n{test_material}\n\n{await self.accounts()}\n\nRequests left for the whole scan: {self.sender.left}'
         ), row)
         handle = await self.turn(role, f'Check: {row.statement}')

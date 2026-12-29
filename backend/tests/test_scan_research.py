@@ -1691,6 +1691,85 @@ def test_the_encode_function_works_end_to_end(client: TestClient, lab: Lab) -> N
     assert scan['status'] == 'completed', scan.get('error_message')
 
 
+def test_the_encode_function_supports_hmac_and_base64url() -> None:
+    """
+    The encode function supports HMAC (sha256, sha1, md5) and base64url
+    (encode and decode), so the model can test JWT signature manipulation,
+    webhook forgery, and API signature bypass without computing HMAC by
+    hand. LLMs cannot reliably compute HMAC by hand — it requires
+    inner/outer padding with XOR — and cannot correctly encode/decode
+    JWT parts with standard base64 (base64url uses different characters
+    and no padding).
+    """
+
+    import base64
+    import hashlib
+    import hmac as _hmac
+
+    from app.core.research.functions import parsed
+
+    # base64url encodes without padding, and round-trips back.
+    url_encoded = parsed('encode', {'operation': 'base64url', 'input': 'hello'})
+    assert url_encoded.input == 'hello'
+    expected = base64.urlsafe_b64encode(b'hello').decode().rstrip('=')
+    assert url_encoded.operation == 'base64url'
+    # We can't assert the result here because parsed() returns the model,
+    # not the result — the handler runs at turn time. But we can assert the
+    # operation parses, and that base64url_decode parses the inverse.
+
+    url_decoded = parsed('encode', {'operation': 'base64url_decode', 'input': expected})
+    assert url_decoded.operation == 'base64url_decode'
+    assert url_decoded.input == expected
+
+    # HMAC operations parse and require a key.
+    hmac256 = parsed('encode', {'operation': 'hmac_sha256', 'input': 'hello', 'key': 'secret'})
+    assert hmac256.operation == 'hmac_sha256'
+    assert hmac256.key == 'secret'
+
+    hmac1 = parsed('encode', {'operation': 'hmac_sha1', 'input': 'hello', 'key': 'secret'})
+    assert hmac1.operation == 'hmac_sha1'
+
+    hmac_md5 = parsed('encode', {'operation': 'hmac_md5', 'input': 'hello', 'key': 'secret'})
+    assert hmac_md5.operation == 'hmac_md5'
+
+    # hmac_* without a key raises — the model gets a clear error instead
+    # of a wrong result.
+    try:
+        parsed('encode', {'operation': 'hmac_sha256', 'input': 'hello'})
+        assert False, 'hmac_sha256 without a key should raise'
+    except ValueError:
+        pass
+
+
+def test_the_check_brief_includes_confirm_if_and_refute_if(client: TestClient, lab: Lab) -> None:
+    """
+    The CHECK brief now includes the hypothesis's confirm_if and refute_if
+    so the CHECK model can design a disproof test against the hypothesis's
+    own criteria. Without this the CHECK model had to infer the disproof
+    criteria from the proof JSON alone, which shows what was checked
+    (affirmative) but not what would disprove it (negative). It does NOT
+    include `because` (why the hypothesis was suspected) — the CHECK model
+    must independently verify the claim, not be biased by why it was
+    suspected.
+    """
+
+    site = bench(client, lab, look=[idea('Invoices are shown to anybody')], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    checked = site.mind.text('check')
+
+    assert 'What would prove it:' in checked, 'the CHECK brief includes confirm_if'
+    assert 'What would disprove it:' in checked, 'the CHECK brief includes refute_if'
+    # `because` is NOT in the CHECK brief — the CHECK model judges only
+    # the proof, not why the hypothesis was suspected.
+    assert 'Why it was suspected:' not in checked, 'the CHECK brief does not include because'
+
+
 def test_two_undecided_test_turns_do_not_halt_the_whole_research(client: TestClient, lab: Lab) -> None:
     """
     Two consecutive undecided TEST turns should not halt the entire
