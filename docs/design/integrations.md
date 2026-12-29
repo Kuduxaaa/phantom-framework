@@ -47,10 +47,13 @@ it says:
 
 - Nothing until the user connects a service, confirms the sharing, picks a model
   and names the channels or teams.
-- A question from anywhere else gets no content and is recorded as refused.
+- A question from anywhere else gets no content and is recorded as refused,
+  without its text.
   The same holds for people of another Slack organisation in a shared channel.
-- Answers go through the redaction that exports use, lose their images and link
-  targets, and cannot notify a whole channel. An image or a link could otherwise
+- Answers go through the redaction that exports use and a stricter one for
+  credentials quoted inside a sentence. They lose their images and link targets,
+  and cannot notify a whole channel. What the model reads is masked the same way,
+  since it could be asked to spell a credential backwards. An image or a link could otherwise
   carry data to an address an attacker chose.
 - Links to findings appear only when the user sets the address at which readers
   can open this Phantom.

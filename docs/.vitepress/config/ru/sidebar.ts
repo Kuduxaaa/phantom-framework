@@ -67,6 +67,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Уведомления',               link: '/ru/guides/notifications' },
       { text: 'Вебхуки',                   link: '/ru/guides/webhooks' },
       { text: 'Трекеры задач',             link: '/ru/guides/trackers' },
+      english('Slack и Linear', '/guides/integrations'),
       { text: 'Конвейеры (CI/CD)',         link: '/ru/guides/ci' },
       { text: 'Одобрение агентов',         link: '/ru/guides/agent-approvals' },
       { text: 'Рабочие процессы',          link: '/ru/guides/workflows' },
