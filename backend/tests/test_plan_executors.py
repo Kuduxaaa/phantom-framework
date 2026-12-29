@@ -1,0 +1,62 @@
+"""
+The dispatcher driving a real Phantom tool end to end: the header-scan
+executor runs the real `app.core.scanners.headers` detector, so completing an
+objective produces a genuine finding with a real severity and a real evidence
+file on disk — not a stand-in.
+"""
+
+import json
+
+from pathlib import Path
+
+from app.core.plan import Objective, Plan, Prereqs, drive, header_scan
+
+
+def obj(key: str, **prereqs) -> Objective:
+    return Objective(id=key, title=key.title(), prereqs=Prereqs(**prereqs) if prereqs else Prereqs())
+
+
+def test_the_dispatcher_drives_the_real_header_scanner(tmp_path: Path) -> None:
+    # One target declares weak headers (a session cookie with no HttpOnly), the
+    # other is buttoned up. The real detector decides each.
+    targets = {
+        'weak': {
+            'url': 'http://shop.test/',
+            'headers': {'Content-Type': 'text/html'},
+            'set_cookies': ['sid=abc123; Path=/'],
+        },
+        'hardened': {
+            'url': 'https://shop.test/',
+            'headers': {
+                'Content-Type': 'text/html',
+                'Strict-Transport-Security': 'max-age=63072000',
+                'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'",
+                'X-Content-Type-Options': 'nosniff',
+            },
+            'set_cookies': ['sid=abc123; Path=/; Secure; HttpOnly; SameSite=Lax'],
+        },
+    }
+
+    plan = Plan([obj('weak'), obj('hardened')])
+    result = drive(plan, header_scan(targets, evidence_dir=tmp_path), max_active=2)
+
+    assert set(result.dispatched) == {'weak', 'hardened'}
+    assert result.progress.state == 'won'  # a proven finding wins the engagement
+
+    by_id = {o.id: o for o in plan.objectives}
+    # The weak target is a proven finding carrying the worst real severity.
+    assert by_id['weak'].outcome.value == 'finding'
+    assert by_id['weak'].severity == 'medium'  # cookie missing HttpOnly
+    # The hardened target survives the same real detector.
+    assert by_id['hardened'].outcome.value == 'no-finding'
+    assert by_id['hardened'].severity is None
+
+    # The evidence the loop recorded is a real file the real detector wrote.
+    evidence = Path(by_id['weak'].evidence_path)
+    assert evidence.exists()
+    issues = json.loads(evidence.read_text(encoding='utf-8'))
+    assert any(issue['key'].startswith('cookie:') and issue['severity'] == 'medium' for issue in issues)
+    assert not (tmp_path / 'hardened.json').exists()  # nothing written for a clean target
+
+    # The engagement's severity rolls up from the proven finding.
+    assert result.progress.severity == 'medium'

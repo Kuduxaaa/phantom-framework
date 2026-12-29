@@ -123,6 +123,19 @@ ready objective the moment a slot frees — so one slow line cannot stall the
 rest — while still holding each dependent until the fact it needs has been
 produced.
 
+The executors that bind the loop to Phantom's real tools live in
+`app.core.plan.executors`, so the pure graph and dispatch code stays free of
+that dependency. `header_scan` is the first: it runs the real security-header
+detector (`app.core.scanners.headers`) on a target's captured response,
+writes the issues it finds to the engagement workspace as the objective's
+evidence, and returns a finding carrying the worst issue's severity — so a
+weak target completes as a proven medium finding and a hardened one as a clean
+no-finding, decided by the same detector the scanner uses. The dispatcher
+driving this real detector end to end is covered by
+`tests/test_plan_executors.py`. Further bindings — recon, the injection
+scanners, the access-check judge — follow the same shape, and an LLM agent is
+itself just an executor that chooses its own tools.
+
 ## Parallel dispatch
 
 The ready frontier is independent by construction — being ready means no
