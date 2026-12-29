@@ -118,7 +118,7 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
 
 .p-coverage__headline dd {
   margin: 6px 0 0;
-  font-size: 32px;
+  font-size: var(--t-4xl);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;

@@ -101,12 +101,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   margin-right: -32px;
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 1179.98px) {
   .p-finding-panel {
     position: fixed;
     inset: 0 0 0 auto;
     z-index: 46;
-    width: min(480px, 100vw) !important;
+    width: min(540px, 100vw) !important;
     margin: 0;
     border-radius: 0;
     box-shadow: -24px 0 80px var(--shade-6);

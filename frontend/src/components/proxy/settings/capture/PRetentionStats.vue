@@ -28,28 +28,28 @@ function when(value: string | null): string {
     <div>
       <dt>Flows</dt>
       <dd>{{ stats.flows.toLocaleString() }}</dd>
-      <small>{{ sources.map(([source, count]) => `${count.toLocaleString()} ${source}`).join(' · ') || 'none yet' }}</small>
+      <dd class="is-note">{{ sources.map(([source, count]) => `${count.toLocaleString()} ${source}`).join(' · ') || 'none yet' }}</dd>
     </div>
 
     <div>
       <dt>Stored bodies</dt>
       <dd>{{ formatSize(stats.body_bytes) }}</dd>
-      <small>
+      <dd class="is-note">
         {{ formatSize(stats.request_body_bytes) }} sent · {{ formatSize(stats.response_body_bytes) }} received
         <template v-if="stats.websocket_sessions"> · {{ formatSize(stats.frame_bytes ?? 0) }} in {{ stats.websocket_sessions.toLocaleString() }} WebSocket {{ stats.websocket_sessions === 1 ? 'session' : 'sessions' }}</template>
-      </small>
+      </dd>
     </div>
 
     <div>
       <dt>Span</dt>
       <dd class="is-text">{{ when(stats.oldest_at) }}</dd>
-      <small>newest {{ when(stats.newest_at) }}</small>
+      <dd class="is-note">newest {{ when(stats.newest_at) }}</dd>
     </div>
 
     <div>
       <dt>Annotated</dt>
       <dd>{{ stats.annotated.toLocaleString() }}</dd>
-      <small>bookmarked, tagged or noted</small>
+      <dd class="is-note">bookmarked, tagged or noted</dd>
     </div>
   </dl>
 
@@ -92,7 +92,10 @@ function when(value: string | null): string {
   line-height: 1.7;
 }
 
-.p-retention-stats small {
+.p-retention-stats .is-note {
+  margin: 0;
+  font-weight: 400;
+  letter-spacing: 0;
   font-size: var(--t-sm);
   color: var(--fg-faint);
   white-space: nowrap;

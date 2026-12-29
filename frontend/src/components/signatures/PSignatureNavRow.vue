@@ -174,12 +174,15 @@ function keep(): void {
 
 .p-sig-row__off {
   font-size: var(--t-xs);
-  font-weight: 500;
   color: var(--fg-faint);
 }
 
-.is-off {
-  opacity: 0.55;
+.is-off :deep(.p-nav-row__label) {
+  color: var(--fg-faint);
+}
+
+.is-off .p-sig-row__sev {
+  opacity: 0.5;
 }
 
 .p-sig-row {
