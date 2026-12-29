@@ -13,6 +13,7 @@ still queued or running.
 from datetime import datetime, timedelta, timezone
 from typing import Any, List, Optional
 
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.core.agents.context import in_agent_call
@@ -149,12 +150,35 @@ class ScanScheduleService(ScanService):
         try:
             scan = await self.create(ScanCreate(target_id=row.target_id, url=row.url, config=ScanConfig.model_validate(row.config or {})))
             row.last_scan_id, row.last_outcome, row.last_message = scan.id, 'started', None
+        except ValidationError as error:
+            fields = ', '.join('.'.join(str(part) for part in item['loc']) for item in error.errors())
+            row.last_outcome, row.last_message = 'refused', f'The saved scan settings are no longer valid ({fields}); create the schedule again'[:300]
+            logger.warning('Scheduled scan %s has settings that are no longer valid: %s', row.id, fields)
         except PhantomError as error:
             row.last_outcome, row.last_message = 'refused', str(error)[:300]
             logger.info('Scheduled scan %s refused: %s', row.id, error)
 
         row.last_run_at = moment
         row.next_run_at = moment + timedelta(hours=row.every_hours)
+        await self.commit()
+        await self.announce(EVENT, {'action': 'ran', 'id': row.id, 'outcome': row.last_outcome})
+
+    async def postpone(self, schedule_id: int) -> None:
+        """
+        Record that a run failed unexpectedly and wait for the next
+        interval, so a schedule that always fails does not run every
+        minute.
+        """
+
+        await self.session.rollback()
+        row = await self.session.get(ScanSchedule, schedule_id)
+
+        if row is None:
+            return
+
+        row.last_run_at = now()
+        row.next_run_at = row.last_run_at + timedelta(hours=row.every_hours)
+        row.last_outcome, row.last_message = 'refused', 'The scan could not be started because of an internal error; the log has the details'
         await self.commit()
         await self.announce(EVENT, {'action': 'ran', 'id': row.id, 'outcome': row.last_outcome})
 
@@ -169,7 +193,8 @@ class ScanScheduleService(ScanService):
 
 async def run_due(session_factory: Any, bus: Any, runner: Any, registry: Any, moment: Optional[datetime] = None) -> int:
     """
-    Run every enabled schedule that is due; how many ran.
+    Run every enabled schedule that is due; how many ran. One that fails
+    does not keep the others from running.
     """
 
     cutoff = moment or now()
@@ -182,8 +207,15 @@ async def run_due(session_factory: Any, bus: Any, runner: Any, registry: Any, mo
             service = ScanScheduleService(session, bus, runner, registry)
             row = await session.get(ScanSchedule, schedule_id)
 
-            if row is not None:
+            if row is None:
+                continue
+
+            try:
                 await service.run(row)
+
+            except Exception:
+                logger.exception('Scheduled scan %s failed to start', schedule_id)
+                await service.postpone(schedule_id)
 
     return len(due)
 
