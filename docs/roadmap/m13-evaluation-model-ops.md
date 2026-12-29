@@ -21,6 +21,7 @@ against external sets and runs the model estate as a product.
 
 - [ ] A scored skill-retrieval layer: the operator finds the right methodology for a situation and the retrieval is measured — recall@k on the skills that should be found, abstention when none applies, and no forbidden skill surfaced — rather than everything pasted into one prompt.
 - [ ] Methodology skills as first-class, reusable knowledge: attack chaining, counter-evidence (a separate pass that tries to disprove the operator's own claim — the discipline Phantom's second-look verification already embodies, generalized), severity calibration, and fix verification.
+- [x] A first form of reusable methodology ships now: operation-plan playbooks (`plan_playbooks` / `plan_from_playbook`, [Operation plans](../guides/operation-plans.md)) encode expert engagement methodology as committable graphs — web-application, API and external-network, each with mapping-before-testing order, carried won state and ATT&CK tactics — so an operator starts from method, not a blank page, and replans as it learns. The scored retrieval layer that *chooses* among them is the open work above.
 
 ### MODEL-OPS — Run the estate like a product [P1/P2]
 

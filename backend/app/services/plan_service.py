@@ -31,12 +31,15 @@ from app.core.plan import (
     invalidate_fact,
     attack_paths,
     coverage,
+    normalize,
     ordered_frontier,
     prereqs_satisfied,
     ready_frontier,
     resolved_inputs,
     validate,
 )
+from app.core.plan import killchain, playbooks
+from app.core.plan.playbooks import Playbook
 from app.models import OperationPlan, PlanFact, PlanObjective
 from app.repositories import OperationPlanRepository
 from app.schemas.plan import (
@@ -54,6 +57,8 @@ from app.schemas.plan import (
     ObjectiveSpec,
     ObjectiveUpdate,
     PlanCommit,
+    PlaybookCommit,
+    PlaybookRead,
     PlanRead,
 )
 from app.services.base import BaseService
@@ -174,6 +179,50 @@ class PlanService(BaseService):
             )
 
         return CoverageRead(plan_id=plan.id, tactics=[read(entry) for entry in tactics], untagged=read(untagged))
+
+    # -- playbooks -----------------------------------------------------------
+
+    async def playbooks(self) -> List[PlaybookRead]:
+        """
+        The methodology playbooks: ready-to-commit plan templates for
+        common engagements.
+        """
+
+        return [self._playbook_read(playbook) for playbook in playbooks.all_playbooks()]
+
+    async def from_playbook(self, data: PlaybookCommit) -> PlanRead:
+        """
+        Commit a new plan from a playbook's objectives.
+
+        Raises:
+            NotFoundError: If the playbook id is unknown.
+        """
+
+        playbook = playbooks.get(data.playbook)
+
+        if playbook is None:
+            raise NotFoundError('Playbook', data.playbook)
+
+        specs = [ObjectiveSpec(**objective) for objective in playbook.objectives]
+
+        return await self.create(PlanCommit(objectives=specs, goal=data.goal, conversation_id=data.conversation_id, target_id=data.target_id))
+
+    def _playbook_read(self, playbook: Playbook) -> PlaybookRead:
+        seen: List[str] = []
+
+        for objective in playbook.objectives:
+            tactic = normalize(objective['phase'])
+
+            if tactic and tactic not in seen:
+                seen.append(tactic)
+
+        return PlaybookRead(
+            id = playbook.id,
+            title = playbook.title,
+            description = playbook.description,
+            objective_count = len(playbook.objectives),
+            phases = [tactic for tactic in killchain.ORDER if tactic in seen],
+        )
 
     # -- commit and replan ---------------------------------------------------
 

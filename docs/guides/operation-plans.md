@@ -93,6 +93,19 @@ extracted credentials → authenticated IDOR is shown composing into a
 higher-severity outcome, with per-link proof. Read it with `plan_attack_paths`
 or `GET /operation-plans/{id}/attack-paths`.
 
+## Playbooks
+
+Starting a plan from a blank page wastes the methodology an experienced
+operator already carries. A **playbook** is that methodology as a
+ready-to-commit graph for a kind of engagement — `web-app`, `api`,
+`external-network`. Its objectives carry real prerequisites and facts, so the
+method is in the graph, not a prose checklist: mapping comes before testing, a
+credential one step extracts becomes the next step's input, and each objective
+is tagged with its ATT&CK tactic so the plan reads as kill-chain progress from
+the first commit. List them with `plan_playbooks`, then commit one with
+`plan_from_playbook` (or `POST /operation-plans/from-playbook`) and replan as
+the operation learns — a playbook is a starting point, not a script.
+
 ## Kill-chain coverage
 
 An objective's `phase` may name a MITRE ATT&CK Enterprise tactic
@@ -118,13 +131,16 @@ Over REST, under `/operation-plans`:
 | `PUT /operation-plans/{id}` | Replan against the revision it was built on. |
 | `GET /operation-plans/{id}/frontier` | The ordered ready frontier, each objective with its brief. |
 | `POST /operation-plans/{id}/dispatch` | Dispatch the next ready objective and return its brief. |
+| `GET /operation-plans/playbooks` | The methodology playbooks. |
+| `POST /operation-plans/from-playbook` | Commit a plan from a playbook. |
 | `GET /operation-plans/{id}/attack-paths` | The attack paths the plan composes. |
 | `GET /operation-plans/{id}/coverage` | Kill-chain coverage across the ATT&CK tactics. |
 | `PUT /operation-plans/{id}/objectives/{key}` | Advance one objective. |
 | `POST /operation-plans/{id}/facts` | Record a fact. |
 | `POST /operation-plans/{id}/facts/{key}/revoke` | Revoke a fact. |
 
-The same use cases are MCP tools for an agent: `plan_commit`, `plan_replan`,
-`plan_list`, `plan_get`, `plan_frontier`, `plan_dispatch`, `plan_attack_paths`,
-`plan_coverage`, `plan_advance`, `plan_record_fact` and `plan_revoke_fact`. Progress is
+The same use cases are MCP tools for an agent: `plan_playbooks`,
+`plan_from_playbook`, `plan_commit`, `plan_replan`, `plan_list`, `plan_get`,
+`plan_frontier`, `plan_dispatch`, `plan_attack_paths`, `plan_coverage`,
+`plan_advance`, `plan_record_fact` and `plan_revoke_fact`. Progress is
 published on the realtime channel as `plan.updated`.

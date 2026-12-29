@@ -72,6 +72,15 @@ def test_an_agent_reads_the_attack_path(client: TestClient, workspace: dict) -> 
     assert [link['objective'] for link in paths['paths'][0]['links']] == ['sqli', 'idor']
 
 
+def test_an_agent_starts_from_a_playbook(client: TestClient, workspace: dict) -> None:
+    books = {book['id'] for book in tool(client, 'plan_playbooks')}
+    assert {'web-app', 'api', 'external-network'} <= books
+
+    plan = tool(client, 'plan_from_playbook', playbook='api', goal='Assess the API')
+    assert plan['goal'] == 'Assess the API'
+    assert plan['ready'] == ['enumerate']
+
+
 def test_an_agent_reads_kill_chain_coverage(client: TestClient, workspace: dict) -> None:
     plan = tool(client, 'plan_commit', objectives=[
         {'key': 'recon', 'title': 'Recon', 'phase': 'recon'},
