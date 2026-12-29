@@ -42,8 +42,10 @@ back at any time.
 
 A backup is one archive with the whole installation: an online snapshot
 of the SQLite database, the stored file contents, the configuration key
-(encrypted provider credentials cannot be read without it) and, unless
-left out, the interception CA. A manifest lists every file with its
+(encrypted provider credentials cannot be read without it), the
+installed plugin packages and, unless left out, the interception CA. A
+key given by the environment (`PHANTOM_CONFIG_KEY`) is not in the
+archive, and `create` says so: keep a copy of it. A manifest lists every file with its
 SHA-256. Run from the `backend` directory:
 
 ```sh
@@ -70,7 +72,7 @@ Every file is checked against the manifest before anything is written;
 an altered, incomplete or unsafe archive (absolute paths, `..`, links,
 unknown folders) is refused. Restoring into an installation that already
 holds a database or files is refused unless `--replace` is given, and
-then the existing database, files, key and CA are renamed to
+then the existing database, files, key, CA and plugins are renamed to
 `<name>.before-restore-<time>`, never deleted. Start Phantom again
 afterwards; migrations newer than the backup are applied on start.
 

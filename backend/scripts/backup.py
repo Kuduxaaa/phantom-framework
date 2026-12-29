@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Optional
 
 from app.config import Settings
-from app.core.backup import Locations, create_backup, restore_backup, sqlite_path, verify
+from app.core.backup import Locations, create_backup, read_only, restore_backup, sqlite_path, verify
 from app.core.exceptions import InvalidStateError, InvalidValueError
 
 
@@ -35,6 +35,7 @@ def locations(settings: Settings) -> Locations:
         files      = Path(settings.FILES_DIR),
         config_key = Path(settings.CONFIG_KEY_FILE),
         ca         = Path(settings.PROXY_CA_DIR),
+        plugins    = Path(settings.PLUGINS_DIR),
     )
 
 
@@ -44,7 +45,7 @@ def revision(database: Path) -> Optional[str]:
     """
 
     try:
-        with closing(sqlite3.connect(f'file:{database.as_posix()}?mode=ro', uri=True)) as connection:
+        with closing(read_only(database)) as connection:
             row = connection.execute('SELECT version_num FROM alembic_version').fetchone()
 
     except sqlite3.Error:
@@ -87,6 +88,9 @@ def main() -> int:
 
             print(f'Backup written to {output} ({len(manifest.members)} files, migration {manifest.revision or "unknown"}).')
             print('It holds captured secrets and the configuration key: keep it as safe as the installation.')
+
+            if settings.PHANTOM_CONFIG_KEY is not None:
+                print('PHANTOM_CONFIG_KEY is set in the environment and is NOT in the backup: keep a copy, or encrypted credentials cannot be read after a restore.')
 
         elif options.command == 'verify':
             manifest = verify(options.archive)
