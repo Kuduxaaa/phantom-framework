@@ -83,7 +83,7 @@
 .p-rules__not {
   height: 28px;
   padding: 0 9px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: var(--t-sm);
   color: var(--fg-faint);
@@ -103,7 +103,7 @@
   width: 30px;
   height: 18px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: var(--r-3);
   background: var(--fill-5);
   transition: background-color var(--dur) var(--ease);
 }

@@ -131,7 +131,7 @@ async function add(): Promise<void> {
 .p-payadd button {
   height: 28px;
   padding: 0 14px;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   font-size: var(--t-base);
   font-weight: 500;
   color: var(--bg);

@@ -71,7 +71,7 @@ defineExpose({ focus })
   font-family: var(--font-sans);
   font-size: var(--t-xs);
   padding: 0 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: var(--fill-2);
   color: var(--fg-subtle);
 }

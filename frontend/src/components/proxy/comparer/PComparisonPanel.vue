@@ -153,7 +153,7 @@ async function submit(): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--surface-3);
   font-size: var(--t-xs);
   font-weight: 500;

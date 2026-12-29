@@ -82,7 +82,7 @@
 
 .p-comments__badge {
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-size: var(--t-xs);
   font-style: normal;
   font-weight: 500;

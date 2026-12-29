@@ -89,7 +89,7 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 .p-wsrow__op {
   justify-self: start;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   font-family: var(--font-mono);
   font-size: var(--t-xs);
   color: var(--fg-subtle);
@@ -130,7 +130,7 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 
 .p-wsrow__marks i {
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   font-family: var(--font-mono);
   font-size: var(--t-xs);
   font-style: normal;

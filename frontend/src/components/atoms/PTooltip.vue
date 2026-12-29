@@ -202,6 +202,6 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   color: var(--fg-subtle);
   padding: 1px 4px;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  border-radius: var(--r-1);
 }
 </style>

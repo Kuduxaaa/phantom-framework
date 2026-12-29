@@ -104,7 +104,7 @@ defineEmits<{
   font-size: var(--t-xs);
   color: var(--fg-subtle);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--fill-2);
 }
 </style>

@@ -241,7 +241,7 @@
   min-width: 20px;
   margin-left: auto;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: color-mix(in srgb, var(--tone) 16%, transparent);
   font-family: var(--font-sans);
   font-size: var(--t-sm);

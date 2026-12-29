@@ -133,7 +133,7 @@ const host = defineModel<string>({ required: true })
 .p-settings-interfaces__tag {
   flex-shrink: 0;
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--warn-bg);
   font-size: var(--t-xs);
   font-weight: 500;

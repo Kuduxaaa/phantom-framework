@@ -140,7 +140,7 @@ function openTag(event: Event, id: number): void {
   gap: 5px;
   height: 24px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-2);
   font-size: var(--t-sm);
   color: var(--fg-faint);
   box-shadow: inset 0 0 0 1px var(--line);

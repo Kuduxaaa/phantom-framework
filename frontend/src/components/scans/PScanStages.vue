@@ -59,7 +59,7 @@ function filled(stage: ScanStage): number {
   height: 3px;
   margin-bottom: 10px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--fill-2);
 }
 

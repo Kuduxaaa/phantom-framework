@@ -107,7 +107,7 @@
 
 .p-turn.p-turn--agent .p-turn__md .p-note-code {
   padding: 0.12em 0.38em;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: color-mix(in srgb, var(--fg) 7%, transparent);
   font-size: 0.86em;
   color: var(--fg);

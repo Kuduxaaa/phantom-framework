@@ -154,7 +154,7 @@ async function remove(view: GraphView): Promise<void> {
   display: inline-flex;
   padding: 2px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: none;
   color: var(--fg-faint);
   cursor: pointer;

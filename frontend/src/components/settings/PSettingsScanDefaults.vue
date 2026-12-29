@@ -178,7 +178,7 @@ async function save(): Promise<void> {
 .p-scan-defaults__chip {
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: var(--t-base);
   color: var(--fg-subtle);

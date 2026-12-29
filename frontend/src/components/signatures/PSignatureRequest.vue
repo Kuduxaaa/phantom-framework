@@ -102,7 +102,7 @@ const ATTACKS: Record<string, string> = {
 
 .p-sig-request__tag {
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: var(--surface-3);
 }
 

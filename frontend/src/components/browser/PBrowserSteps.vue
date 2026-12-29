@@ -202,7 +202,7 @@ onBeforeUnmount(drop)
 
 .p-steps__proof {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: var(--hover);
   font-size: var(--t-sm);
   color: var(--err);

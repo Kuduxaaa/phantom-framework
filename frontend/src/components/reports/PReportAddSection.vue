@@ -77,7 +77,7 @@ const available = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   color: var(--fg-subtle);
 }
 

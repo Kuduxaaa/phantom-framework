@@ -183,7 +183,7 @@ function flip(resource: string, action: string): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--fg);
   transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);

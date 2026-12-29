@@ -70,7 +70,7 @@ function hold(element: Element): void {
   background: var(--toast-bg);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border-radius: 20px;
+  border-radius: var(--r-4);
   box-shadow: var(--shadow-floating);
   pointer-events: auto;
 }

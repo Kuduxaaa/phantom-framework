@@ -167,7 +167,7 @@ function openTag(event: Event, tag: Tag): void {
 
 .p-objannot__chip {
   display: inline-flex;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   cursor: pointer;
   outline: none;
   transition: transform var(--dur-fast) var(--ease-out);

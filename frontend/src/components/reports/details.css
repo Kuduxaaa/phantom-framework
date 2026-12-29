@@ -52,7 +52,7 @@
 
 .p-details__field em {
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-size: var(--t-xs);
   font-style: normal;
   line-height: 17px;

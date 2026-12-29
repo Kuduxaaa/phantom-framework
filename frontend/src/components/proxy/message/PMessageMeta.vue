@@ -49,7 +49,7 @@ withDefaults(defineProps<Props>(), {
 
 .p-meta__flag {
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 10%, transparent);
 }

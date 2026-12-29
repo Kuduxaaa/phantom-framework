@@ -104,7 +104,7 @@ const emit = defineEmits<{
 .p-sendview__action {
   height: 26px;
   padding: 0 9px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
@@ -121,7 +121,7 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   color: var(--fg-faint);
 }
 

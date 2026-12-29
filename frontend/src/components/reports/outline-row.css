@@ -128,7 +128,7 @@
 .p-outline-row__ask button {
   height: 22px;
   padding: 0 7px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);

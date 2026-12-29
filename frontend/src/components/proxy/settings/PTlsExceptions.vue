@@ -171,7 +171,7 @@ async function add(): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   color: var(--fg-faint);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
   position: relative;

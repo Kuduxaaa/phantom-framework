@@ -149,7 +149,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   max-width: calc(100vw - 32px);
   max-height: 70vh;
   background: var(--floating);
-  border-radius: 16px;
+  border-radius: var(--r-4);
   overflow: hidden;
   display: flex;
   flex-direction: column;

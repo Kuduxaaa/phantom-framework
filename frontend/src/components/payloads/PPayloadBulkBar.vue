@@ -53,7 +53,7 @@ const emit = defineEmits<{
   align-items: center;
   gap: 2px;
   padding: 5px;
-  border-radius: 12px;
+  border-radius: var(--r-4);
   background: var(--floating);
   box-shadow: var(--shadow-floating), inset 0 0 0 1px var(--line-strong);
   transform: translateX(-50%);
@@ -78,7 +78,7 @@ const emit = defineEmits<{
   gap: 6px;
   height: 30px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: var(--r-3);
   font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);

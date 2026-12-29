@@ -125,7 +125,7 @@ const hidden = computed<number>(() => (props.foldEnd !== null ? props.foldEnd - 
 .p-code-line__more {
   margin-left: 6px;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   font-size: var(--t-xs);
   color: var(--fg-subtle);
   background: var(--surface-3);

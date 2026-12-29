@@ -207,7 +207,7 @@ function keep(): void {
   place-items: center;
   width: 13px;
   height: 13px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--fg-faint);
 }
 

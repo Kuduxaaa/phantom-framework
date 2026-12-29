@@ -74,7 +74,7 @@
   align-items: center;
   height: 20px;
   padding: 0 8px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-family: var(--font-mono);
   font-size: var(--t-xs);

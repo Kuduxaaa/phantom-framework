@@ -144,7 +144,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
 .p-message__mode {
   height: 24px;
   padding: 0 9px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: var(--t-sm);
   color: var(--fg-subtle);
   transition:
@@ -170,7 +170,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: var(--t-sm);
   color: var(--fg-faint);
   transition:

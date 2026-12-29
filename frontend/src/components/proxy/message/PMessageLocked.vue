@@ -59,7 +59,7 @@ const emit = defineEmits<{ reveal: [] }>()
   margin-left: auto;
   height: 26px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--surface-3);
   font-size: var(--t-sm);
   font-weight: 500;

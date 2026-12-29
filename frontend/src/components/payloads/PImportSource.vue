@@ -104,7 +104,7 @@ function onDrop(event: DragEvent): void {
 .p-impsrc__tabs button {
   height: 26px;
   padding: 0 14px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-faint);

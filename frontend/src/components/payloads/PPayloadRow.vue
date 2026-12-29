@@ -169,7 +169,7 @@ defineExpose({ edit })
   height: 26px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   outline: none;
   resize: none;
   background: var(--bg-sunken);

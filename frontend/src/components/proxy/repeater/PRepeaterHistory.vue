@@ -217,7 +217,7 @@ function saveNote(send: SendSummary, value: string): void {
 
 .p-sends__note-input {
   padding: 3px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
   color: var(--fg);

@@ -212,7 +212,7 @@ onMounted(() => attempt(bounty.load))
 
 .p-programs__tags i {
   padding: 2px 8px;
-  border-radius: 99px;
+  border-radius: var(--r-1);
   background: var(--hover);
   font-size: var(--t-sm);
   font-style: normal;

@@ -234,7 +234,7 @@ function title(row: AccessRow): string {
 
 .p-access-matrix__tag {
   padding: 0 5px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-1);
   font-size: var(--t-xs);
   color: var(--fg-subtle);
   background: var(--surface-3);

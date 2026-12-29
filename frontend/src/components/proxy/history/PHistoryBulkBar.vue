@@ -88,7 +88,7 @@ async function bookmark(): Promise<void> {
   align-items: center;
   gap: 4px;
   padding: 5px;
-  border-radius: 999px;
+  border-radius: var(--r-2);
   background: var(--floating);
   box-shadow: var(--shadow-floating), 0 0 0 1px var(--line-strong);
   transform: translateX(-50%);
@@ -118,7 +118,7 @@ async function bookmark(): Promise<void> {
   gap: 7px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--r-2);
   font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);

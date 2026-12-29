@@ -175,7 +175,7 @@ async function copyLink(): Promise<void> {
   height: 26px;
   padding: 0 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   outline: none;
   background: var(--bg-sunken);
   font-size: var(--t-base);

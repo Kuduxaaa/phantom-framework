@@ -227,7 +227,7 @@ function fromSearch(event: KeyboardEvent): void {
   max-width: 150px;
   padding: 0 10px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--r-2);
   font-size: var(--t-base);
   color: var(--fg-muted);
   transition:
@@ -264,7 +264,7 @@ function fromSearch(event: KeyboardEvent): void {
 :global(.p-model__pop) {
   width: 280px;
   padding: 6px;
-  border-radius: 16px;
+  border-radius: var(--r-4);
 }
 
 .p-model__label {
@@ -331,7 +331,7 @@ function fromSearch(event: KeyboardEvent): void {
   width: 100%;
   height: 36px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: var(--r-3);
   font-size: var(--t-md);
   text-align: left;
   color: var(--fg);

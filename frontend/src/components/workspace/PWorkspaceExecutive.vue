@@ -136,7 +136,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 
 .p-exec__split span {
   min-width: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
 }
 
 .p-exec__severities {

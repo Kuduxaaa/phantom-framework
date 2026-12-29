@@ -62,7 +62,7 @@ function share(count: number): string {
 
 .p-split__bar i {
   flex-basis: 4px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   transition: opacity var(--dur) var(--ease);
 }
 
@@ -111,7 +111,7 @@ function share(count: number): string {
   width: 8px;
   height: 8px;
   flex-shrink: 0;
-  border-radius: 3px;
+  border-radius: var(--r-1);
 }
 
 .p-split dd {

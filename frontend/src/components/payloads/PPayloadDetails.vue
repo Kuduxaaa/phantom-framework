@@ -165,7 +165,7 @@ function removeTag(value: string): void {
   margin-left: -8px;
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   outline: none;
   background: transparent;
   font-size: var(--t-base);
@@ -208,7 +208,7 @@ function removeTag(value: string): void {
   gap: 4px;
   height: 22px;
   padding: 0 4px 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-family: var(--font-mono);
   font-size: var(--t-xs);
   color: var(--fg-muted);

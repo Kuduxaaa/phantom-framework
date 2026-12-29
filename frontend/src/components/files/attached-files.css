@@ -190,7 +190,7 @@
 .p-attached__mark {
   flex-shrink: 0;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   font-size: var(--t-xs);
   font-weight: 500;
 }

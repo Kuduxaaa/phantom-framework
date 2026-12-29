@@ -74,7 +74,7 @@ const emit = defineEmits<{ jump: [step: number] }>()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   color: var(--fg-faint);
   transition:
     color var(--dur-fast) var(--ease),

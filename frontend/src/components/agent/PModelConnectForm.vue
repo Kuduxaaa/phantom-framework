@@ -141,7 +141,7 @@ const levels = computed<Choice<ModelAccess>[]>(() => [
   color: var(--fg-subtle);
   background: var(--bg-sunken);
   border-left: 2px solid var(--ok);
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 
 .p-model-form__residency--remote {

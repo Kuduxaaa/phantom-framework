@@ -99,7 +99,7 @@ function startCreate(): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   color: var(--fg-faint);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }

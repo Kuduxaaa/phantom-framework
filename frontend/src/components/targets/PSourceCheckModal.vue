@@ -242,7 +242,7 @@ async function submit(): Promise<void> {
 .p-srcck__tabs button {
   height: 26px;
   padding: 0 14px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-faint);
@@ -458,7 +458,7 @@ async function submit(): Promise<void> {
 .p-srcck__sev {
   flex-shrink: 0;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-size: var(--t-xs);
   font-weight: 600;
   text-transform: uppercase;

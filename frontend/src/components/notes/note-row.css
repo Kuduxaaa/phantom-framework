@@ -87,7 +87,7 @@
 .p-note-row__confirm button {
   height: 24px;
   padding: 0 9px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);

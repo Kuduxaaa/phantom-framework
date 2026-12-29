@@ -417,7 +417,7 @@ function time(value: string): string {
   grid-area: count;
   min-width: 22px;
   padding: 0 6px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-1);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
   font-size: var(--t-xs);

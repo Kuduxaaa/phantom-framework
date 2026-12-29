@@ -87,7 +87,7 @@ async function copy(): Promise<void> {
 
 .p-dvalue__kind {
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-size: var(--t-xs);
   font-weight: 500;
   color: var(--warn);

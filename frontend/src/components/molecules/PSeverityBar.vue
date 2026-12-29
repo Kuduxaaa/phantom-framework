@@ -45,7 +45,7 @@ const mix = computed(() => severityMix(props.findings))
   gap: 2px;
   height: 6px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--fill-2);
 }
 

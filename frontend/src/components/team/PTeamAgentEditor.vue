@@ -167,7 +167,7 @@ async function save(): Promise<void> {
 }
 
 .p-agent-edit__icon {
-  border-radius: 18px;
+  border-radius: var(--r-4);
 }
 
 .p-agent-edit__icon:hover {
@@ -222,7 +222,7 @@ async function save(): Promise<void> {
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 15px;
+  border-radius: var(--r-4);
   background: var(--hover);
   font-size: var(--t-base);
 }

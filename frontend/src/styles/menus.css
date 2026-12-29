@@ -15,7 +15,7 @@
   padding: 6px;
   border: 0;
   outline: none;
-  border-radius: 12px;
+  border-radius: var(--r-4);
   background: var(--floating);
   box-shadow: var(--shadow-menu);
   animation-duration: 140ms !important;
@@ -29,7 +29,7 @@
   padding-bottom: 6px;
   padding-left: 10px;
   padding-right: 10px;
-  border-radius: 8px;
+  border-radius: var(--r-3);
   font-size: var(--t-base);
   font-weight: 500;
   line-height: 1.35;
@@ -87,7 +87,7 @@
 :is([data-slot='context-menu-shortcut'], [data-slot='dropdown-menu-shortcut']) {
   margin-left: auto;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   font-family: var(--font-mono);
   font-size: var(--t-xs);
   letter-spacing: 0.02em;

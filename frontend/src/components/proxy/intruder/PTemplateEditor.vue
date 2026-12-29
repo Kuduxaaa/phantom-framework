@@ -164,7 +164,7 @@ defineExpose({ mark })
 }
 
 .is-value {
-  border-radius: 3px;
+  border-radius: var(--r-1);
   color: var(--fg);
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }

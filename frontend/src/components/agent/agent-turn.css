@@ -14,7 +14,7 @@
 
 .p-turn--user .p-turn__body {
   padding: 9px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-4);
   background: var(--surface-3);
   font-size: var(--t-md);
   line-height: 1.6;
@@ -29,7 +29,7 @@
 
 .p-thread.is-compact .p-turn--user .p-turn__body {
   padding: 8px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-4);
   font-size: var(--t-base);
   line-height: 1.55;
 }
@@ -205,7 +205,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: var(--r-4);
   background: var(--surface-3);
 }
 
@@ -240,7 +240,7 @@
 .p-turn__edit-btn {
   height: 28px;
   padding: 0 12px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-2);
   font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);

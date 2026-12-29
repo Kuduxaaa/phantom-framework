@@ -173,7 +173,7 @@ button.p-scan-sent__row:focus-visible {
   width: max-content;
   margin: 0 auto;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-2);
   background: var(--active);
   font-size: var(--t-sm);
   color: var(--fg-muted);

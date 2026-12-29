@@ -82,7 +82,7 @@ async function start(): Promise<void> {
   align-items: center;
   gap: 12px;
   padding: 10px 10px 10px 20px;
-  border-radius: 18px;
+  border-radius: var(--r-4);
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: box-shadow var(--dur) var(--ease);
@@ -117,7 +117,7 @@ async function start(): Promise<void> {
   flex-shrink: 0;
   height: 40px;
   padding-inline: 18px;
-  border-radius: 11px;
+  border-radius: var(--r-3);
 }
 
 .p-apform p {

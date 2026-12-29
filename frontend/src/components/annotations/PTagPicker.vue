@@ -166,7 +166,7 @@ onMounted(() => nextTick(() => input.value?.focus()))
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--bg);
 }

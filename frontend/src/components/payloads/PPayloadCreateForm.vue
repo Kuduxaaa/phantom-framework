@@ -89,7 +89,7 @@ async function create(): Promise<void> {
 .p-payside__scope {
   height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: var(--t-sm);
   color: var(--fg-faint);
 }
@@ -103,7 +103,7 @@ async function create(): Promise<void> {
 .p-payside__create-go {
   height: 26px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--bg);

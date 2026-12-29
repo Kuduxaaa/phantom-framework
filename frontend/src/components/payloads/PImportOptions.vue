@@ -154,7 +154,7 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
 .p-impopt__separators button {
   height: 28px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   font-size: var(--t-sm);
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -184,7 +184,7 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
   height: 28px;
   padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);

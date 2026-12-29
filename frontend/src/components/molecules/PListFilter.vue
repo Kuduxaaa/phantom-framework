@@ -114,7 +114,7 @@ const current = computed<FilterChoice | null>(() => props.choices.find((item) =>
   gap: 6px;
   height: 24px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: var(--hover);
   font-size: var(--t-sm);
   color: var(--fg);

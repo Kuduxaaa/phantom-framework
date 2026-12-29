@@ -114,7 +114,7 @@ const canSave = computed<boolean>(() => Boolean(comparer.left || comparer.right 
 .p-cmp-head__views button {
   height: 24px;
   padding: 0 11px;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   font-size: var(--t-sm);
   color: var(--fg-subtle);
   transition:

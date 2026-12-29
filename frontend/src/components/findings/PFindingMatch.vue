@@ -117,7 +117,7 @@ async function copyCurl(): Promise<void> {
 
 .p-match__head mark {
   padding-inline: 0;
-  border-radius: 3px;
+  border-radius: var(--r-1);
 }
 
 .p-match__head b {
@@ -197,7 +197,7 @@ async function copyCurl(): Promise<void> {
 
 .p-match mark {
   padding: 1px 3px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   color: inherit;
   background: color-mix(in srgb, var(--tone, var(--accent)) 26%, transparent);
 }

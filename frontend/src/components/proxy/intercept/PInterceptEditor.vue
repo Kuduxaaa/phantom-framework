@@ -114,7 +114,7 @@ const draft = defineModel<string>({ required: true })
 .p-intercept__actions kbd {
   margin-left: 4px;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--fill-3);
   font-family: var(--font-sans);
   font-size: var(--t-xs);
@@ -122,7 +122,7 @@ const draft = defineModel<string>({ required: true })
 
 .p-intercept__edited {
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--warn-bg);
   font-size: var(--t-sm);
   color: var(--warn);

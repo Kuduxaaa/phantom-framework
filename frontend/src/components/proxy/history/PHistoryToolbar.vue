@@ -129,7 +129,7 @@ defineExpose({ focusSearch })
   flex-shrink: 0;
   height: 26px;
   padding: 0 8px 0 10px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-1);
   background: var(--active);
   font-size: var(--t-base);
   color: var(--fg);

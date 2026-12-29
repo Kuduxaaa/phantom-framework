@@ -185,7 +185,7 @@ useKeybinding('Escape', (event) => {
   content: '';
   width: 24px;
   height: 3px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--fill-5);
   transition: background-color var(--dur) var(--ease);
 }

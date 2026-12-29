@@ -111,7 +111,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--r-3);
   background: var(--accent-soft);
   font-size: var(--t-xs);
   font-weight: 500;
@@ -134,7 +134,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   min-width: 20px;
   height: 18px;
   padding: 0 6px;
-  border-radius: 9px;
+  border-radius: var(--r-3);
   background: var(--accent-solid);
   font-size: var(--t-xs);
   font-weight: 500;

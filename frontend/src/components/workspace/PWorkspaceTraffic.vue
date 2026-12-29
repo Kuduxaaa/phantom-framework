@@ -116,7 +116,7 @@ function open(host: string): void {
 
 .p-workspace-traffic__bar {
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--surface-3);
   overflow: hidden;
 }

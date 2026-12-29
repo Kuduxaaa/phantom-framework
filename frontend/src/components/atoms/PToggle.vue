@@ -31,7 +31,7 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
 .p-toggle {
   width: 30px;
   height: 18px;
-  border-radius: 9px;
+  border-radius: var(--r-3);
   padding: 2px;
   background: var(--line-strong);
   display: inline-flex;

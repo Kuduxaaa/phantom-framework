@@ -28,7 +28,7 @@ withDefaults(defineProps<Props>(), {
   align-items: center;
   height: 20px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-family: var(--font-mono);
   font-size: var(--t-xs);
   font-weight: 500;

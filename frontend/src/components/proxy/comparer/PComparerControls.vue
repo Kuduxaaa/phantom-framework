@@ -123,7 +123,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
 .p-compare__segments button {
   height: 26px;
   padding: 0 12px;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
@@ -143,7 +143,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-2);
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: var(--t-base);
   color: var(--fg-subtle);
@@ -175,7 +175,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--r-3);
   background: var(--fill-4);
   font-size: var(--t-xs);
   display: inline-flex;

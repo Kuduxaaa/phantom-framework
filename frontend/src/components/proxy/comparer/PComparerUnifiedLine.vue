@@ -92,7 +92,7 @@ const tone = computed<string>(() => (props.line.sign === '-' ? 'is-minus' : prop
 }
 
 .p-uni__mark {
-  border-radius: 3px;
+  border-radius: var(--r-1);
   color: var(--fg);
 }
 
@@ -107,7 +107,7 @@ const tone = computed<string>(() => (props.line.sign === '-' ? 'is-minus' : prop
 .p-uni__more {
   margin-left: 6px;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--diff-same-mark);
   font-family: var(--font-sans);
   font-size: var(--t-xs);

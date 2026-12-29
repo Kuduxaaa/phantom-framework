@@ -79,7 +79,7 @@ const text = computed<string>(() => {
   gap: 8px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-size: var(--t-base);
   font-weight: 500;
   font-variant-numeric: tabular-nums;

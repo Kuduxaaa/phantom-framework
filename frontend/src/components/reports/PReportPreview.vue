@@ -95,7 +95,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   max-width: 920px;
   margin: 0 auto;
   border: 0;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--r-4) var(--r-4) 0 0;
   background: #fff;
   box-shadow: 0 0 0 1px var(--edge), var(--shadow-2);
 }

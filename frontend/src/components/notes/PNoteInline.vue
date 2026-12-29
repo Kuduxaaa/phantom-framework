@@ -40,7 +40,7 @@ function shown(text: string): string {
 <style scoped>
 .p-note-code {
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: var(--surface-3);
   font-family: var(--font-mono);
   font-size: 0.88em;

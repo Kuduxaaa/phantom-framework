@@ -114,7 +114,7 @@ onMounted(() => void act(team.loadAgents))
 
 .p-crew li {
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--r-4);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: background var(--dur-fast) var(--ease);
 }
@@ -137,7 +137,7 @@ onMounted(() => void act(team.loadAgents))
   height: 100%;
   min-height: 136px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--r-4);
   text-align: left;
 }
 

@@ -113,7 +113,7 @@ const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
 .p-keys__row kbd {
   min-width: 22px;
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--line);
   font-family: var(--font-mono);

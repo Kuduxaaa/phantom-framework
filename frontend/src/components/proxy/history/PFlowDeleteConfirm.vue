@@ -69,7 +69,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
   gap: 6px;
   max-width: calc(100% - 32px);
   padding: 5px 5px 5px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-2);
   background: var(--floating);
   box-shadow:
     var(--shadow-floating),
@@ -109,7 +109,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
   gap: 7px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--r-2);
   font-size: var(--t-base);
   font-weight: 500;
   white-space: nowrap;

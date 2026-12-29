@@ -264,7 +264,7 @@ function removed(id: number): void {
   min-width: 20px;
   height: 18px;
   padding: 0 6px;
-  border-radius: 9px;
+  border-radius: var(--r-3);
   background: var(--accent-solid);
   font-size: var(--t-xs);
   font-weight: 500;

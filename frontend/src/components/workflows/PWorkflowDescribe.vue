@@ -108,7 +108,7 @@ function onKey(event: KeyboardEvent): void {
   align-items: flex-end;
   gap: 8px;
   padding: 8px;
-  border-radius: 28px;
+  border-radius: var(--r-4);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: box-shadow var(--dur-fast) var(--ease);
@@ -144,7 +144,7 @@ function onKey(event: KeyboardEvent): void {
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: var(--r-full);
+  border-radius: var(--r-2);
   color: var(--bg);
   background: var(--fg);
 }

@@ -44,7 +44,7 @@ const style = computed(() => tagStyle(props.color))
   max-width: 100%;
   height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-size: var(--t-sm);
   font-weight: 500;
   line-height: 1;

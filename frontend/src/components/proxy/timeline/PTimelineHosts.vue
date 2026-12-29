@@ -74,7 +74,7 @@ defineProps<Props>()
 
 .p-timeline-hosts__meter {
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--fill-1);
   overflow: hidden;
 }
@@ -82,7 +82,7 @@ defineProps<Props>()
 .p-timeline-hosts__meter i {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--fg-subtle);
 }
 

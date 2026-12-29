@@ -271,7 +271,7 @@ function rename(next: string): void {
 .p-wfi__chips button {
   height: 26px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: var(--surface-3);
   font-size: var(--t-base);
   color: var(--fg-muted);

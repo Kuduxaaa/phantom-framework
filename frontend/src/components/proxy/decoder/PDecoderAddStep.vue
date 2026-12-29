@@ -125,7 +125,7 @@ function label(suggestion: Suggestion): string {
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg);

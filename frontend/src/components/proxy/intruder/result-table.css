@@ -144,7 +144,7 @@
 
 .is-matched i {
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   font-family: var(--font-mono);
   font-size: var(--t-xs);
   font-style: normal;
