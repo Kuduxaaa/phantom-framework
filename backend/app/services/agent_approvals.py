@@ -20,7 +20,7 @@ the agent's later requests to it go on without asking.
 """
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -67,6 +67,33 @@ async def stored_mode(session: AsyncSession, default: str) -> str:
     return value if value in ('ask', 'allowed') else 'ask'
 
 
+async def spend(session: AsyncSession, same: Tuple[Any, ...], moment: datetime) -> bool:
+    """
+    Use up the oldest usable approval of an operation. One conditional
+    update decides it, so of two calls that arrive together only one gets
+    through on a single approval.
+
+    Args:
+        session: Database session.
+        same: Conditions naming the agent, operation and host.
+        moment: Now.
+
+    Returns:
+        Whether there was one to use.
+    """
+
+    oldest = select(TestingApproval.id).where(*same, TestingApproval.status == 'approved', TestingApproval.decided_at >= moment - USE_WITHIN).order_by(TestingApproval.id).limit(1)
+    spent = await session.execute(
+        update(TestingApproval)
+        .where(TestingApproval.id == oldest.scalar_subquery(), TestingApproval.status == 'approved')
+        .values(status='used', used_at=moment)
+        .execution_options(synchronize_session=False)
+    )
+    await session.commit()
+
+    return bool(spent.rowcount)
+
+
 async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, default: str, operation: str, host: Optional[str], detail: Optional[str] = None) -> None:
     """
     Let an agent's active operation through when it needs no approval or
@@ -97,14 +124,7 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
             detail = detail[:300]
             same = (*same, TestingApproval.detail == detail)
 
-        approved = (await session.execute(
-            select(TestingApproval).where(*same, TestingApproval.status == 'approved', TestingApproval.decided_at >= moment - USE_WITHIN).order_by(TestingApproval.id).limit(1)
-        )).scalar_one_or_none()
-
-        if approved is not None:
-            approved.status, approved.used_at = 'used', moment
-            await session.commit()
-
+        if await spend(session, same, moment):
             return
 
         if principal.prompted:
