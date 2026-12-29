@@ -813,6 +813,34 @@ class Work:
 
         return 'tokens' if await self.tokens() >= self.limits.tokens * share else None
 
+    async def budget(self) -> str:
+        """
+        The remaining requests, time and tokens, so the model can budget
+        its work against all three limits — not just the request budget.
+        A multi-step proof (4 steps × 2 repeats + control = 13 requests)
+        can take 3-4 minutes; if the scan has 60 seconds left, the model
+        should choose a cheaper proof. A TEST turn with a large brief can
+        consume many tokens; if the token limit is near, the model should
+        avoid starting a turn it cannot finish.
+        """
+
+        parts = [f'Requests left for the whole scan: {self.sender.left}']
+
+        remaining_seconds = max(0, self.deadline - time.monotonic())
+
+        if remaining_seconds > 0:
+            minutes = int(remaining_seconds // 60)
+            seconds = int(remaining_seconds % 60)
+            parts.append(f'Time left: {minutes} minutes {seconds} seconds' if seconds else f'Time left: {minutes} minutes')
+
+        token_used = await self.tokens()
+        token_left = max(0, self.limits.tokens - token_used)
+
+        if token_left > 0:
+            parts.append(f'Tokens left: ~{token_left:,}')
+
+        return '\n'.join(parts)
+
     async def announce(self) -> None:
         await self.runtime.bus.publish(Event(EVENT, {'id': self.site.scan_id}))
 
@@ -1501,7 +1529,7 @@ class Work:
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
         ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? For each confirmed finding, consider whether the same vulnerability applies to a related endpoint, parameter, or encoding — if so, add it as a hypothesis that follows from the confirmed one. Add it, naming the hypotheses it came from. If not, say so and stop.'
-        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}\n\n{ask}')
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
         await self.progress()
@@ -1585,7 +1613,7 @@ class Work:
             role = Role(self, TEST, (
                 f'The scanned address: {self.site.url}{self.aim()}\n\nHypothesis {row.id}: {row.statement}\nSeverity: {row.severity}\nPriority: {row.priority}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
-                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
+                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}'
             ), row)
             handle = await self.turn(role, f'Research: {row.statement}')
 
@@ -1671,7 +1699,7 @@ class Work:
         # the CHECK model judges only the proof.
         role = Role(self, CHECK, (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat would prove it: {row.confirm_if}\nWhat would disprove it: {row.refute_if}\nWhat it allows: {claim.impact}\n'
-            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\n{test_material}\n\n{await self.accounts()}\n\nRequests left for the whole scan: {self.sender.left}'
+            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\n{test_material}\n\n{await self.accounts()}\n\n{await self.budget()}'
         ), row)
         handle = await self.turn(role, f'Check: {row.statement}')
         judged = role.verdict

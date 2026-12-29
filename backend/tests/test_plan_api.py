@@ -120,6 +120,28 @@ def test_attack_paths_compose_the_chain(client: TestClient, workspace: dict) -> 
     assert chain['links'][1]['via_facts'] == ['creds']
 
 
+def test_progress_is_the_finish_gate(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'a', 'title': 'A'},
+        {'key': 'b', 'title': 'B', 'prereqs': {'blocked_by': ['a']}},
+    ]}).json()['id']
+
+    fresh = client.get(f'{BASE}/{plan_id}/progress')
+    assert fresh.status_code == 200
+    assert fresh.json()['state'] == 'ready'
+    assert fresh.json()['ready'] == ['a']
+    assert {b['objective'] for b in fresh.json()['blockers']} == {'b'}
+
+    client.put(f'{BASE}/{plan_id}/objectives/a', json={'status': 'active', 'expected_revision': 1}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/a', json={'status': 'completed', 'outcome': 'finding', 'evidence_path': '/workspace/a.json', 'expected_revision': 2}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/b', json={'status': 'active', 'expected_revision': 3}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/b', json={'status': 'completed', 'outcome': 'no-finding', 'expected_revision': 4}).raise_for_status()
+
+    done = client.get(f'{BASE}/{plan_id}/progress').json()
+    assert done['state'] == 'won'
+    assert done['done'] and done['won'] and done['proven'] == 1
+
+
 def test_playbooks_are_listed(client: TestClient, workspace: dict) -> None:
     body = client.get(f'{BASE}/playbooks')
     assert body.status_code == 200

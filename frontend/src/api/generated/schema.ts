@@ -627,6 +627,13 @@ export interface Backlinks {
   notes: NoteSummary[]
 }
 
+export interface BlockerRead {
+  objective: string
+  title: string
+  status: string
+  reason: string
+}
+
 export interface BodyStoreStats {
   bodies: number
   bytes: number
@@ -3385,6 +3392,23 @@ export interface ProgramViewUpdate {
 
 export interface ProgramWorkspace {
   confirm?: boolean
+}
+
+export interface ProgressRead {
+  plan_id: number
+  total: number
+  pending: number
+  active: number
+  blocked: number
+  completed: number
+  cancelled: number
+  proven: number
+  ready?: string[]
+  done: boolean
+  won: boolean
+  stuck: boolean
+  state: string
+  blockers?: BlockerRead[]
 }
 
 export interface ProofRead {

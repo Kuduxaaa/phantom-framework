@@ -195,6 +195,27 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return (await services.plan.attack_paths(plan_id)).model_dump(mode='json')
 
+    @toolkit.tool('plan_progress', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def plan_progress(plan_id: PlanId) -> Dict[str, Any]:
+        """
+        Where the plan stands — the finish gate to read between dispatches.
+        Returns counts by status, the ordered ready frontier, and a single
+        state word to act on: "ready" (dispatch the frontier), "active"
+        (work in flight), "stuck" (nothing ready or running but work
+        remains — replan or escalate), "won" (done, with a proof), "done"
+        (all objectives final, none proven) or "empty". Each remaining
+        objective that is in the way is listed with what it waits on, so you
+        know what to produce or replan next.
+
+        Returns:
+            {plan_id, total, pending, active, blocked, completed, cancelled,
+            proven, ready, done, won, stuck, state, blockers:[{objective,
+            title, status, reason}]}.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.progress(plan_id)).model_dump(mode='json')
+
     @toolkit.tool('plan_coverage', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def plan_coverage(plan_id: PlanId) -> Dict[str, Any]:
         """

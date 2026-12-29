@@ -29,6 +29,7 @@ from app.core.plan import (
     Prereqs,
     Status,
     invalidate_fact,
+    assess,
     attack_paths,
     coverage,
     normalize,
@@ -46,7 +47,9 @@ from app.schemas.plan import (
     AttackPath,
     AttackPathLink,
     AttackPathsRead,
+    BlockerRead,
     CoverageRead,
+    ProgressRead,
     DispatchRead,
     TacticCoverageRead,
     DispatchRequest,
@@ -179,6 +182,39 @@ class PlanService(BaseService):
             )
 
         return CoverageRead(plan_id=plan.id, tactics=[read(entry) for entry in tactics], untagged=read(untagged))
+
+    async def progress(self, plan_id: int) -> ProgressRead:
+        """
+        Where the plan stands: counts by status, the ready frontier, whether
+        it is done, won or stuck, and what each remaining objective waits on
+        — the finish gate an autonomous operator reads between dispatches.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+        """
+
+        plan = await self._load(plan_id)
+        state = assess(self._core(plan))
+
+        return ProgressRead(
+            plan_id = plan.id,
+            total = state.total,
+            pending = state.pending,
+            active = state.active,
+            blocked = state.blocked,
+            completed = state.completed,
+            cancelled = state.cancelled,
+            proven = state.proven,
+            ready = list(state.ready),
+            done = state.done,
+            won = state.won,
+            stuck = state.stuck,
+            state = state.state,
+            blockers = [
+                BlockerRead(objective=blocker.objective, title=blocker.title, status=blocker.status, reason=blocker.reason)
+                for blocker in state.blockers
+            ],
+        )
 
     # -- playbooks -----------------------------------------------------------
 
