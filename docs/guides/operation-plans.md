@@ -1,0 +1,99 @@
+# Operation plans
+
+An operation plan is the orchestrator's executable work graph for one
+authorized engagement ([M11](../roadmap/m11-autonomous-operations.md)). Where
+[Autopilot](autopilot.md) drives a single scan from a goal and
+[Scan research](scan-research.md) tests one hypothesis at a time, a plan holds
+a whole engagement as a graph of bounded objectives whose edges are real
+prerequisites — so work is dispatched in dependency order, state carries from
+one objective to the next as recorded facts, and disproven evidence rolls back
+everything that rested on it.
+
+A plan never widens scope or authorization. Every objective runs inside the
+engagement's scope, rules and emergency stop, exactly as any other work; the
+ready frontier says what *may* run next, never that it is authorized.
+
+## Objectives and prerequisites
+
+An objective has a stable `key`, a `title`, and optional prerequisites. Three
+forms combine, and each is a real gate, not advice:
+
+- **`blocked_by`** — every listed objective must be completed.
+- **`any_of`** — from each group, at least one objective must be completed.
+- **`required_fact_ids`** — each fact must hold: a completed producer and a
+  recorded evidence path.
+
+`phase`, `priority` and `parent_key` explain the work; they never substitute
+for a prerequisite. A `parent_key` makes an objective an umbrella: parents are
+not dispatched, only their leaf objectives are, and a parent is *met* once its
+children finish.
+
+A committed graph is validated as a whole. Forward references within the one
+commit are fine; an empty or duplicated id, a prerequisite or parent that names
+an unknown or self id, an empty `any_of` group, a required fact that no
+objective produces, or a cycle in the prerequisite or parent graph is refused.
+
+## The ready frontier
+
+The **ready frontier** is the pending leaf objectives whose prerequisites all
+hold — the objectives the orchestrator may dispatch now. It is recomputed after
+every change and returned on every read as `ready`. An objective whose
+prerequisites are not met sits `blocked`; when a prerequisite is satisfied it
+moves to `pending` and joins the frontier.
+
+## Facts and invalidation
+
+A completed objective records a **fact** — a value a later objective needs,
+backed by evidence. A fact is only satisfied by a recorded, un-revoked fact
+whose producer completed and whose evidence path is set; the producer must
+declare the fact in its `produces_fact_ids`. This is how won state chains: a
+credential or token one objective proves becomes an input to the next.
+
+When evidence is disproven or lost, **revoke** the fact with a reason. Every
+objective that depended on it and kept no other route becomes blocked,
+transitively — including work that had already completed on its strength, and
+the facts those objectives produced in turn. An objective that still has a
+satisfied route (another `any_of` member, an alternative producer) stays valid.
+
+Infrastructure errors and scope refusals **block** an objective with a reason;
+they do not become findings.
+
+## Outcomes
+
+Completing an objective records a typed outcome:
+
+- **`finding`** — a weakness was proven; an evidence path is required.
+- **`no-finding`** — tested, nothing found.
+- **`objective-met`** — the objective was achieved (an evidence path is
+  required); used for umbrella objectives met by their children.
+
+## Revisions
+
+Every committed change bumps the plan's `revision`. Every change that edits an
+existing plan carries the `expected_revision` it was built on; if the plan has
+moved on since, the change is refused with a conflict rather than overwriting
+work. Read the plan to get its current revision before advancing it.
+
+A **replan** re-commits the whole graph: it may rework pending or blocked
+objectives and add new ones, but it must carry objectives that are already
+active, completed or cancelled through unchanged — a replan cannot silently
+rewrite or drop work under way.
+
+## Surface
+
+Over REST, under `/operation-plans`:
+
+| Method & path | Does |
+| --- | --- |
+| `GET /operation-plans` | List plans (optionally by conversation or target). |
+| `POST /operation-plans` | Commit a new plan from a validated graph. |
+| `GET /operation-plans/{id}` | One plan with its objectives, facts and ready frontier. |
+| `PUT /operation-plans/{id}` | Replan against the revision it was built on. |
+| `PUT /operation-plans/{id}/objectives/{key}` | Advance one objective. |
+| `POST /operation-plans/{id}/facts` | Record a fact. |
+| `POST /operation-plans/{id}/facts/{key}/revoke` | Revoke a fact. |
+
+The same use cases are MCP tools for an agent: `plan_commit`, `plan_replan`,
+`plan_list`, `plan_get`, `plan_advance`, `plan_record_fact` and
+`plan_revoke_fact`. Progress is published on the realtime channel as
+`plan.updated`.

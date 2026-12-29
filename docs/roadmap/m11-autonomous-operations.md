@@ -10,11 +10,17 @@ none of this is built yet.
 
 ### ORCHESTRATOR — The operation plan as an executable graph [P1]
 
-- [ ] A planner that commits an operation plan: a graph of bounded objectives with real prerequisites (blocked-by, any-of, required facts), not a flat to-do list. Forward references within one commit are valid; duplicate or missing ids, self-edges, cycles and impossible completion order are rejected.
-- [ ] A ready frontier: only objectives whose prerequisites and evidence are satisfied are dispatched, and the engagement gate (scope, RoE, request budget, emergency stop) is re-checked before every dispatch. Readiness never grants scope or tool authorization.
-- [ ] Facts with evidence: a completed objective records a typed outcome — finding, no-finding or objective-met — and a workspace evidence path; a declared fact needs a completed producer and a recorded artifact, and infrastructure errors or scope refusals block an objective rather than becoming findings.
-- [ ] Invalidation: when evidence is disproven or lost, the fact is revoked with a reason and its dependents become blocked transitively, including downstream facts; an objective with another satisfied route stays valid.
-- [ ] Replan without rewriting history: a replan changes pending or blocked work only; active, completed and cancelled objectives are immutable, and a stale plan revision is rejected.
+The operation-plan foundation is shipped ([Operation plans](../guides/operation-plans.md)):
+the graph, its ready frontier, facts and invalidation, revisions and replan,
+over REST (`/operation-plans`) and as MCP tools (`plan_commit`, `plan_advance`,
+…). What remains is the runtime that *dispatches* the frontier and the live
+view — the two items still unchecked below.
+
+- [x] A planner that commits an operation plan: a graph of bounded objectives with real prerequisites (blocked-by, any-of, required facts), not a flat to-do list. Forward references within one commit are valid; duplicate or missing ids, self-edges, cycles and impossible completion order are rejected.
+- [ ] A ready frontier: only objectives whose prerequisites and evidence are satisfied are dispatched, and the engagement gate (scope, RoE, request budget, emergency stop) is re-checked before every dispatch. Readiness never grants scope or tool authorization. — The frontier itself is computed and exposed; the per-dispatch engagement re-check is the orchestrator runtime, not built yet.
+- [x] Facts with evidence: a completed objective records a typed outcome — finding, no-finding or objective-met — and a workspace evidence path; a declared fact needs a completed producer and a recorded artifact, and infrastructure errors or scope refusals block an objective rather than becoming findings.
+- [x] Invalidation: when evidence is disproven or lost, the fact is revoked with a reason and its dependents become blocked transitively, including downstream facts; an objective with another satisfied route stays valid.
+- [x] Replan without rewriting history: a replan changes pending or blocked work only; active, completed and cancelled objectives are immutable, and a stale plan revision is rejected.
 - [ ] Live plan view: the objective graph, its ready candidates, decisions and evidence shown as they happen, with redirect, pause and stop. — The groundwork is Autopilot's: a run already publishes a timeline and can be paused, resumed, stopped and redirected; this item is the plan graph behind it, not the single-goal line it has today.
 
 ### CHAINING — State across findings [P1]
