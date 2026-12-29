@@ -332,7 +332,7 @@ def test_a_delivery_that_cannot_be_sent_does_not_hold_the_others(client: TestCli
 
     failed = deliveries(client, dead.json()['webhook']['id'])[0]
 
-    assert failed['status'] == 'pending' and failed['attempts'] == 1 and 'gaierror' in failed['error']
+    assert failed['status'] == 'pending' and failed['attempts'] == 1 and 'did not resolve' in failed['error']
 
 
 def test_a_subject_is_one_line() -> None:
