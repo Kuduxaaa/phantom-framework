@@ -16,13 +16,13 @@ from typing import Any, List, Optional
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from app.core.agents.context import in_agent_call
 from app.core.background import every
 from app.core.clock import aware, utc_now
-from app.core.exceptions import NotFoundError, PermissionDeniedError, PhantomError
+from app.core.exceptions import NotFoundError, PhantomError
 from app.models import Scan, ScanStatus
 from app.models.scan_schedule import ScanSchedule
 from app.schemas.scan import ScanConfig, ScanCreate, ScheduleCreate, ScheduleRead, ScheduleUpdate
+from app.services.guards import user_only
 from app.services.scan_service import ScanService
 from app.services.target_service import TargetService
 from app.services.workspace_service import WorkspaceService
@@ -34,11 +34,6 @@ EVENT = 'scan_schedule.updated'
 TICK_SECONDS = 60
 
 LIVE = (ScanStatus.QUEUED, ScanStatus.RUNNING)
-
-
-def user_only(action: str) -> None:
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
 
 
 class ScanScheduleService(ScanService):

@@ -6,9 +6,9 @@ from typing import Any, Optional
 
 from pydantic import ValidationError
 
-from app.core.exceptions import PermissionDeniedError
+from app.core.exceptions import ConflictError, PermissionDeniedError
 from app.core.redaction.channel import in_agent_call
-from app.core.redaction.policy import EXPORT_DEFAULT, EXPORT_SETTING, MCP_DEFAULT, MCP_SETTING
+from app.core.redaction.policy import EXPORT_DEFAULT, EXPORT_SETTING, MCP_DEFAULT, MCP_SETTING, export_decision
 from app.repositories import AppSettingRepository
 from app.schemas.settings import ExportRedactionPolicy, McpRedactionPolicy, RedactionSettings, RedactionSettingsUpdate
 from app.services.base import BaseService
@@ -97,6 +97,25 @@ class SettingService(BaseService):
             export_policy = ExportRedactionPolicy.model_validate(EXPORT_DEFAULT)
 
         return RedactionSettings(mcp=mcp_policy, export=export_policy)
+
+    async def export_redacts(self, reveal: Optional[bool]) -> bool:
+        """
+        Whether an export masks credentials, from the export policy.
+
+        Args:
+            reveal: The user's explicit choice for this export, if any.
+
+        Raises:
+            ConflictError: The policy asks and no choice was given.
+            PermissionDeniedError: `reveal=true` while the policy redacts.
+        """
+
+        decision = export_decision((await self.redaction()).export.mode, reveal)
+
+        if decision == 'ask':
+            raise ConflictError('Choose whether this export includes secrets', details={'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'})
+
+        return decision == 'redact'
 
     async def set_redaction(self, update: RedactionSettingsUpdate) -> RedactionSettings:
         """

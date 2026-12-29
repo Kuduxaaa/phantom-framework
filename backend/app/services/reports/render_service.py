@@ -23,7 +23,6 @@ from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import ConflictError
 from app.core.notes.text import slug
 from app.core.redaction import in_agent_call, redact_text
-from app.core.redaction.policy import EXPORT_SETTING, export_decision
 from app.core.reports.document import ReportDocument, checksum, document_from
 from app.core.reports.html_page import render_html
 from app.core.reports.kinds import RenderFormat, ReportView
@@ -173,18 +172,12 @@ class ReportRenderService(ReportResolver):
 
         require(Resource.REPORTS, Action.EXPORT)
 
-        decision = export_decision(await self.export_mode(), reveal)
+        redact = await SettingService(self.session, self.bus).export_redacts(reveal)
 
-        if decision == 'reveal' and in_agent_call():
+        if not redact and in_agent_call():
             require(Resource.SENSITIVE, Action.READ)
 
-        if decision == 'ask':
-            raise ConflictError(
-                'Choose whether this export includes secrets',
-                details = {'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'},
-            )
-
-        return decision == 'redact'
+        return redact
 
     @staticmethod
     def finish(document: ReportDocument, format: RenderFormat, view: ReportView, redact: bool, stem: str) -> ReportExport:

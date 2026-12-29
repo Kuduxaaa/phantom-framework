@@ -27,8 +27,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.config import settings
-from app.core.agents.context import in_agent_call
-from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, PermissionDeniedError
+from app.core.exceptions import InvalidStateError, InvalidValueError
 from app.core.findings.dedupe import DuplicateKey, duplicate_key
 from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, to_json, to_sarif
 from app.core.findings.formats.sarif import fingerprint as sarif_fingerprint
@@ -38,7 +37,6 @@ from app.core.findings.normalize import CONFIDENCE
 from app.core.findings.remediation import CLOSED
 from app.core.redaction import redact_data, redact_text
 from app.core.redaction.spans import find_secrets
-from app.core.redaction.policy import EXPORT_SETTING, export_decision
 from app.models import Finding, FindingStatus, Severity, Target, current_workspace
 from app.repositories import FindingFilter
 from app.schemas.finding import FindingCreate
@@ -47,6 +45,7 @@ from app.services.assets.sync_service import AssetSyncService
 from app.services.cve_library import CveLibrary
 from app.services.dependency_check import dependency_rows, package_rows, sbom_rows
 from app.services.finding_service import FindingService, cvss_columns, scope_values
+from app.services.guards import user_only
 from app.services.route_check import endpoints_on, route_notes
 from app.services.setting_service import SettingService
 from app.services.version_check import version_rows
@@ -66,18 +65,6 @@ class FindingExport:
     data:       bytes
     count:      int
     redacted:   bool
-
-
-def user_only(action: str) -> None:
-    """
-    Refuse an action inside an agent call.
-
-    Raises:
-        PermissionDeniedError: The caller is an agent.
-    """
-
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a user action', details={'action': action})
 
 
 def record(finding: Finding) -> Dict[str, Any]:
@@ -146,13 +133,7 @@ class FindingTransferService(FindingService):
             PermissionDeniedError: `reveal=true` while the policy redacts.
         """
 
-        policy = await SettingService(self.session, self.bus).redaction()
-        decision = export_decision(policy.export.mode, reveal)
-
-        if decision == 'ask':
-            raise ConflictError('Choose whether this export includes secrets', details={'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'})
-
-        return decision == 'redact'
+        return await SettingService(self.session, self.bus).export_redacts(reveal)
 
     async def export(self, criteria: FindingFilter, format: str, reveal: Optional[bool], version: str, baseline_scan_id: Optional[int] = None) -> FindingExport:
         """

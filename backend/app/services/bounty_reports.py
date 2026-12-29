@@ -16,7 +16,8 @@ from app.models import ExternalReport, Finding, Target
 from app.schemas.bounty import ExternalReportRead, ReportSyncResult
 from app.core.exceptions import InvalidValueError
 from app.services.bounty_runs import RunRecorder
-from app.services.bounty_service import EVENT, BountyService, user_only
+from app.services.bounty_service import EVENT, BountyService
+from app.services.guards import user_only
 
 
 class BountyReportService(BountyService):

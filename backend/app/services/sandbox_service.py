@@ -21,7 +21,7 @@ from urllib.parse import urlsplit, urlunsplit
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
 from app.core.events import EventBus
-from app.core.exceptions import EngagementRefusedError, InvalidValueError, ScopeViolationError, ServiceUnavailableError
+from app.core.exceptions import EngagementRefusedError, InvalidValueError, ScopeViolationError
 from app.core.sandbox_tools import TOOL_NAMES, TOOLS, command_line
 from app.core.scope import DEFAULT_PORTS
 from app.core.scope_patterns import join_port

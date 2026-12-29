@@ -19,14 +19,14 @@ import httpx
 
 from sqlalchemy import select
 
-from app.core.agents.context import in_agent_call
 from app.core.clock import utc_now
-from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, PermissionDeniedError
+from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.core.signatures.compiler import compile_signature
 from app.core.signatures.repository import MAX_BYTES, BundleError, Bundle, parse_bundle, review
 from app.models import Signature, SignatureSource
 from app.models.template_repository import TemplateRepository
 from app.schemas.signature import RepositoryCreate, RepositoryRead
+from app.services.guards import user_only
 from app.services.signature_history import keep
 from app.services.signature_service import SignatureService, columns_from_definition
 
@@ -34,11 +34,6 @@ from app.services.signature_service import SignatureService, columns_from_defini
 EVENT = 'template_repository.updated'
 
 TIMEOUT = 20.0
-
-
-def user_only(action: str) -> None:
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
 
 
 def prefix(repository_id: int) -> str:

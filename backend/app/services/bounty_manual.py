@@ -25,9 +25,9 @@ from app.core.exceptions import ConflictError
 from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot
 from app.schemas.bounty import ProgramDetail
 from app.schemas.bounty_manual import ManualEngagement, ManualEngagementUpdate
-from app.services.bounty_access import user_only
 from app.services.bounty_research import record_policy, record_scope
 from app.services.bounty_service import EVENT, BountyService, checksum
+from app.services.guards import user_only
 
 
 LOCAL_LABEL = 'Private engagements'

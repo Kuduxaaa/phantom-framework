@@ -25,12 +25,13 @@ from typing import Any, List, Optional, Tuple
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.agents.context import current_principal, in_agent_call
+from app.core.agents.context import current_principal
 from app.core.clock import utc_now
-from app.core.exceptions import ApprovalRequiredError, ConflictError, InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, ScopeViolationError
+from app.core.exceptions import ApprovalRequiredError, ConflictError, InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.models.testing_approval import TestingApproval
 from app.schemas.agent_approval import AgentApprovalRead, ApprovalMode
 from app.services.base import BaseService
+from app.services.guards import user_only
 from app.services.notifications import notify
 from app.services.setting_service import SettingService
 
@@ -156,18 +157,6 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
             f"{WAITING.get(operation, f'Starting this {operation} needs')} the user's approval; the request is waiting in Settings > Privacy. Try again once it is approved.",
             details = {'approval_id': pending.id, 'operation': operation, 'host': host, 'status': 'pending'},
         )
-
-
-def user_only(action: str) -> None:
-    """
-    Refuse an agent call.
-
-    Raises:
-        PermissionDeniedError: The call comes from an agent.
-    """
-
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
 
 
 class AgentApprovalService(BaseService):

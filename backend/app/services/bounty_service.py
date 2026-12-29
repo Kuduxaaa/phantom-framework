@@ -50,10 +50,10 @@ from app.schemas.workspace import WorkspaceUpdate
 from app.services.notifications import notify
 from app.services.pictures import has_picture_column, program_picture
 from app.services.base import BaseService
-from app.services.bounty_access import user_only
 from app.services.bounty_authorization import suspend_testing
 from app.services.bounty_runs import RunRecorder
 from app.services.bounty_research import record_policy, record_scope
+from app.services.guards import user_only
 from app.services.scope_service import MAX_ENTRIES, ScopeService
 from app.services.workspace_service import WorkspaceService
 

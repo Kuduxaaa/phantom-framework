@@ -16,7 +16,7 @@ from app.core.clock import utc_now
 from app.models import BountyAccount, BountySyncRun
 from app.schemas.bounty_research import SyncRunRead
 from app.services.base import BaseService
-from app.services.bounty_access import user_only
+from app.services.guards import user_only
 
 
 MAX_RUNS = 200

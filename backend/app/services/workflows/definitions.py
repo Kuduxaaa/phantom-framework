@@ -13,13 +13,13 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, select
 
-from app.core.agents.context import in_agent_call
 from app.core.clock import utc_now
 from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.workflows import problems
 from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
 from app.schemas.workflow import WorkflowPatch, WorkflowRead, WorkflowRunRead, WorkflowVersionRead, WorkflowWrite
 from app.services.base import BaseService
+from app.services.guards import user_only
 from app.services.workspace_service import WorkspaceService
 from app.services.workflows.templates import template
 
@@ -29,18 +29,6 @@ EVENT = 'workflow.updated'
 MAX_PER_WORKSPACE = 100
 
 BY_AGENT = 'agent'
-
-
-def user_only(action: str) -> None:
-    """
-    Refuse an agent call.
-
-    Raises:
-        PermissionDeniedError: The call comes from an agent.
-    """
-
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
 
 
 def checked(payload: WorkflowWrite) -> None:

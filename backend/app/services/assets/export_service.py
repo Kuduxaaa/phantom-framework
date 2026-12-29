@@ -19,9 +19,8 @@ from typing import Any, Dict, List, Optional
 
 from app.config import settings
 from app.core.assets.limits import MAX_EXPORT_ASSETS
-from app.core.exceptions import ConflictError, InvalidValueError
+from app.core.exceptions import InvalidValueError
 from app.core.redaction import redact_data, redact_text
-from app.core.redaction.policy import EXPORT_SETTING, export_decision
 from app.repositories import AssetFilter
 from app.services.assets.cyclonedx import bom
 from app.services.assets.access import AssetAccess, encode_cursor, decode_cursor
@@ -87,13 +86,7 @@ class AssetExportService(AssetAccess):
             PermissionDeniedError: `reveal=true` while the policy redacts.
         """
 
-        policy = await SettingService(self.session, self.bus).redaction()
-        decision = export_decision(policy.export.mode, reveal)
-
-        if decision == 'ask':
-            raise ConflictError('Choose whether this export includes secrets', details={'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'})
-
-        return decision == 'redact'
+        return await SettingService(self.session, self.bus).export_redacts(reveal)
 
     async def records(self, criteria: AssetFilter) -> List[Dict[str, Any]]:
         """

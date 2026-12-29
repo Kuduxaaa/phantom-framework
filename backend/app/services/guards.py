@@ -1,7 +1,5 @@
 """
-The rule every bug bounty action shares (`docs/guides/programs.md`): the
-platform accounts, programs and what is kept around them are the
-user's, so agent calls are refused.
+Refusals the services share.
 """
 
 from app.core.agents.context import in_agent_call
@@ -11,6 +9,9 @@ from app.core.exceptions import PermissionDeniedError
 def user_only(action: str) -> None:
     """
     Refuse an agent call.
+
+    Args:
+        action: What was asked for, as the start of a sentence.
 
     Raises:
         PermissionDeniedError: The call comes from an agent.
