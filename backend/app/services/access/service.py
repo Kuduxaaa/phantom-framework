@@ -348,7 +348,7 @@ class AccessService(BaseService):
             accounts, values = await accounts_and_values(self.profiles, None, trusted)
 
         workspace = await self.workspace.get()
-        rows = await self.flows.list(order_by=[ProxyFlow.id])
+        rows = await self.flows.captured_on(hosts)
         flow_ids = [flow.id for flow in cover_flows(rows, hosts) if skip_reason(flow, False) is None]
 
         if not flow_ids:

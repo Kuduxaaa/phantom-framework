@@ -25,6 +25,12 @@ from app.repositories.base import BaseRepository
 from app.repositories.flow_match import FlowMatch, match_conditions
 
 
+WITHOUT_BODIES = (raiseload(ProxyFlow.request_blob), raiseload(ProxyFlow.response_blob))
+"""
+Loads flows without their bodies, which may be megabytes each. Reading a
+stored body of such a flow raises.
+"""
+
 SIGN_OUT_PATH = re.compile(r'(log|sign)[-_]?(out|off)', re.I)
 
 SORT_KEYS: Dict[str, Any] = {
@@ -131,7 +137,16 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
     model = ProxyFlow
 
-    async def page_all(self, criteria: FlowFilter) -> List[ProxyFlow]:
+    async def captured_on(self, hosts: Optional[Set[str]] = None) -> List[ProxyFlow]:
+        """
+        Every flow, or those of some hosts, oldest first, without bodies.
+        """
+
+        conditions = [] if hosts is None else [ProxyFlow.host.in_(sorted(hosts))]
+
+        return await self.all(select(ProxyFlow).where(*conditions).order_by(ProxyFlow.id).options(*WITHOUT_BODIES))
+
+    async def page_all(self, criteria: FlowFilter, bodies: bool = True) -> List[ProxyFlow]:
         """
         Page through a workspace's HTTP history, newest first (or oldest
         first with `oldest_first`).
@@ -142,15 +157,19 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         Args:
             criteria: Filter and pagination criteria.
+            bodies: Load the bodies too; a list of flows does not need them.
 
         Returns:
             One page of flows.
         """
 
+        options = () if bodies else WITHOUT_BODIES
+
         if criteria.sort in SORT_KEYS:
             column = SORT_KEYS[criteria.sort]
             query = (
                 select(ProxyFlow)
+                .options(*options)
                 .where(*filter_conditions(criteria))
                 .order_by(*((column.desc(), ProxyFlow.id.desc()) if criteria.descending else (column.asc(), ProxyFlow.id.asc())))
                 .limit(criteria.limit)
@@ -164,6 +183,7 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         ascending = criteria.oldest_first or not criteria.descending
         query = (
             select(ProxyFlow)
+            .options(*options)
             .where(*filter_conditions(criteria))
             .order_by(ProxyFlow.id.asc() if ascending else ProxyFlow.id.desc())
             .limit(criteria.limit)

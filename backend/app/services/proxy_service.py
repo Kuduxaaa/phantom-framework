@@ -79,7 +79,7 @@ class ProxyService(BaseService):
         await self.workspace.get()
 
         criteria = await self.resolve(criteria)
-        flows = await self.flows.page_all(criteria)
+        flows = await self.flows.page_all(criteria, bodies=False)
         marks = await AnnotationMarkRepository(self.session).marks(AnnotationKind.FLOW, [flow.id for flow in flows])
         sessions = await WsSessionRepository(self.session).for_flows([flow.id for flow in flows if flow.kind == FlowKind.WEBSOCKET.value])
 
