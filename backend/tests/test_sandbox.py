@@ -103,6 +103,23 @@ def test_options_are_passed_as_arguments() -> None:
         command_line('nmap', '-p1-65535', 'app.lab.test', 8080)
 
 
+def test_an_unknown_short_option_is_named_not_the_token_after_it() -> None:
+    # gobuster has no -to; it must be reported as the culprit and the user
+    # pointed at --timeout, not mis-read as -t 'o' leaving '10s' to be blamed.
+    with pytest.raises(InvalidValueError) as caught:
+        command_line('gobuster', 'dir -w words.txt -t 20 -to 10s', 'http://a/')
+
+    assert "'-to'" in str(caught.value) and '--timeout' in str(caught.value)
+    assert '10s' not in str(caught.value)
+
+    # A real glued thread count still works; a non-numeric one is refused.
+    line = command_line('gobuster', '-t20 -w words.txt', 'http://a/')
+    assert line[line.index('-t'):line.index('-t') + 2] == ['-t', '20']
+
+    with pytest.raises(InvalidValueError):
+        command_line('gobuster', '-t x -w words.txt', 'http://a/')
+
+
 def test_port_and_path_rules_hold(client: TestClient, sandbox: FakeRuntime) -> None:
     assert tool_error(client, 'sandbox_tool', tool='nmap', target='app.lab.test')['code'] == 'out_of_scope'
 

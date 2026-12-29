@@ -88,7 +88,32 @@ def inline(value: str) -> str:
     return value
 
 
+def number(value: str) -> str:
+    """
+    A whole number, such as a thread count.
+    """
+
+    if not value.isdigit():
+        raise InvalidValueError(f'{value!r} is not a whole number')
+
+    return value
+
+
 Check = Callable[[str], str]
+
+
+def accepts(check: "Check", value: str) -> bool:
+    """
+    Whether `check` takes `value` without refusing it.
+    """
+
+    try:
+        check(value)
+
+    except InvalidValueError:
+        return False
+
+    return True
 
 
 @dataclass(frozen=True)
@@ -143,7 +168,7 @@ TOOLS: Dict[str, SandboxTool] = {
         binary='gobuster', packages=('gobuster', 'dirb'), modes=('dir', 'vhost'), wordlist='-w',
         fixed=('--no-progress', '--no-color'), before_target=('-u',),
         flags=frozenset('-e -f -k -n -q -d --append-domain --no-error --random-agent --hide-length'.split()),
-        values=options('-a -b -c -H -m -s -t -x --delay --exclude-length --timeout'),
+        values={**options('-a -b -c -H -m -s -x --delay --exclude-length --timeout'), '-t': number},
     ),
     'nikto': SandboxTool(
         binary='/opt/nikto/program/nikto.pl', packages=('git', 'ca-certificates', 'perl', 'libnet-ssleay-perl', 'libjson-perl', 'libxml-writer-perl'),
@@ -227,7 +252,7 @@ def parse(name: str, args: str) -> Tuple[List[str], Optional[str]]:
         elif joined and option.startswith('--') and option in values:
             pass
 
-        elif not token.startswith('--') and len(token) > 2 and token[:2] in values:
+        elif not token.startswith('--') and len(token) > 2 and token[:2] in values and accepts(values[token[:2]], token[2:]):
             option, value = token[:2], token[2:]
 
         elif tool.wordlist == '' and wordlist is None and not token.startswith('-'):
