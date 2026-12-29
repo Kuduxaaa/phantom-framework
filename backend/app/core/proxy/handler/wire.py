@@ -7,6 +7,7 @@ verbose header log.
 """
 
 import asyncio
+import re
 
 from typing import Callable, List, Optional, Tuple
 
@@ -16,6 +17,8 @@ from app.core.proxy.handler.base import logger
 
 
 Tap = Callable[[bytes], None]
+
+CHUNK_SIZE = re.compile(rb'[0-9A-Fa-f]{1,16}')
 
 
 async def read_headers(reader: asyncio.StreamReader) -> Tuple[List[bytes], Headers]:
@@ -108,7 +111,53 @@ async def relay_length(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
         await writer.drain()
 
 
-async def relay_chunked(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, tap) -> bool:
+async def read_chunk_size(reader: asyncio.StreamReader) -> Tuple[bytes, int]:
+    """
+    Read the line that starts a chunk.
+
+    Only plain hexadecimal digits are accepted: a size another party reads
+    differently (`0x5`, `+5`, `1_0`) would put the end of the body in two
+    places, and the rest would pass for a request of its own.
+
+    Returns:
+        The raw line and the size it states.
+
+    Raises:
+        ValueError: The size is malformed.
+        asyncio.IncompleteReadError: The stream ended before it.
+    """
+
+    line = await reader.readline()
+
+    if not line.endswith(b'\n'):
+        raise asyncio.IncompleteReadError(line, None)
+
+    size = line.split(b';', 1)[0].strip(b' \t\r\n')
+
+    if CHUNK_SIZE.fullmatch(size) is None:
+        raise ValueError('malformed chunk size')
+
+    return line, int(size, 16)
+
+
+async def read_chunk_end(reader: asyncio.StreamReader) -> bytes:
+    """
+    Read the line break that ends a chunk.
+
+    Raises:
+        ValueError: The chunk is longer than its size says.
+        asyncio.IncompleteReadError: The stream ended before it.
+    """
+
+    end = await reader.readexactly(2)
+
+    if end != b'\r\n':
+        raise ValueError('a chunk is longer than its size')
+
+    return end
+
+
+async def relay_chunked(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, tap) -> None:
     """
     Relay a chunked body, including trailers, unchanged. A chunk is passed
     on in blocks, so one of any size never has to fit in memory.
@@ -118,30 +167,23 @@ async def relay_chunked(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
         writer: Destination writer.
         tap: Callback receiving the decoded chunk data.
 
-    Returns:
-        True when the body ended cleanly, False on a malformed chunk.
+    Raises:
+        ValueError: A chunk is malformed; it is not passed on.
+        asyncio.IncompleteReadError: The body is cut short.
     """
 
     while True:
-        size_line = await reader.readline()
+        size_line, chunk_size = await read_chunk_size(reader)
         writer.write(size_line)
 
-        try:
-            chunk_size = int(size_line.split(b';', 1)[0].strip(), 16)
-
-        except ValueError:
-            return False
-
-        if chunk_size < 0:
-            return False
-
         if chunk_size == 0:
-            await relay_trailers(reader, writer)
+            writer.writelines(await read_trailers(reader))
+            writer.write(b'\r\n')
 
-            return True
+            return
 
         await relay_length(reader, writer, chunk_size, tap)
-        writer.write(await reader.readexactly(2))
+        writer.write(await read_chunk_end(reader))
 
 
 async def read_trailers(reader: asyncio.StreamReader) -> List[bytes]:
@@ -153,6 +195,9 @@ async def read_trailers(reader: asyncio.StreamReader) -> List[bytes]:
 
     Returns:
         Raw trailer lines, without the final blank line.
+
+    Raises:
+        asyncio.IncompleteReadError: The stream ended before the blank line.
     """
 
     trailers: List[bytes] = []
@@ -160,27 +205,13 @@ async def read_trailers(reader: asyncio.StreamReader) -> List[bytes]:
     while True:
         line = await reader.readline()
 
-        if not line or line == b'\r\n':
+        if not line.endswith(b'\n'):
+            raise asyncio.IncompleteReadError(line, None)
+
+        if line in (b'\r\n', b'\n'):
             return trailers
 
         trailers.append(line)
-
-
-async def relay_trailers(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    """
-    Relay the trailer section that ends a chunked body.
-
-    Args:
-        reader: Source stream positioned after the last chunk.
-        writer: Destination writer.
-    """
-
-    while True:
-        line = await reader.readline()
-        writer.write(line)
-
-        if not line or line == b'\r\n':
-            return
 
 
 async def pipe(

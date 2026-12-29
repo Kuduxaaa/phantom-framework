@@ -1,12 +1,15 @@
 """
 The relay inside a tunnel under pressure: bodies go no faster than the
 other side takes them, a chunk of any size is passed on in blocks, a
-server may refuse an upload before reading it, and an exchange that
-breaks off is still recorded.
+server may refuse an upload before reading it, an exchange that breaks
+off is still recorded, and nothing after a malformed body passes for
+another request.
 """
 
 import asyncio
+import socket
 import socketserver
+import ssl
 import threading
 import time
 
@@ -32,11 +35,15 @@ from tests.tls_server import self_signed_context
 
 CHUNK = 3 * 1024 * 1024
 
+LEFT_OVER: List[bytes] = []
+
 
 class Awkward(socketserver.StreamRequestHandler):
     """
     `/refuse` answers 413 without reading the body, `/cut` breaks off in
-    the middle of its answer, `/chunk` sends one large chunk.
+    the middle of its answer, `/chunk` sends one large chunk. `/keep`
+    answers after one line of the body and stays open, `/read` never answers; both keep what
+    else they were sent in `LEFT_OVER`.
     """
 
     def handle(self) -> None:
@@ -48,6 +55,14 @@ class Awkward(socketserver.StreamRequestHandler):
         if path == b'/refuse':
             self.wfile.write(b'HTTP/1.1 413 Too Large\r\nContent-Length: 7\r\n\r\ntoo big')
             time.sleep(3)
+
+        elif path == b'/keep':
+            LEFT_OVER.append(self.rfile.readline())
+            self.wfile.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 3\r\n\r\nbad')
+            LEFT_OVER.append(self.rfile.read())
+
+        elif path == b'/read':
+            LEFT_OVER.append(self.rfile.read())
 
         elif path == b'/cut':
             self.wfile.write(b'HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nonly this')
@@ -154,7 +169,8 @@ async def test_bodies_go_no_faster_than_they_are_taken() -> None:
 
     await relay_length(source(b'f' * CHUNK), fixed, CHUNK, lambda _block: None)
 
-    assert await relay_chunked(source(chunked), pieces, seen.append) is True
+    await relay_chunked(source(chunked), pieces, seen.append)
+
     assert bytes(fixed.written) == b'f' * CHUNK and bytes(pieces.written) == chunked and b''.join(seen) == b'c' * CHUNK
     assert fixed.most <= BUFFER_SIZE and pieces.most <= BUFFER_SIZE + 16
 
@@ -174,5 +190,72 @@ async def test_a_held_body_is_read_only_up_to_the_limit() -> None:
 
     again = []
 
-    assert await relay_chunked(source(bytes(sent.written)), Slow(), again.append) is True
+    await relay_chunked(source(bytes(sent.written)), Slow(), again.append)
+
     assert b''.join(again) == b'first' + b'c' * CHUNK
+
+
+@contextmanager
+def tunnel(client: TestClient, settings: Settings, url: str) -> Iterator[ssl.SSLSocket]:
+    """
+    A tunnel through the proxy to write raw HTTP into.
+    """
+
+    trust_upstream(client)
+    start_proxy(client)
+
+    place = httpx.URL(url)
+
+    with socket.create_connection(('127.0.0.1', settings.PROXY_PORT), timeout=10) as plain:
+        plain.sendall(f'CONNECT {place.host}:{place.port} HTTP/1.1\r\nHost: {place.host}:{place.port}\r\n\r\n'.encode())
+
+        while not plain.recv(65536).endswith(b'\r\n\r\n'):
+            pass
+
+        context = ssl.create_default_context()
+        context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
+
+        with context.wrap_socket(plain) as secure:
+            yield secure
+
+
+def test_what_follows_a_malformed_body_is_not_a_request(client: TestClient, workspace: dict, settings: Settings, awkward: str) -> None:
+    LEFT_OVER.clear()
+
+    with tunnel(client, settings, awkward) as raw:
+        raw.sendall(b'POST /keep HTTP/1.1\r\nHost: a.test\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\nGET /smuggled HTTP/1.1\r\nHost: a.test\r\n\r\n')
+        raw.settimeout(3)
+
+        try:
+            while raw.recv(65536):
+                pass
+
+        except (TimeoutError, ssl.SSLError):
+            pass
+
+    wait_until(lambda: LEFT_OVER)
+
+    assert b'smuggled' not in b''.join(LEFT_OVER)
+    assert [flow.path for flow in wait_until(lambda: stored_flows(client))] == ['/keep']
+
+
+def test_a_client_that_leaves_between_two_chunks_is_recorded(client: TestClient, workspace: dict, settings: Settings, awkward: str) -> None:
+    LEFT_OVER.clear()
+
+    with tunnel(client, settings, awkward) as raw:
+        raw.sendall(b'POST /read HTTP/1.1\r\nHost: a.test\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nhalf\r\n')
+        raw.shutdown(socket.SHUT_WR)
+
+        while raw.recv(65536):
+            pass
+
+    [flow] = wait_until(lambda: stored_flows(client))
+
+    assert flow.request_body == b'half' and flow.error.startswith('Relay interrupted: ')
+
+
+@pytest.mark.parametrize('body', [b'zz\r\n', b'-1\r\n', b'0x4\r\nhalf\r\n0\r\n\r\n', b'+4\r\nhalf\r\n0\r\n\r\n', b'\r\n', b'', b'4\r\nhalfmore\r\n0\r\n\r\n', b'0\r\nX-Cut: 1'])
+async def test_malformed_and_cut_bodies_never_count_as_whole(body: bytes) -> None:
+    for read in (relay_chunked(source(body), Slow(), lambda _block: None), buffer_body(source(body), [], 'chunked', 1000)):
+        with pytest.raises((ValueError, asyncio.IncompleteReadError)):
+            await read
