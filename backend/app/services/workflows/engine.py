@@ -61,7 +61,8 @@ class WorkflowEngine:
     def __init__(self, container: Any):
         self.container = container
         self.limit = asyncio.Semaphore(CONCURRENT)
-        self.tasks: Set[asyncio.Task] = set()
+        self.tasks: Dict[int, asyncio.Task] = {}
+        self.withdrawn: Set[asyncio.Task] = set()
         self.retry_delay = RETRY_DELAY
 
     async def start(self, workflow_id: int, trigger: str = 'manual', key: Optional[str] = None, dry_run: bool = False) -> Tuple[WorkflowRun, bool]:
@@ -118,9 +119,33 @@ class WorkflowEngine:
         return run, True
 
     def submit(self, run_id: int) -> None:
-        task = asyncio.get_running_loop().create_task(self.execute(run_id))
-        self.tasks.add(task)
-        task.add_done_callback(self.tasks.discard)
+        """
+        Execute a run in the background, after its previous execution has
+        ended: a cancelled run may be resumed while its last step is still
+        finishing, and no step may run twice.
+        """
+
+        task = asyncio.get_running_loop().create_task(self.execute(run_id, self.tasks.get(run_id)))
+        self.tasks[run_id] = task
+        task.add_done_callback(lambda done: self.forget(run_id, done))
+
+    def forget(self, run_id: int, task: asyncio.Task) -> None:
+        """
+        Drop an execution that has ended.
+        """
+
+        self.withdrawn.discard(task)
+
+        if self.tasks.get(run_id) is task:
+            del self.tasks[run_id]
+
+    def stopped(self) -> bool:
+        """
+        Whether the run of the current execution was cancelled, even if it
+        has been resumed since.
+        """
+
+        return asyncio.current_task() in self.withdrawn
 
     async def announce(self, run: WorkflowRun) -> None:
         await self.container.bus.emit(EVENT, {'id': run.id, 'workflow_id': run.workflow_id, 'status': run.status})
@@ -140,7 +165,7 @@ class WorkflowEngine:
             run.state = dict(state)
             run.log = (list(run.log or []) + entries)[-MAX_LOG:]
 
-            if run.status == 'cancelled':
+            if run.status == 'cancelled' or self.stopped():
                 await session.commit()
 
                 return None
@@ -155,7 +180,14 @@ class WorkflowEngine:
 
         return run
 
-    async def execute(self, run_id: int) -> None:
+    async def execute(self, run_id: int, previous: Optional[asyncio.Task] = None) -> None:
+        """
+        Execute a run once its previous execution, if any, has ended.
+        """
+
+        if previous is not None and not previous.done():
+            await asyncio.wait({previous})
+
         async with self.limit:
             try:
                 await self.steps(run_id)
@@ -176,7 +208,7 @@ class WorkflowEngine:
         async with self.container.session_factory() as session:
             run = await session.get(WorkflowRun, run_id)
 
-            if run is None or run.status != 'queued':
+            if run is None or run.status != 'queued' or self.stopped():
                 return
 
             workflow = await session.get(ResearchWorkflow, run.workflow_id)
@@ -256,6 +288,12 @@ class WorkflowEngine:
                         return
 
                     await asyncio.sleep(self.retry_delay)
+
+                    if self.stopped():
+                        await self.save(run_id, state, entries)
+
+                        return
+
                     continue
 
                 outputs[ident] = produced
@@ -317,6 +355,11 @@ class WorkflowEngine:
             if run.status in DONE:
                 raise InvalidStateError(f'This run is {run.status}', details={'status': run.status})
 
+            running = self.tasks.get(run_id)
+
+            if running is not None:
+                self.withdrawn.add(running)
+
             run.status, run.finished_at = 'cancelled', now()
             run.log = (list(run.log or []) + [line('warning', 'Cancelled by you')])[-MAX_LOG:]
             await session.commit()
@@ -359,7 +402,7 @@ class WorkflowEngine:
         the state it last saved and can be resumed.
         """
 
-        pending = [task for task in self.tasks if not task.done()]
+        pending = [task for task in self.tasks.values() if not task.done()]
 
         if pending:
             _, pending = await asyncio.wait(pending, timeout=within)

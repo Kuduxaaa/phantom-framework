@@ -9,7 +9,10 @@ draft, turned off.
 """
 
 import asyncio
+import threading
 import time
+
+import pytest
 
 from fastapi.testclient import TestClient
 
@@ -203,7 +206,7 @@ def test_schedules_and_events_start_a_run_once(client: TestClient, workspace: di
         await on_event(container, event)
         await on_event(container, event)
         await on_event(container, Event(type='scan.updated', data={'id': 41, 'status': 'completed'}))
-        await asyncio.gather(*engine(container).tasks, return_exceptions=True)
+        await asyncio.gather(*engine(container).tasks.values(), return_exceptions=True)
 
     client.portal.call(fire)
 
@@ -247,3 +250,40 @@ def test_an_agent_only_drafts(client: TestClient, workspace: dict) -> None:
     assert refused['code'] == 'permission_denied'
     assert client.get(path).json()['name'] == 'Weekly digest'
     assert [row['draft'] for row in tool(client, 'workflow_list')['workflows']] == [False]
+
+
+def test_a_run_resumed_while_its_step_still_finishes_repeats_nothing(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Cancelling lets the step in progress finish; a resume meanwhile
+    continues after it instead of beside it.
+    """
+
+    begun, release, executed = threading.Event(), threading.Event(), []
+
+    async def slow(kind, context, params, inputs):
+        executed.append(context.step_id)
+        begun.set()
+
+        while len(executed) == 1 and not release.is_set():
+            await asyncio.sleep(0.01)
+
+        return {'text': 'x', 'findings': []}
+
+    monkeypatch.setattr('app.services.workflows.engine.execute', slow)
+
+    workflow = client.post(base(), json={'name': 'Digest', 'steps': [
+        {'id': 'new', 'kind': 'findings.select'},
+        {'id': 'count', 'kind': 'findings.summarize', 'inputs': {'findings': 'new.findings'}},
+        {'id': 'tell', 'kind': 'notify', 'params': {'title': 'Done'}, 'inputs': {'text': 'count.text'}},
+    ]}).json()
+    run_id = client.post(f'{base()}/{workflow["id"]}/runs', json={}).json()['id']
+
+    assert begun.wait(10)
+    assert client.post(f'/api/v1/workflow-runs/{run_id}/cancel').json()['status'] == 'cancelled'
+    assert client.post(f'/api/v1/workflow-runs/{run_id}/resume').json()['status'] == 'queued'
+
+    release.set()
+    run = wait(client, run_id)
+
+    assert run['status'] == 'succeeded'
+    assert executed == ['new', 'count', 'tell']
