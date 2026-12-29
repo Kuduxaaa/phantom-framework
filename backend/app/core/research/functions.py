@@ -159,6 +159,8 @@ class VerdictIn(BaseModel):
     proof:       Optional[Proof] = Field(default=None, description='Needed for confirmed. Phantom repeats it itself.')
     impact:      Optional[Text] = Field(default=None, description='For confirmed: what an attacker can do with it.')
     remediation: Optional[Text] = Field(default=None, description='For confirmed: how to fix it.')
+    cwe:         Optional[str] = Field(default=None, pattern=r'^CWE-[1-9][0-9]{0,4}$', description='For confirmed: the weakness, e.g. "CWE-639". Leave it out when unsure.')
+    parameter:   Optional[str] = Field(default=None, min_length=1, max_length=255, description='For confirmed: the parameter, field or header it is in, if it is in one.')
 
     @model_validator(mode='after')
     def proven(self) -> 'VerdictIn':
@@ -172,8 +174,9 @@ class VerdictIn(BaseModel):
 
 
 class CheckIn(BaseModel):
-    verdict: Literal['confirmed', 'refuted', 'inconclusive']
-    reason:  Text = Field(description='What you checked and why that settles it.')
+    verdict:  Literal['confirmed', 'refuted', 'inconclusive']
+    reason:   Text = Field(description='What you checked and why that settles it.')
+    severity: Optional[Literal['critical', 'high', 'medium', 'low', 'info']] = Field(default=None, description='For confirmed: how bad what the answers show is, when that is less than claimed. It never raises it.')
 
 
 class CallbackIn(BaseModel):

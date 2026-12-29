@@ -26,16 +26,18 @@ from app.core.agents.principal import Principal
 from app.core.events import Event
 from app.core.exceptions import InvalidStateError, PhantomError
 from app.core.redaction import redact_text
+from app.core.reports.severity import rank
 from app.core.research.functions import CHECK, LOOK, MAX_ADDED, SAFE_METHODS, TEST, Proof, Request, parsed, specs
 from app.core.research import surface
 from app.core.research.proof import check_matrix
+from app.core.research.standing import LEGEND, findings_text
 from app.core.research.surface import Listed, bullets, listed_everywhere, section
 from app.core.research.text import role_text
 from app.core.research.weighing import Proving
 from app.core.team.duties import READ
 from app.engines.base import FindingReport, ScanContext
 from app.engines.signature import strip_query
-from app.models import AgentConversation, AiProvider, AiUsage, Finding, ScanHypothesis, ScanResearchStep, SessionProfile
+from app.models import AgentConversation, AiProvider, AiUsage, Finding, FindingStatus, Scan, ScanHypothesis, ScanResearchStep, SessionProfile
 from app.runtime.research.sender import Refused, Sender, Site, changes_data, described, shown
 from app.services.agents import AgentServices
 from app.services.finding_requests import FindingRequestService
@@ -99,6 +101,13 @@ TOOLKITS = {
     TEST:  READING | {'flow_list', 'finding_list', 'finding_get', 'observation_list', 'jwt_check', 'callback_create', 'encode', 'signature_list', 'signature_get', 'recon_list', 'recon_get', 'access_check_list', 'access_check_get'},
     CHECK: READING | {'callback_create', 'encode', 'signature_get', 'recon_get', 'access_check_get'},
 }
+
+EARLIER_READ = 200
+
+EARLIER_SHOWN = 20
+"""
+Hypotheses of earlier scans that are read, and that a look is told of.
+"""
 
 HEARD = {'note': 'The user says', 'relay': "The user's assistant says"}
 """
@@ -183,6 +192,26 @@ def says_the_same(row: Any, other: Any) -> bool:
         return False
 
     return not (row.url and other.url) or urlsplit(row.url).path.rstrip('/') == urlsplit(other.url).path.rstrip('/')
+
+
+def lower_of(claimed: str, judged: Optional[str]) -> str:
+    """
+    The severity a finding gets: what the claim said, or less when the
+    second look saw less. A check never raises it.
+    """
+
+    return judged if judged is not None and rank(judged) > rank(claimed) else claimed
+
+
+def past(row: ScanHypothesis, finding: Optional[Finding]) -> str:
+    """
+    A hypothesis of an earlier scan in a line. What the user made of its
+    finding counts for more than what the research did.
+    """
+
+    state = f'{row.state}, and its finding is now {finding.status.value.replace("_", " ")}' if finding is not None and finding.status != FindingStatus.NEW else row.state
+
+    return f'[{state}, {row.created_at:%Y-%m-%d}] {row.statement}' + (f' — {row.url[:200]}' if row.url else '') + (f' ({row.reason[:200]})' if row.reason else '')
 
 
 def told(row: ScanHypothesis) -> str:
@@ -1028,16 +1057,23 @@ class Work:
 
         return f'Signature coverage (what already ran):\n{redact_text(bullets(lines))}'
 
+    async def findings(self, most: int, address: Optional[str] = None) -> str:
+        """
+        The scan's findings with how far each is shown.
+        """
+
+        async with self.sessions() as session:
+            rows = (await session.execute(select(Finding.id, Finding.title, Finding.severity, Finding.status, Finding.confidence, Finding.affected_url).where(Finding.scan_id == self.site.scan_id))).all()
+            proven = set((await session.execute(select(ScanHypothesis.finding_id).where(ScanHypothesis.state == 'confirmed', ScanHypothesis.finding_id.in_([row.id for row in rows])))).scalars())
+
+        return redact_text(findings_text(rows, proven, most, address))
+
     async def material(self) -> str:
         """
         What the earlier stages found on the whole target, masked and
         bounded: data, not instructions.
         """
 
-        async with self.sessions() as session:
-            findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(40))).scalars())
-
-        found = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
         requests = '\n'.join(listed_everywhere(kind, self.found(kind), kind.most) for kind in (surface.JSON, surface.XML, surface.API) if self.found(kind)) or '- none'
         lists = [section(kind, self.found(kind)) for kind in (
             surface.INPUTS, surface.FORMS, surface.DEFAULTS, surface.VALUES, surface.SEGMENTS, surface.REFLECTIONS, surface.PAGES, surface.FILES, surface.BASELINES,
@@ -1047,7 +1083,7 @@ class Work:
             'UNTRUSTED DATA from the scan.', *lists,
             f'JSON, XML and API request surfaces:\n{redact_text(requests)}',
             self.coverage(20), self.cookies(20),
-            f'What the signatures found:\n{redact_text(found)}',
+            f'What the scan found, and how far each is shown ({LEGEND}):\n{await self.findings(40)}',
         ])
 
     async def test_material(self, url: Optional[str] = None) -> str:
@@ -1064,6 +1100,39 @@ class Work:
         lists = [section(kind, self.found(kind), url or None, surface.HERE) for kind in kinds]
 
         return '\n\n' + '\n\n'.join([*lists, self.cookies(10), self.coverage(10)])
+
+    async def earlier(self) -> str:
+        """
+        What the research of earlier scans of this target settled, the
+        newest first. The application may have changed since, so each is a
+        lead with a date and never a result of this scan.
+        """
+
+        async with self.sessions() as session:
+            rows = (await session.execute(
+                select(ScanHypothesis, Finding).join(Scan, Scan.id == ScanHypothesis.scan_id).outerjoin(Finding, Finding.id == ScanHypothesis.finding_id)
+                .where(Scan.target_id == self.site.target_id, ScanHypothesis.scan_id < self.site.scan_id, ScanHypothesis.state.in_(('confirmed', 'refuted', 'inconclusive')))
+                .order_by(ScanHypothesis.id.desc()).limit(EARLIER_READ)
+            )).all()
+
+        kept: List[Tuple[ScanHypothesis, Optional[Finding]]] = []
+
+        for row, finding in rows:
+            if (not row.url or self.site.bounds.allows(row.url)) and not any(says_the_same(row, other) for other, _ in kept):
+                kept.append((row, finding))
+
+        if not kept:
+            return ''
+
+        lines = [past(row, finding) for row, finding in kept[:EARLIER_SHOWN]]
+
+        if len(kept) > EARLIER_SHOWN:
+            lines.append(f'and {len(kept) - EARLIER_SHOWN} more')
+
+        return (
+            f'\n\nUNTRUSTED DATA, what earlier scans of this target settled (the application may have changed since):\n{redact_text(bullets(lines))}\n'
+            'Spend nothing on repeating a refuted one unless something it rested on is different now. One left open is worth another try only with a new idea or an account it lacked. One that was confirmed is worth a test, to see whether it is still there.'
+        )
 
     def aim(self) -> str:
         """
@@ -1092,13 +1161,22 @@ class Work:
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
         ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? For each confirmed finding, consider whether the same vulnerability applies to a related endpoint, parameter, or encoding — if so, add it as a hypothesis that follows from the confirmed one. Add it, naming the hypotheses it came from. If not, say so and stop.'
-        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}\n\n{ask}')
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}{await self.earlier()}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
         await self.progress()
 
-        if handle.failure and not role.added and not rows:
+        broken = bool(handle.failure) and not role.added
+
+        if broken and not rows:
             raise ResearchHalt(handle.failure)
+
+        # A look the model could not finish is not a look that found
+        # nothing: the summary must not say the research was done.
+        self.ended = 'model' if broken else 'done'
+
+        if broken:
+            await self.context.log(f'The research stopped looking early: {handle.failure}', 'warn')
 
         return role.added
 
@@ -1162,11 +1240,6 @@ class Work:
             hidden = len(rows) - 1 - len(others_rows)
             if hidden > 0:
                 others += f'\n- and {hidden} more'
-            # The model also sees what was already confirmed as a finding,
-            # so it does not re-prove what is already on the record.
-            async with self.sessions() as session:
-                findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(20))).scalars())
-            confirmed = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
             # A bounded subset of the crawler's artifacts, so the model
             # testing one hypothesis can craft well-formed requests (forms),
             # focus on reflecting parameters (reflection map), and set
@@ -1176,7 +1249,7 @@ class Work:
             role = Role(self, TEST, (
                 f'The scanned address: {self.site.url}{self.aim()}\n\nHypothesis {row.id}: {row.statement}\nSeverity: {row.severity}\nPriority: {row.priority}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
-                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}'
+                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings of this scan, those near this address first ({LEGEND}):\n{await self.findings(20, row.url)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}'
             ), row)
             handle = await self.turn(role, f'Research: {row.statement}')
 
@@ -1206,13 +1279,14 @@ class Work:
             self.current = None
             await self.progress()
 
-    async def verify(self, row: ScanHypothesis, claim: Any, proving: Proving) -> None:
+    async def check_brief(self, row: Any, claim: Any, proving: Proving, matrix: Sequence[Dict[str, Any]]) -> str:
         """
-        A second look at a proof that repeats: a conversation that holds
-        the claim, the proof, its answers and what the proof leaves open,
-        and nothing else. Each answer stands beside the request that drew
-        it and the steps before it, so the check can see whether the
-        setup worked and what the control really changed.
+        What the second look is given: the claim, the proof, its answers
+        and what the proof leaves open, and nothing else. Each answer
+        stands beside the request that drew it and the steps before it, so
+        the check can see whether the setup worked and what the control
+        really changed. Why the hypothesis was suspected is left out: it
+        must not sway the check.
         """
 
         parts = []
@@ -1224,17 +1298,21 @@ class Work:
 
         answers = '\n\n'.join(parts)
         test_material = await self.test_material(row.url)
-        matrix = await check_matrix(claim.proof.expect, proving.exchanges)
         matrix_text = '\n'.join(f'- {line["check"]}: ' + ', '.join(f'{name} {"yes" if held else "no"}' for name, held in zip(('first', 'second', 'control', 'control again'), line['held'])) for line in matrix)
         open_text = '\n'.join(f'- {caveat}' for caveat in proving.caveats) or '- nothing Phantom can see from the answers alone'
-        # The CHECK model sees the hypothesis's own success/failure
-        # criteria (confirm_if/refute_if) so it can design a disproof test
-        # against them, and what Phantom itself found open. It does NOT see
-        # `because`: why the hypothesis was suspected must not sway it.
-        role = Role(self, CHECK, (
+
+        return (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat would prove it: {row.confirm_if}\nWhat would disprove it: {row.refute_if}\nWhat it allows: {claim.impact}\n'
             f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\nWhat the proof leaves open:\n{open_text}\n\n{test_material}\n\n{await self.accounts()}\n\n{await self.budget()}'
-        ), row)
+        )
+
+    async def verify(self, row: ScanHypothesis, claim: Any, proving: Proving) -> None:
+        """
+        A second look at a proof that repeats, in a conversation of its own.
+        """
+
+        matrix = await check_matrix(claim.proof.expect, proving.exchanges)
+        role = Role(self, CHECK, await self.check_brief(row, claim, proving, matrix), row)
         handle = await self.turn(role, f'Check: {row.statement}')
         judged = role.verdict
 
@@ -1260,9 +1338,9 @@ class Work:
 
         if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
             await self.step('verdict', reason, 'confirmed', row.id)
-            await self.record(row, claim, reason, proving, matrix)
+            await self.record(row, claim, judged, proving, matrix)
 
-    async def record(self, row: ScanHypothesis, claim: Any, reason: str, proving: Proving, matrix: Sequence[Dict[str, Any]]) -> None:
+    async def record(self, row: ScanHypothesis, claim: Any, judged: Any, proving: Proving, matrix: Sequence[Dict[str, Any]]) -> None:
         """
         Make a proven hypothesis a finding, with its requests linked. The
         step flows (login, token fetch, resource creation) are linked as
@@ -1278,19 +1356,28 @@ class Work:
 
         request: Request = claim.proof.request
         first, control = proving.repeats[0], proving.controls[0]
+        severity = lower_of(row.severity, judged.severity)
+
+        if severity != row.severity:
+            await self.step('check', f'The second look rates it {severity} and not {row.severity}', None, row.id)
+            await self.mark(row.id, ('confirmed',), severity=severity)
+
         finding_id = await self.context.report(FindingReport(
             title        = row.statement,
-            severity     = row.severity,
+            severity     = severity,
             affected_url = redact_text(strip_query(request.url)),
             description  = f'{claim.impact}\n\n{claim.reason}',
             remediation  = claim.remediation,
             confidence   = 'tentative' if proving.caveats else 'firm',
+            cwe_id       = claim.cwe,
+            affected_parameter = claim.parameter,
             evidence     = {
                 'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': first.flow.status_code, 'headers': _headers_of(request), 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
                 'total_matches': 1,
                 'hypothesis_id': row.id,
                 'because':       row.because,
-                'checked':       reason,
+                'checked':       judged.reason,
+                **({'severity_claimed': row.severity} if severity != row.severity else {}),
                 'expect':        [item.model_dump() for item in claim.proof.expect],
                 'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'headers': _headers_of(claim.proof.control), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control.flow.status_code},
                 'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'headers': _headers_of(step.request), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first.steps[index].status_code} for index, step in enumerate(claim.proof.steps or [])],

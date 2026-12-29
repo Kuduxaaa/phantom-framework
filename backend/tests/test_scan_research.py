@@ -21,6 +21,7 @@ from app.core.agents.context import agent_call
 from app.core.exceptions import PermissionDeniedError
 from app.core.oob import Interaction
 from app.core.research.functions import parsed, specs
+from app.runtime.research.work import lower_of
 from app.schemas.scan_research import ResearchModelIn
 from app.services.scan_research_model import choose
 from tests.provider_support import BRIDGE, ScriptedAdapter, create_provider, install, set_grants, wait_for
@@ -2092,7 +2093,7 @@ def test_the_look_brief_includes_findings_and_the_prompt_mentions_finding_get(cl
     """
     The LOOK turn is where the model forms new hypotheses, including
     variants of confirmed findings. The brief includes the findings
-    list (via material()'s 'What the signatures found:' section), and
+    list (via material()'s 'What the scan found' section), and
     the prompt mentions finding_list/finding_get, so the model can
     see what to vary and read the proof that worked. Without this
     the ask message told the model to find variants but gave it no
@@ -2109,7 +2110,7 @@ def test_the_look_brief_includes_findings_and_the_prompt_mentions_finding_get(cl
     assert 'finding_list' in prompt, 'the LOOK prompt mentions finding_list'
 
     # The LOOK brief includes the findings list via material()'s
-    # 'What the signatures found:' section.
+    # 'What the scan found' section.
     site = bench(client, lab, look=[idea(), say()])
     site.mind.scripts['test'] = [
         call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
@@ -2121,7 +2122,7 @@ def test_the_look_brief_includes_findings_and_the_prompt_mentions_finding_get(cl
 
     second_look = site.mind.text('look', 2)
 
-    assert 'what the signatures found' in second_look.lower(), 'the LOOK brief includes the findings list via material()'
+    assert '[proven' in second_look and 'What the scan found, and how far each is shown' in second_look, 'the LOOK brief includes the findings list via material()'
 
 
 def test_told_includes_the_hypothesis_url() -> None:
@@ -2611,3 +2612,66 @@ def test_a_proof_that_leaves_something_open_can_be_made_stronger(client: TestCli
     assert 'leaves something open' in site.mind.text('test', 1)
     assert (summary['requests'], len(row['proof']['caveats'])) == (sent, caveats)
     assert client.get(f'/api/v1/findings/{row["finding_id"]}').json()['confidence'] == confidence
+
+
+def test_a_later_scan_knows_what_an_earlier_one_settled(client: TestClient, lab: Lab) -> None:
+    """
+    What an earlier scan ruled out or proved is told to the next look at
+    the same target, with its date and as a lead. The check never sees it.
+    """
+
+    site = bench(client, lab, look=[idea(), idea('Orders can be cancelled by anybody', severity='low'), say(), say()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')] * 2)
+    site.mind.scripts['test'] = [site.confirm(), site.confirm(), say(), call('hypothesis_verdict', verdict='inconclusive', reason='No order to try it on.')]
+    site.ended(site.start())
+
+    assert 'what earlier scans' not in site.mind.text('look')
+
+    [finding] = site.findings()
+    assert client.patch(f'/api/v1/findings/{finding["id"]}', json={'status': 'false_positive'}).status_code == 200
+
+    seen = len(site.mind.seen['look'])
+    site.mind.scripts.update(look=[idea('Prices come from the request')], test=[site.confirm(), site.confirm()], check=[call('check_verdict', verdict='refuted', reason='No.')])
+    site.ended(site.start())
+    told = site.mind.text('look', seen)
+
+    assert 'what earlier scans of this target settled' in told
+    assert '[confirmed, and its finding is now false positive, ' in told and 'Invoices are shown to anybody' in told
+    assert '[inconclusive, ' in told and 'No order to try it on.' in told
+    assert all('what earlier scans' not in site.mind.text('check', index) for index in range(len(site.mind.seen['check'])))
+
+
+def test_a_proof_joins_the_finding_of_a_check(client: TestClient, lab: Lab) -> None:
+    """
+    Research that proves what a check already found adds its proof to that
+    finding: one weakness, one finding. A second look that sees less in it
+    lowers the severity and never raises it.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='Only names are shown.', severity='low')])
+    site.mind.scripts['test'] = [site.confirm(), site.confirm()]
+    found = client.post('/api/v1/findings', json={
+        'target_id': site.target, 'title': 'Record ids are not checked', 'severity': 'medium', 'affected_url': site.url('/invoices'), 'affected_parameter': 'id', 'cwe_id': 'CWE-639',
+    })
+    assert found.status_code == 201, found.text
+
+    for script in site.mind.scripts['test']:
+        script[0].call.arguments.update(cwe='CWE-639', parameter='id')
+
+    research = site.research(site.ended(site.start())['id'])
+    [row], [finding] = research['hypotheses'], site.findings()
+
+    assert row['state'] == 'confirmed' and row['finding_id'] == finding['id'] == found.json()['id']
+    assert row['severity'] == 'low' and finding['severity'] == 'medium'
+    assert row['proof'] is not None and any('rates it low and not high' in step['why'] for step in research['steps'])
+
+
+def test_a_severity_is_only_ever_lowered() -> None:
+    assert [lower_of('high', judged) for judged in (None, 'critical', 'high', 'low')] == ['high', 'high', 'high', 'low']
+
+
+def test_a_look_that_breaks_is_not_called_done(client: TestClient, lab: Lab) -> None:
+    site = bench(client, lab, look=[idea(), say(), [ErrorEvent('auth', 'no')]])
+    site.mind.scripts['test'] = [call('hypothesis_verdict', verdict='inconclusive', reason='Nothing to try.')]
+    research = site.ended(site.start())['result_summary']['research']
+
+    assert (research['status'], research['ended'], research['inconclusive']) == ('done', 'model', 1)

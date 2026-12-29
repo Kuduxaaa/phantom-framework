@@ -75,7 +75,15 @@ Beyond sending requests and reading answers, the research model has:
   injectable, the pages the crawler visited, the files it noted, the
   reflection map, the normal response times per endpoint, the signature
   coverage, the cookies, and the JSON/XML/API request surfaces the
-  signatures did not test.
+  signatures did not test. A test sees what belongs to its address, the
+  nearest first, and every list says what it leaves out.
+- **The scan's findings, each with how far it is shown**: `proven` by
+  research, `validated` by somebody, `detected` by a check nobody verified,
+  a `lead`, or `dismissed`.
+- **What earlier scans settled.** The first look at a target is told what
+  research of its earlier scans confirmed, ruled out or left open, with the
+  date, and what you made of the findings. It is a lead: the application may
+  have changed.
 
 ## How it works
 
@@ -166,7 +174,9 @@ Beyond sending requests and reading answers, the research model has:
    proof is reproducible from the finding alone.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its four
-   requests attached. Its confidence is **firm**, or **tentative** when the
+   requests attached. When a check already found the same weakness in the
+   same parameter, the proof joins that finding instead. The second look may
+   lower the severity and never raises it. Its confidence is **firm**, or **tentative** when the
    proof leaves something open, and the Research tab says what. The proof's request, control and steps are stored with their
    bodies — structured bodies (JSON, form) are serialized so you see what
    the model sent, not an empty body. The extractors on each step are
@@ -280,7 +290,10 @@ ends it.
 
 ## Limits
 
-Research ends when it has nothing left to test or reaches a limit.
+Research ends when it has nothing left to test or reaches a limit. The
+summary says which under `result_summary.research.ended`: `done`, `time`,
+`tokens`, `requests`, or `model` when the model failed while looking for
+more.
 
 | Started from | Requests | Minutes | Tokens |
 |---|---|---|---|

@@ -5,10 +5,14 @@ and that the benchmark of briefs keeps its numbers.
 
 import asyncio
 
+from types import SimpleNamespace
+
 import pytest
 
 from app.bench.briefing import overview, run_briefs
 from app.core.research import surface
+from app.core.research.standing import findings_text, standing
+from app.models import FindingStatus, Severity
 
 
 def test_a_brief_tells_what_belongs_to_the_address_and_nothing_else() -> None:
@@ -53,3 +57,21 @@ def test_credentials_stay_masked() -> None:
     token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI3In0.c2lnbmF0dXJlLW9mLXRoZS10b2tlbg'
 
     assert token not in surface.section(surface.VALUES, [{**row, 'value': f'Bearer {token}'}], '/login')
+
+
+def finding(number: int, status: FindingStatus = FindingStatus.NEW, confidence: str = 'firm', severity: Severity = Severity.HIGH, url: str = 'http://app.test/a') -> SimpleNamespace:
+    return SimpleNamespace(id=number, title=f'Issue {number}', status=status, confidence=confidence, severity=severity, affected_url=url)
+
+
+def test_a_finding_is_called_what_it_is() -> None:
+    assert [standing(row, {1, 2, 7}) for row in (
+        finding(1), finding(2, confidence='tentative'), finding(3), finding(4, confidence='tentative'), finding(5, FindingStatus.SUSPECTED), finding(6, FindingStatus.VALIDATED),
+        finding(7, FindingStatus.FALSE_POSITIVE), finding(8, FindingStatus.RESOLVED),
+    )] == ['proven', 'proven, with something left open', 'detected', 'lead', 'lead', 'validated', 'dismissed', 'marked fixed']
+
+
+def test_the_nearest_and_the_worst_findings_come_first() -> None:
+    rows = [finding(1, severity=Severity.INFO), finding(2, severity=Severity.CRITICAL), finding(3, severity=Severity.LOW, url='http://app.test/b/7'), finding(4, FindingStatus.FALSE_POSITIVE, severity=Severity.CRITICAL)]
+
+    assert [line.split()[2] for line in findings_text(rows, (), 9).splitlines()] == ['2', '3', '1', '4']
+    assert findings_text(rows, (), 1, 'http://app.test/b/8').splitlines() == ['- finding 3 [detected]: Issue 3 (low) http://app.test/b/7', '- and 3 more; finding_list has them']
