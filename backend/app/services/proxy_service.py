@@ -312,6 +312,9 @@ class ProxyService(BaseService):
 
         body_limit = await CaptureService(self.session, self.bus).body_limit()
         policy = await UpstreamTLSService(self.session, self.bus).policy()
+
+        await self.commit()
+
         exchange = await perform(call, start_exchange(call, parsed, body_limit), policy)
 
         values = flow_values(exchange, workspace.scope, FlowSource.REPLAY)

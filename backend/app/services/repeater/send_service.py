@@ -202,6 +202,8 @@ class RepeaterSendService(RepeaterAccess):
         exchange = start_exchange(call, parsed, body_limit)
         sending = (await self.summary(tab)).model_copy(update={'sending': True})
 
+        await self.commit()
+
         started = time.monotonic()
         task = self.runtime.begin(tab.id, lambda: perform(call, exchange, policy))
 

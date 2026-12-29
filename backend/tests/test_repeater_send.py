@@ -233,3 +233,33 @@ def test_sends_started_together_reach_the_target_once(client: TestClient, worksp
 
     assert received == answers.count(200)
     assert sorted(set(answers)) == [200, 409]
+
+
+def test_no_database_connection_is_held_while_a_target_answers(client: TestClient, workspace: dict) -> None:
+    """
+    A handful of slow targets would otherwise use up the pool and stop
+    the whole interface.
+    """
+
+    pool = client.app.state.container.session_factory.kw['bind'].pool
+
+    with target_server() as target:
+        tab = target_tab(client, target, path='/slow?ms=1500')
+
+        for path, body in (
+            (f'{tabs_url()}/{tab["id"]}/send', {}),
+            (f'{API}/replay', {'method': 'GET', 'url': f'{target.origin}/slow?ms=1500'}),
+        ):
+            before = len(target.received)
+            worker = threading.Thread(target=client.post, args=(path,), kwargs={'json': body})
+            worker.start()
+            deadline = time.monotonic() + 1
+
+            while len(target.received) == before or pool.checkedout():
+                assert time.monotonic() < deadline, f'{path} keeps a connection'
+
+                time.sleep(0.02)
+
+            assert worker.is_alive()
+
+            worker.join(10)
