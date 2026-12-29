@@ -31,6 +31,7 @@ from app.core.plan import (
     invalidate_fact,
     assess,
     attack_paths,
+    best_reach,
     capacity,
     composite_severity,
     coverage,
@@ -52,6 +53,7 @@ from app.schemas.plan import (
     AttackPathsRead,
     BlockerRead,
     CapacityRead,
+    ChainReachRead,
     CoverageRead,
     ProgressRead,
     DispatchRead,
@@ -148,6 +150,7 @@ class PlanService(BaseService):
         plan = await self._load(plan_id)
 
         chains = attack_paths(self._core(plan))
+        reached = best_reach(chains)
 
         return AttackPathsRead(
             plan_id = plan.id,
@@ -160,6 +163,10 @@ class PlanService(BaseService):
                 )
                 for chain in chains
             ],
+            reach = ChainReachRead(
+                tactics = reached.tactics, first = reached.first, last = reached.last, span = reached.span,
+                from_entry = reached.from_entry, reaches_impact = reached.reaches_impact, complete = reached.complete,
+            ) if reached else None,
         )
 
     async def coverage(self, plan_id: int) -> CoverageRead:

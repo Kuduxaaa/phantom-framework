@@ -5,7 +5,7 @@ findings and objectives-met are links; a lone finding is not a path, and a
 revoked fact breaks the link it carried.
 """
 
-from app.core.plan import Fact, Objective, Outcome, Plan, Prereqs, Status, attack_paths, composite_severity
+from app.core.plan import Fact, Objective, Outcome, Plan, Prereqs, Status, attack_paths, best_reach, composite_severity
 
 
 def proven(key: str, outcome: Outcome = Outcome.FINDING, **kwargs) -> Objective:
@@ -120,3 +120,31 @@ def test_composite_severity_is_none_without_graded_links() -> None:
     )
 
     assert composite_severity(attack_paths(plan)[0]) is None
+
+
+def test_best_reach_is_the_deepest_demonstrated_chain() -> None:
+    # A full chain: initial access -> execution -> privilege escalation -> impact.
+    plan = Plan(
+        [
+            proven('foothold', phase='initial-access', produces_fact_ids=('shell',)),
+            proven('exec', phase='execution', prereqs=Prereqs(required_fact_ids=('shell',)), produces_fact_ids=('root',)),
+            proven('privesc', phase='privilege-escalation', prereqs=Prereqs(required_fact_ids=('root',)), produces_fact_ids=('admin',)),
+            proven('impact', phase='impact', prereqs=Prereqs(required_fact_ids=('admin',))),
+        ],
+        facts=[
+            Fact('shell', 'foothold', '/workspace/shell.json'),
+            Fact('root', 'exec', '/workspace/root.json'),
+            Fact('admin', 'privesc', '/workspace/admin.json'),
+        ],
+    )
+
+    reach = best_reach(attack_paths(plan))
+
+    assert reach is not None
+    assert reach.complete  # entry through to impact: a demonstrated end-to-end attack
+    assert reach.first == 'Initial access' and reach.last == 'Impact'
+    assert reach.span == 4
+
+
+def test_best_reach_is_none_without_a_path() -> None:
+    assert best_reach([]) is None

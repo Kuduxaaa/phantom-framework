@@ -218,6 +218,16 @@ exists, nothing proven yet), **planned** (only pending objectives) or
 tactic. It shows at a glance which phases of an engagement are done and which
 are gaps. Read it with `plan_coverage` or `GET /operation-plans/{id}/coverage`.
 
+Coverage reads the whole plan tactic by tactic; the attack-paths read answers
+the sharper question — does any single *proven chain* run the whole way? Its
+`reach` is the kill-chain reach of the deepest path: the distinct tactics that
+one path touches in order, its first and last, and whether it is `complete` —
+starting at the way in (reconnaissance, resource development or initial access)
+and reaching Impact. A complete reach is a demonstrated end-to-end attack
+rather than a set of fragments, which is the whole point of chaining findings
+into a plan. It travels on `plan_attack_paths` and `GET
+/operation-plans/{id}/attack-paths` beside the paths themselves.
+
 ## Surface
 
 Over REST, under `/operation-plans`:

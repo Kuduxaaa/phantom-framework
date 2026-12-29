@@ -225,6 +225,20 @@ class AttackPath(Schema):
     links: List[AttackPathLink] = Field(default_factory=list)
 
 
+class ChainReachRead(Schema):
+    """
+    How far the plan's deepest attack path reaches along the kill chain.
+    """
+
+    tactics: List[str] = Field(default_factory=list, description='The distinct ATT&CK tactics the deepest path touches, in kill-chain order.')
+    first: Optional[str] = Field(default=None, description='The earliest tactic it touches.')
+    last: Optional[str] = Field(default=None, description='The furthest tactic it touches.')
+    span: int = Field(default=0, description='How many distinct tactics it touches.')
+    from_entry: bool = Field(default=False, description='It starts at the way in — reconnaissance, resource development or initial access.')
+    reaches_impact: bool = Field(default=False, description='It reaches Impact, the objective itself.')
+    complete: bool = Field(default=False, description='It runs from the entry all the way to impact — a demonstrated end-to-end attack, not a fragment.')
+
+
 class AttackPathsRead(Schema):
     """
     The attack paths a plan composes, longest first.
@@ -232,6 +246,7 @@ class AttackPathsRead(Schema):
 
     plan_id: int
     paths: List[AttackPath] = Field(default_factory=list)
+    reach: Optional[ChainReachRead] = Field(default=None, description='The kill-chain reach of the deepest path, or null when there are no paths.')
 
 
 class BlockerRead(Schema):

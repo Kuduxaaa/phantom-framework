@@ -477,6 +477,7 @@ export interface AttackPathLink {
 export interface AttackPathsRead {
   plan_id: number
   paths?: AttackPath[]
+  reach?: ChainReachRead | null
 }
 
 export interface AttackRead {
@@ -966,6 +967,16 @@ export interface CertificateResult {
   certificates: CertificateRead[]
   skipped: PortSkip[]
   created: number
+}
+
+export interface ChainReachRead {
+  tactics?: string[]
+  first?: string | null
+  last?: string | null
+  span?: number
+  from_entry?: boolean
+  reaches_impact?: boolean
+  complete?: boolean
 }
 
 export interface CheckRead {
