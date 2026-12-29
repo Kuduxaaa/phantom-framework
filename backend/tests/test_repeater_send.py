@@ -199,3 +199,37 @@ def test_cancel_a_send_in_flight(client: TestClient, workspace: dict) -> None:
     assert send['error'] == 'Cancelled before the response was complete' and send['duration_ms'] < 3000
     assert outcome['result']['flow'] is None and flows(client) == []
     assert outcome['result']['tab']['sending'] is False
+
+
+def test_sends_started_together_reach_the_target_once(client: TestClient, workspace: dict) -> None:
+    """
+    Of several sends of one tab started at the same moment, one goes out;
+    the others are refused without a request leaving.
+    """
+
+    answers: List[int] = []
+    together = threading.Barrier(6)
+
+    with target_server() as target:
+        tab = target_tab(client, target, path='/slow?ms=1500')
+
+        def run() -> None:
+            """
+            Send at the same moment as the others.
+            """
+
+            together.wait(10)
+            answers.append(client.post(f'{tabs_url()}/{tab["id"]}/send', json={}).status_code)
+
+        workers = [threading.Thread(target=run) for _ in range(6)]
+
+        for worker in workers:
+            worker.start()
+
+        for worker in workers:
+            worker.join(30)
+
+        received = len(target.received)
+
+    assert received == answers.count(200)
+    assert sorted(set(answers)) == [200, 409]

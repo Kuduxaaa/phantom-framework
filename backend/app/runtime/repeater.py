@@ -10,7 +10,7 @@ without a record.
 
 import asyncio
 
-from typing import Any, Dict, Optional
+from typing import Any, Awaitable, Callable, Dict, Optional
 
 from app.core.exceptions import InvalidStateError
 
@@ -41,13 +41,9 @@ class RepeaterRuntime:
 
         return task is not None and not task.done()
 
-    def claim(self, tab_id: int, task: asyncio.Task) -> None:
+    def refuse_if_sending(self, tab_id: int) -> None:
         """
-        Register a tab's send.
-
-        Args:
-            tab_id: Sending tab.
-            task: The network exchange.
+        Refuse a second send of a tab.
 
         Raises:
             InvalidStateError: The tab already has a send in flight.
@@ -56,7 +52,29 @@ class RepeaterRuntime:
         if self.sending(tab_id):
             raise InvalidStateError('This tab is already sending; wait for the response or cancel it', details={'tab_id': tab_id})
 
+    def begin(self, tab_id: int, exchange: Callable[[], Awaitable[None]]) -> asyncio.Task:
+        """
+        Start a tab's network exchange as its send in flight. Nothing is
+        sent when the tab is already sending: the check and the start are
+        one step, whatever ran between the caller's own check and this.
+
+        Args:
+            tab_id: Sending tab.
+            exchange: Makes the network exchange to run.
+
+        Returns:
+            The running exchange.
+
+        Raises:
+            InvalidStateError: The tab already has a send in flight.
+        """
+
+        self.refuse_if_sending(tab_id)
+
+        task = asyncio.ensure_future(exchange())
         self._running[tab_id] = task
+
+        return task
 
     def release(self, tab_id: int, task: asyncio.Task) -> None:
         """
