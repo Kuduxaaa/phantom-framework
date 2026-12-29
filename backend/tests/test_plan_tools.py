@@ -72,6 +72,17 @@ def test_an_agent_reads_the_attack_path(client: TestClient, workspace: dict) -> 
     assert [link['objective'] for link in paths['paths'][0]['links']] == ['sqli', 'idor']
 
 
+def test_an_agent_reads_parallel_capacity(client: TestClient, workspace: dict) -> None:
+    plan = tool(client, 'plan_commit', objectives=[
+        {'key': 'a', 'title': 'A', 'priority': 2},
+        {'key': 'b', 'title': 'B', 'priority': 1},
+    ])
+
+    cap = tool(client, 'plan_capacity', plan_id=plan['id'], max_active=2, request_budget=80)
+    assert cap['dispatchable'] == ['a', 'b']
+    assert cap['per_objective_requests'] == 40
+
+
 def test_an_agent_reads_the_finish_gate(client: TestClient, workspace: dict) -> None:
     plan = tool(client, 'plan_commit', objectives=[{'key': 'a', 'title': 'A'}])
 

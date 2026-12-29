@@ -12,10 +12,10 @@ realtime channel as `plan.updated`.
 
 from typing import List, Optional
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from app.api.deps import Plans
-from app.schemas.plan import AttackPathsRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead, ProgressRead
+from app.schemas.plan import AttackPathsRead, CapacityRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead, ProgressRead
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -113,6 +113,22 @@ async def attack_paths(plan_id: int, plans: Plans) -> AttackPathsRead:
     """
 
     return await plans.attack_paths(plan_id)
+
+
+@router.get('/{plan_id}/capacity', response_model=CapacityRead)
+async def capacity(
+    plan_id: int,
+    plans: Plans,
+    max_active: int = Query(default=1, ge=1, le=64, description='The most objectives allowed in flight at once.'),
+    request_budget: Optional[int] = Query(default=None, ge=0, description='A shared request budget to divide evenly among the concurrent lines.'),
+) -> CapacityRead:
+    """
+    What the plan may dispatch now: free concurrency slots, the independent
+    ready objectives that fill them, and each concurrent line's fair share
+    of a shared request budget — so one line cannot starve the rest.
+    """
+
+    return await plans.capacity(plan_id, max_active=max_active, request_budget=request_budget)
 
 
 @router.get('/{plan_id}/progress', response_model=ProgressRead)

@@ -264,7 +264,24 @@ class ProgressRead(Schema):
     won: bool
     stuck: bool
     state: str = Field(description='empty, won, done, active, ready or stuck.')
+    severity: Optional[str] = Field(default=None, description='The worst severity the plan has reached, attack-path composition included; null when nothing proven carries one.')
     blockers: List[BlockerRead] = Field(default_factory=list)
+
+
+class CapacityRead(Schema):
+    """
+    What a plan may dispatch right now: free concurrency slots, the ready
+    objectives that fill them, and each concurrent line's share of a shared
+    request budget.
+    """
+
+    plan_id: int
+    active: int
+    max_active: int
+    slots: int
+    dispatchable: List[str] = Field(default_factory=list, description='Ready objectives that fit the free slots, in dispatch order — independent, so they may run in parallel.')
+    lanes: int
+    per_objective_requests: Optional[int] = Field(default=None, description='The shared request budget divided evenly among the lanes; null when no budget was given or there are no lanes.')
 
 
 class PlaybookRead(Schema):

@@ -39,7 +39,7 @@ agent pulls the frontier and reports back) and the live view.
 
 ### PARALLELISM — More than one line of work [P1/P2]
 
-- [ ] Test independent hypotheses and ready objectives in parallel within the shared request budget, instead of strictly serial "most promising first", with per-objective budget accounting so one line cannot starve the rest.
+- [ ] Test independent hypotheses and ready objectives in parallel within the shared request budget, instead of strictly serial "most promising first", with per-objective budget accounting so one line cannot starve the rest. — The accounting is built: `plan_capacity` (and `GET /operation-plans/{id}/capacity`) reports the free concurrency slots, the independent ready objectives that fill them, and each concurrent line's even share of a shared request budget. What remains is the dispatcher that actually runs more than one line at once against it.
 - [ ] Model tiering for cost: a cheap model triages and orders the work, a strong model writes and checks the proof (also in [M13](m13-evaluation-model-ops.md)).
 
 **Exit gate:** On a practice application, the operator commits an operation

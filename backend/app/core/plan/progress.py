@@ -11,7 +11,7 @@ still in the way, what it is waiting on. It is pure: it reads, never mutates.
 """
 
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Optional
 
 from app.core.plan.graph import (
     FINAL,
@@ -22,9 +22,34 @@ from app.core.plan.graph import (
     ordered_frontier,
     prereq_reason,
 )
+from app.core.plan.paths import SEVERITY_ORDER, attack_paths, composite_severity
 
 
 PROVEN_OUTCOMES = frozenset({Outcome.FINDING, Outcome.OBJECTIVE_MET})
+
+_SEVERITY_RANK = {name: index for index, name in enumerate(SEVERITY_ORDER)}
+
+
+def _engagement_severity(plan: Plan) -> Optional[str]:
+    """
+    The worst severity the plan has reached: the worst proven objective, or
+    an attack path's composed severity when a chain raises it higher. None
+    when nothing proven carries a severity.
+    """
+
+    ranks = [
+        _SEVERITY_RANK[objective.severity]
+        for objective in plan.objectives
+        if objective.severity in _SEVERITY_RANK and objective.status == Status.COMPLETED and objective.outcome in PROVEN_OUTCOMES
+    ]
+
+    for chain in attack_paths(plan):
+        composed = composite_severity(chain)
+
+        if composed in _SEVERITY_RANK:
+            ranks.append(_SEVERITY_RANK[composed])
+
+    return SEVERITY_ORDER[max(ranks)] if ranks else None
 
 
 @dataclass
@@ -60,6 +85,7 @@ class Progress:
     won:       bool
     stuck:     bool
     state:     str
+    severity:  Optional[str] = None
     blockers:  List[Blocker] = field(default_factory=list)
 
 
@@ -129,5 +155,6 @@ def assess(plan: Plan) -> Progress:
         won = won,
         stuck = stuck,
         state = state,
+        severity = _engagement_severity(plan),
         blockers = blockers,
     )

@@ -7,9 +7,9 @@ done, active, ready or stuck — plus what each remaining objective waits on.
 from app.core.plan import Objective, Outcome, Plan, Prereqs, Status, assess
 
 
-def obj(key, status=Status.PENDING, outcome=None, blocked_by=(), required=()):
+def obj(key, status=Status.PENDING, outcome=None, blocked_by=(), required=(), severity=None, phase=None):
     return Objective(
-        id=key, title=key.title(), status=status, outcome=outcome,
+        id=key, title=key.title(), status=status, outcome=outcome, severity=severity, phase=phase,
         prereqs=Prereqs(blocked_by=tuple(blocked_by), required_fact_ids=tuple(required)),
     )
 
@@ -59,6 +59,19 @@ def test_a_blocked_objective_with_no_way_forward_is_stuck() -> None:
     assert progress.stuck and not progress.done
     assert [blocker.objective for blocker in progress.blockers] == ['b']
     assert 'creds' in progress.blockers[0].reason
+
+
+def test_the_gate_carries_the_engagement_severity() -> None:
+    plan = Plan([
+        obj('a', status=Status.COMPLETED, outcome=Outcome.FINDING, severity='low'),
+        obj('b', status=Status.COMPLETED, outcome=Outcome.FINDING, severity='high'),
+    ])
+
+    assert assess(plan).severity == 'high'
+
+
+def test_severity_is_none_when_nothing_proven_is_graded() -> None:
+    assert assess(Plan([obj('a', status=Status.COMPLETED, outcome=Outcome.NO_FINDING)])).severity is None
 
 
 def test_blockers_name_what_a_pending_objective_waits_on() -> None:

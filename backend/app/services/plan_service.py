@@ -32,6 +32,7 @@ from app.core.plan import (
     invalidate_fact,
     assess,
     attack_paths,
+    capacity,
     composite_severity,
     coverage,
     normalize,
@@ -50,6 +51,7 @@ from app.schemas.plan import (
     AttackPathLink,
     AttackPathsRead,
     BlockerRead,
+    CapacityRead,
     CoverageRead,
     ProgressRead,
     DispatchRead,
@@ -186,6 +188,29 @@ class PlanService(BaseService):
 
         return CoverageRead(plan_id=plan.id, tactics=[read(entry) for entry in tactics], untagged=read(untagged))
 
+    async def capacity(self, plan_id: int, max_active: int = 1, request_budget: Optional[int] = None) -> CapacityRead:
+        """
+        What the plan may dispatch now: free concurrency slots, the ready
+        objectives that fit them (independent, so parallel-safe), and each
+        concurrent line's fair share of a shared request budget.
+
+        Raises:
+            NotFoundError: If the plan does not exist.
+        """
+
+        plan = await self._load(plan_id)
+        cap = capacity(self._core(plan), max_active=max_active, request_budget=request_budget)
+
+        return CapacityRead(
+            plan_id = plan.id,
+            active = cap.active,
+            max_active = cap.max_active,
+            slots = cap.slots,
+            dispatchable = list(cap.dispatchable),
+            lanes = cap.lanes,
+            per_objective_requests = cap.per_objective_requests,
+        )
+
     async def progress(self, plan_id: int) -> ProgressRead:
         """
         Where the plan stands: counts by status, the ready frontier, whether
@@ -213,6 +238,7 @@ class PlanService(BaseService):
             won = state.won,
             stuck = state.stuck,
             state = state.state,
+            severity = state.severity,
             blockers = [
                 BlockerRead(objective=blocker.objective, title=blocker.title, status=blocker.status, reason=blocker.reason)
                 for blocker in state.blockers

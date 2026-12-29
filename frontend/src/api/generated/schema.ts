@@ -839,6 +839,16 @@ export interface CapabilityCheck {
   granted?: boolean | null
 }
 
+export interface CapacityRead {
+  plan_id: number
+  active: number
+  max_active: number
+  slots: number
+  dispatchable?: string[]
+  lanes: number
+  per_objective_requests?: number | null
+}
+
 export interface CaptureCounters {
   skipped: number
   skipped_by_reason: Record<string, number>
@@ -3413,6 +3423,7 @@ export interface ProgressRead {
   won: boolean
   stuck: boolean
   state: string
+  severity?: string | null
   blockers?: BlockerRead[]
 }
 

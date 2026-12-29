@@ -46,6 +46,6 @@ def test_every_objective_names_a_real_tactic(playbook) -> None:
 
 
 def test_the_catalogue_is_addressable() -> None:
-    assert {playbook.id for playbook in all_playbooks()} == {'web-app', 'api', 'external-network', 'supply-chain'}
+    assert {playbook.id for playbook in all_playbooks()} == {'web-app', 'api', 'external-network', 'supply-chain', 'authentication', 'cloud', 'mobile'}
     assert get('web-app').title == 'Web application assessment'
     assert get('nope') is None
