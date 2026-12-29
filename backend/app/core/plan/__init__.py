@@ -30,6 +30,8 @@ from app.core.plan.paths import Link, attack_paths, composite_severity
 from app.core.plan.killchain import TACTICS, TacticCoverage, coverage, normalize
 from app.core.plan.progress import Blocker, Progress, assess
 from app.core.plan.budget import Capacity, capacity
+from app.core.plan.dispatcher import AsyncExecutor, DriveResult, Executor, StepResult, drive, drive_async
+from app.core.plan.executors import access_probe, header_scan
 
 __all__ = [
     'Link',
@@ -44,6 +46,14 @@ __all__ = [
     'assess',
     'Capacity',
     'capacity',
+    'AsyncExecutor',
+    'DriveResult',
+    'Executor',
+    'StepResult',
+    'drive',
+    'drive_async',
+    'access_probe',
+    'header_scan',
     'FINAL',
     'OPEN',
     'Fact',

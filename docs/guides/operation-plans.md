@@ -101,6 +101,46 @@ completed (`severity` on the completion), so three chained mediums that reach
 across recon, initial access and lateral movement surface as a critical path,
 not three separate mediums.
 
+## The automated dispatcher
+
+Everything above is also wired into a control loop that drives a plan to
+completion by itself: `app.core.plan.dispatcher.drive`. Each tick it re-checks
+the engagement gate (the emergency stop), asks `capacity` how many ready
+objectives the concurrency ceiling allows, hands each to an **executor**, and
+folds the proven result back in — so a fact one objective produces unblocks
+the next on the following tick — until the finish gate reports done, won or
+stuck. The executor is the one thing injected: an LLM agent harness or
+Autopilot runs the objective with real tools inside the engagement's scope and
+rules, and returns what it proved. The loop itself never runs a scanner,
+widens scope or relaxes the gate; it only decides what may be dispatched and
+records the result. So the same control flow serves both an agent pulling the
+frontier by hand (via `plan_dispatch`/`plan_advance`) and a fully automated
+run.
+
+`drive` runs objectives one after another; `drive_async` runs them with real
+concurrency, keeping up to `max_active` in flight at once and starting a new
+ready objective the moment a slot frees — so one slow line cannot stall the
+rest — while still holding each dependent until the fact it needs has been
+produced.
+
+The executors that bind the loop to Phantom's real tools live in
+`app.core.plan.executors`, so the pure graph and dispatch code stays free of
+that dependency. `header_scan` is the first: it runs the real security-header
+detector (`app.core.scanners.headers`) on a target's captured response,
+writes the issues it finds to the engagement workspace as the objective's
+evidence, and returns a finding carrying the worst issue's severity — so a
+weak target completes as a proven medium finding and a hardened one as a clean
+no-finding, decided by the same detector the scanner uses. `access_probe` is
+the second: it drives the real access judge (`app.core.access.judge`) across
+two identities, so an objective that replays a resource as another account
+completes as a proven high IDOR / BOLA finding when that account received the
+owner's own data, and as a clean no-finding when the endpoint is scoped — the
+top paid bug-bounty class, run inside the same gated, chained loop as every
+other objective. The dispatcher driving both real tools end to end is covered
+by `tests/test_plan_executors.py`. Further bindings — recon, the injection
+scanners — follow the same shape, and an LLM agent is itself just an executor
+that chooses its own tools.
+
 ## Parallel dispatch
 
 The ready frontier is independent by construction — being ready means no
