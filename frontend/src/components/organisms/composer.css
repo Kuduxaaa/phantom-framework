@@ -3,6 +3,8 @@
   inset: 0;
   z-index: 79;
   background: var(--scrim-soft);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   cursor: default;
 }
 
@@ -16,7 +18,7 @@
   width: min(520px, calc(100vw - 48px));
   max-height: min(820px, calc(100vh - 64px));
   background: var(--floating);
-  border-radius: var(--r-4);
+  border-radius: 16px;
   box-shadow: var(--shadow-panel);
   outline: none;
   overflow: hidden;
@@ -60,7 +62,7 @@
 
 .p-dialog__title {
   margin: 0;
-  font-size: var(--t-lg);
+  font-size: 17px;
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1.35;
@@ -69,7 +71,7 @@
 
 .p-dialog__description {
   margin: 5px 0 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.55;
   color: var(--fg-subtle);
   text-wrap: pretty;
@@ -124,7 +126,7 @@
   margin: 0 24px 16px;
   padding: 8px 10px;
   border-radius: var(--r-1);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
   background: color-mix(in srgb, var(--err) 10%, transparent);
 }
@@ -175,7 +177,7 @@
     bottom: 0;
     width: 100vw;
     max-height: calc(100vh - 32px);
-    border-radius: var(--r-4) var(--r-4) 0 0;
+    border-radius: 16px 16px 0 0;
     transform: translate(-50%, 0);
   }
 

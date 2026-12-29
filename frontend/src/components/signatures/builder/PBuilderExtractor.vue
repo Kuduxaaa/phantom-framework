@@ -93,7 +93,7 @@ function change(edit: () => void): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: 6px;
   color: var(--fg-faint);
 }
 
@@ -103,7 +103,7 @@ function change(edit: () => void): void {
 }
 
 .p-bextractor__kept {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -111,7 +111,7 @@ function change(edit: () => void): void {
 .p-bextractor pre {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   white-space: pre-wrap;
   color: var(--fg-subtle);
 }

@@ -130,7 +130,7 @@ function commit(): void {
   border-radius: var(--r-2);
   background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
   outline: none;
 }

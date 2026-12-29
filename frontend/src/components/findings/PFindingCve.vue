@@ -80,12 +80,12 @@ function percent(value: number): string {
 
 .p-cve h3 {
   margin: 0;
-  font: 600 var(--t-base) var(--font-mono);
+  font: 600 13px var(--font-mono);
 }
 
 .p-cve header small {
   flex: 1;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
@@ -93,7 +93,7 @@ function percent(value: number): string {
   display: grid;
   gap: 6px;
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
 }
 
 .p-cve__facts div {
@@ -117,7 +117,7 @@ function percent(value: number): string {
 }
 
 .p-cve__facts code {
-  font-size: var(--t-xs);
+  font-size: 11px;
 }
 
 .p-cve__facts .is-kev {
@@ -127,7 +127,7 @@ function percent(value: number): string {
 .p-cve__errors,
 .p-cve__time {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 </style>

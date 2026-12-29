@@ -77,7 +77,7 @@ const available = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-1);
+  border-radius: 5px;
   color: var(--fg-subtle);
 }
 
@@ -87,7 +87,7 @@ const available = computed(() => {
 }
 
 .p-add-section__label {
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
@@ -98,12 +98,12 @@ const available = computed(() => {
 }
 
 .p-add-section__item strong {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
 }
 
 .p-add-section__item small {
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
@@ -116,7 +116,7 @@ const available = computed(() => {
 .p-add-section__none {
   margin: 0;
   padding: 8px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -127,6 +127,6 @@ const available = computed(() => {
   gap: 8px;
   margin-left: -10px;
   padding: 0 12px 0 10px;
-  font-size: var(--t-md);
+  font-size: 14px;
 }
 </style>

@@ -74,7 +74,7 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
   outline: none;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
@@ -98,7 +98,7 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
 }
 
@@ -110,7 +110,7 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
   height: 30px;
   padding: 0 11px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-subtle);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -119,7 +119,7 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
 
 .p-results-bar__toggle.is-on {
   color: var(--fg);
-  background: var(--active);
+  background: var(--accent-soft);
   box-shadow: none;
 }
 
@@ -130,7 +130,7 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
 
 .p-results-bar__count {
   margin-left: auto;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 </style>

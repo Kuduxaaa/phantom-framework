@@ -108,24 +108,24 @@ function run(action: TagObjectAction): void {
 }
 
 .p-tag-row__title {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-tag-row__detail {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-subtle);
 }
 
 .p-tag-row__note {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
 .p-tag-row__star {
-  color: var(--warn);
+  color: var(--sev-medium);
 }
 
 .p-tag-row__go {

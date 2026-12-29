@@ -153,9 +153,9 @@ async function submit(): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: 6px;
   background: var(--surface-3);
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -167,7 +167,7 @@ async function submit(): Promise<void> {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
 }
 
@@ -178,13 +178,13 @@ async function submit(): Promise<void> {
 .p-cmp-panel__gone {
   margin-left: 8px;
   font-family: var(--font-sans);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--warn);
 }
 
 .p-cmp-panel__error {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
 }
 </style>

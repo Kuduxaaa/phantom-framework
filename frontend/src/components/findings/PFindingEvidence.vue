@@ -98,14 +98,18 @@ function toggle(index: number, on: boolean): void {
   color: var(--fg-faint);
 }
 
-.p-finding-evidence__matches {
-  border-top: 1px solid var(--line);
+.p-finding-evidence__matches,
+.p-finding-evidence__observed {
+  overflow: hidden;
+  border-radius: var(--r-4);
+  background: var(--fill-1);
 }
 
 .p-finding-evidence__more {
   width: 100%;
-  padding: 10px 8px 10px 32px;
-  font-size: var(--t-base);
+  padding: 12px 18px 12px 42px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
   text-align: left;
   color: var(--fg-subtle);
 }
@@ -119,6 +123,7 @@ function toggle(index: number, on: boolean): void {
   display: grid;
   gap: 6px;
   margin: 0;
+  padding: 14px 18px;
 }
 
 .p-finding-evidence__observed > div {
@@ -128,7 +133,7 @@ function toggle(index: number, on: boolean): void {
 }
 
 .p-finding-evidence__observed dt {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.6;
   overflow-wrap: anywhere;
   color: var(--fg-faint);
@@ -137,20 +142,20 @@ function toggle(index: number, on: boolean): void {
 .p-finding-evidence__observed dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
 .p-finding-evidence__bare {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
 .p-finding-evidence__limits {
   margin: 12px 0 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.55;
   color: var(--fg-subtle);
 }

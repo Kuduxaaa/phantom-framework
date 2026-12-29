@@ -49,7 +49,7 @@ const tabs = computed(() => [
   align-items: center;
   gap: 6px;
   height: 32px;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg-faint);
   transition: color var(--dur-fast) var(--ease);
@@ -61,7 +61,7 @@ const tabs = computed(() => [
 }
 
 .p-parts__tab span {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 

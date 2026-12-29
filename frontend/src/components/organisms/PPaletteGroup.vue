@@ -79,7 +79,7 @@ const emit = defineEmits<{
 
 .p-palette__row-label {
   flex: 1;
-  font-size: var(--t-base);
+  font-size: var(--t-md);
 }
 
 .p-palette__row-sub {

@@ -91,7 +91,7 @@ async function save(): Promise<void> {
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
   white-space: nowrap;
@@ -113,7 +113,7 @@ async function save(): Promise<void> {
 }
 
 .p-saveview label {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -125,7 +125,7 @@ async function save(): Promise<void> {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
@@ -141,7 +141,7 @@ async function save(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
@@ -149,7 +149,7 @@ async function save(): Promise<void> {
   height: 28px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--bg);
   background: var(--fg);

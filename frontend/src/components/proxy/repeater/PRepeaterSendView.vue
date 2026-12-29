@@ -89,7 +89,7 @@ const emit = defineEmits<{
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
 }
 
@@ -97,15 +97,15 @@ const emit = defineEmits<{
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
 .p-sendview__action {
   height: 26px;
   padding: 0 9px;
-  border-radius: var(--r-2);
-  font-size: var(--t-sm);
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-subtle);
   white-space: nowrap;
@@ -121,7 +121,7 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: 6px;
   color: var(--fg-faint);
 }
 
@@ -136,7 +136,7 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: center;
   padding: 24px;
-  font-size: var(--t-base);
+  font-size: 13px;
   text-align: center;
   color: var(--fg-faint);
 }

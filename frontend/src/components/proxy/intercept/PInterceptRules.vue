@@ -99,7 +99,7 @@ async function save(): Promise<void> {
   padding: 14px 16px;
   border-radius: var(--r-3);
   background: var(--surface-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.55;
   color: var(--fg-subtle);
 }
@@ -112,7 +112,7 @@ async function save(): Promise<void> {
   height: 40px;
   border-radius: var(--r-3);
   border: 1px dashed var(--line-strong);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),

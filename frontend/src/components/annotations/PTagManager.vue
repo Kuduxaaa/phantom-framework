@@ -64,7 +64,7 @@ const shown = computed(() => {
   border-radius: var(--r-3);
   outline: none;
   background: var(--bg-sunken);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
 }
 
@@ -84,7 +84,7 @@ const shown = computed(() => {
 
 .p-tagman__empty {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.55;
   color: var(--fg-faint);
 }

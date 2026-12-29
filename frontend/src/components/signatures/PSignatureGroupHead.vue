@@ -71,7 +71,7 @@ function remove(): void {
 
 .p-sig-head h3 {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }

@@ -140,7 +140,7 @@ function stateLabel(): string {
 
 .p-note-head__state {
   margin-right: auto;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -159,7 +159,7 @@ function stateLabel(): string {
   height: 32px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-subtle);
   transition:
@@ -187,7 +187,7 @@ function stateLabel(): string {
 }
 
 .p-note-head__confirm {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 
@@ -201,7 +201,7 @@ function stateLabel(): string {
   align-items: center;
   gap: 6px 14px;
   min-height: 24px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -212,7 +212,7 @@ function stateLabel(): string {
   outline: none;
   background: transparent;
   font-family: var(--font-display);
-  font-size: var(--t-4xl);
+  font-size: 28px;
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.25;

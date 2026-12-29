@@ -72,12 +72,12 @@ defineProps<Props>()
   align-items: baseline;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
 }
 
 .p-intercept__host {
   font-family: var(--font-sans);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -86,7 +86,7 @@ defineProps<Props>()
 
 .p-intercept__path {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -95,7 +95,7 @@ defineProps<Props>()
 
 .p-intercept__timer {
   flex-shrink: 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }

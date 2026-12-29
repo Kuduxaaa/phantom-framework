@@ -24,7 +24,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  border-radius: var(--r-4);
+  border-radius: 28px;
   background: var(--surface-2);
   box-shadow:
     inset 0 0 0 1px var(--line),
@@ -44,9 +44,9 @@
   max-width: 260px;
   padding: 0 10px;
   overflow: hidden;
-  border-radius: var(--r-2);
+  border-radius: 7px;
   background: var(--surface-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--fg-faint);
@@ -108,7 +108,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: var(--r-full);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -143,7 +143,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: var(--r-full);
   background: var(--fg);
   color: var(--bg);
   transition:
@@ -153,6 +153,10 @@
 
 .p-composer__send:hover:not(:disabled) {
   background: color-mix(in srgb, var(--fg) 86%, var(--bg));
+}
+
+.p-composer__send:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .p-composer__send.is-stop {
@@ -193,7 +197,7 @@
 
 .p-composer__hint {
   margin: 7px 0 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   text-align: center;
   color: var(--fg-faint);
 }
@@ -205,7 +209,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--r-2);
+  border-radius: var(--r-full);
   color: var(--warn);
   transition: background-color var(--dur-fast) var(--ease);
 }
@@ -237,7 +241,7 @@
   }
 
   .p-composer {
-    border-radius: var(--r-4);
+    border-radius: 24px;
   }
 
   .p-composer__hint {

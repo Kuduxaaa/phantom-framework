@@ -151,7 +151,7 @@ function keep(): void {
           @keydown="onKey"
         >
           <template #leading>
-            <span class="p-sig-row__sev" :style="{ background: `var(--sev-${template.severity}-fill)` }" :title="template.severity" />
+            <span class="p-sig-row__sev" :style="{ background: `var(--sev-${template.severity})` }" :title="template.severity" />
           </template>
           <template v-if="!template.is_active" #trailing>
             <span class="p-sig-row__off">Off</span>
@@ -173,16 +173,13 @@ function keep(): void {
 }
 
 .p-sig-row__off {
-  font-size: var(--t-xs);
+  font-size: 10.5px;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 
-.is-off :deep(.p-nav-row__label) {
-  color: var(--fg-faint);
-}
-
-.is-off .p-sig-row__sev {
-  opacity: 0.5;
+.is-off {
+  opacity: 0.55;
 }
 
 .p-sig-row {
@@ -210,7 +207,7 @@ function keep(): void {
   place-items: center;
   width: 13px;
   height: 13px;
-  border-radius: var(--r-1);
+  border-radius: 3px;
   box-shadow: inset 0 0 0 1px var(--fg-faint);
 }
 

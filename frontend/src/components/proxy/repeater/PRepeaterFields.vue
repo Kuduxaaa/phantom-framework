@@ -128,7 +128,7 @@ function removeHeader(index: number): void {
   align-items: center;
   justify-content: space-between;
   margin: 0 0 6px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -158,7 +158,7 @@ function removeHeader(index: number): void {
   outline: none;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
 }
 
@@ -172,7 +172,7 @@ function removeHeader(index: number): void {
 
 .p-rq-fields__version {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -184,7 +184,7 @@ function removeHeader(index: number): void {
   border: 0;
   border-radius: var(--r-1);
   background: transparent;
-  font-size: var(--t-xs);
+  font-size: 11px;
   letter-spacing: 0;
   text-transform: none;
   color: var(--fg-muted);
@@ -210,13 +210,13 @@ function removeHeader(index: number): void {
 
 .p-rq-fields__empty {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
 .p-rq-fields__error {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
 }
 </style>

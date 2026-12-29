@@ -143,7 +143,7 @@ useArrowNavigation(root, 'button.p-nav-row, button.p-proxy-nav__item')
   margin: 0 -9px 4px -10px;
   padding: 4px 18px 0;
   background: inherit;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--fg);
 }

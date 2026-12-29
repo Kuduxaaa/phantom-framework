@@ -24,8 +24,9 @@ import { t } from '@/i18n'
   display: grid;
   gap: 10px;
   width: 100%;
-  max-width: calc(var(--page-list) + 2 * var(--page-x));
-  padding: var(--page-top) var(--page-x);
+  max-width: calc(var(--page-list) + 96px);
+  margin-inline: auto;
+  padding: var(--page-top) 48px;
   animation: p-wait-in var(--dur-slow) var(--ease-out) 250ms both;
 }
 

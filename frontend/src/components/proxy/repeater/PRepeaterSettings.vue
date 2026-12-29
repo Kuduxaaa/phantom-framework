@@ -123,7 +123,7 @@ function saveNote(): void {
 }
 
 .p-tabset__label {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -135,7 +135,7 @@ function saveNote(): void {
   border: 0;
   border-radius: var(--r-1);
   background: var(--bg-sunken);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
 }
 
@@ -144,7 +144,7 @@ function saveNote(): void {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
 }
 
@@ -155,7 +155,7 @@ function saveNote(): void {
 }
 
 .p-tabset__row small {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
@@ -172,7 +172,7 @@ function saveNote(): void {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
@@ -185,7 +185,7 @@ function saveNote(): void {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font: inherit;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
@@ -201,7 +201,7 @@ function saveNote(): void {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--fg);
+  background: var(--accent);
 }
 </style>
 

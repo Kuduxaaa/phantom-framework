@@ -58,11 +58,8 @@ const pulse = useWorkspacePulse()
 
         <div v-if="tab === 'overview'" class="p-workspace__body">
           <PWorkspaceFigures :workspace="workspace.current" :requests="pulse.requests.value" :hosts="pulse.hosts.value.length" />
-          <PWorkspaceFirst>
-            <template #aside>
-              <PWorkspaceTraffic v-if="pulse.topHosts.value.length > 1" :hosts="pulse.topHosts.value" :loading="pulse.loading.value" />
-            </template>
-          </PWorkspaceFirst>
+          <PWorkspaceFirst />
+          <PWorkspaceTraffic v-if="pulse.topHosts.value.length > 1" :hosts="pulse.topHosts.value" :loading="pulse.loading.value" />
         </div>
 
         <PWorkspaceScope v-else-if="tab === 'scope'" :workspace="workspace.current" />
@@ -97,20 +94,20 @@ const pulse = useWorkspacePulse()
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: var(--page-top) var(--page-x) 64px;
+  padding: var(--page-top) 48px 64px;
 }
 
 .p-workspace > * {
   width: 100%;
-  max-width: var(--page-list);
+  max-width: var(--page-text);
+  margin-inline: auto;
 }
 
 .p-workspace__body {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 40px;
   min-width: 0;
-  container-type: inline-size;
 }
 
 .p-workspace-swap-enter-active,

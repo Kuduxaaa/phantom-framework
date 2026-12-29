@@ -48,7 +48,7 @@ function exposed(counts: Record<string, number>): number {
   height: 30px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
   text-align: left;
 }
@@ -71,7 +71,7 @@ function exposed(counts: Record<string, number>): number {
 }
 
 .p-access-list__dot.is-running {
-  background: var(--fg);
+  background: var(--accent);
   animation: p-access-pulse 1.4s ease-in-out infinite;
 }
 
@@ -89,7 +89,7 @@ function exposed(counts: Record<string, number>): number {
 
 .p-access-list__exposed {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--err);
 }
 

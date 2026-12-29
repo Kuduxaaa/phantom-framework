@@ -79,7 +79,7 @@ async function copyCurl(): Promise<void> {
 
 .p-request-preview p {
   margin: 0 0 0 30px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -92,7 +92,7 @@ async function copyCurl(): Promise<void> {
 }
 
 .p-request-preview__bar > button {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 

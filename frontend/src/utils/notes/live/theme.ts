@@ -13,7 +13,7 @@ import type { ResolvedTheme } from '@/utils/theme'
 const noteStyles: Parameters<typeof EditorView.theme>[0] = {
   '&': {
     color:      'var(--fg-muted)',
-    fontSize:   'var(--t-read)',
+    fontSize:   '15px',
     background: 'transparent',
   },
   '&.cm-focused':        { outline: 'none' },
@@ -52,7 +52,7 @@ const noteStyles: Parameters<typeof EditorView.theme>[0] = {
   },
   '.cm-pn-fence': {
     fontFamily: 'var(--font-mono)',
-    fontSize:   'var(--t-base)',
+    fontSize:   '13px',
     background: 'var(--bg-sunken)',
     padding:    '0 14px !important',
     color:      'var(--fg-muted)',
@@ -70,14 +70,14 @@ const noteStyles: Parameters<typeof EditorView.theme>[0] = {
     paddingBottom:           '6px !important',
     boxShadow:               'inset 1px 0 0 var(--line-soft), inset -1px 0 0 var(--line-soft), inset 0 -1px 0 var(--line-soft)',
   },
-  '.cm-pn-fence-mark': { color: 'var(--fg-faint)', fontSize: 'var(--t-sm)' },
+  '.cm-pn-fence-mark': { color: 'var(--fg-faint)', fontSize: '11.5px' },
 
   '.cm-pn-bullet': { display: 'inline-block', width: '1.1em', color: 'var(--fg-faint)' },
   '.cm-pn-task':   {
     position:    'relative',
     top:         '2px',
-    width:       'var(--t-read)',
-    height:      'var(--t-read)',
+    width:       '15px',
+    height:      '15px',
     margin:      '0 8px 0 0',
     accentColor: 'var(--fg-muted)',
     cursor:      'pointer',
@@ -107,5 +107,5 @@ export const noteThemes: Record<ResolvedTheme, ReturnType<typeof EditorView.them
 }
 
 export const sourceTheme = EditorView.theme({
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', fontSize: 'var(--t-base)', lineHeight: '1.7' },
+  '.cm-scroller': { fontFamily: 'var(--font-mono)', fontSize: '13.5px', lineHeight: '1.7' },
 })

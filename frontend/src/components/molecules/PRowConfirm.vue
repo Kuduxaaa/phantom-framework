@@ -50,7 +50,7 @@ onMounted(() => keep.value?.focus())
   border-radius: var(--r-2);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
   animation: p-row-confirm-in var(--dur) var(--ease-out);
 }
@@ -68,7 +68,7 @@ onMounted(() => keep.value?.focus())
   height: 24px;
   padding: 0 9px;
   border-radius: var(--r-1);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-muted);
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);

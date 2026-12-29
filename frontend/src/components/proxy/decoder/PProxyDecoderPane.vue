@@ -85,6 +85,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   flex-direction: column;
   gap: 18px;
   max-width: 980px;
+  margin: 0 auto;
   padding: 24px 28px 80px;
 }
 
@@ -98,7 +99,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 
@@ -129,7 +130,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .p-decoder__head button.is-text {
   padding: 0 10px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
 }
 

@@ -23,8 +23,8 @@ withDefaults(defineProps<Props>(), {
   display: inline-block;
   width: 6px;
   height: 6px;
-  border-radius: var(--r-full);
-  background: var(--fg);
+  border-radius: 999px;
+  background: var(--accent);
   animation: phPulse 1.4s var(--ease) infinite;
 }
 

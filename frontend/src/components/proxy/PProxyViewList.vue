@@ -125,7 +125,7 @@ async function remove(view: SavedView): Promise<void> {
   height: 32px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-muted);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
@@ -167,7 +167,7 @@ async function remove(view: SavedView): Promise<void> {
   outline: none;
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
 }
 </style>

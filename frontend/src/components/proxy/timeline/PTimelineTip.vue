@@ -37,7 +37,7 @@ defineProps<Props>()
   border-radius: var(--r-2);
   background: var(--floating);
   box-shadow: var(--shadow-floating);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
   pointer-events: none;
 }
@@ -56,7 +56,7 @@ defineProps<Props>()
 }
 
 .p-timeline-tip__time {
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }

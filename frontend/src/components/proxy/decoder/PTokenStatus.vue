@@ -79,8 +79,8 @@ const text = computed<string>(() => {
   gap: 8px;
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--r-1);
-  font-size: var(--t-base);
+  border-radius: 999px;
+  font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -103,8 +103,8 @@ const text = computed<string>(() => {
 }
 
 .p-tstatus__pill.is-not-yet {
-  color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--sev-medium);
+  background: color-mix(in srgb, var(--sev-medium) 12%, transparent);
 }
 
 .p-tstatus__pill.is-no-expiry {
@@ -116,7 +116,7 @@ const text = computed<string>(() => {
   padding: 4px 10px;
   border-radius: var(--r-2);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -138,7 +138,7 @@ const text = computed<string>(() => {
 .p-tstatus__notes li {
   padding: 8px 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--fg-subtle);
   background: var(--surface-3);

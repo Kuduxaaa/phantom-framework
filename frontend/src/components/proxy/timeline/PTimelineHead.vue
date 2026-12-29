@@ -52,13 +52,13 @@ const emit = defineEmits<{ zoom: []; reset: [] }>()
 
 .p-timeline-head__title {
   font-family: var(--font-display);
-  font-size: var(--t-lg);
+  font-size: 15px;
   font-weight: 500;
 }
 
 .p-timeline-head__sub {
   margin-top: 3px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -67,7 +67,7 @@ const emit = defineEmits<{ zoom: []; reset: [] }>()
   display: flex;
   gap: 14px;
   margin-top: 3px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 
@@ -93,7 +93,7 @@ const emit = defineEmits<{ zoom: []; reset: [] }>()
 
 .p-timeline-head__legend .is-lat {
   border-radius: 50%;
-  background: var(--fg);
+  background: var(--accent);
 }
 
 .p-timeline-head__actions {

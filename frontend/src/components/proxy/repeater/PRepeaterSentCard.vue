@@ -39,7 +39,7 @@ const emit = defineEmits<{ restore: []; back: [] }>()
   min-height: 45px;
   padding: 8px 10px 8px 14px;
   border-top: 1px solid var(--line-soft);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -54,7 +54,7 @@ const emit = defineEmits<{ restore: []; back: [] }>()
 .p-sent__foot button {
   height: 26px;
   padding: 0 9px;
-  border-radius: var(--r-2);
+  border-radius: 6px;
   font-weight: 500;
   white-space: nowrap;
   color: var(--fg-subtle);

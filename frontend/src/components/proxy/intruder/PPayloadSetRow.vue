@@ -129,14 +129,14 @@ function patchSource(field: string, value: string | number): void {
 
 .p-set__label {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-set__count {
   margin-right: auto;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 
@@ -150,14 +150,14 @@ function patchSource(field: string, value: string | number): void {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.6;
   color: var(--fg);
 }
 
 .p-set__note {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--warn);
 }
 
@@ -177,7 +177,7 @@ function patchSource(field: string, value: string | number): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 
@@ -190,7 +190,7 @@ function patchSource(field: string, value: string | number): void {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
 }
 </style>

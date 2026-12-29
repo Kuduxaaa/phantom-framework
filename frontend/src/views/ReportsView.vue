@@ -137,7 +137,7 @@ onUnmounted(() => void reports.open(null))
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 </style>

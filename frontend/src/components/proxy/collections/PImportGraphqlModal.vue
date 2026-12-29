@@ -129,17 +129,17 @@ async function submit(): Promise<void> {
 }
 
 .p-gqimp__drop.is-dragging {
-  box-shadow: inset 0 0 0 1px var(--fg);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .p-gqimp__drop strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-gqimp__drop span {
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-gqimp__field {
@@ -149,7 +149,7 @@ async function submit(): Promise<void> {
 }
 
 .p-gqimp__field label {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -161,7 +161,7 @@ async function submit(): Promise<void> {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   color: var(--fg);
-  font-size: var(--t-base);
+  font-size: 12.5px;
 }
 
 .p-gqimp__field input:focus {
@@ -184,7 +184,7 @@ async function submit(): Promise<void> {
   margin: 10px 0 0;
   padding: 10px 12px;
   border-radius: var(--r-3);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--err);
   background: color-mix(in srgb, var(--err) 9%, transparent);
@@ -192,7 +192,7 @@ async function submit(): Promise<void> {
 
 .p-gqimp__count {
   margin: 10px 0 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-subtle);
 }
@@ -210,7 +210,7 @@ async function submit(): Promise<void> {
 .p-gqimp__rows li {
   padding: 6px 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -223,7 +223,7 @@ async function submit(): Promise<void> {
 
 .p-gqimp__more {
   margin: 4px 0 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 </style>

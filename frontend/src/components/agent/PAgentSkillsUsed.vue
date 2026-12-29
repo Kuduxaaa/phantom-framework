@@ -125,7 +125,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   padding: 0 8px;
   border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--fg-muted);
   white-space: nowrap;
@@ -144,7 +144,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 .p-skills-used__pop h3 {
   margin: 6px 8px;
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -175,7 +175,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .p-skills-used__id {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg);
   overflow-wrap: anywhere;
@@ -187,7 +187,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 
 .p-skills-used__parts {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 </style>

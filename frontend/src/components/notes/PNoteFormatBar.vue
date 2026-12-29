@@ -73,7 +73,7 @@ const BLOCK: Action[] = [
   height: 28px;
   padding: 0 7px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-muted);
   transition:
@@ -90,7 +90,7 @@ const BLOCK: Action[] = [
 .p-format .is-italic { font-style: italic; font-family: Georgia, serif; }
 .p-format .is-strike { text-decoration: line-through; }
 .p-format .is-code,
-.p-format .is-link { font-family: var(--font-mono); font-size: var(--t-sm); }
+.p-format .is-link { font-family: var(--font-mono); font-size: 11.5px; }
 
 .p-format__sep {
   width: 1px;

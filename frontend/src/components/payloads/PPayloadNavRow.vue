@@ -137,12 +137,12 @@ function onKey(event: KeyboardEvent): void {
   outline: none;
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
 }
 
 .p-payrow-count {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }

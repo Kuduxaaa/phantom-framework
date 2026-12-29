@@ -70,7 +70,7 @@ watch(() => [props.file.id, props.file.version], () => void load(), { immediate:
 .p-file-hex__note {
   margin: 0;
   padding: 0 4px 8px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -82,7 +82,7 @@ watch(() => [props.file.id, props.file.version], () => void load(), { immediate:
   border-radius: var(--r-3);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.65;
 }
 

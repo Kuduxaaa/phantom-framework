@@ -10,7 +10,6 @@ import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PToggle from '@/components/atoms/PToggle.vue'
-import PPageHead from '@/components/molecules/PPageHead.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -58,9 +57,13 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
 
 <template>
   <div class="p-wfh">
-    <PPageHead title="Workflows" hint="Jobs that run on a schedule or when something happens.">
-      <PButton variant="secondary" @click="emit('blank')">Build it yourself</PButton>
-    </PPageHead>
+    <header>
+      <div>
+        <h1>Workflows</h1>
+        <PButton variant="secondary" size="md" @click="emit('blank')">Build it yourself</PButton>
+      </div>
+      <p>Small jobs Phantom does for you. Say what you need, and it goes through the steps by itself.</p>
+    </header>
 
     <PWorkflowDescribe @sent="emit('described')" />
 
@@ -107,31 +110,56 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: var(--page-top) var(--page-x) 80px;
+  padding: var(--page-top) 40px 80px;
 }
 
 .p-wfh > * {
   max-width: var(--page-text);
+  margin-inline: auto;
+}
+
+.p-wfh header > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+}
+
+.p-wfh h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--title);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.p-wfh header p {
+  max-width: 560px;
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--fg-subtle);
 }
 
 .p-wfh section {
-  margin-top: 28px;
+  margin-top: 40px;
 }
 
 .p-wfh section + section {
-  margin-top: 28px;
+  margin-top: 48px;
 }
 
 .p-wfh h2 {
   margin: 0 0 8px;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
 }
 
 .p-wfh ul {
   display: flex;
   flex-direction: column;
-  margin: 0 -12px;
+  margin: 0 -14px;
   padding: 0;
   list-style: none;
 }
@@ -142,7 +170,7 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
   align-items: center;
   gap: 20px;
   width: 100%;
-  padding: 8px 12px;
+  padding: 12px 14px;
   border-radius: var(--r-3);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
@@ -157,7 +185,7 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   text-align: left;
 }
 
@@ -174,15 +202,15 @@ button.p-wfh__hit::after {
 }
 
 .p-wfh__hit strong {
-  font-size: var(--t-base);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-wfh__hit > span {
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.5;
-  color: var(--fg-faint);
+  color: var(--fg-subtle);
 }
 
 .p-wfh__hit > .is-broken {

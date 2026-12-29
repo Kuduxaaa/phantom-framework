@@ -148,10 +148,16 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()))
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 32px 24px;
+  transition: opacity var(--dur) var(--ease);
 }
 
-.p-workspace-scope__lists.is-off:not(:focus-within, :hover) {
-  --fg: var(--fg-muted);
+.p-workspace-scope__lists.is-off {
+  opacity: 0.6;
+}
+
+.p-workspace-scope__lists.is-off:focus-within,
+.p-workspace-scope__lists.is-off:hover {
+  opacity: 1;
 }
 
 @media (max-width: 899.98px) {

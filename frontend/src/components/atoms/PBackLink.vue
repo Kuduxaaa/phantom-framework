@@ -24,7 +24,7 @@ defineProps<Props>()
   align-self: flex-start;
   gap: 5px;
   margin-left: -4px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
   text-decoration: none;
   transition: color var(--dur-fast) var(--ease);

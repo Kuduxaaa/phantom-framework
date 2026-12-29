@@ -33,7 +33,7 @@ interface Tile {
 function without(name: string): string {
   const step = props.run.steps.find((item) => item.name === name)
 
-  return !step ? 'Not in this run' : step.state === 'waiting' || step.state === 'running' ? 'Running' : step.state === 'skipped' ? 'Does not apply' : 'Failed'
+  return !step ? 'Did not ask' : step.state === 'waiting' || step.state === 'running' ? 'Looking' : step.state === 'skipped' ? 'Not a thing here' : 'Left on read'
 }
 
 const tiles = computed<Tile[]>(() => {
@@ -44,9 +44,9 @@ const tiles = computed<Tile[]>(() => {
   const notable = archive?.urls.filter((item) => item.notable).length ?? 0
 
   return [
-    { tab: 'overview', label: 'Issues', value: issues.length, text: serious ? `${serious} medium or higher` : issues.length ? 'Low or info' : 'None found', warn: serious > 0 },
+    { tab: 'overview', label: 'Issues', value: issues.length, text: serious ? `${serious} medium or higher` : issues.length ? 'Nothing scary' : 'Suspiciously tidy', warn: serious > 0 },
     { tab: 'names', label: 'Subdomains', value: subdomains?.total ?? null, text: subdomains ? `${live} live` : without('subdomains') },
-    { tab: 'overview', label: 'Open ports', value: ports?.open.length ?? null, text: ports ? (ports.checked === 1 ? 'the one you named' : `of ${ports.checked} tried`) : without('ports') },
+    { tab: 'overview', label: 'Open ports', value: ports?.open.length ?? null, text: ports ? (ports.checked === 1 ? 'only the one you named' : `out of ${ports.checked} we tried`) : without('ports') },
     { tab: 'archive', label: 'Old addresses', value: archive?.total ?? null, text: archive ? `${notable} worth a look` : without('archive') },
   ]
 })
@@ -66,15 +66,19 @@ const tiles = computed<Tile[]>(() => {
 .p-rglance {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-inline: -12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
 }
 
 .p-rglance button {
-  padding: 8px 12px;
-  border-radius: var(--r-3);
+  padding: 20px 24px;
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-rglance button + button {
+  border-left: 1px solid var(--line);
 }
 
 .p-rglance button:hover:not(:disabled) {
@@ -86,7 +90,9 @@ const tiles = computed<Tile[]>(() => {
 }
 
 .p-rglance button:focus-visible {
-  outline-offset: -2px;
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+  border-radius: var(--r-4);
 }
 
 .p-rglance :is(span, strong, small) {
@@ -94,13 +100,13 @@ const tiles = computed<Tile[]>(() => {
 }
 
 .p-rglance span {
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 
 .p-rglance strong {
-  margin: 4px 0 0;
-  font-size: var(--t-3xl);
+  margin: 8px 0 2px;
+  font-size: 30px;
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -112,7 +118,7 @@ const tiles = computed<Tile[]>(() => {
 }
 
 .p-rglance small {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -123,6 +129,18 @@ const tiles = computed<Tile[]>(() => {
 @container (max-width: 720px) {
   .p-rglance {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .p-rglance button {
+    padding: 16px;
+  }
+
+  .p-rglance button:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .p-rglance button:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
   }
 }
 </style>

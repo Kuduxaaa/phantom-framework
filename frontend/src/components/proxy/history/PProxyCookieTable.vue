@@ -45,7 +45,7 @@ defineProps<Props>()
   padding: 7px 8px;
   border-radius: var(--r-1);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-muted);
 }
 
@@ -55,7 +55,7 @@ defineProps<Props>()
 
 .p-detail__crow.is-head {
   font-family: var(--font-sans);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }

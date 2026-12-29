@@ -90,7 +90,7 @@ const figures = computed(() => [
 
 .p-harprev__from {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -102,7 +102,7 @@ const figures = computed(() => [
 }
 
 .p-harprev__figures dt {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -110,7 +110,7 @@ const figures = computed(() => [
 .p-harprev__figures dd {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: var(--t-2xl);
+  font-size: 20px;
   font-weight: 600;
   color: var(--fg);
 }
@@ -119,20 +119,20 @@ const figures = computed(() => [
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--r-3);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--fg-subtle);
   background: var(--surface-3);
 }
 
 .p-harprev__note.is-warn {
-  color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  color: var(--sev-medium);
+  background: color-mix(in srgb, var(--sev-medium) 9%, transparent);
 }
 
 .p-harprev__block h3 {
   margin: 0 0 8px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -154,7 +154,7 @@ const figures = computed(() => [
   align-items: center;
   gap: 10px;
   min-height: 26px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
@@ -171,13 +171,13 @@ const figures = computed(() => [
 .p-harprev__hosts span,
 .p-harprev__url {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-harprev b,
 .p-harprev__status {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-subtle);
 }
@@ -197,7 +197,7 @@ const figures = computed(() => [
   width: 52px;
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
 }
 
 @media (max-width: 639.98px) {

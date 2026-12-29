@@ -72,7 +72,7 @@ async function enable(): Promise<void> {
 }
 
 .p-tls-global__text strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -82,7 +82,7 @@ async function enable(): Promise<void> {
 }
 
 .p-tls-global__text span {
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -100,7 +100,7 @@ async function enable(): Promise<void> {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
   color: var(--fg-muted);

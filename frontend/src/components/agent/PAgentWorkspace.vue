@@ -167,7 +167,7 @@ defineExpose({ focus: () => composer.value?.focus() })
   justify-content: center;
   gap: 10px;
   margin: 0 0 18px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 

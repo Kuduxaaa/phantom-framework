@@ -29,7 +29,7 @@
 }
 
 .p-scan-tree li.is-at {
-  background: var(--active);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 80%);
 }
 
 .p-scan-tree__guide {
@@ -66,7 +66,7 @@
   min-width: 0;
   height: 100%;
   padding-right: 10px;
-  font-size: var(--t-base);
+  font-size: 13px;
   text-align: left;
   color: var(--fg-muted);
 }
@@ -124,8 +124,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
-  color: var(--ok);
+  font-size: 11.5px;
+  color: var(--sev-low);
 }
 
 .p-scan-tree__name em {
@@ -139,7 +139,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--note);
+  background: var(--sev-info);
 }
 
 .p-scan-tree__name em i.is-testing {
@@ -147,18 +147,18 @@
 }
 
 .p-scan-tree__name em i.is-confirmed {
-  background: var(--err);
+  background: var(--accent);
 }
 
 .p-scan-tree__name em i.is-settled {
-  background: var(--fg-faint);
+  background: var(--fg-disabled);
 }
 
 .p-scan-tree__name b {
   flex-shrink: 0;
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -178,14 +178,14 @@
 .p-scan-tree p {
   margin: 0;
   padding: 12px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
 @keyframes p-scan-tree-in {
   from {
     opacity: 0;
-    background: var(--active);
+    background: var(--accent-soft);
     transform: translateX(-6px);
   }
 }

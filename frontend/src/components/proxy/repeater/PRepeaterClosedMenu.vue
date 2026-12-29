@@ -79,14 +79,14 @@ function label(id: number): string {
 
 <style scoped>
 .p-closed__label {
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   color: var(--fg-faint);
 }
 
 .p-closed__empty {
   padding: 10px 8px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -102,11 +102,11 @@ function label(id: number): string {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-closed__when {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 </style>

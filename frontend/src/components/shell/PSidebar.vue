@@ -191,7 +191,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   <aside
     class="p-side"
     :class="{ 'is-folded': folded, 'is-dragging': sidebar.dragging.value, 'is-drawer': narrow }"
-    :style="narrow ? undefined : { width: folded ? '48px' : `${sidebar.width.value}px` }"
+    :style="narrow ? undefined : { width: folded ? '52px' : `${sidebar.width.value}px` }"
     :aria-label="t('shell.sidebar.label')"
   >
     <PSidebarStrip v-if="folded" :signals="signals" @unfold="sidebar.toggle()" @start="startNew" />
@@ -214,7 +214,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
           <PIcon name="compose" :size="16" />
           <span class="p-side__label">{{ t('agent.sidebar.newConversation') }}</span>
         </button>
-        <button type="button" class="p-side__row is-last" @click="startScan">
+        <button type="button" class="p-side__row" @click="startScan">
           <PIcon name="play" :size="16" />
           <span class="p-side__label">{{ t('shell.sidebar.newScan') }}</span>
         </button>
@@ -330,12 +330,18 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 }
 
 .p-side > :deep(.p-resize-handle)::after {
-  top: 24px;
-  bottom: 24px;
+  top: 28px;
+  bottom: 28px;
 }
 
 .p-side > :deep(.p-resize-handle) {
-  right: -12px;
+  right: -14px;
+}
+
+@media (max-width: 1366px) {
+  .p-side > :deep(.p-resize-handle) {
+    right: -12px;
+  }
 }
 
 .p-side__full {
@@ -350,27 +356,27 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 10px 8px 10px 8px;
+  padding: 12px 8px 8px 10px;
 }
 
 .p-side__body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 8px 16px;
+  padding: 0 8px 16px 10px;
 }
 
 .p-side__row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  height: var(--nav-row);
-  padding: 0 8px;
-  border-radius: var(--r-2);
-  font-size: var(--t-base);
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-3);
+  font-size: 14px;
   text-align: left;
-  color: var(--fg-muted);
+  color: var(--fg);
   transition:
     background-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease);
@@ -378,23 +384,13 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 
 .p-side__row > svg {
   flex-shrink: 0;
-  color: var(--fg-faint);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.p-side__row:hover > svg:first-child,
-.p-side__row.is-active > svg:first-child {
-  color: var(--fg);
-}
-
-.p-side__row.is-last {
-  margin-bottom: 12px;
+  color: var(--fg-muted);
 }
 
 .p-side__gear {
   position: relative;
   display: inline-flex;
-  color: var(--fg-faint);
+  color: var(--fg-muted);
 }
 
 .p-side__row:hover {
@@ -435,10 +431,10 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 
 .p-side__twist {
   position: absolute;
-  top: calc((var(--nav-row) - 22px) / 2);
+  top: 6px;
   right: 4px;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
   border-radius: var(--r-1);
@@ -460,7 +456,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 
 .p-side__sub {
   position: relative;
-  padding: 1px 0 4px 24px;
+  padding: 2px 0 4px 26px;
 }
 
 .p-side__sub::before {
@@ -468,13 +464,15 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   position: absolute;
   top: 4px;
   bottom: 6px;
-  left: 15.5px;
+  left: 17.5px;
   width: 1px;
   background: var(--line-strong);
 }
 
 .p-side__sub .p-side__row {
-  height: calc(var(--nav-row) - 2px);
+  height: 32px;
+  font-size: 13.5px;
+  color: var(--fg-subtle);
 }
 
 .p-side__sub .p-side__row:hover,
@@ -482,11 +480,17 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   color: var(--fg);
 }
 
+.p-side__section {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fg-faint);
+}
+
 .p-side__signal {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
@@ -502,7 +506,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 
 .p-side__foot {
   flex-shrink: 0;
-  padding: 8px;
+  padding: 8px 8px 12px 10px;
 }
 
 .p-side__capture > svg {
@@ -532,8 +536,8 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 
 .p-side__tool {
   position: relative;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   display: grid;
   place-items: center;

@@ -144,7 +144,7 @@ async function scan(): Promise<void> {
 
 .p-rnames__note {
   margin: 0 0 12px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -152,14 +152,14 @@ async function scan(): Promise<void> {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .p-rnames th {
   height: 32px;
   padding: 0 12px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   text-align: left;
   color: var(--fg-faint);
@@ -201,7 +201,7 @@ async function scan(): Promise<void> {
 }
 
 .p-rnames small {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 

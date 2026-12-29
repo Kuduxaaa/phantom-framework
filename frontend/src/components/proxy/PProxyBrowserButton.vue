@@ -103,7 +103,7 @@ onMounted(refresh)
 
 .p-browser-btn__hint {
   margin: 4px 8px 6px;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 </style>

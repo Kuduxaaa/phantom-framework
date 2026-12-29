@@ -58,7 +58,7 @@ const comparer = useComparerStore()
   border-radius: var(--r-3);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--t-base);
+  font-size: 12.5px;
 }
 
 .p-compare__slot.is-empty {
@@ -74,9 +74,9 @@ const comparer = useComparerStore()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: 6px;
   background: var(--surface-3);
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -84,7 +84,7 @@ const comparer = useComparerStore()
 .p-compare__slot .tok-method,
 .p-compare__slot .tok-status {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
 }
 
 .p-compare__url {
@@ -94,7 +94,7 @@ const comparer = useComparerStore()
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
 }
 
@@ -105,7 +105,7 @@ const comparer = useComparerStore()
 
 .p-compare__gone {
   flex-shrink: 0;
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--warn);
 }
 
@@ -120,7 +120,7 @@ const comparer = useComparerStore()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: 6px;
   color: var(--fg-faint);
   transition:
     color var(--dur-fast) var(--ease),
@@ -137,7 +137,7 @@ const comparer = useComparerStore()
   height: 40px;
   border-radius: var(--r-3);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--t-lg);
+  font-size: 16px;
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),

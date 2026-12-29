@@ -115,7 +115,7 @@ function openFinding(id: number): void {
 }
 
 .p-tag-sections__link {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease);

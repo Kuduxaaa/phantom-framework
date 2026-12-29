@@ -35,7 +35,7 @@ const emit = defineEmits<{
 
 .p-tagrow__confirm span {
   flex: 1;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.45;
   color: var(--fg-subtle);
 }
@@ -44,7 +44,7 @@ const emit = defineEmits<{
   height: 26px;
   padding: 0 10px;
   border-radius: var(--r-1);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-muted);
 }

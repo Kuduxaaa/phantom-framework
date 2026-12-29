@@ -170,7 +170,7 @@ function write(): void {
 
 .p-finding-actions__confirm {
   flex: 1;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
@@ -178,7 +178,7 @@ function write(): void {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);

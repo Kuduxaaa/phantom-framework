@@ -104,7 +104,7 @@ const facts = computed<string>(() => {
 .p-sig-hero h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--t-3xl);
+  font-size: 24px;
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -116,7 +116,7 @@ const facts = computed<string>(() => {
   flex-wrap: wrap;
   gap: 10px;
   margin: 8px 0 0;
-  font-size: var(--t-md);
+  font-size: 14px;
   color: var(--fg-subtle);
 }
 
@@ -148,14 +148,14 @@ const facts = computed<string>(() => {
   align-items: center;
   gap: 8px;
   margin-right: 6px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
   cursor: pointer;
 }
 
 .p-sig-hero__confirm {
   max-width: 260px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.45;
   color: var(--fg-subtle);
 }
@@ -164,7 +164,7 @@ const facts = computed<string>(() => {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);

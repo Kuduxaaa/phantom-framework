@@ -140,15 +140,7 @@ async function rename(): Promise<void> {
   flex-wrap: wrap;
   gap: 6px 14px;
   margin: 0;
-  font-size: var(--t-md);
+  font-size: 14px;
   color: var(--fg-subtle);
-}
-
-@media (max-width: 639.98px) {
-  .p-payhead {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
 }
 </style>

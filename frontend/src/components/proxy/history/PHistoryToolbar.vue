@@ -129,9 +129,9 @@ defineExpose({ focusSearch })
   flex-shrink: 0;
   height: 26px;
   padding: 0 8px 0 10px;
-  border-radius: var(--r-1);
+  border-radius: var(--r-full);
   background: var(--active);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
@@ -139,7 +139,7 @@ defineExpose({ focusSearch })
   height: 28px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
@@ -160,7 +160,7 @@ defineExpose({ focusSearch })
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
@@ -175,7 +175,7 @@ defineExpose({ focusSearch })
 }
 
 .p-history__count {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
   white-space: nowrap;
   margin-right: 8px;

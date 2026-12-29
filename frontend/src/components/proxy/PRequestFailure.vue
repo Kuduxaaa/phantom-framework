@@ -55,13 +55,13 @@ const covered = computed<string | null>(() => (props.host && tls.settings ? cove
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
 }
 
 .p-failure.is-note {
   flex: none;
   padding: 9px 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hair);
 }
 
 .p-failure__line {
@@ -104,7 +104,7 @@ const covered = computed<string | null>(() => (props.host && tls.settings ? cove
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--line-strong);

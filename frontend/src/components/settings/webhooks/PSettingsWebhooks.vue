@@ -147,7 +147,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
 
 .p-webhooks__empty {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -157,19 +157,19 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
   gap: 8px;
   padding: 12px 14px;
   border-radius: var(--r-3);
-  background: var(--surface-2);
+  background: var(--surface-1);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .p-webhooks__secret p {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
 .p-webhooks__secret code {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   word-break: break-all;
   color: var(--fg);
 }
@@ -194,7 +194,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
   gap: 6px;
   padding: 12px 14px;
   border-radius: var(--r-3);
-  background: var(--surface-2);
+  background: var(--surface-1);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -214,7 +214,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
 }
 
 .p-webhooks__row strong {
-  font-size: var(--t-base);
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -222,27 +222,27 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
 .p-webhooks__tag {
   padding: 1px 7px;
   border-radius: var(--r-1);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-muted);
   background: var(--hover);
 }
 
 .p-webhooks__counts {
   flex: 1;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
 .p-webhooks__counts em {
   font-style: normal;
-  color: var(--err);
+  color: var(--danger-text, var(--fg));
 }
 
 .p-webhooks__url,
 .p-webhooks__events {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-muted);
   word-break: break-all;
 }

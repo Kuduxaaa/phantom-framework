@@ -47,8 +47,8 @@ const fieldLabel = useFieldLabel()
   color: var(--fg);
   border: 1px solid var(--field-line);
   border-radius: var(--r-2);
-  padding: 0 11px;
-  font-size: var(--t-base);
+  padding: 0 12px;
+  font-size: var(--t-md);
   outline: none;
   transition:
     background-color var(--dur-fast) var(--ease),
@@ -56,11 +56,12 @@ const fieldLabel = useFieldLabel()
 }
 
 .p-input--sm {
-  height: var(--ctl-sm);
+  height: 28px;
+  font-size: var(--t-sm);
 }
 
 .p-input--md {
-  height: var(--ctl);
+  height: 36px;
 }
 
 .p-input.is-mono {
@@ -76,7 +77,8 @@ const fieldLabel = useFieldLabel()
 }
 
 .p-input:focus {
-  box-shadow: 0 0 0 1px var(--focus);
+  box-shadow:
+    0 0 0 1px var(--focus);
   border-color: var(--focus);
 }
 

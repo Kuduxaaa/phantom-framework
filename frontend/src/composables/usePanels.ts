@@ -17,7 +17,7 @@ let agent: Resizable | null = null
  * conversations.
  */
 export function useSidebarPanel(): Resizable {
-  sidebar ??= useResizable('sidebar', { initial: 240, min: 208, max: 420, collapsible: true })
+  sidebar ??= useResizable('sidebar', { initial: 260, min: 220, max: 420, collapsible: true })
 
   return sidebar
 }

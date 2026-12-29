@@ -54,8 +54,8 @@ const model = defineModel<T>({ required: true })
 .p-segmented button {
   height: 26px;
   padding: 0 10px;
-  border-radius: var(--r-2);
-  font-size: var(--t-base);
+  border-radius: 6px;
+  font-size: 13px;
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),

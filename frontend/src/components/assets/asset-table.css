@@ -23,13 +23,9 @@
   height: 36px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
-}
-
-.p-asset-table__span {
-  display: contents;
 }
 
 .p-asset-table__site {
@@ -42,7 +38,7 @@
   padding: 0 12px;
   border-radius: var(--r-3);
   text-align: left;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
   transition: background-color var(--dur-fast) var(--ease);
@@ -54,7 +50,7 @@
 
 .p-asset-table__site strong {
   overflow: hidden;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
   text-overflow: ellipsis;
@@ -79,7 +75,7 @@
   width: 100%;
   border-radius: var(--r-3);
   text-align: left;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -102,7 +98,7 @@
   background: transparent;
   border-radius: var(--r-3);
   text-align: left;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease);
@@ -135,7 +131,7 @@
 
 .p-asset-table__type {
   display: block;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 
@@ -154,12 +150,12 @@
 }
 
 .p-asset-table__value strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 400;
 }
 
 .p-asset-table__value small {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -182,7 +178,7 @@
 
 .p-asset-table__faint {
   overflow: hidden;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
   text-overflow: ellipsis;
   white-space: nowrap;

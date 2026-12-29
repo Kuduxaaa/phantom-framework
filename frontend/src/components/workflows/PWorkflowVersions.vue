@@ -71,7 +71,7 @@ function triggers(item: WorkflowVersion): string {
   align-items: center;
   gap: 10px;
   min-height: 32px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
@@ -87,7 +87,7 @@ function triggers(item: WorkflowVersion): string {
 }
 
 .p-wfv em {
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-style: normal;
   color: var(--fg);
 }

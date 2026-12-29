@@ -34,14 +34,14 @@ function said(run: AutopilotRun): string {
 </script>
 
 <template>
-  <ul class="p-runs p-apcards">
+  <ul class="p-apcards">
     <li v-for="run in runs" :key="run.id">
       <button type="button" @click="emit('open', run.id)">
         <span class="p-apcards__mark" :class="{ 'is-bad': run.status === 'failed' }">
           <PRunningPulse v-if="run.status === 'running'" />
           <i v-else aria-hidden="true" />
         </span>
-        <strong class="p-wire">{{ run.target_identifier ?? `Target #${run.target_id}` }}</strong>
+        <strong>{{ run.target_identifier ?? `Target #${run.target_id}` }}</strong>
         <small>{{ said(run) }}</small>
         <span class="p-apcards__facts">
           <span v-if="run.goal" class="p-apcards__goal">{{ run.goal }}</span>
@@ -54,6 +54,38 @@ function said(run: AutopilotRun): string {
 </template>
 
 <style scoped>
+.p-apcards {
+  container-type: inline-size;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  list-style: none;
+}
+
+.p-apcards button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: calc(var(--r-4) - 6px);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-apcards button:hover {
+  background: var(--hover);
+}
+
+.p-apcards button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 .p-apcards__mark {
   display: grid;
   flex-shrink: 0;
@@ -87,7 +119,7 @@ function said(run: AutopilotRun): string {
 
 .p-apcards small {
   flex-shrink: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -98,7 +130,7 @@ function said(run: AutopilotRun): string {
   align-items: center;
   justify-content: flex-end;
   gap: 18px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 

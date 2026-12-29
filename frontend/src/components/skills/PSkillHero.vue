@@ -115,14 +115,14 @@ const facts = computed<string>(() => [
 
 .p-skill-hero__summary {
   margin: 8px 0 0;
-  font-size: var(--t-lg);
+  font-size: 15px;
   line-height: 1.6;
   color: var(--fg-muted);
 }
 
 .p-skill-hero__meta {
   margin: 10px 0 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -138,19 +138,19 @@ const facts = computed<string>(() => [
   align-items: center;
   gap: 8px;
   margin-right: 6px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
   cursor: pointer;
 }
 
 .p-skill-hero__on small {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
 .p-skill-hero__confirm {
   max-width: 300px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.45;
   color: var(--fg-subtle);
 }
@@ -159,7 +159,7 @@ const facts = computed<string>(() => [
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);
@@ -167,7 +167,7 @@ const facts = computed<string>(() => [
 
 .p-skill-hero__note {
   margin: -10px 0 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--warn);
 }
 

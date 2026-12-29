@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   justify-content: space-between;
   padding: 14px 16px 8px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }

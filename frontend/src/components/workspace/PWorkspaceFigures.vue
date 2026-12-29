@@ -2,7 +2,7 @@
 /**
  * The workspace in four figures: findings, targets, captured requests and
  * scans, each with the one thing worth knowing about it, and each a way
- * into its page. They share one row and no frame: the page is theirs.
+ * into its page.
  */
 
 import { computed } from 'vue'
@@ -51,10 +51,11 @@ const figures = computed<Figure[]>(() => [
 </script>
 
 <template>
-  <section class="p-figures" aria-label="Workspace overview">
+  <section class="p-figures p-group" aria-label="Workspace overview">
     <button v-for="figure in figures" :key="figure.label" type="button" @click="router.push(figure.to)">
       <span class="p-figures__label">{{ figure.label }}</span>
-      <span class="p-figures__value"><strong>{{ figure.value.toLocaleString() }}</strong><small v-if="figure.note">{{ figure.note }}</small></span>
+      <strong>{{ figure.value.toLocaleString() }}</strong>
+      <span class="p-figures__note">{{ figure.note }}</span>
     </button>
   </section>
 </template>
@@ -63,18 +64,22 @@ const figures = computed<Figure[]>(() => [
 .p-figures {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-inline: -12px;
+  overflow: hidden;
 }
 
 .p-figures button {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
-  padding: 8px 12px;
-  border-radius: var(--r-3);
+  padding: 18px 20px;
+  border-top: 0;
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-figures button + button {
+  border-left: 1px solid var(--line-soft);
 }
 
 .p-figures button:hover {
@@ -86,38 +91,37 @@ const figures = computed<Figure[]>(() => [
 }
 
 .p-figures__label {
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 
-.p-figures__value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 10px;
-  min-width: 0;
-}
-
 .p-figures strong {
-  font-size: var(--t-3xl);
+  margin-top: 8px;
+  font-size: 28px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
-.p-figures small {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--t-base);
+.p-figures__note {
+  min-height: 20px;
+  margin-top: 6px;
+  font-size: 13px;
   color: var(--fg-faint);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (max-width: 899.98px) {
   .p-figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .p-figures button:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .p-figures button:nth-child(n + 3) {
+    border-top: 1px solid var(--line-soft);
   }
 }
 </style>

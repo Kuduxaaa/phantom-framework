@@ -100,7 +100,7 @@ function confirm(): void {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  font-size: var(--t-base);
+  font-size: 13px;
 }
 
 .p-export-review__lead {
@@ -124,7 +124,7 @@ function confirm(): void {
   padding: 2px 8px;
   border-radius: var(--r-1);
   background: var(--bg-sunken);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-export-review__kinds code {
@@ -134,7 +134,7 @@ function confirm(): void {
 .p-export-review__items {
   max-height: 220px;
   overflow: auto;
-  font-size: var(--t-base);
+  font-size: 12.5px;
 }
 
 .p-export-review__items li {
@@ -148,14 +148,14 @@ function confirm(): void {
 
 .p-export-review__note {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
 .p-export-review__ack {
   display: flex;
   gap: 8px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
 }
 

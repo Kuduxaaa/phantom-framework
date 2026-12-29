@@ -240,7 +240,7 @@ async function normalize(options: { trim?: boolean; drop_empty?: boolean; dedupe
 .p-paylist__more {
   margin: 0;
   padding: 8px 0 0 78px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 </style>

@@ -103,7 +103,7 @@ async function run(reveal: boolean): Promise<void> {
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-subtle);
   transition:
@@ -117,13 +117,13 @@ async function run(reveal: boolean): Promise<void> {
 }
 
 .p-wsexport__label {
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   color: var(--fg-faint);
 }
 
 .p-wsexport__hint {
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.45;
   white-space: normal;
   color: var(--fg-faint);

@@ -82,12 +82,12 @@ async function send(): Promise<void> {
 
 .p-scan-session p {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   line-height: 1.5;
 }
 
 .p-scan-session small {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
   overflow-wrap: anywhere;
 }

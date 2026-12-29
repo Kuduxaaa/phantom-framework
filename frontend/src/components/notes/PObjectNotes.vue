@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section v-if="!compact || items.length" class="p-object-notes" aria-label="Notes">
+  <section v-if="!compact || items.length" class="p-object-notes" :class="{ 'is-compact': compact }" aria-label="Notes">
     <header>
       <span>Notes</span>
       <button type="button" @click="create"><PIcon name="plus" :size="13" /> New note</button>
@@ -107,12 +107,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.p-object-notes.is-compact {
+  padding: 0 4px;
+}
+
 .p-object-notes header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -122,10 +126,9 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 5px;
   height: 24px;
-  margin-right: -8px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -139,7 +142,7 @@ onBeforeUnmount(() => {
 
 .p-object-notes__empty {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -147,7 +150,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 0 -8px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -167,7 +170,7 @@ onBeforeUnmount(() => {
 }
 
 .p-object-notes strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -176,7 +179,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 </style>

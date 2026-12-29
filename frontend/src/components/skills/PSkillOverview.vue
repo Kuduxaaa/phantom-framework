@@ -112,7 +112,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 
 .p-skill-ov h2 {
   margin: 0 0 10px;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -129,7 +129,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 
 .p-skill-ov__flags p {
   margin: 0 0 10px;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-muted);
 }
@@ -149,19 +149,19 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 }
 
 .p-skill-ov__flag-at {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
 .p-skill-ov__flags code {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   white-space: pre-wrap;
   color: var(--fg);
 }
 
 .p-skill-ov__warnings li {
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-muted);
 }
@@ -181,7 +181,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
   align-items: baseline;
   gap: 10px;
   padding: 9px 0;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--fg);
   box-shadow: inset 0 -1px 0 var(--line-soft);
@@ -190,13 +190,13 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 .p-skill-ov__checklist li::before {
   content: counter(check);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
 .p-skill-ov__core {
   max-width: 760px;
-  font-size: var(--t-md);
+  font-size: 14px;
   line-height: 1.65;
   color: var(--fg);
 }
@@ -216,7 +216,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
   justify-content: space-between;
   gap: 12px;
   padding: 11px 0;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
   cursor: pointer;
@@ -249,7 +249,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 
 .p-skill-ov__sections summary small {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -257,7 +257,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 .p-skill-ov__section-body {
   max-width: 760px;
   padding: 0 0 16px 16px;
-  font-size: var(--t-md);
+  font-size: 14px;
   line-height: 1.65;
 }
 

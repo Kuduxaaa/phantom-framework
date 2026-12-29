@@ -96,13 +96,13 @@ watch(state.tag, (tag) => {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: var(--page-top) var(--page-x) 64px;
+  padding: 36px 40px 64px;
 }
 
 .p-tag-view > * {
   width: 100%;
-  max-width: var(--page-list);
-  margin: 0;
+  max-width: 1180px;
+  margin: 0 auto;
 }
 
 .p-tag-view__manage {
@@ -123,7 +123,7 @@ watch(state.tag, (tag) => {
 
 .p-tag-view__none {
   margin: 8px 10px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -132,7 +132,7 @@ watch(state.tag, (tag) => {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
 }
 

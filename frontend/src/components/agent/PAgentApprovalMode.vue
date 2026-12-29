@@ -91,13 +91,13 @@ async function choose(on: boolean): Promise<void> {
 }
 
 .p-mode__text strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-mode__text span {
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.4;
   color: var(--fg-faint);
 }

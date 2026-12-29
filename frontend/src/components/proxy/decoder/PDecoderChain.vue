@@ -64,7 +64,7 @@ const { results, last, suggestions, inputBytes } = useDecoderChain()
 }
 
 .p-dchain__input label {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -78,7 +78,7 @@ const { results, last, suggestions, inputBytes } = useDecoderChain()
   resize: vertical;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.6;
   color: var(--fg);
   transition: box-shadow var(--dur-fast) var(--ease);
@@ -100,7 +100,7 @@ const { results, last, suggestions, inputBytes } = useDecoderChain()
   right: 12px;
   bottom: 8px;
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 10.5px;
   color: var(--fg-faint);
 }
 

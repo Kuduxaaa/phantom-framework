@@ -64,7 +64,7 @@ function onInput(event: Event): void {
   resize: none;
   background: var(--bg-sunken);
   font-family: var(--font-sans);
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.6;
   color: var(--fg);
   transition: box-shadow var(--dur-fast) var(--ease);
@@ -84,7 +84,7 @@ function onInput(event: Event): void {
   display: flex;
   justify-content: space-between;
   min-height: 14px;
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 

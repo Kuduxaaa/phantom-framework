@@ -131,7 +131,7 @@ async function submit(): Promise<void> {
   align-items: center;
   gap: 10px;
   margin-bottom: 10px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
@@ -161,17 +161,17 @@ async function submit(): Promise<void> {
 }
 
 .p-harimp__drop.is-dragging {
-  box-shadow: inset 0 0 0 1px var(--fg);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .p-harimp__drop strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-harimp__drop span {
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-harimp__loading {
@@ -188,7 +188,7 @@ async function submit(): Promise<void> {
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--r-3);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--err);
   background: color-mix(in srgb, var(--err) 9%, transparent);
@@ -199,14 +199,14 @@ async function submit(): Promise<void> {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
 }
 
 .p-harimp__option span {
   width: 100%;
   padding-left: 22px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 </style>

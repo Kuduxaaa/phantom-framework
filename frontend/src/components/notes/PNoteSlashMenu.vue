@@ -71,20 +71,20 @@ const emit = defineEmits<{
 }
 
 .p-slash__label {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-slash__hint {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
 .p-slash__empty {
   margin: 0;
   padding: 10px 12px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 

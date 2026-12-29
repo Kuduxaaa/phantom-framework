@@ -189,7 +189,7 @@ function inScope(host: string): boolean {
 
 .p-selection__label {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   color: var(--fg-faint);
   white-space: nowrap;
@@ -203,7 +203,7 @@ function inScope(host: string): boolean {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg);
 }

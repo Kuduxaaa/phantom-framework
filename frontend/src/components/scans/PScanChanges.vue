@@ -140,7 +140,7 @@ function run(action: ComparedAction, issue: ComparedIssue): void {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 
@@ -152,7 +152,7 @@ function run(action: ComparedAction, issue: ComparedIssue): void {
   max-width: 45%;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

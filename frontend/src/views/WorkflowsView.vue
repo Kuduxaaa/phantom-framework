@@ -311,7 +311,7 @@ async function rename(name: string): Promise<void> {
   height: 32px;
   padding: 0 10px 0 6px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg-subtle);
 }
@@ -331,7 +331,7 @@ async function rename(name: string): Promise<void> {
   align-items: center;
   gap: 10px;
   padding: 0 8px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-muted);
 }
 
@@ -358,7 +358,7 @@ async function rename(name: string): Promise<void> {
   outline: none;
   background: transparent;
   font-family: var(--font-display);
-  font-size: var(--t-4xl);
+  font-size: 28px;
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -368,14 +368,14 @@ async function rename(name: string): Promise<void> {
 
 .p-wf h2 {
   margin: 0 0 8px;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-wf__problem {
   margin: 0 0 8px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--err);
 }
 

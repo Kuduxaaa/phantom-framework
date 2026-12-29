@@ -104,14 +104,14 @@ defineExpose({ scrollToRow })
   overflow: auto;
   padding: 0 0 16px;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 20px;
 }
 
 .p-bytes__note {
   margin: 8px 16px;
   font-family: var(--font-sans);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--warn);
 }
 
@@ -133,7 +133,7 @@ defineExpose({ scrollToRow })
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   font-family: var(--font-sans);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -155,7 +155,7 @@ defineExpose({ scrollToRow })
 }
 
 .p-bytes__row.is-cursor .p-bytes__offset {
-  color: var(--fg);
+  color: var(--accent);
 }
 
 .p-bytes__offset {
@@ -200,7 +200,7 @@ defineExpose({ scrollToRow })
 .p-bytes__hex .is-diff,
 .p-bytes__ascii .is-diff {
   border-radius: 2px;
-  background: var(--warn-bg);
+  background: var(--sev-medium-bg);
   color: var(--warn);
 }
 

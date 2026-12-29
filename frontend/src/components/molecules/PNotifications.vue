@@ -137,7 +137,7 @@ async function go(item: AppNotification): Promise<void> {
 
 .p-notes header strong {
   flex: 1;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   font-weight: 500;
 }
 
@@ -159,7 +159,7 @@ async function go(item: AppNotification): Promise<void> {
   margin: 0;
   padding: 18px 16px 28px;
   text-align: center;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -192,7 +192,7 @@ async function go(item: AppNotification): Promise<void> {
 
 .p-notes__row strong {
   display: block;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 400;
   color: var(--fg-subtle);
 }
@@ -213,14 +213,14 @@ async function go(item: AppNotification): Promise<void> {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.45;
   color: var(--fg-faint);
 }
 
 .p-notes__row time {
   flex-shrink: 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 

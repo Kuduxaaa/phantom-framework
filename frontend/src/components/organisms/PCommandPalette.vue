@@ -136,6 +136,8 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   inset: 0;
   z-index: 100;
   background: var(--overlay);
+  backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -147,7 +149,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   max-width: calc(100vw - 32px);
   max-height: 70vh;
   background: var(--floating);
-  border-radius: var(--r-4);
+  border-radius: 16px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -202,7 +204,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   border: 0;
   background: transparent;
   outline: none;
-  font-size: var(--t-lg);
+  font-size: 15px;
   color: var(--fg);
 }
 

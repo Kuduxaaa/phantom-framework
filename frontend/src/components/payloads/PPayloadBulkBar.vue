@@ -53,7 +53,7 @@ const emit = defineEmits<{
   align-items: center;
   gap: 2px;
   padding: 5px;
-  border-radius: var(--r-4);
+  border-radius: 12px;
   background: var(--floating);
   box-shadow: var(--shadow-floating), inset 0 0 0 1px var(--line-strong);
   transform: translateX(-50%);
@@ -61,7 +61,7 @@ const emit = defineEmits<{
 
 .p-paybulk__count {
   padding: 0 10px 0 8px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
   white-space: nowrap;
 }
@@ -78,8 +78,8 @@ const emit = defineEmits<{
   gap: 6px;
   height: 30px;
   padding: 0 11px;
-  border-radius: var(--r-3);
-  font-size: var(--t-base);
+  border-radius: 8px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-muted);
   white-space: nowrap;

@@ -52,7 +52,7 @@ defineProps<Props>()
 
 .p-page-head p {
   margin: 4px 0 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 

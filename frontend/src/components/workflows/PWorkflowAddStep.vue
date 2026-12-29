@@ -35,12 +35,12 @@ const emit = defineEmits<{ add: [kind: string] }>()
 }
 
 .p-wfa__item strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
 }
 
 .p-wfa__item span {
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.45;
   color: var(--fg-subtle);
 }

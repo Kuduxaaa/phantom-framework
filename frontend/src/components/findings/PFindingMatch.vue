@@ -79,8 +79,8 @@ async function copyCurl(): Promise<void> {
 </template>
 
 <style scoped>
-.p-match {
-  border-bottom: 1px solid var(--line);
+.p-match + .p-match {
+  border-top: 1px solid var(--line);
 }
 
 .p-match__head {
@@ -89,9 +89,9 @@ async function copyCurl(): Promise<void> {
   align-items: baseline;
   gap: 12px;
   width: 100%;
-  padding: 9px 8px;
+  padding: 12px 18px;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.55;
   text-align: left;
 }
@@ -102,6 +102,7 @@ async function copyCurl(): Promise<void> {
 
 .p-match__head:focus-visible {
   outline-offset: -2px;
+  border-radius: var(--r-4);
 }
 
 .p-match__head svg {
@@ -116,6 +117,7 @@ async function copyCurl(): Promise<void> {
 
 .p-match__head mark {
   padding-inline: 0;
+  border-radius: 3px;
 }
 
 .p-match__head b {
@@ -141,51 +143,74 @@ async function copyCurl(): Promise<void> {
 
 .p-match dl {
   display: grid;
-  gap: 6px;
+  gap: 16px;
   margin: 0;
-  padding: 4px 8px 12px 32px;
+  padding: 6px 18px 14px 42px;
 }
 
 .p-match dl > div {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: 12px;
+  position: relative;
+}
+
+.p-match dl > div::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: -21.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone, var(--accent));
+}
+
+.p-match dl > div:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  bottom: -18px;
+  left: -18.5px;
+  width: 1px;
+  background: var(--line-strong);
 }
 
 .p-match dt {
-  font-size: var(--t-sm);
-  line-height: 20px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
-  color: var(--fg-faint);
+  color: var(--fg-subtle);
 }
 
 .p-match dd {
   max-height: 220px;
   margin: 0;
+  padding: 10px 14px;
   overflow: auto;
+  border-radius: var(--r-2);
+  background: var(--surface);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .p-match mark {
-  padding: 1px 2px;
-  border-radius: 2px;
+  padding: 1px 3px;
+  border-radius: 4px;
   color: inherit;
-  background: color-mix(in srgb, var(--warn) 28%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--accent)) 26%, transparent);
 }
 
 .p-match footer {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
-  padding: 0 8px 14px 32px;
+  padding: 4px 18px 18px 42px;
 }
 
 .p-match footer button {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
@@ -200,9 +225,9 @@ async function copyCurl(): Promise<void> {
 }
 
 @container finding (max-width: 480px) {
-  .p-match dl > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+  .p-match dl,
+  .p-match footer {
+    padding-left: 38px;
   }
 }
 </style>

@@ -148,7 +148,7 @@ function removeTag(value: string): void {
 
 .p-paydetails__field > span {
   flex-shrink: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -165,10 +165,10 @@ function removeTag(value: string): void {
   margin-left: -8px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: 6px;
   outline: none;
   background: transparent;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
   transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
@@ -208,9 +208,9 @@ function removeTag(value: string): void {
   gap: 4px;
   height: 22px;
   padding: 0 4px 0 8px;
-  border-radius: var(--r-1);
+  border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-muted);
   background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--line);

@@ -77,7 +77,7 @@ async function save(seat: BrowserSeat): Promise<void> {
   place-items: center;
   border-radius: 50%;
   background: var(--hover);
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -99,7 +99,7 @@ async function save(seat: BrowserSeat): Promise<void> {
 }
 
 .p-bseats__text strong {
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -107,7 +107,7 @@ async function save(seat: BrowserSeat): Promise<void> {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 </style>

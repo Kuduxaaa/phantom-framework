@@ -176,12 +176,13 @@ async function restored(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: var(--page-top) var(--page-x);
+  padding: 32px 48px;
 }
 
 .p-sig--loading span {
   width: 100%;
-  max-width: var(--page-list);
+  max-width: 1180px;
+  margin-inline: auto;
   height: 120px;
   border-radius: var(--r-4);
 }

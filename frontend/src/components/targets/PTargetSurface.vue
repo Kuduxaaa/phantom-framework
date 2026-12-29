@@ -75,7 +75,7 @@ function requests(entry: SurfaceOrigin, item: SurfaceEndpoint): void {
     <div v-for="entry in shown" :key="entry.origin" class="p-surface__origin">
       <button type="button" class="p-surface__head" :aria-expanded="!folded.has(entry.origin)" @click="fold(entry.origin)">
         <PIcon name="chevron-right" :size="12" />
-        <strong class="p-wire">{{ entry.origin }}</strong>
+        <strong>{{ entry.origin }}</strong>
         <span>{{ entry.endpoints.length }}</span>
       </button>
 
@@ -102,7 +102,10 @@ function requests(entry: SurfaceOrigin, item: SurfaceEndpoint): void {
 }
 
 .p-surface__origin {
-  margin: 0 -12px;
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-3);
 }
 
 .p-surface__head,
@@ -111,16 +114,16 @@ function requests(entry: SurfaceOrigin, item: SurfaceEndpoint): void {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 0 12px;
-  border-radius: var(--r-2);
+  padding: 0 14px;
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
 }
 
 .p-surface__head {
-  min-height: 36px;
+  min-height: 42px;
   gap: 8px;
-  font-size: var(--t-base);
+  background: color-mix(in srgb, var(--fg) 2.5%, transparent);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -143,9 +146,9 @@ function requests(entry: SurfaceOrigin, item: SurfaceEndpoint): void {
 }
 
 .p-surface__row {
-  min-height: 32px;
-  padding-left: 32px;
-  font-size: var(--t-base);
+  min-height: 36px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12.5px;
 }
 
 .p-surface__row > :first-child {
@@ -163,7 +166,6 @@ function requests(entry: SurfaceOrigin, item: SurfaceEndpoint): void {
   min-width: 0;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -190,7 +192,8 @@ function requests(entry: SurfaceOrigin, item: SurfaceEndpoint): void {
   display: block;
   width: 100%;
   margin: 0;
-  padding: 8px 12px 8px 32px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line-soft);
   text-align: left;
 }
 </style>

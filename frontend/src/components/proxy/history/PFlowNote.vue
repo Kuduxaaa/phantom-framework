@@ -74,7 +74,7 @@ defineExpose({ focus: () => field.value?.focus() })
   resize: none;
   background: var(--bg-sunken);
   font-family: var(--font-sans);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.55;
   color: var(--fg);
   transition: box-shadow var(--dur-fast) var(--ease);
@@ -94,7 +94,7 @@ defineExpose({ focus: () => field.value?.focus() })
   display: flex;
   justify-content: space-between;
   min-height: 14px;
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 

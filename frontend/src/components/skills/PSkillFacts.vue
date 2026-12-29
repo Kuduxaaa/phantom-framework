@@ -168,7 +168,7 @@ const provenance = computed(() => {
 
 .p-skill-facts h2 {
   margin: 0 0 8px;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -180,7 +180,7 @@ const provenance = computed(() => {
 }
 
 .p-skill-facts dt {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 
@@ -198,7 +198,7 @@ const provenance = computed(() => {
   padding: 2px 7px;
   border-radius: var(--r-1);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-muted);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line-soft);
@@ -217,19 +217,19 @@ const provenance = computed(() => {
   flex-direction: column;
   gap: 1px;
   padding: 5px 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.4;
   color: var(--fg);
 }
 
 .p-skill-facts__list code {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
 .p-skill-facts__list small {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
@@ -245,7 +245,7 @@ const provenance = computed(() => {
 
 .p-skill-facts__quiet {
   margin: 6px 0 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -258,7 +258,7 @@ const provenance = computed(() => {
 
 .p-skill-facts__pairs dd {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
   overflow-wrap: anywhere;
 }

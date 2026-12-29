@@ -50,7 +50,7 @@ defineProps<Props>()
 }
 
 .p-attack-estimate.is-blocked {
-  background: color-mix(in srgb, var(--warn) 7%, var(--surface-3));
+  background: color-mix(in srgb, var(--sev-medium) 7%, var(--surface-3));
 }
 
 .p-attack-estimate__line {
@@ -62,12 +62,12 @@ defineProps<Props>()
 
 .p-attack-estimate__line strong {
   font-family: var(--font-display);
-  font-size: var(--t-lg);
+  font-size: 15px;
   font-weight: 500;
 }
 
 .p-attack-estimate__line span {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -79,7 +79,7 @@ defineProps<Props>()
 
 .p-attack-estimate__note {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -90,12 +90,12 @@ defineProps<Props>()
   gap: 4px;
   margin: 0;
   padding-left: 16px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
 .p-attack-estimate__problems {
-  color: var(--warn);
+  color: var(--sev-medium);
 }
 
 .p-attack-estimate__warnings {
@@ -104,7 +104,7 @@ defineProps<Props>()
 
 .p-attack-estimate__save {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--err);
 }
 </style>

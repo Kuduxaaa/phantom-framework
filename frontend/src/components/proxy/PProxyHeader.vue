@@ -177,13 +177,13 @@ async function clearHistory(): Promise<void> {
 .p-proxy-head__title {
   margin: 0 12px 0 0;
   font-family: var(--font-display);
-  font-size: var(--t-lg);
+  font-size: 17px;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
 .p-proxy-head__held {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--accent);
   font-weight: 500;
 }
@@ -193,7 +193,7 @@ async function clearHistory(): Promise<void> {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--err);
 }
 
@@ -240,7 +240,7 @@ async function clearHistory(): Promise<void> {
   }
 
   .p-proxy-head__title {
-    font-size: var(--t-lg);
+    font-size: 17px;
   }
 }
 </style>

@@ -92,10 +92,10 @@ function edit(index: number, field: string, value: string | boolean): void {
   gap: 4px;
   height: 26px;
   padding: 0 4px 0 9px;
-  border-radius: var(--r-1);
+  border-radius: 999px;
   background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
 }
 
@@ -105,10 +105,10 @@ function edit(index: number, field: string, value: string | boolean): void {
   padding: 0 6px;
   border: 0;
   outline: none;
-  border-radius: var(--r-1);
+  border-radius: 999px;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg);
 }
 
@@ -140,8 +140,8 @@ function edit(index: number, field: string, value: string | boolean): void {
   gap: 4px;
   height: 26px;
   padding: 0 10px;
-  border-radius: var(--r-2);
-  font-size: var(--t-sm);
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-subtle);
   box-shadow: inset 0 0 0 1px dashed var(--line);

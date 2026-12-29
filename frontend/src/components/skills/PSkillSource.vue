@@ -97,7 +97,7 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--fg-subtle);
 }
@@ -107,7 +107,7 @@ const emit = defineEmits<{
   align-items: center;
   gap: 8px;
   margin-right: 6px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 

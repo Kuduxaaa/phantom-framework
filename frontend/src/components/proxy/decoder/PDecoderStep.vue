@@ -82,13 +82,13 @@ const waiting = computed<boolean>(() => !props.result || (!props.result.output &
   justify-content: center;
   border-radius: 50%;
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 10.5px;
   color: var(--fg-subtle);
   background: var(--surface-3);
 }
 
 .p-dstep__label {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -127,14 +127,14 @@ const waiting = computed<boolean>(() => !props.result || (!props.result.output &
   margin: 0;
   padding: 8px 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
   background: color-mix(in srgb, var(--err) 9%, transparent);
 }
 
 .p-dstep__waiting {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 

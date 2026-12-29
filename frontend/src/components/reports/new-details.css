@@ -8,7 +8,7 @@
 
 .p-new-details h3 {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -30,13 +30,13 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-subtle);
 }
 
 .p-new-details__req {
-  font-size: var(--t-xs);
+  font-size: 10.5px;
   font-style: normal;
   color: var(--accent);
 }
@@ -50,7 +50,7 @@
   outline: none;
   background: var(--bg-sunken);
   font: inherit;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
@@ -64,13 +64,13 @@
 }
 
 .p-new-details__field small {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--err);
 }
 
 .p-new-details__hint {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -93,13 +93,13 @@
 }
 
 .p-new-details__switch strong {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-new-details__switch small {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
@@ -109,7 +109,7 @@
   gap: 8px;
   padding: 6px 0;
   cursor: pointer;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -136,7 +136,7 @@
   gap: 8px;
   padding: 5px 8px;
   border-radius: var(--r-1);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
   cursor: pointer;
 }

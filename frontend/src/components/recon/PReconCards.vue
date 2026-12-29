@@ -27,23 +27,23 @@ function said(run: ReconSummary): string {
     return `${ended(run)} of ${run.steps.length} steps`
   }
 
-  return run.status === 'completed' ? run.title ?? (run.active ? 'No page title' : 'Public records only') : run.status.charAt(0).toUpperCase() + run.status.slice(1)
+  return run.status === 'completed' ? run.title ?? (run.active ? 'No page, no title' : 'Quiet look') : run.status.charAt(0).toUpperCase() + run.status.slice(1)
 }
 </script>
 
 <template>
-  <ul class="p-runs p-rhosts">
+  <ul class="p-rhosts">
     <li v-for="run in runs" :key="run.id">
       <button type="button" @click="emit('open', run.id)">
         <span class="p-rhosts__mark" :class="{ 'is-some': run.issues }">
           <PRunningPulse v-if="run.status === 'running'" />
           <i v-else aria-hidden="true" />
         </span>
-        <strong class="p-wire">{{ reconHost(run) }}</strong>
+        <strong>{{ reconHost(run) }}</strong>
         <small>{{ said(run) }}</small>
         <span class="p-rhosts__facts">
           <span v-if="run.subdomains">{{ counted(run.subdomains, 'subdomain') }}</span>
-          <span v-if="run.status !== 'running'" :class="{ 'is-some': run.issues }">{{ run.issues ? counted(run.issues, 'issue') : 'No issues' }}</span>
+          <span v-if="run.status !== 'running'" :class="{ 'is-some': run.issues }">{{ run.issues ? counted(run.issues, 'issue') : 'All clear' }}</span>
           <time>{{ fmtRel(new Date(run.finished_at ?? run.created_at)) }}</time>
         </span>
         <PIcon class="p-rhosts__go" name="chevron-right" :size="13" />
@@ -53,6 +53,38 @@ function said(run: ReconSummary): string {
 </template>
 
 <style scoped>
+.p-rhosts {
+  container-type: inline-size;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  list-style: none;
+}
+
+.p-rhosts button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: calc(var(--r-4) - 6px);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-rhosts button:hover {
+  background: var(--hover);
+}
+
+.p-rhosts button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 .p-rhosts__mark {
   display: grid;
   flex-shrink: 0;
@@ -87,7 +119,7 @@ function said(run: ReconSummary): string {
 .p-rhosts small {
   flex: 1;
   min-width: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -95,7 +127,7 @@ function said(run: ReconSummary): string {
   display: flex;
   flex-shrink: 0;
   gap: 18px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 

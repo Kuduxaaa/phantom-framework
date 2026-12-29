@@ -59,7 +59,7 @@ function filled(stage: ScanStage): number {
   height: 3px;
   margin-bottom: 10px;
   overflow: hidden;
-  border-radius: var(--r-full);
+  border-radius: 999px;
   background: var(--fill-2);
 }
 
@@ -108,14 +108,14 @@ function filled(stage: ScanStage): number {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
 }
 
 .p-stages__state {
   display: inline-flex;
   flex-shrink: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
@@ -135,7 +135,7 @@ function filled(stage: ScanStage): number {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);

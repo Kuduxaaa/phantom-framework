@@ -182,13 +182,13 @@ watch(() => props.programId, async (id) => {
 .p-program h3,
 .p-program h4 {
   margin: 0;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
 }
 
 .p-program h4 {
   margin: 20px 0 6px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 
@@ -196,7 +196,7 @@ watch(() => props.programId, async (id) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -225,7 +225,7 @@ watch(() => props.programId, async (id) => {
 .p-program code {
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: 13px;
 }
 
 .p-program .is-out code {
@@ -233,7 +233,7 @@ watch(() => props.programId, async (id) => {
 }
 
 .p-program li small {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -242,21 +242,21 @@ watch(() => props.programId, async (id) => {
   margin: 2px 0 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-subtle);
 }
 
 .p-program__policy {
   overflow-wrap: anywhere;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--fg-muted);
 }
 
 .p-program__policy :deep(.p-md__heading) {
   margin: 14px 0 4px;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--fg);
@@ -269,7 +269,7 @@ watch(() => props.programId, async (id) => {
 .p-program__none,
 .p-program__note {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   color: var(--fg-subtle);
 }
 
@@ -301,7 +301,7 @@ watch(() => props.programId, async (id) => {
 .p-program__terms {
   flex: 1;
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 </style>

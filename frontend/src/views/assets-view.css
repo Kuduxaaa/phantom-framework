@@ -14,7 +14,7 @@
   flex-direction: column;
   gap: 20px;
   min-height: 0;
-  padding: var(--page-top) var(--page-x) 0;
+  padding: var(--page-top) 40px 0;
   overflow: hidden;
 }
 
@@ -51,7 +51,7 @@
 }
 
 .p-assets__look span {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -96,7 +96,7 @@
 
 .p-assets__picked {
   margin-left: 8px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
@@ -114,7 +114,7 @@
   padding: 10px;
   border: 0;
   background: transparent;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
   cursor: pointer;
 }

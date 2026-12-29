@@ -2,10 +2,10 @@
  * Phantom Framework — Page frame shared by the detail pages.
  *
  * A page is a fixed head (hero, stats, section tabs) over a body that is
- * the only thing that scrolls. Every page starts at the same corner of the
- * sheet (--page-top, --page-x), so a title never moves from one page to the
- * next; a wide window adds room on the right, not on both sides. The body
- * keeps room for its 8px scrollbar, and overscroll never chains to the sheet. A page sets --page-width to change the
+ * the only thing that scrolls. The body reserves its 8px scrollbar
+ * gutter on both edges and the head pads 8px wider to match, so both
+ * columns line up whether or not the content overflows, and overscroll
+ * never chains to the sheet. A page sets --page-width to change the
  * column, and a head without section tabs takes the --rule modifier to
  * draw its own divider.
  *
@@ -26,7 +26,7 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: var(--page-top) var(--page-x) 0;
+  padding: var(--page-top) 48px 0;
 }
 
 .p-page__body {
@@ -35,16 +35,17 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: var(--page-top) calc(var(--page-x) - 8px) 64px var(--page-x);
+  padding: var(--page-top) 40px 64px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: stable both-edges;
 }
 
 .p-page__head > *,
 .p-page__body > * {
   width: 100%;
   max-width: var(--page-width, var(--page-list));
+  margin-inline: auto;
 }
 
 .p-page__head--rule {

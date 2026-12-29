@@ -110,12 +110,12 @@ defineExpose({ focus })
   outline: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
 }
 
 .p-find__count {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   white-space: nowrap;
   color: var(--fg-subtle);
 }
@@ -131,9 +131,9 @@ defineExpose({ focus })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-1);
+  border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),

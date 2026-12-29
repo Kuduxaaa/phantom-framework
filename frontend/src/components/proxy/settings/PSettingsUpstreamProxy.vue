@@ -157,7 +157,7 @@ async function test(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
 }
 
@@ -172,7 +172,7 @@ async function test(): Promise<void> {
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
 }
 

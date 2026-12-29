@@ -36,16 +36,10 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
   align-items: center;
   gap: 7px;
   padding: 0 10px;
-  height: var(--ctl-sm);
-  background: var(--fill-2);
+  height: 30px;
+  background: var(--bg-sunken);
   border-radius: var(--r-2);
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
-}
-
-.p-search-input:hover {
-  background: var(--fill-3);
+  transition: box-shadow var(--dur-fast) var(--ease);
 }
 
 .p-search-input:focus-within {
@@ -61,7 +55,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
   border: 0;
   background: transparent;
   outline: none;
-  font-size: var(--t-base);
+  font-size: var(--t-sm);
   color: var(--fg);
   min-width: 0;
 }

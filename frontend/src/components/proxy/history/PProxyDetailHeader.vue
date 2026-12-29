@@ -171,7 +171,7 @@ async function copyCurl(): Promise<void> {
   align-items: baseline;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
   white-space: nowrap;
   overflow: hidden;
@@ -195,7 +195,7 @@ async function copyCurl(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
   font-variant-numeric: tabular-nums;
 }
@@ -204,7 +204,7 @@ async function copyCurl(): Promise<void> {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
 }
 
 .p-detail__badge.is-held {

@@ -164,7 +164,7 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
 }
 
 .p-finding-requests__bundle {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
   text-decoration: none;
 }
@@ -188,7 +188,7 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font: inherit;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
   outline: none;
 }
@@ -200,7 +200,7 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
   border-radius: var(--r-2);
   background: var(--hover);
   font: inherit;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
   cursor: pointer;
 }
@@ -255,7 +255,7 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
   flex-shrink: 0;
   min-width: 44px;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -270,19 +270,19 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
 
 .p-finding-requests__url {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .p-finding-requests__note {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
 }
 
 .p-finding-requests__changed {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--err);
 }
 
@@ -292,7 +292,7 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 

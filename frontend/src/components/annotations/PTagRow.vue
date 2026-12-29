@@ -115,7 +115,7 @@ function open(): void {
   height: 26px;
   padding: 0 6px;
   border-radius: var(--r-1);
-  font-size: var(--t-base);
+  font-size: 13px;
   text-align: left;
   color: var(--fg);
 }
@@ -133,7 +133,7 @@ function open(): void {
 
 .p-tagrow__count {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 

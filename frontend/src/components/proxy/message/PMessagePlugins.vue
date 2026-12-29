@@ -140,7 +140,7 @@ async function show(renderer: PluginContribution): Promise<void> {
   height: 22px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -173,7 +173,7 @@ async function show(renderer: PluginContribution): Promise<void> {
   align-items: center;
   justify-content: space-between;
   padding: 6px 10px;
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
@@ -182,7 +182,7 @@ async function show(renderer: PluginContribution): Promise<void> {
   padding: 4px 12px 12px;
   overflow: auto;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.55;
   color: var(--fg);
   white-space: pre-wrap;
@@ -198,7 +198,7 @@ async function show(renderer: PluginContribution): Promise<void> {
 .p-msg-plugins__error {
   margin: 0;
   padding: 4px 12px 12px;
-  font-size: var(--t-sm);
-  color: var(--err);
+  font-size: 12px;
+  color: var(--danger-text, var(--fg));
 }
 </style>

@@ -99,35 +99,35 @@
 
 .tok-mark {
   color: var(--fg);
-  background: var(--warn-bd);
-  border-radius: var(--r-1);
-  box-shadow: 0 0 0 1px var(--warn-bd);
+  background: var(--accent-strong);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--accent-strong);
 }
 
 .tok-secret {
   color: var(--fg-subtle);
   background: var(--fill-2);
-  border-radius: var(--r-1);
+  border-radius: 4px;
   padding: 0 2px;
   font-style: normal;
 }
 
 .tok-find {
   color: var(--fg);
-  background: color-mix(in srgb, var(--warn) 28%, transparent);
+  background: color-mix(in srgb, var(--sev-medium) 28%, transparent);
   border-radius: 2px;
 }
 
 .tok-find.is-current {
-  background: color-mix(in srgb, var(--warn) 62%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 80%, transparent);
+  background: color-mix(in srgb, var(--sev-medium) 62%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sev-medium) 80%, transparent);
 }
 
 .tok-agent,
 .cm-pn-agent {
   color: var(--fg);
   background: var(--agent-mark);
-  border-radius: var(--r-1);
+  border-radius: 3px;
   box-shadow: 0 0 0 1px var(--agent-mark-edge);
   animation: p-agent-mark 1.4s var(--ease, ease-out);
 }

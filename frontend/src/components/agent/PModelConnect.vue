@@ -83,19 +83,19 @@ onMounted(() => {
 
 .p-model-connect span {
   flex: 1;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-model-connect small {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
 .p-model-connect__error {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--err);
 }
 </style>

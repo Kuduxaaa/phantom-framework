@@ -122,7 +122,7 @@ function save(): void {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-muted);
 }
 
@@ -162,13 +162,13 @@ function save(): void {
 }
 
 .p-target__label {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
 .p-target__scope {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   line-height: 1.4;
   color: var(--warn);
 }
@@ -181,7 +181,7 @@ function save(): void {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 

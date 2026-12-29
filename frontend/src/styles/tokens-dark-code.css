@@ -41,6 +41,7 @@
   --graph-edge:     rgba(255, 255, 255, 0.09);
   --graph-edge-dim: rgba(255, 255, 255, 0.03);
   --graph-edge-lit: rgba(255, 255, 255, 0.42);
+  --graph-halo:     rgba(255, 255, 255, 0.025);
   --chart-bar:      rgba(237, 237, 237, 0.34);
   --chart-bar-hot:  rgba(237, 237, 237, 0.62);
 }

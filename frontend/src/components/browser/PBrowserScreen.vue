@@ -239,12 +239,12 @@ onBeforeUnmount(drop)
   gap: 4px;
   width: 100%;
   height: 100%;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
 .p-screen__wait strong {
-  font-size: var(--t-lg);
+  font-size: 15px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -258,15 +258,15 @@ onBeforeUnmount(drop)
   gap: 10px;
   max-width: calc(100% - 24px);
   padding: 6px 6px 6px 14px;
-  border-radius: var(--r-2);
+  border-radius: 999px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line-strong), 0 12px 32px rgb(0 0 0 / 35%);
-  font-size: var(--t-base);
+  font-size: 13px;
   transform: translateX(-50%);
 }
 
 .p-screen__bar :deep(button) {
-  border-radius: var(--r-2);
+  border-radius: 999px;
 }
 
 .p-screen__who {

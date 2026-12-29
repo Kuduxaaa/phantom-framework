@@ -154,7 +154,7 @@ async function copyLink(): Promise<void> {
 .p-note-menu__label {
   max-width: 100%;
   overflow: hidden;
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -175,10 +175,10 @@ async function copyLink(): Promise<void> {
   height: 26px;
   padding: 0 6px;
   border: 0;
-  border-radius: var(--r-1);
+  border-radius: 5px;
   outline: none;
   background: var(--bg-sunken);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 

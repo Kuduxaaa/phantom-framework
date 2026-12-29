@@ -20,7 +20,7 @@
   height: 32px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   color: var(--fg-subtle);
@@ -69,7 +69,7 @@
   height: 32px;
   padding: 0 14px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);

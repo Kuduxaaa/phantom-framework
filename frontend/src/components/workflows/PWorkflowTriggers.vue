@@ -88,7 +88,7 @@ function toggle(trigger: WorkflowTrigger): void {
   margin-left: -8px;
   padding: 5px 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13.5px;
   text-align: left;
   color: var(--fg-muted);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);

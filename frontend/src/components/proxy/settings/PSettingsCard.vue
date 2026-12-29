@@ -50,13 +50,13 @@ defineProps<Props>()
 .p-settings-card__head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--t-lg);
+  font-size: 15px;
   font-weight: 500;
 }
 
 .p-settings-card__head p {
   margin: 4px 0 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.55;
   color: var(--fg-subtle);
   text-wrap: pretty;

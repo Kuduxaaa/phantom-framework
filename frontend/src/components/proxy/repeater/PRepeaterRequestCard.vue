@@ -84,7 +84,7 @@ const model = computed<string>({
   gap: 12px;
   padding: 8px 14px;
   border-top: 1px solid var(--line-soft);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -100,7 +100,7 @@ const model = computed<string>({
   padding: 0 8px;
   border-radius: var(--r-2);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-muted);
   cursor: pointer;
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
@@ -130,7 +130,7 @@ const model = computed<string>({
 .p-repeater__save {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   transition: color var(--dur) var(--ease);
 }
 

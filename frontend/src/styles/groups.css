@@ -30,7 +30,7 @@
 
 .p-group__text strong {
   display: block;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -39,7 +39,7 @@
   display: block;
   max-width: 64ch;
   margin-top: 2px;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -49,7 +49,7 @@
   align-items: center;
   flex-shrink: 0;
   gap: 8px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 
@@ -61,14 +61,14 @@
 }
 
 .p-field {
-  height: var(--ctl);
+  height: 34px;
   padding: 0 11px;
   border: 0;
   border-radius: var(--r-2);
   outline: none;
   background: var(--fill-2);
   font-family: var(--font-sans);
-  font-size: var(--t-base);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
   color-scheme: light dark;

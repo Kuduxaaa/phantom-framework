@@ -44,7 +44,7 @@ const emit = defineEmits<{ jump: [step: number] }>()
   display: flex;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .is-add {
@@ -63,7 +63,7 @@ const emit = defineEmits<{ jump: [step: number] }>()
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--ok);
 }
 
@@ -74,7 +74,7 @@ const emit = defineEmits<{ jump: [step: number] }>()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: 6px;
   color: var(--fg-faint);
   transition:
     color var(--dur-fast) var(--ease),

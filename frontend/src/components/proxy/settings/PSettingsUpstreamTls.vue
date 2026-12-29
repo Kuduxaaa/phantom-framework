@@ -77,8 +77,8 @@ onMounted(() => {
   gap: 6px;
   height: 26px;
   padding: 0 10px;
-  border-radius: var(--r-1);
-  font-size: var(--t-sm);
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ok);
   background: color-mix(in srgb, var(--ok) 12%, transparent);
@@ -93,7 +93,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
 }
 
@@ -108,7 +108,7 @@ onMounted(() => {
 }
 
 .p-tls__loading span {
-  height: var(--ctl);
+  height: 38px;
   border-radius: var(--r-3);
 }
 </style>

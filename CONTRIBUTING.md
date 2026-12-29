@@ -85,7 +85,7 @@ secrets.
   `src/api/realtime.ts`. Components never call `fetch` directly.
 - Components are atoms, molecules and organisms; views compose organisms.
 - Every visual value comes from `src/styles/tokens.css`. No hardcoded
-  colors. [Interface](docs/design/interface.md) says which to use when.
+  colors.
 - JSDoc blocks instead of inline comments. Prettier config is in the repo
   (no semicolons, single quotes).
 

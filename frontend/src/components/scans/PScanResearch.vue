@@ -222,7 +222,7 @@ async function say(): Promise<void> {
 
 .p-research > header small {
   margin-left: auto;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
@@ -240,7 +240,7 @@ async function say(): Promise<void> {
 
 .p-research__now p {
   margin: 0;
-  font-size: var(--t-md);
+  font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -293,7 +293,7 @@ async function say(): Promise<void> {
 .p-research__statement {
   flex: 1;
   min-width: 0;
-  font-size: var(--t-md);
+  font-size: 14px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -303,7 +303,7 @@ async function say(): Promise<void> {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -330,14 +330,14 @@ async function say(): Promise<void> {
   grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
   gap: 10px 20px;
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   line-height: 1.55;
 }
 
 .p-research__more dt,
 .p-research__more h4 {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 400;
   line-height: 1.7;
   color: var(--fg-faint);
@@ -352,7 +352,7 @@ async function say(): Promise<void> {
 .p-research__cause {
   display: block;
   text-align: left;
-  color: var(--fg);
+  color: var(--accent);
 }
 
 .p-research__cause:hover {
@@ -370,7 +370,7 @@ async function say(): Promise<void> {
   grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
   gap: 20px;
   padding: 6px 0;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   line-height: 1.55;
 }
 
@@ -391,7 +391,7 @@ async function say(): Promise<void> {
 .p-research__more code {
   display: block;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -406,7 +406,7 @@ async function say(): Promise<void> {
 
 .p-research__proof h4 {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -416,13 +416,13 @@ async function say(): Promise<void> {
   grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
   gap: 8px 16px;
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
 .p-research__proof dt {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -434,7 +434,7 @@ async function say(): Promise<void> {
 
 .p-research__proof-line {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-subtle);
   white-space: pre-wrap;
 }
@@ -442,7 +442,7 @@ async function say(): Promise<void> {
 .p-research__proof-body {
   margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
   white-space: pre-wrap;
   max-height: 200px;
@@ -459,12 +459,12 @@ async function say(): Promise<void> {
 
 .p-research__extractors li {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 10px;
   color: var(--fg-faint);
 }
 
 .p-research__extractors code {
-  color: var(--fg);
+  color: var(--accent);
 }
 
 .p-research__matrix {
@@ -484,25 +484,25 @@ async function say(): Promise<void> {
 
 .p-research__matrix code {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-subtle);
 }
 
 .p-research__matrix-flow {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 10px;
   padding: 1px 6px;
   border-radius: var(--r-2);
 }
 
 .p-research__matrix-flow.is-yes {
-  color: var(--ok);
-  background: var(--ok-bg);
+  color: var(--success, #2a7);
+  background: var(--success-bg, rgba(34,170,119,0.12));
 }
 
 .p-research__matrix-flow.is-no {
-  color: var(--err);
-  background: var(--err-bg);
+  color: var(--danger, #c33);
+  background: var(--danger-bg, rgba(204,51,51,0.12));
 }
 
 .p-research__checks {
@@ -516,7 +516,7 @@ async function say(): Promise<void> {
 .p-research__checks code {
   display: inline;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-subtle);
 }
 
@@ -535,8 +535,8 @@ async function say(): Promise<void> {
 
 .p-research__step-request {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
-  color: var(--fg);
+  font-size: 11px;
+  color: var(--accent);
   white-space: pre-wrap;
 }
 
@@ -546,14 +546,14 @@ a.p-research__step-request:hover {
 
 .p-research__step-duration {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }
 
 .p-research__step-body {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
   white-space: pre-wrap;
   max-height: 120px;
@@ -568,7 +568,7 @@ a.p-research__step-request:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: var(--t-base);
+  font-size: 13.5px;
 }
 
 .p-research__more footer:empty {
@@ -576,7 +576,7 @@ a.p-research__step-request:hover {
 }
 
 .p-research__more footer a {
-  color: var(--fg);
+  color: var(--accent);
 }
 
 .p-research__talk {
@@ -590,8 +590,8 @@ a.p-research__step-request:hover {
   margin: 0;
   padding: 8px 13px;
   border-radius: var(--r-3) var(--r-3) var(--r-1) var(--r-3);
-  background: var(--active);
-  font-size: var(--t-base);
+  background: var(--accent-soft);
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--fg);
   overflow-wrap: anywhere;
@@ -604,7 +604,7 @@ a.p-research__step-request:hover {
 
 .p-research__said small {
   display: block;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -621,7 +621,7 @@ a.p-research__step-request:hover {
   border: 0;
   border-radius: var(--r-3);
   background: var(--hover);
-  font-size: var(--t-base);
+  font-size: 13.5px;
   color: var(--fg);
   outline: none;
 }

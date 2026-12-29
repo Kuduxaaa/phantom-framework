@@ -21,7 +21,7 @@ const mix = computed(() => severityMix(props.findings))
 <template>
   <div class="p-sevbar">
     <div class="p-sevbar__track p-grow" aria-hidden="true">
-      <i v-for="part in mix" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()}-fill)` }" />
+      <i v-for="part in mix" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
     </div>
     <ul v-if="mix.length">
       <li v-for="part in mix" :key="part.severity">
@@ -45,7 +45,7 @@ const mix = computed(() => severityMix(props.findings))
   gap: 2px;
   height: 6px;
   overflow: hidden;
-  border-radius: var(--r-full);
+  border-radius: 999px;
   background: var(--fill-2);
 }
 
@@ -62,7 +62,7 @@ const mix = computed(() => severityMix(props.findings))
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--t-base);
+  font-size: 13px;
 }
 
 .p-sevbar li {
@@ -80,7 +80,7 @@ const mix = computed(() => severityMix(props.findings))
 
 .p-sevbar p {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 </style>

@@ -146,7 +146,7 @@ defineExpose({ focusFirst: () => focusAt(0) })
 
 .p-note-list__head {
   padding: 18px 10px 6px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -169,7 +169,7 @@ defineExpose({ focusFirst: () => focusAt(0) })
   gap: 6px;
   margin: 0;
   padding: 14px 10px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -179,7 +179,7 @@ defineExpose({ focusFirst: () => focusAt(0) })
 
 .p-note-list__empty button,
 .p-note-list__more {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-muted);
 }

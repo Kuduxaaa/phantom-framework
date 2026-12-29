@@ -49,14 +49,14 @@ withDefaults(defineProps<Props>(), {
 
 .p-bcard h2 {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-bcard header p {
   margin: 4px 0 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
@@ -84,7 +84,7 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-bcard :deep(.p-bfield > span) {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -100,7 +100,7 @@ withDefaults(defineProps<Props>(), {
   outline: none;
   background: var(--bg-sunken);
   font: inherit;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
@@ -112,7 +112,7 @@ withDefaults(defineProps<Props>(), {
 
 .p-bcard :deep(.p-bfield .is-mono) {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-bcard :deep(.p-bfield input:focus),

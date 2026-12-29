@@ -100,7 +100,7 @@ async function submit(): Promise<void> {
 .p-signin h1 {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: var(--t-2xl);
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--fg);
@@ -108,7 +108,7 @@ async function submit(): Promise<void> {
 
 .p-signin p {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-muted);
 }
 
@@ -119,7 +119,7 @@ async function submit(): Promise<void> {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  font-size: var(--t-md);
+  font-size: 14px;
   color: var(--fg);
 }
 

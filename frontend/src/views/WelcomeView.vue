@@ -147,7 +147,7 @@ useKeybinding('Escape', (event) => {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: var(--t-base);
+  font-size: var(--t-md);
   overflow: hidden;
 }
 
@@ -158,7 +158,7 @@ useKeybinding('Escape', (event) => {
   gap: 10px;
   height: 64px;
   padding: 0 24px;
-  font-size: var(--t-md);
+  font-size: 14px;
 }
 
 .p-welcome__top strong {
@@ -185,7 +185,7 @@ useKeybinding('Escape', (event) => {
   content: '';
   width: 24px;
   height: 3px;
-  border-radius: var(--r-1);
+  border-radius: 3px;
   background: var(--fill-5);
   transition: background-color var(--dur) var(--ease);
 }
@@ -223,7 +223,7 @@ useKeybinding('Escape', (event) => {
 
 .p-welcome__title {
   margin: 0;
-  font-size: var(--t-4xl);
+  font-size: 30px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.035em;
@@ -234,13 +234,13 @@ useKeybinding('Escape', (event) => {
 .p-welcome__lead,
 .p-welcome__note {
   margin: 0;
-  font-size: var(--t-md);
+  font-size: 14px;
   line-height: 1.6;
   color: var(--fg-muted);
 }
 
 .p-welcome__note {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -249,7 +249,7 @@ useKeybinding('Escape', (event) => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   font-weight: 500;
 }
 
@@ -295,7 +295,7 @@ useKeybinding('Escape', (event) => {
   }
 
   .p-welcome__title {
-    font-size: var(--t-3xl);
+    font-size: 26px;
   }
 }
 </style>

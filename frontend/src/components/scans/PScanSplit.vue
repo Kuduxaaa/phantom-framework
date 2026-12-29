@@ -42,7 +42,7 @@ function share(count: number): string {
   display: flex;
   justify-content: space-between;
   margin: 0 0 14px;
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 500;
   line-height: 26px;
 }
@@ -62,7 +62,7 @@ function share(count: number): string {
 
 .p-split__bar i {
   flex-basis: 4px;
-  border-radius: var(--r-1);
+  border-radius: 3px;
   transition: opacity var(--dur) var(--ease);
 }
 
@@ -97,7 +97,7 @@ function share(count: number): string {
   justify-content: space-between;
   gap: 16px;
   padding: 5px 0;
-  font-size: var(--t-base);
+  font-size: 13px;
 }
 
 .p-split dt {
@@ -111,7 +111,7 @@ function share(count: number): string {
   width: 8px;
   height: 8px;
   flex-shrink: 0;
-  border-radius: var(--r-1);
+  border-radius: 3px;
 }
 
 .p-split dd {
@@ -122,7 +122,7 @@ function share(count: number): string {
 .p-split small {
   display: inline-block;
   width: 44px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   text-align: right;
   color: var(--fg-faint);
 }

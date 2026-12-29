@@ -46,13 +46,13 @@ const color = computed<string>(() => methodColor(props.method))
 }
 
 .p-method-chip--inline {
-  font-size: var(--t-xs);
+  font-size: 11px;
 }
 
 .p-method-chip--chip {
   height: 22px;
   padding: 0 6px;
-  font-size: var(--t-xs);
+  font-size: 10.5px;
   border-radius: var(--r-1);
   border: 1px solid transparent;
   background: transparent;

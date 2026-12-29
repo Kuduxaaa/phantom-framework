@@ -77,7 +77,7 @@ async function submit(): Promise<void> {
 
 .p-agent-empty h2 {
   margin: 0;
-  font-size: var(--t-3xl);
+  font-size: 26px;
   font-weight: 600;
   letter-spacing: -0.03em;
   text-align: center;
@@ -90,12 +90,12 @@ async function submit(): Promise<void> {
 
 .p-agent-empty.is-compact h2 {
   text-align: left;
-  font-size: var(--t-lg);
+  font-size: 17px;
 }
 
 .p-agent-empty p {
   margin: 8px 0 0;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--fg-subtle);
 }

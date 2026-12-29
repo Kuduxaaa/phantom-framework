@@ -89,7 +89,7 @@ function create(template: NoteTemplate | null): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-1);
+  border-radius: 5px;
   color: var(--fg-subtle);
 }
 
@@ -106,7 +106,7 @@ function create(template: NoteTemplate | null): void {
 }
 
 .p-notes-side__label {
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
@@ -117,7 +117,7 @@ function create(template: NoteTemplate | null): void {
 }
 
 .p-notes-side__template span {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   line-height: 1.4;
   color: var(--fg-faint);
 }

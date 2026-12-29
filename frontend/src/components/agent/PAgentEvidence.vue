@@ -72,7 +72,7 @@ watch(() => [props.messageId, props.text] as const, async ([messageId, text]) =>
   align-items: center;
   gap: 6px 14px;
   margin: 10px 0 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.4;
   color: var(--fg-faint);
 }
@@ -89,6 +89,6 @@ watch(() => [props.messageId, props.text] as const, async ([messageId, text]) =>
 }
 
 .p-evidence__missing {
-  color: var(--warn);
+  color: var(--warn-text, var(--fg));
 }
 </style>

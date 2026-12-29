@@ -141,12 +141,12 @@ async function keep(create: () => Promise<unknown>): Promise<void> {
   border-radius: var(--r-2);
   background: var(--surface);
   color: var(--fg);
-  font-size: var(--t-base);
+  font-size: 13px;
 }
 
 .p-access-add textarea {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   resize: vertical;
 }
 
@@ -163,7 +163,7 @@ async function keep(create: () => Promise<unknown>): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 </style>

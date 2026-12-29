@@ -32,7 +32,7 @@
 
 .p-asset-inspector header small {
   flex: 1;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -61,7 +61,7 @@
 .p-asset-inspector h2 {
   margin: 0 0 8px;
   font-family: var(--font-mono);
-  font-size: var(--t-lg);
+  font-size: 15px;
   font-weight: 500;
   line-height: 1.5;
   color: var(--fg);
@@ -70,7 +70,7 @@
 
 .p-asset-inspector__what p {
   margin: 2px 0 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-subtle);
 }
@@ -87,7 +87,7 @@
 .p-asset-inspector h3,
 .p-asset-inspector__past summary {
   margin: 0 0 8px;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -114,7 +114,7 @@
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
   gap: 12px;
-  font-size: var(--t-base);
+  font-size: 13px;
 }
 
 .p-asset-inspector__attrs dt {
@@ -148,7 +148,7 @@
   min-height: 30px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-muted);
 }
 
@@ -184,7 +184,7 @@
 
 .p-asset-inspector__list small {
   flex-shrink: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 

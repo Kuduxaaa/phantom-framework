@@ -53,7 +53,7 @@ const exporter = useNoteExport()
 
 <style scoped>
 .p-note-export__label {
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -61,7 +61,7 @@ const exporter = useNoteExport()
 .p-note-export__hint {
   margin: 0;
   padding: 6px 8px 4px;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   line-height: 1.45;
   color: var(--fg-faint);
 }

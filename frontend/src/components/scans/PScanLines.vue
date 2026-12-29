@@ -36,26 +36,11 @@ const emit = defineEmits<{ open: [id: number] }>()
         <button type="button" class="p-line" :title="scan.error_message ?? undefined" @click="emit('open', scan.id)" @keydown="onKey">
           <PRunningPulse v-if="LIVE.includes(scan.status)" :paused="scan.status === 'QUEUED'" />
           <PIcon v-else :name="scanIcon(scan)" :size="14" />
-          <span class="p-line__text" :class="{ 'p-wire': !inTarget }">{{ inTarget ? enginesText(scan.engines) : scanOrigin(scan) }}</span>
-          <span class="p-line__meta is-outcome">{{ times > 1 ? tn('scans.failedInRow', times) : outcomeText(scan) }}</span>
-          <span class="p-line__meta is-when">{{ shortAge(scan.completed_at ?? scan.created_at) }}</span>
+          <span class="p-line__text">{{ inTarget ? enginesText(scan.engines) : scanOrigin(scan) }}</span>
+          <span class="p-line__meta">{{ times > 1 ? tn('scans.failedInRow', times) : outcomeText(scan) }}</span>
+          <span class="p-line__meta">{{ shortAge(scan.completed_at ?? scan.created_at) }}</span>
         </button>
       </PScanRowMenu>
     </li>
   </ol>
 </template>
-
-<style scoped>
-.p-line__text {
-  flex: 1 0 auto;
-  max-width: 75%;
-}
-
-.p-line__meta.is-outcome {
-  flex-shrink: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

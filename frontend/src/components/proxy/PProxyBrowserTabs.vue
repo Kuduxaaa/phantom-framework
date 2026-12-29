@@ -123,14 +123,14 @@ onMounted(() => {
 
 <style scoped>
 .p-browser-tabs__label {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-browser-tabs__empty {
   margin: 2px 8px 6px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -148,7 +148,7 @@ onMounted(() => {
 }
 
 .p-browser-tabs__host {
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 </style>

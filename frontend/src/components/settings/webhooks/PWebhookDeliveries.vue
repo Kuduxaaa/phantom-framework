@@ -74,14 +74,14 @@ defineExpose({ load })
 
 .p-webhook-log__empty {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
 .p-webhook-log__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
 }
 
@@ -98,11 +98,11 @@ defineExpose({ load })
 }
 
 .p-webhook-log__table tr[data-status='failed'] td {
-  color: var(--err);
+  color: var(--danger-text, var(--fg));
 }
 
 .p-webhook-log__table tr[data-status='pending'] td {
-  color: var(--warn);
+  color: var(--warn-text, var(--fg));
 }
 
 .p-webhook-log__action {

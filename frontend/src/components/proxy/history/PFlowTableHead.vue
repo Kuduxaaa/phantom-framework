@@ -141,7 +141,7 @@ function onHeaderDrop(target: string): void {
   align-items: center;
   min-width: 0;
   padding: 0 8px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
   cursor: grab;
@@ -206,6 +206,6 @@ function onHeaderDrop(target: string): void {
 
 .p-flows__resize:hover::after,
 .p-flows__resize.is-resizing::after {
-  background: var(--fg);
+  background: var(--accent);
 }
 </style>

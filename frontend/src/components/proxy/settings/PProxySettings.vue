@@ -102,7 +102,8 @@ watch(() => workspace.ready, () => void capture.loadStats())
   flex-direction: column;
   gap: 16px;
   max-width: 880px;
-  padding: 24px 24px 120px;
+  margin: 0 auto;
+  padding: 28px 28px 120px;
 }
 
 @media (max-width: 639.98px) {

@@ -146,7 +146,7 @@ async function finalize(): Promise<void> {
   height: 32px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
@@ -168,7 +168,7 @@ async function finalize(): Promise<void> {
 .p-report-status__hint {
   margin: 0;
   padding: 6px 8px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.5;
   color: var(--fg-faint);
 }

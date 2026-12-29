@@ -66,7 +66,7 @@ const emit = defineEmits<{
 .p-suggest__state {
   margin: 0;
   padding: 10px 12px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -80,7 +80,7 @@ const emit = defineEmits<{
   padding: 0 10px;
   border-radius: var(--r-2);
   text-align: left;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
@@ -90,9 +90,9 @@ const emit = defineEmits<{
 }
 
 .p-suggest__kind {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
-  color: var(--fg);
+  color: var(--accent-hover);
 }
 
 .p-suggest__label {
@@ -100,11 +100,11 @@ const emit = defineEmits<{
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-suggest__sub {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 

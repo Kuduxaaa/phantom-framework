@@ -26,7 +26,7 @@
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg-subtle);
   transition:
@@ -43,7 +43,7 @@
 .p-panel__tabs [role='tab'].is-on {
   color: var(--fg);
   background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--sheen-strong);
 }
 
 .p-panel__tabs [role='tab']:focus-visible {
@@ -54,8 +54,8 @@
 .p-panel__count {
   min-width: 18px;
   padding: 1px 5px;
-  border-radius: var(--r-1);
-  font-size: var(--t-xs);
+  border-radius: 999px;
+  font-size: 10.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);
@@ -64,12 +64,12 @@
 
 .p-panel__count.is-error {
   color: var(--err);
-  background: var(--err-bg);
+  background: var(--sev-critical-bg);
 }
 
 .p-panel__count.is-warning {
   color: var(--warn);
-  background: var(--warn-bg);
+  background: var(--sev-medium-bg);
 }
 
 .p-panel__close {

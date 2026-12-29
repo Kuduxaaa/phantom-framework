@@ -100,7 +100,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: var(--page-top) var(--page-x) 16px;
+  padding: 32px 40px 16px;
 }
 
 .p-payloads__search {
@@ -110,7 +110,7 @@ onMounted(async () => {
   outline: none;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
@@ -128,7 +128,7 @@ onMounted(async () => {
 .p-payloads__error {
   margin: 0;
   padding: 20px 40px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
 }
 
@@ -144,13 +144,13 @@ onMounted(async () => {
 
 .p-payloads__empty strong {
   font-family: var(--font-display);
-  font-size: var(--t-lg);
+  font-size: 16px;
   font-weight: 500;
 }
 
 .p-payloads__empty span {
   max-width: 420px;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.55;
   color: var(--fg-faint);
 }

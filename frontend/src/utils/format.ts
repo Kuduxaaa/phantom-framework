@@ -35,6 +35,6 @@ export function methodColor(method: HttpMethod | string): string {
 export function statusColor(status: number): string {
   if (status >= 500) return 'var(--err)'
   if (status >= 400) return 'var(--warn)'
-  if (status >= 300) return 'var(--note)'
+  if (status >= 300) return 'var(--sev-info)'
   return 'var(--ok)'
 }

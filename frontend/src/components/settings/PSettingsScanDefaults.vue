@@ -178,9 +178,9 @@ async function save(): Promise<void> {
 .p-scan-defaults__chip {
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--r-1);
+  border-radius: var(--r-full);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
   text-transform: capitalize;
   transition:
@@ -208,7 +208,7 @@ async function save(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
 }
 

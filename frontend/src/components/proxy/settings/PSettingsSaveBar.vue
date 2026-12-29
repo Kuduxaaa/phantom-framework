@@ -47,10 +47,12 @@ const proxy = useProxyStore()
   width: fit-content;
   margin: -96px auto 18px;
   padding: 8px 8px 8px 18px;
-  border-radius: var(--r-2);
-  background: var(--floating);
+  border-radius: var(--r-full);
+  background: var(--bar-glass);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
   box-shadow: var(--shadow-floating);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-muted);
 }
 

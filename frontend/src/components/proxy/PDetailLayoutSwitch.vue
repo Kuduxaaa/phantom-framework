@@ -61,7 +61,7 @@ const options = computed(() => [
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-1);
+  border-radius: 5px;
   color: var(--fg-faint);
   transition:
     color var(--dur-fast) var(--ease),
@@ -85,7 +85,7 @@ const options = computed(() => [
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--fg);
+  background: var(--accent);
 }
 
 .p-layout-switch__option:focus-visible {

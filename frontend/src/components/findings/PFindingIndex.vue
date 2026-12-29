@@ -141,7 +141,7 @@ watch(() => groups.value[0]?.findings[0]?.id ?? null, (id) => emit('first', id),
     <div v-if="findings.length > FEW" class="p-findex__tools">
       <PSearchInput v-model="query" :placeholder="t('findings.list.search')" :aria-label="t('findings.list.search')" />
       <span v-if="mix.length > 1" class="p-findex__bar" aria-hidden="true">
-        <i v-for="part in mix" :key="part.severity" :class="{ 'is-off': severity && severity !== part.severity }" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()}-fill)` }" />
+        <i v-for="part in mix" :key="part.severity" :class="{ 'is-off': severity && severity !== part.severity }" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
       </span>
       <div v-if="mix.length > 1" class="p-findex__mix">
         <button v-for="part in mix" :key="part.severity" type="button" :aria-pressed="severity === part.severity" :title="enumLabel(part.severity)" @click="severity = severity === part.severity ? null : part.severity">

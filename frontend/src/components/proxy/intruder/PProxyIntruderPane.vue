@@ -145,7 +145,7 @@ function copy(): void {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg-subtle);
   box-shadow: inset 0 -2px 0 transparent;
@@ -154,7 +154,7 @@ function copy(): void {
 
 .p-intruder__tabs button.is-on {
   color: var(--fg);
-  box-shadow: inset 0 -2px 0 var(--fg);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .p-intruder__tabs button:disabled {
@@ -163,13 +163,13 @@ function copy(): void {
 
 .p-intruder__tabs button span {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
 .p-intruder__saved {
   margin-left: auto;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 

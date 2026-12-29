@@ -114,20 +114,20 @@ async function lookup(): Promise<void> {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font: inherit;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
   outline: none;
 }
 
 .p-providers__quota {
   margin-left: auto;
-  font: var(--t-sm) var(--font-mono);
+  font: 12px var(--font-mono);
   color: var(--fg-faint);
 }
 
 .p-providers__note {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
 }
 </style>

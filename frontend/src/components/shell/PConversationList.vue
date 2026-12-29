@@ -127,11 +127,13 @@ onMounted(load)
 
 <style scoped>
 .p-convs :deep(.p-convs__item) {
-  height: var(--nav-row);
-  padding-inline: 8px;
+  height: 36px;
+  padding-inline: 10px;
+  border-radius: var(--r-3);
 }
 
 .p-convs :deep(.p-nav-row__label) {
+  font-size: 14px;
   font-weight: 400;
   color: var(--fg-muted);
   text-overflow: clip;
@@ -151,15 +153,15 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 28px;
-  padding: 0 4px 0 8px;
+  height: 32px;
+  padding: 0 4px 0 10px;
 }
 
 .p-convs__head h2 {
   margin: 0;
-  font-size: var(--t-sm);
-  font-weight: 400;
-  color: var(--fg-faint);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
 }
 
 .p-convs__search {
@@ -182,8 +184,8 @@ onMounted(load)
 
 .p-convs__none {
   margin: 0;
-  padding: 4px 8px;
-  font-size: var(--t-sm);
+  padding: 4px 10px;
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -193,8 +195,8 @@ onMounted(load)
   gap: 6px;
   height: 28px;
   margin-top: 4px;
-  padding: 0 8px;
-  font-size: var(--t-sm);
+  padding: 0 10px;
+  font-size: 12px;
   color: var(--fg-faint);
 }
 

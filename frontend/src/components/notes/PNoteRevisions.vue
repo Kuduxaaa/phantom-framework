@@ -123,7 +123,7 @@ watch(() => props.note.id, () => (opened.value = null))
   width: 100%;
   padding: 6px 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
 }
 
@@ -135,7 +135,7 @@ watch(() => props.note.id, () => (opened.value = null))
 
 .p-note-revs__meta {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
@@ -144,7 +144,7 @@ watch(() => props.note.id, () => (opened.value = null))
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 
@@ -160,7 +160,7 @@ watch(() => props.note.id, () => (opened.value = null))
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -175,7 +175,7 @@ watch(() => props.note.id, () => (opened.value = null))
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--line-strong);

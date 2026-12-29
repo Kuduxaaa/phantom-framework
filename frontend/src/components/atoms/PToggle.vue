@@ -31,9 +31,9 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
 .p-toggle {
   width: 30px;
   height: 18px;
-  border-radius: var(--r-full);
+  border-radius: 9px;
   padding: 2px;
-  background: var(--fill-6);
+  background: var(--line-strong);
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -44,7 +44,7 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
 .p-toggle::after {
   content: '';
   position: absolute;
-  inset: -7px -4px;
+  inset: -3px -0px;
 }
 
 .p-toggle.is-on {
@@ -52,15 +52,12 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
   justify-content: flex-end;
 }
 
-.p-toggle.is-on .p-toggle__knob {
-  background: var(--bg);
-}
-
 .p-toggle__knob {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--knob);
+  background: var(--surface);
+  transition: transform var(--dur-fast) var(--ease);
 }
 
 .p-toggle:disabled {

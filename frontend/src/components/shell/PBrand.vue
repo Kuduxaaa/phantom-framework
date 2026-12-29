@@ -22,10 +22,10 @@ import { OVERVIEW_PATH } from '@/utils/navItems'
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 30px;
-  padding: 0 8px;
+  height: 34px;
+  padding: 0 9px;
   border-radius: var(--r-2);
-  font-size: var(--t-md);
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--fg);

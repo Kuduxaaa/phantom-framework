@@ -65,6 +65,7 @@ function go(target: IssueTarget): void {
   inset: 0;
   z-index: 90;
   background: var(--overlay);
+  backdrop-filter: var(--overlay-blur);
 }
 
 .p-confirm {
@@ -89,7 +90,7 @@ function go(target: IssueTarget): void {
 .p-confirm__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--t-xl);
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--fg);
@@ -97,7 +98,7 @@ function go(target: IssueTarget): void {
 
 .p-confirm__description {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.55;
   color: var(--fg-subtle);
 }

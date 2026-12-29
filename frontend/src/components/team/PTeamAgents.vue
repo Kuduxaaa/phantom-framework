@@ -92,7 +92,7 @@ onMounted(() => void act(team.loadAgents))
 
 .p-crew > header p {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   color: var(--fg-subtle);
 }
 
@@ -114,7 +114,7 @@ onMounted(() => void act(team.loadAgents))
 
 .p-crew li {
   position: relative;
-  border-radius: var(--r-4);
+  border-radius: 16px;
   box-shadow: inset 0 0 0 1px var(--line);
   transition: background var(--dur-fast) var(--ease);
 }
@@ -137,7 +137,7 @@ onMounted(() => void act(team.loadAgents))
   height: 100%;
   min-height: 136px;
   padding: 16px;
-  border-radius: var(--r-4);
+  border-radius: 16px;
   text-align: left;
 }
 
@@ -151,12 +151,12 @@ onMounted(() => void act(team.loadAgents))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t-lg);
+  font-size: 15px;
   font-weight: 500;
 }
 
 .p-crew__name small {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -166,7 +166,7 @@ onMounted(() => void act(team.loadAgents))
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-subtle);
 }

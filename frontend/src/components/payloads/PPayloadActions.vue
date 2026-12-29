@@ -99,7 +99,7 @@ const items = computed(() => collectionMenu(props.collection, false))
   height: 32px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -149,13 +149,13 @@ const items = computed(() => collectionMenu(props.collection, false))
 }
 
 .p-payacts__warn {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
   animation: p-payacts-in var(--dur) var(--ease-out);
 }
 
 .p-payacts__label {
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 

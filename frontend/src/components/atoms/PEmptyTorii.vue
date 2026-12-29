@@ -61,7 +61,7 @@ withDefaults(defineProps<Props>(), { hint: undefined, as: 'div' })
 
 .p-empty-torii__title {
   margin: 0 0 4px;
-  font-size: var(--t-base);
+  font-size: var(--t-md);
   line-height: inherit;
   color: var(--fg);
   font-weight: 500;

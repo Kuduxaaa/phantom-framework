@@ -72,7 +72,7 @@ const marks = computed<string[]>(() => (props.detail ? payloadMarks(props.detail
 
 .p-result-detail header strong {
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: 12.5px;
 }
 
 .p-result-detail__payloads {
@@ -82,12 +82,12 @@ const marks = computed<string[]>(() => (props.detail ? payloadMarks(props.detail
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
 }
 
 .p-result-detail__error {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--err);
 }
 
@@ -132,7 +132,7 @@ const marks = computed<string[]>(() => (props.detail ? payloadMarks(props.detail
 .p-result-detail__empty {
   margin: auto;
   padding: 24px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 </style>

@@ -164,7 +164,7 @@ defineExpose({ create: () => startCreate(null) })
   justify-content: space-between;
   height: 26px;
   padding: 0 4px 0 10px;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
@@ -188,7 +188,7 @@ defineExpose({ create: () => startCreate(null) })
   padding: 0 10px;
   border-radius: var(--r-2);
   text-align: left;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -202,7 +202,7 @@ defineExpose({ create: () => startCreate(null) })
   padding: 0 10px;
   border-radius: var(--r-2);
   text-align: left;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-muted);
 }
 
@@ -221,7 +221,7 @@ defineExpose({ create: () => startCreate(null) })
   outline: none;
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
 }
 </style>

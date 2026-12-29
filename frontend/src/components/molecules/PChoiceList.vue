@@ -135,20 +135,20 @@ const model = defineModel<T>({ required: true })
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-choice__text em {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-style: normal;
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-choice__text > span {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--fg-subtle);
 }

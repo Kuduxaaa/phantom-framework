@@ -106,7 +106,7 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
   width: 100%;
   padding: 8px 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   text-align: left;
 }
 
@@ -130,7 +130,7 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
 
 .p-wfr__row small,
 .p-wfr__row time {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -161,7 +161,7 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
 
 .p-wfr__empty {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -184,7 +184,7 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
 }
 
 .p-wfr__error {
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--err);
 }
 
@@ -193,7 +193,7 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
   margin: 0;
   padding: 0;
   overflow: auto;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   list-style: none;
 }
 

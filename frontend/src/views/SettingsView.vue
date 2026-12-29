@@ -208,7 +208,7 @@ watch(() => route.query, (query) => {
 
 .p-settings-head p {
   margin: 6px 0 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.55;
   color: var(--fg-subtle);
 }

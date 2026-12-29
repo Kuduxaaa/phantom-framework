@@ -63,7 +63,7 @@ function update(): void {
   display: inline-flex;
   align-items: center;
   width: 190px;
-  height: var(--ctl);
+  height: 36px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
   overflow: hidden;
@@ -89,7 +89,7 @@ function update(): void {
   outline: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg);
   appearance: textfield;
 }
@@ -107,7 +107,7 @@ function update(): void {
   outline: none;
   background: transparent;
   box-shadow: inset 1px 0 0 var(--line);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-muted);
   cursor: pointer;

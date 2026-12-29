@@ -121,7 +121,7 @@ void load(true)
   padding: 0 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
@@ -133,7 +133,7 @@ void load(true)
 
 .p-collection-pick b {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -147,7 +147,7 @@ void load(true)
   outline: none;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg);
 }
 
@@ -160,19 +160,19 @@ void load(true)
 
 .p-collection-pick__meta {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
 .p-collection-pick__empty {
   margin: 0;
   padding: 10px 12px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
 .p-collection-pick__group {
-  font-size: var(--t-xs);
+  font-size: 10.5px;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;

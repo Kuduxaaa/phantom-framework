@@ -69,21 +69,6 @@ watch(() => [Number(route.query.finding), findings.items.length, route.path, tar
 
 const shown = computed(() => (id.value === null ? undefined : targets.byId(id.value)))
 
-/**
- * A linked finding is being looked up: the page waits, so the list does
- * not flash by on the way to its target.
- */
-const arriving = computed<boolean>(() => {
-  const wanted = Number(route.query.finding)
-
-  return Boolean(wanted) && ((findings.loading && !findings.items.length) || findings.items.some((item) => item.id === wanted))
-})
-
-/**
- * The list is the page to show.
- */
-const listed = computed<boolean>(() => targets.ready && id.value === null && !arriving.value)
-
 const search = ref<string>('')
 const filter = ref<FilterKey>('all')
 
@@ -123,7 +108,7 @@ const filtered = computed(() => {
 
 <template>
   <PMainPanel>
-    <div v-if="!shown && workspace.current && !listed" class="p-targets__loading" role="status" aria-busy="true" aria-label="Loading">
+    <div v-if="!shown && workspace.current && !(targets.ready && id === null)" class="p-targets__loading" role="status" aria-busy="true" aria-label="Loading">
       <span class="phantom-skeleton is-title" aria-hidden="true" />
       <span class="phantom-skeleton is-row" aria-hidden="true" />
       <span class="phantom-skeleton is-card" aria-hidden="true" />
@@ -132,7 +117,7 @@ const filtered = computed(() => {
     <Transition name="p-targets-swap" mode="out-in">
       <PTargetPage v-if="shown" :key="shown.id" :target="shown" />
 
-      <div v-else-if="workspace.current && listed" key="list" class="p-page">
+      <div v-else-if="workspace.current && targets.ready && id === null" key="list" class="p-page">
         <div class="p-page__body">
           <PPageHead title="Targets" :hint="!targets.items.length ? undefined : filtered.length < targets.items.length ? `${filtered.length} of ${targets.items.length}` : `${targets.items.length} added`">
             <template #tabs><PGroupTabs v-if="group" class="p-targets__tabs" :group="group" :view="view" /></template>
@@ -187,7 +172,6 @@ const filtered = computed(() => {
 .p-targets__table {
   --open-end: 16px;
   container-type: inline-size;
-  margin-inline: -12px;
 }
 
 .p-targets__cols,
@@ -197,14 +181,14 @@ const filtered = computed(() => {
   align-items: center;
   gap: 16px;
   padding: 0 12px;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);
 }
 
 .p-targets__cols {
   height: 32px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -227,8 +211,9 @@ const filtered = computed(() => {
   display: grid;
   gap: 18px;
   width: 100%;
-  max-width: calc(var(--page-list) + 2 * var(--page-x));
-  padding: var(--page-top) var(--page-x);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px;
 }
 
 .p-targets__loading .is-title {

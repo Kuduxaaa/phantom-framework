@@ -242,8 +242,8 @@ async function submit(): Promise<void> {
 .p-srcck__tabs button {
   height: 26px;
   padding: 0 14px;
-  border-radius: var(--r-2);
-  font-size: var(--t-base);
+  border-radius: 6px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-faint);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
@@ -266,7 +266,7 @@ async function submit(): Promise<void> {
 }
 
 .p-srcck__field label {
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -279,7 +279,7 @@ async function submit(): Promise<void> {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   color: var(--fg);
-  font-size: var(--t-base);
+  font-size: 12.5px;
 }
 
 .p-srcck__field input:focus,
@@ -313,7 +313,7 @@ async function submit(): Promise<void> {
   border-radius: var(--r-2);
   background: var(--surface-2);
   color: var(--fg);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-family: inherit;
 }
 
@@ -339,18 +339,18 @@ async function submit(): Promise<void> {
 
 .p-srcck__add-hint {
   margin: 2px 0 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
 .p-srcck__fingerprint {
   margin: 6px 0 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
 .p-srcck__fingerprint code {
-  font-size: var(--t-xs);
+  font-size: 11px;
 }
 
 .p-srcck__drop {
@@ -375,17 +375,17 @@ async function submit(): Promise<void> {
 }
 
 .p-srcck__drop.is-dragging {
-  box-shadow: inset 0 0 0 1px var(--fg);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .p-srcck__drop strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-srcck__drop span {
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-srcck__loading {
@@ -403,7 +403,7 @@ async function submit(): Promise<void> {
   margin: 10px 0 0;
   padding: 10px 12px;
   border-radius: var(--r-3);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--err);
   background: color-mix(in srgb, var(--err) 9%, transparent);
@@ -415,7 +415,7 @@ async function submit(): Promise<void> {
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
@@ -435,7 +435,7 @@ async function submit(): Promise<void> {
   gap: 8px;
   padding: 6px 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
 }
 
 .p-srcck__rows li:hover {
@@ -458,8 +458,8 @@ async function submit(): Promise<void> {
 .p-srcck__sev {
   flex-shrink: 0;
   padding: 1px 7px;
-  border-radius: var(--r-1);
-  font-size: var(--t-xs);
+  border-radius: 999px;
+  font-size: 10.5px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -480,7 +480,7 @@ async function submit(): Promise<void> {
 
 .p-srcck__empty {
   margin: 10px 0 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 </style>

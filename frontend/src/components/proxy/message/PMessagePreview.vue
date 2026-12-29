@@ -67,7 +67,7 @@ function onLoad(event: Event): void {
 .p-message__offline {
   margin: 0;
   color: var(--fg-muted);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-message__image {

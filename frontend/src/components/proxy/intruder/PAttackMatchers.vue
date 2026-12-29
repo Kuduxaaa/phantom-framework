@@ -62,7 +62,7 @@ function remove(index: number): void {
 
 .p-attack-matchers h3 {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -74,7 +74,7 @@ function remove(index: number): void {
   height: 26px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -87,7 +87,7 @@ function remove(index: number): void {
 
 .p-attack-matchers__empty {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--fg-faint);
 }

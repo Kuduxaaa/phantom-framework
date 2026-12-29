@@ -284,7 +284,7 @@ watch([() => props.filters, focus, depth, findings, targets, () => workspace.rea
   border: 1px solid var(--line);
   border-radius: var(--r-2);
   background: var(--surface);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
   text-decoration: none;
 }
@@ -306,7 +306,7 @@ watch([() => props.filters, focus, depth, findings, targets, () => workspace.rea
   margin: 4px 0;
   padding: 0;
   list-style: none;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-muted);
 }
 
@@ -317,7 +317,7 @@ watch([() => props.filters, focus, depth, findings, targets, () => workspace.rea
 
 .p-asset-graph__edges small {
   display: block;
-  font-size: var(--t-xs);
+  font-size: 10.5px;
   color: var(--fg-faint);
 }
 

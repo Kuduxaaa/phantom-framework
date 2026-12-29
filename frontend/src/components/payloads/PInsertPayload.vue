@@ -106,19 +106,19 @@ async function openCollection(open: boolean, id: number): Promise<void> {
 }
 
 .p-inspay__meta {
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
 .p-inspay__value {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-inspay__empty {
   margin: 0;
   padding: 6px 8px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 </style>

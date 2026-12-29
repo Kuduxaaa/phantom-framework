@@ -78,8 +78,8 @@ async function create(): Promise<void> {
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
-  background: var(--err-bg);
+  background: var(--sev-critical-bg);
 }
 </style>

@@ -142,7 +142,7 @@ function what(item: TestingApproval): string {
   padding: 10px 12px;
   border-radius: var(--r-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  background: var(--surface-2);
+  background: var(--surface-1);
 }
 
 .p-approvals__row:focus-visible {
@@ -159,19 +159,19 @@ function what(item: TestingApproval): string {
 }
 
 .p-approvals__main strong {
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-approvals__main small {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
 }
 
 .p-approvals__empty {
   margin: 12px 0 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -182,16 +182,16 @@ function what(item: TestingApproval): string {
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-muted);
 }
 
 .p-approvals__recent [data-status='approved'],
 .p-approvals__recent [data-status='used'] {
-  color: var(--ok);
+  color: var(--success-text, var(--fg));
 }
 
 .p-approvals__recent [data-status='denied'] {
-  color: var(--err);
+  color: var(--danger-text, var(--fg));
 }
 </style>

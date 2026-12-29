@@ -55,7 +55,7 @@ const rows = computed(() => props.found.urls.filter((item) => (shown.value === '
 
 .p-rarchive__note {
   margin: 0 0 12px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
@@ -71,7 +71,7 @@ const rows = computed(() => props.found.urls.filter((item) => (shown.value === '
   gap: 14px;
   padding: 9px 0;
   border-top: 1px solid var(--line-soft);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }

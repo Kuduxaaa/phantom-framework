@@ -107,16 +107,12 @@ function sources(asset: AssetSummary): string {
       <span role="columnheader" class="is-end">Last seen</span>
     </div>
 
-    <div v-for="group in groups" :key="group.key" role="rowgroup" :aria-label="grouped ? group.key || t('common.messages.noHost') : undefined">
-      <div v-if="grouped" role="row" class="p-asset-table__span">
-        <div role="gridcell" class="p-asset-table__span">
-          <button type="button" class="p-asset-table__site" :aria-expanded="group.open" @click="fold(group.key)">
-            <PIcon name="chevron-right" :size="12" />
-            <strong>{{ group.key || t('common.messages.noHost') }}</strong>
-            <span v-if="!partial">{{ group.assets.length }}</span>
-          </button>
-        </div>
-      </div>
+    <section v-for="group in groups" :key="group.key" role="rowgroup" :aria-label="grouped ? group.key || t('common.messages.noHost') : undefined">
+      <button v-if="grouped" type="button" class="p-asset-table__site" :aria-expanded="group.open" @click="fold(group.key)">
+        <PIcon name="chevron-right" :size="12" />
+        <strong>{{ group.key || t('common.messages.noHost') }}</strong>
+        <span v-if="!partial">{{ group.assets.length }}</span>
+      </button>
 
       <PUnfold :open="group.open">
         <div v-for="asset in group.shown" :key="asset.id" role="presentation">
@@ -150,13 +146,9 @@ function sources(asset: AssetSummary): string {
             <PObjectMenu :items="assetMenu(asset, targets.named(asset.value) !== undefined)" :label="asset.value" mono @pick="(action) => run(asset, action)" />
           </ContextMenu>
         </div>
-        <div v-if="group.more" role="row" class="p-asset-table__span">
-          <div role="gridcell" class="p-asset-table__span">
-            <button type="button" class="p-asset-table__more" @click="whole = new Set(whole).add(group.key)">{{ tn('common.counts.more', group.more) }}</button>
-          </div>
-        </div>
+        <button v-if="group.more" type="button" class="p-asset-table__more" @click="whole = new Set(whole).add(group.key)">{{ tn('common.counts.more', group.more) }}</button>
       </PUnfold>
-    </div>
+    </section>
   </div>
 </template>
 

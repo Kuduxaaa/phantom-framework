@@ -123,7 +123,7 @@ function keep(): void {
           <span class="p-trow__name">
             <PTargetTypeGlyph :type="target.target_type" />
             <span>
-              <strong class="p-wire">{{ target.identifier }}<template v-if="port.only.value">:{{ port.only.value }}</template><span v-else-if="port.every.value" class="p-any-port">any port</span></strong>
+              <strong>{{ target.identifier }}<template v-if="port.only.value">:{{ port.only.value }}</template><span v-else-if="port.every.value" class="p-any-port">any port</span></strong>
               <small v-if="about" :title="about">{{ about }}</small>
             </span>
           </span>
@@ -131,7 +131,7 @@ function keep(): void {
           <span v-if="open.length" class="p-trow__open" :title="counts">
             <span class="p-trow__track" aria-hidden="true">
               <span class="p-grow" :style="{ width: `${(open.length / most) * 100}%` }">
-                <i v-for="part in mix" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()}-fill)` }" />
+                <i v-for="part in mix" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
               </span>
             </span>
             <b>{{ open.length }}</b>
@@ -151,7 +151,7 @@ function keep(): void {
 <style scoped>
 .p-trow {
   width: 100%;
-  min-height: 48px;
+  min-height: 58px;
   border-top: 1px solid var(--line-soft);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
@@ -181,13 +181,13 @@ function keep(): void {
 }
 
 .p-trow__name strong {
-  font-size: var(--t-base);
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-trow__name small {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -208,7 +208,7 @@ function keep(): void {
 .p-trow__track {
   flex: 1;
   min-width: 72px;
-  height: 4px;
+  height: 5px;
 }
 
 .p-trow__track > span {

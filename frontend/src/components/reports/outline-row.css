@@ -62,7 +62,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   color: var(--fg-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -70,7 +70,7 @@
 }
 
 .p-outline-row.is-finding .p-outline-row__title {
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 
@@ -86,7 +86,7 @@
 
 .p-outline-row__sub {
   flex-shrink: 0;
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
@@ -110,7 +110,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-subtle);
 }
 
@@ -128,8 +128,8 @@
 .p-outline-row__ask button {
   height: 22px;
   padding: 0 7px;
-  border-radius: var(--r-1);
-  font-size: var(--t-sm);
+  border-radius: 5px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--fg-subtle);
 }

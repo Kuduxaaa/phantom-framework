@@ -46,7 +46,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const LONG_LIST = 3
+const LONG_LIST = 8
 
 const route = useRoute()
 const findings = useFindingsStore()

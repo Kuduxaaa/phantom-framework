@@ -41,7 +41,7 @@ watch(() => [props.file.id, props.file.version], async () => {
 <style scoped>
 .p-file-md {
   padding-bottom: 80px;
-  font-size: var(--t-read);
+  font-size: 15px;
   line-height: 1.75;
   color: var(--fg-muted);
   overflow-wrap: anywhere;

@@ -215,7 +215,7 @@ function rename(next: string): void {
   grid-template-columns: 116px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-subtle);
 }
 
@@ -247,7 +247,7 @@ function rename(next: string): void {
 .p-wfi__field input.is-mono {
   max-width: 200px;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-wfi__field input::placeholder {
@@ -271,9 +271,9 @@ function rename(next: string): void {
 .p-wfi__chips button {
   height: 26px;
   padding: 0 10px;
-  border-radius: var(--r-1);
+  border-radius: 999px;
   background: var(--surface-3);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-muted);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
@@ -295,13 +295,13 @@ function rename(next: string): void {
 
 .p-wfi__quiet {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
 .p-wfi__more summary {
   width: fit-content;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
   cursor: pointer;
 }

@@ -66,14 +66,14 @@ function act(action: GapAction): void {
 
 .p-gaps strong {
   display: block;
-  font-size: var(--t-base);
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.45;
 }
 
 .p-gaps p {
   margin: 3px 0 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   line-height: 1.55;
   overflow-wrap: anywhere;
   color: var(--fg-subtle);
@@ -84,7 +84,7 @@ function act(action: GapAction): void {
   align-items: center;
   gap: 5px;
   margin-top: 7px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg);
 }

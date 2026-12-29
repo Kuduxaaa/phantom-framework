@@ -88,7 +88,7 @@ function pretty(value: unknown): string {
 .p-token__input label,
 .p-token__card h3 {
   margin: 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -109,7 +109,7 @@ function pretty(value: unknown): string {
   resize: vertical;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.55;
   word-break: break-all;
   color: var(--fg);
@@ -134,7 +134,7 @@ function pretty(value: unknown): string {
 .p-token__card pre {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
@@ -155,14 +155,14 @@ function pretty(value: unknown): string {
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--err);
   background: color-mix(in srgb, var(--err) 9%, transparent);
 }
 
 .p-token__note {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 </style>

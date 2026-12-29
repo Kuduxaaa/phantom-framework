@@ -120,7 +120,7 @@ watch(() => props.scanId, () => {
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-subtle);
   transition:
@@ -139,7 +139,7 @@ watch(() => props.scanId, () => {
 
 .p-scan-log__filters span {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
@@ -153,7 +153,7 @@ watch(() => props.scanId, () => {
 .p-scan-log__empty {
   margin: 0;
   padding: 24px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 

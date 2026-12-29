@@ -54,14 +54,14 @@ defineProps<Props>()
 }
 
 .p-fact-strip dt {
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
 .p-fact-strip dd {
   margin: 4px 0 0;
   overflow: hidden;
-  font-size: var(--t-2xl);
+  font-size: 22px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -72,7 +72,7 @@ defineProps<Props>()
 
 .p-fact-strip .p-fact-strip__hint {
   margin-top: 2px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: 0;
   color: var(--fg-faint);

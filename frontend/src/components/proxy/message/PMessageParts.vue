@@ -64,19 +64,19 @@ defineProps<Props>()
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   box-shadow: inset 0 -1px 0 var(--line-soft);
 }
 
 .p-parts__index {
   font-family: var(--font-mono);
-  font-size: var(--t-xs);
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
 .p-parts__file {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg);
 }
 
@@ -86,7 +86,7 @@ defineProps<Props>()
 
 .p-parts__meta {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   color: var(--fg-subtle);
 }
 
@@ -94,7 +94,7 @@ defineProps<Props>()
   margin: 0;
   padding: 6px 12px;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 11.5px;
 }
 
 .p-parts dl div {
@@ -116,7 +116,7 @@ defineProps<Props>()
   margin: 0;
   padding: 8px 12px 10px;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   white-space: pre-wrap;
   word-break: break-all;
   color: var(--fg-muted);
@@ -129,7 +129,7 @@ defineProps<Props>()
 
 .p-parts__empty {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 </style>

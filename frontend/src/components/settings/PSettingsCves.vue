@@ -118,13 +118,13 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
 .p-cves p {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-muted);
 }
 
 .p-cves .p-cves__state {
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -141,18 +141,18 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   align-items: baseline;
   padding: 10px 0;
   border-bottom: 1px solid var(--line-soft);
-  font-size: var(--t-base);
+  font-size: 13px;
 }
 
 .p-cves__list code {
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
 }
 
 .p-cves__list small {
   display: block;
   margin-top: 2px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 

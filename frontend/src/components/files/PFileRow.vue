@@ -144,47 +144,45 @@ function keep(): void {
           role="row"
           :aria-selected="selected"
         >
-          <span role="gridcell" class="p-file-row__icon" :class="`is-${file.kind}`">
+          <span class="p-file-row__icon" :class="`is-${file.kind}`">
             <PIcon :name="kindIcon(file.kind)" :size="tile ? 26 : 15" class="p-file-row__type" />
             <button type="button" class="p-file-row__box" role="checkbox" tabindex="-1" :aria-checked="selected" :aria-label="t('files.row.select', { name: file.name })" @click.stop="emit('pick', $event.shiftKey ? 'range' : 'add')">
               <PIcon v-if="selected" name="check" :size="11" />
             </button>
           </span>
 
-          <div role="gridcell" class="p-file-row__cell">
-            <input
-              v-if="editing"
-              ref="field"
-              v-model="draft"
-              class="p-file-row__rename"
-              maxlength="255"
-              :aria-label="t('files.row.rename')"
-              @keydown.enter.prevent="finish(true)"
-              @keydown.esc.stop.prevent="finish(false)"
-              @blur="finish(true)"
-            />
+          <input
+            v-if="editing"
+            ref="field"
+            v-model="draft"
+            class="p-file-row__rename"
+            maxlength="255"
+            :aria-label="t('files.row.rename')"
+            @keydown.enter.prevent="finish(true)"
+            @keydown.esc.stop.prevent="finish(false)"
+            @blur="finish(true)"
+          />
 
-            <button
-              v-else
-              type="button"
-              class="p-file-row__hit"
-              draggable="true"
-              :title="file.name"
-              @click="onClick"
-              @keydown="onKey"
-              @dragstart="onDrag"
-            >
-              <span class="p-file-row__name">{{ file.name }}</span>
-              <PIcon v-if="file.pinned" name="star" :size="11" class="p-file-row__pin" />
-              <span v-if="file.quarantined" class="p-file-row__badge is-warn" :title="t('files.row.quarantinedHint')">{{ t('files.row.quarantined') }}</span>
-              <span v-if="file.actor === 'agent'" class="p-file-row__badge" :title="t('files.row.agentHint')">{{ t('files.row.agent') }}</span>
-              <span v-if="file.note_id !== null" class="p-file-row__badge" :title="t('files.row.noteHint')">{{ t('files.row.note') }}</span>
-            </button>
-          </div>
+          <button
+            v-else
+            type="button"
+            class="p-file-row__hit"
+            draggable="true"
+            :title="file.name"
+            @click="onClick"
+            @keydown="onKey"
+            @dragstart="onDrag"
+          >
+            <span class="p-file-row__name">{{ file.name }}</span>
+            <PIcon v-if="file.pinned" name="star" :size="11" class="p-file-row__pin" />
+            <span v-if="file.quarantined" class="p-file-row__badge is-warn" :title="t('files.row.quarantinedHint')">{{ t('files.row.quarantined') }}</span>
+            <span v-if="file.actor === 'agent'" class="p-file-row__badge" :title="t('files.row.agentHint')">{{ t('files.row.agent') }}</span>
+            <span v-if="file.note_id !== null" class="p-file-row__badge" :title="t('files.row.noteHint')">{{ t('files.row.note') }}</span>
+          </button>
 
-          <span role="gridcell" class="p-file-row__kind">{{ t(`files.kind.${file.kind}`) }}</span>
-          <span role="gridcell" class="p-file-row__size">{{ formatBytes(file.size) }}</span>
-          <span role="gridcell" class="p-file-row__when">{{ changed }}</span>
+          <span class="p-file-row__kind">{{ t(`files.kind.${file.kind}`) }}</span>
+          <span class="p-file-row__size">{{ formatBytes(file.size) }}</span>
+          <span class="p-file-row__when">{{ changed }}</span>
         </div>
       </ContextMenuTrigger>
 

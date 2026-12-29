@@ -149,7 +149,7 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 <style scoped>
 .p-skill-ver__single {
   margin: 0;
-  font-size: var(--t-md);
+  font-size: 14px;
   color: var(--fg-subtle);
 }
 
@@ -205,19 +205,19 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 
 .p-skill-ver__mono {
   font-family: var(--font-mono);
-  font-size: var(--t-base);
+  font-size: 12.5px;
   font-weight: 500;
 }
 
 .p-skill-ver__current {
   margin-left: auto;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg);
 }
 
 .p-skill-ver__meta {
-  font-size: var(--t-sm);
+  font-size: 11.5px;
   line-height: 1.4;
   color: var(--fg-subtle);
 }
@@ -240,20 +240,20 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 
 .p-skill-ver__diff h3 {
   margin: 0;
-  font-size: var(--t-base);
+  font-size: 13.5px;
   font-weight: 500;
 }
 
 .p-skill-ver__diff header p {
   margin: 3px 0 0;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-subtle);
 }
 
 .p-skill-ver__quiet {
   margin: 0;
   padding: 20px 16px;
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -263,7 +263,7 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
   max-height: 560px;
   overflow: auto;
   font-family: var(--font-mono);
-  font-size: var(--t-sm);
+  font-size: 12px;
   line-height: 1.6;
 }
 

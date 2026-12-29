@@ -12,14 +12,14 @@ import type { GraphPoint, GraphView } from '@/utils/notes/graph'
 export const KIND_COLOUR: Record<NoteLinkKind, string> = {
   note:       '--fg',
   finding:    '--accent',
-  flow:       '--note',
+  flow:       '--sev-info',
   target:     '--ok',
   scan:       '--warn',
-  asset:      '--ok',
+  asset:      '--sev-low',
   payloads:   '--fg-muted',
   attack:     '--sev-high',
   repeater:   '--fg-subtle',
-  comparison: '--warn',
+  comparison: '--sev-medium',
   file:       '--fg-faint',
 }
 

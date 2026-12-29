@@ -221,7 +221,7 @@ function removed(id: number): void {
   height: 32px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: var(--t-base);
+  font-size: 13px;
   color: var(--fg-muted);
   text-align: left;
   transition:
@@ -254,7 +254,7 @@ function removed(id: number): void {
 
 .p-proxy-nav__count {
   margin-left: auto;
-  font-size: var(--t-sm);
+  font-size: 12px;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -264,9 +264,9 @@ function removed(id: number): void {
   min-width: 20px;
   height: 18px;
   padding: 0 6px;
-  border-radius: var(--r-3);
+  border-radius: 9px;
   background: var(--accent-solid);
-  font-size: var(--t-xs);
+  font-size: 11px;
   font-weight: 500;
   color: var(--on-solid);
   display: inline-flex;
@@ -292,7 +292,7 @@ function removed(id: number): void {
   display: flex;
   justify-content: space-between;
   padding: 0 8px 6px;
-  font-size: var(--t-sm);
+  font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
 }
