@@ -142,7 +142,43 @@ _SUPPLY_CHAIN = Playbook(
 )
 
 
-PLAYBOOKS: Tuple[Playbook, ...] = (_WEB_APP, _API, _EXTERNAL_NETWORK, _SUPPLY_CHAIN)
+# --- authentication and identity --------------------------------------------
+
+_AUTHENTICATION = Playbook(
+    id    = 'authentication',
+    title = 'Authentication and identity assessment',
+    description = 'Map the identity surface first, then test password, session, OAuth/OIDC and MFA in parallel, and demonstrate an account-takeover path from whichever weakness proves out.',
+    objectives = (
+        _objective('map-identity', 'Map the identity surface: login, registration, reset, SSO/OAuth providers and session mechanics', 'reconnaissance', priority=9, produces=('identity-surface',)),
+        _objective('password', 'Test password policy, credential-stuffing resistance, lockout and the reset flow', 'credential-access', priority=6, required=('identity-surface',)),
+        _objective('session', 'Analyse session tokens: entropy, fixation, invalidation on logout and reset, and scope', 'credential-access', priority=6, required=('identity-surface',)),
+        _objective('oauth', 'Test the OAuth/OIDC flow: redirect_uri validation, state and PKCE, token leakage and scope escalation', 'credential-access', priority=7, required=('identity-surface',)),
+        _objective('mfa', 'Test MFA: enrolment bypass, backup-code abuse and step-up gaps', 'credential-access', priority=5, required=('identity-surface',)),
+        _objective('takeover', 'Demonstrate an account-takeover path within scope, recorded as evidence', 'initial-access', priority=3, required=('identity-surface',), any_of=(('password', 'session', 'oauth', 'mfa'),), produces=('account',)),
+        _objective('compose', 'Compose the identity weaknesses into an account-takeover path and report', 'impact', priority=1, blocked_by=('takeover',)),
+    ),
+)
+
+
+# --- cloud ------------------------------------------------------------------
+
+_CLOUD = Playbook(
+    id    = 'cloud',
+    title = 'Cloud assessment',
+    description = 'Inventory the cloud-exposed surface, find a way in (a public resource or an SSRF that reaches the metadata service), take the credentials it yields, enumerate the principal and escalate, then pivot to in-scope resources and data.',
+    objectives = (
+        _objective('inventory', 'Inventory the cloud-exposed surface: buckets, functions, APIs, metadata endpoints and public resources', 'reconnaissance', priority=9, produces=('cloud-surface',)),
+        _objective('exposure', 'Find misconfigured public storage and exposed services', 'reconnaissance', priority=7, required=('cloud-surface',)),
+        _objective('ssrf', 'Reach the instance metadata service via SSRF to obtain credentials, within scope', 'initial-access', priority=7, required=('cloud-surface',), produces=('cloud-creds',)),
+        _objective('iam', "Enumerate the obtained principal's permissions and find an escalation path", 'privilege-escalation', priority=5, required=('cloud-creds',), produces=('privileged-principal',)),
+        _objective('lateral', 'Pivot to other in-scope cloud resources or accounts with the principal', 'lateral-movement', priority=4, required=('cloud-creds',), any_of=(('iam',),)),
+        _objective('data', 'Reach in-scope data the principal can access, recorded as evidence', 'collection', priority=3, required=('cloud-creds',)),
+        _objective('compose', 'Compose the path from exposure to cloud resource access and report', 'impact', priority=1, blocked_by=('ssrf',)),
+    ),
+)
+
+
+PLAYBOOKS: Tuple[Playbook, ...] = (_WEB_APP, _API, _EXTERNAL_NETWORK, _SUPPLY_CHAIN, _AUTHENTICATION, _CLOUD)
 
 _BY_ID: Dict[str, Playbook] = {playbook.id: playbook for playbook in PLAYBOOKS}
 
