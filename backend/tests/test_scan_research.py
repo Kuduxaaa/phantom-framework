@@ -1740,6 +1740,49 @@ def test_the_encode_function_supports_hmac_and_base64url() -> None:
     except ValueError:
         pass
 
+    # hmac_*_base64url operations parse and require a key — these compute
+    # the HMAC and return the base64url-encoded binary digest directly,
+    # without the hex intermediate. This is what JWT HS256 needs:
+    # base64url(HMAC-SHA256(secret, header.payload)). hex_decode fails on
+    # binary data (UTF-8), so the model cannot go hex → bytes → base64url
+    # itself.
+    hmac256_url = parsed('encode', {'operation': 'hmac_sha256_base64url', 'input': 'hello', 'key': 'secret'})
+    assert hmac256_url.operation == 'hmac_sha256_base64url'
+    assert hmac256_url.key == 'secret'
+
+    hmac1_url = parsed('encode', {'operation': 'hmac_sha1_base64url', 'input': 'hello', 'key': 'secret'})
+    assert hmac1_url.operation == 'hmac_sha1_base64url'
+
+    hmac_md5_url = parsed('encode', {'operation': 'hmac_md5_base64url', 'input': 'hello', 'key': 'secret'})
+    assert hmac_md5_url.operation == 'hmac_md5_base64url'
+
+    # hmac_*_base64url without a key raises.
+    try:
+        parsed('encode', {'operation': 'hmac_sha256_base64url', 'input': 'hello'})
+        assert False, 'hmac_sha256_base64url without a key should raise'
+    except ValueError:
+        pass
+
+
+def test_the_test_prompt_mentions_hmac_and_base64url() -> None:
+    """
+    The TEST prompt now mentions HMAC and base64url in the encode
+    description — so the model knows encode supports them and will think
+    to use them for JWT manipulation, webhook forgery, and API signature
+    bypass. Without this the prompt text said 'base64, URL-encode, hex,
+    a hash, or a random canary' and the model formed its strategy without
+    knowing HMAC or base64url existed, even though they were in the tool
+    schema.
+    """
+
+    from app.core.research.text import role_text
+
+    prompt = role_text('test')
+
+    assert 'hmac_sha256' in prompt, 'the TEST prompt mentions hmac_sha256'
+    assert 'base64url' in prompt, 'the TEST prompt mentions base64url'
+    assert 'hmac_sha256_base64url' in prompt, 'the TEST prompt mentions hmac_sha256_base64url for JWT signatures'
+
 
 def test_the_check_brief_includes_confirm_if_and_refute_if(client: TestClient, lab: Lab) -> None:
     """

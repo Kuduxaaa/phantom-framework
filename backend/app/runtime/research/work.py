@@ -700,6 +700,23 @@ class Role:
             if op == 'hmac_md5':
                 return {'result': _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.md5).hexdigest()}
 
+            # HMAC → base64url: the binary digest directly as base64url,
+            # without the hex intermediate. This is what JWT HS256 needs:
+            # base64url(HMAC-SHA256(secret, header.payload)). hex_decode
+            # fails on binary data (UTF-8), so the model cannot go hex →
+            # bytes → base64url itself.
+            if op == 'hmac_sha256_base64url':
+                digest = _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.sha256).digest()
+                return {'result': _base64.urlsafe_b64encode(digest).decode().rstrip('=')}
+
+            if op == 'hmac_sha1_base64url':
+                digest = _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.sha1).digest()
+                return {'result': _base64.urlsafe_b64encode(digest).decode().rstrip('=')}
+
+            if op == 'hmac_md5_base64url':
+                digest = _hmac.new((payload.key or '').encode(), text.encode(), _hashlib.md5).digest()
+                return {'result': _base64.urlsafe_b64encode(digest).decode().rstrip('=')}
+
             if op == 'rand_text_alphanumeric':
                 alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
