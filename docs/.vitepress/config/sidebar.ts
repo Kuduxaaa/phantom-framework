@@ -188,6 +188,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Browser audit',         link: '/en/design/browser-audit' },
       { text: 'Report handoff',        link: '/en/design/report-handoff' },
       { text: 'Bounty platforms',      link: '/en/design/platforms' },
+      { text: 'Slack and Linear',      link: '/en/design/integrations' },
       { text: 'Annotations and views', link: '/en/design/research-annotations' },
       { text: 'Files',                 link: '/en/design/workspace-files' },
     ],

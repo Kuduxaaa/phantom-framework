@@ -195,6 +195,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       english('Skills Engine', '/design/skills-engine'),
       english('Intruder', '/design/intruder'),
       english('Полезные нагрузки Intruder', '/design/intruder-payloads'),
+      english('Slack и Linear', '/design/integrations'),
       english('Аннотации и представления', '/design/research-annotations'),
       english('Файлы', '/design/workspace-files'),
     ],
