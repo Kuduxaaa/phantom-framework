@@ -91,7 +91,7 @@ async function copyCurl(): Promise<void> {
   width: 100%;
   padding: 12px 18px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.55;
   text-align: left;
 }
@@ -175,7 +175,7 @@ async function copyCurl(): Promise<void> {
 
 .p-match dt {
   margin-bottom: 6px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.6;
   overflow-wrap: anywhere;
   color: var(--fg-subtle);
@@ -189,7 +189,7 @@ async function copyCurl(): Promise<void> {
   border-radius: var(--r-2);
   background: var(--surface);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -210,7 +210,7 @@ async function copyCurl(): Promise<void> {
 }
 
 .p-match footer button {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

@@ -154,7 +154,7 @@ function keep(): void {
   outline: none;
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 </style>

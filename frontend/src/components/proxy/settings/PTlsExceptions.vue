@@ -74,7 +74,7 @@ async function add(): Promise<void> {
 }
 
 .p-tls-hosts__label {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -106,7 +106,7 @@ async function add(): Promise<void> {
   outline: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -116,7 +116,7 @@ async function add(): Promise<void> {
 
 .p-tls-hosts__add button {
   padding: 0 16px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   box-shadow: inset 1px 0 0 var(--line);
@@ -133,7 +133,7 @@ async function add(): Promise<void> {
 
 .p-tls-hosts__error {
   margin: -4px 0 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 
@@ -161,7 +161,7 @@ async function add(): Promise<void> {
 
 .p-tls-hosts__host {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -190,7 +190,7 @@ async function add(): Promise<void> {
 
 .p-tls-hosts__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

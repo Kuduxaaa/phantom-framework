@@ -107,7 +107,7 @@ function flip(resource: string, action: string): void {
   min-height: 32px;
   background: var(--surface);
   box-shadow: inset 0 -1px 0 var(--line);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -164,13 +164,13 @@ function flip(resource: string, action: string): void {
 }
 
 .p-grants__resource strong {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-grants__resource small {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -215,6 +215,6 @@ function flip(resource: string, action: string): void {
 
 .p-grants__na {
   color: var(--line-strong);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 </style>

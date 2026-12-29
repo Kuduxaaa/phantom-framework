@@ -80,7 +80,7 @@ onMounted(place)
   gap: 6px;
   height: 40px;
   padding: 0;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease);
@@ -92,7 +92,7 @@ onMounted(place)
 }
 
 .p-target-tabs__count {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);

@@ -235,7 +235,7 @@ async function submit(): Promise<void> {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   line-height: 1.6;
   color: var(--err);
 }

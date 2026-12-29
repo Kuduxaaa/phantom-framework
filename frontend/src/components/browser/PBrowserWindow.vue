@@ -159,7 +159,7 @@ function move(action: 'back' | 'forward' | 'reload'): void {
   border: 0;
   border-radius: 999px;
   background: var(--hover);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
   outline: none;
 }

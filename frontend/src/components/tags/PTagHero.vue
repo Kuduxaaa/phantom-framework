@@ -121,7 +121,7 @@ async function deleteTag(): Promise<void> {
 
 .p-tag-hero__eyebrow,
 .p-tag-hero__figures dt {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -208,7 +208,7 @@ async function deleteTag(): Promise<void> {
 .p-tag-hero__figures dd {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-2xl);
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;

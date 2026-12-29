@@ -78,7 +78,7 @@ const canSave = computed<boolean>(() => Boolean(comparer.left || comparer.right 
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
@@ -98,7 +98,7 @@ const canSave = computed<boolean>(() => Boolean(comparer.left || comparer.right 
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -115,7 +115,7 @@ const canSave = computed<boolean>(() => Boolean(comparer.left || comparer.right 
   height: 24px;
   padding: 0 11px;
   border-radius: 7px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -132,7 +132,7 @@ const canSave = computed<boolean>(() => Boolean(comparer.left || comparer.right 
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),

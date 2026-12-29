@@ -103,7 +103,7 @@ const current = computed<FilterChoice | null>(() => props.choices.find((item) =>
 }
 
 .p-list-filter__count {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
@@ -116,7 +116,7 @@ const current = computed<FilterChoice | null>(() => props.choices.find((item) =>
   padding: 0 8px;
   border-radius: 999px;
   background: var(--hover);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 

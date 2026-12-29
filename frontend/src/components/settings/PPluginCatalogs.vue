@@ -197,7 +197,7 @@ function current(entry: CatalogEntry): boolean {
 .p-catalogs__entry p {
   margin: 0;
   color: var(--fg-muted);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-catalogs__catalog {
@@ -222,7 +222,7 @@ function current(entry: CatalogEntry): boolean {
 .p-catalogs__error {
   margin: 0;
   color: var(--warn);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-catalogs__entries {
@@ -279,7 +279,7 @@ function current(entry: CatalogEntry): boolean {
   align-items: center;
   gap: 4px;
   color: var(--fg-faint);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-catalogs__mark[data-signed='true'] {

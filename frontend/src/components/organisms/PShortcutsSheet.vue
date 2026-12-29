@@ -64,7 +64,7 @@ const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -74,7 +74,7 @@ const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
 
 .p-keys__group {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -99,7 +99,7 @@ const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
 }
 
 .p-keys__row dt {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -117,14 +117,14 @@ const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--line);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   text-align: center;
   color: var(--fg-muted);
 }
 
 .p-keys__empty {
   margin: 12px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

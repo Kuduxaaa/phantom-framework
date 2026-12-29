@@ -123,7 +123,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
 }
 
 .p-message__label {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   margin-right: 4px;
@@ -145,7 +145,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
   height: 24px;
   padding: 0 9px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -171,7 +171,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   transition:
     color var(--dur-fast) var(--ease),
@@ -189,7 +189,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
 
 .p-message__pick {
   gap: 5px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 

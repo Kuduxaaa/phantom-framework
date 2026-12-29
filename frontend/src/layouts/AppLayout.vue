@@ -290,7 +290,7 @@ function skipToContent(): void {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: var(--t-md);
+  font-size: var(--t-base);
   overflow: hidden;
 }
 
@@ -311,7 +311,7 @@ function skipToContent(): void {
   background: var(--bg-elev);
   box-shadow: 0 0 0 2px var(--focus), var(--shadow-2);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   text-decoration: none;
   transform: translateY(-160%);

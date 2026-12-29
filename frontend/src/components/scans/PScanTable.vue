@@ -126,7 +126,7 @@ function said({ scan, live, found }: Row): string {
   padding: 0 12px;
   border-radius: var(--r-3);
   text-align: left;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
   transition: background-color var(--dur-fast) var(--ease);
@@ -178,7 +178,7 @@ function said({ scan, live, found }: Row): string {
 
 .p-stable__pair strong {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
   text-overflow: ellipsis;
@@ -187,7 +187,7 @@ function said({ scan, live, found }: Row): string {
 
 .p-stable small {
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
   text-overflow: ellipsis;
   white-space: nowrap;

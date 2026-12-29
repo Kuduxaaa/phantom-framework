@@ -112,7 +112,7 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
 }
 
 .p-coverage__headline dt {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -171,7 +171,7 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
   align-items: baseline;
   row-gap: 2px;
   padding: 9px 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.45;
 }
 
@@ -203,7 +203,7 @@ const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row
 }
 
 .p-coverage__stages small {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

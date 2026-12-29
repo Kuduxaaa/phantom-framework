@@ -194,7 +194,7 @@ watch(() => skills.activeId, () => {
 }
 
 .p-skill__new span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }

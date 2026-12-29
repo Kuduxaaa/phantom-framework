@@ -90,7 +90,7 @@ function go(target: IssueTarget): void {
 .p-confirm__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--t-xl);
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--fg);
@@ -98,7 +98,7 @@ function go(target: IssueTarget): void {
 
 .p-confirm__description {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
 }

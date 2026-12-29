@@ -181,14 +181,14 @@ const filtered = computed(() => {
   align-items: center;
   gap: 16px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);
 }
 
 .p-targets__cols {
   height: 32px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

@@ -137,7 +137,7 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
 .p-wfh header p {
   max-width: 560px;
   margin: 10px 0 0;
-  font-size: 15px;
+  font-size: var(--t-lg);
   line-height: 1.65;
   color: var(--fg-subtle);
 }
@@ -152,7 +152,7 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
 
 .p-wfh h2 {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
 }
 
@@ -202,13 +202,13 @@ button.p-wfh__hit::after {
 }
 
 .p-wfh__hit strong {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-wfh__hit > span {
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-subtle);
 }

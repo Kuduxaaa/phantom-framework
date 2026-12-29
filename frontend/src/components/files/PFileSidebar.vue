@@ -244,7 +244,7 @@ watch(() => files.items, () => void loadStats())
   align-items: center;
   justify-content: space-between;
   padding: 14px 6px 4px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -273,13 +273,13 @@ watch(() => files.items, () => void loadStats())
   outline: none;
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-file-side__quiet {
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -288,7 +288,7 @@ watch(() => files.items, () => void loadStats())
 }
 
 .p-file-side__quiet button {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   text-decoration: underline;
   text-underline-offset: 2px;

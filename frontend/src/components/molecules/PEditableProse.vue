@@ -97,14 +97,14 @@ function onKey(event: KeyboardEvent): void {
 .p-prose__text {
   margin: 0;
   padding-right: 48px;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.65;
   color: var(--fg-muted);
 }
 
 .p-prose__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -115,7 +115,7 @@ function onKey(event: KeyboardEvent): void {
   height: 24px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
   opacity: 0;
@@ -149,7 +149,7 @@ function onKey(event: KeyboardEvent): void {
     inset 0 0 0 1px var(--focus),
     0 0 0 3px var(--fill-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg);
 }
@@ -164,7 +164,7 @@ function onKey(event: KeyboardEvent): void {
 
 .p-prose__bar span {
   margin-right: auto;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -172,7 +172,7 @@ function onKey(event: KeyboardEvent): void {
   height: 28px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
   transition: background-color var(--dur-fast) var(--ease);

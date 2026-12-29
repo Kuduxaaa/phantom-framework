@@ -86,7 +86,7 @@ watch([id, () => recon.ready], ([next, ready]) => {
 
 .p-recon-hosts h2 {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 400;
   color: var(--fg-subtle);
 }
@@ -107,13 +107,13 @@ watch([id, () => recon.ready], ([next, ready]) => {
 .p-recon-learn strong {
   display: block;
   margin-top: 12px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
 }
 
 .p-recon-learn p {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
 }

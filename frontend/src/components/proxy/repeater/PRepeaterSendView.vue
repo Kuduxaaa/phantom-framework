@@ -89,7 +89,7 @@ const emit = defineEmits<{
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
@@ -97,7 +97,7 @@ const emit = defineEmits<{
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -105,7 +105,7 @@ const emit = defineEmits<{
   height: 26px;
   padding: 0 9px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
   white-space: nowrap;
@@ -136,7 +136,7 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: center;
   padding: 24px;
-  font-size: 13px;
+  font-size: var(--t-base);
   text-align: center;
   color: var(--fg-faint);
 }

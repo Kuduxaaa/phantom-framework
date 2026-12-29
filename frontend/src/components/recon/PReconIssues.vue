@@ -79,13 +79,13 @@ async function record(check: ReconCheck): Promise<void> {
 }
 
 .p-rissues strong {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
 }
 
 .p-rissues small {
   margin-left: 10px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 400;
   color: var(--warn);
 }
@@ -94,7 +94,7 @@ async function record(check: ReconCheck): Promise<void> {
   max-width: 76ch;
   margin: 4px 0 0;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
 }

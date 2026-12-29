@@ -86,7 +86,7 @@ const source = computed<string | null>(() => (props.result?.flow ? otherSource(p
   justify-content: center;
   gap: 8px;
   padding: 24px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
   text-align: center;
 }
@@ -99,7 +99,7 @@ const source = computed<string | null>(() => (props.result?.flow ? otherSource(p
   margin: 0;
   padding: 10px 16px;
   border-bottom: 1px solid var(--line-soft);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--warn);
 }
 

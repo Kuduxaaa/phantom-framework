@@ -47,7 +47,7 @@ const label = computed<string>(() => enumLabel(props.status).toLowerCase())
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   white-space: nowrap;
   text-transform: capitalize;
 }

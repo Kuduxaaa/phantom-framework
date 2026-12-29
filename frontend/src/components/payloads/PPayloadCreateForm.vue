@@ -56,7 +56,7 @@ async function create(): Promise<void> {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -73,7 +73,7 @@ async function create(): Promise<void> {
 
 .p-payside__create input {
   height: 28px;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-payside__create-row {
@@ -90,7 +90,7 @@ async function create(): Promise<void> {
   height: 24px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -104,7 +104,7 @@ async function create(): Promise<void> {
   height: 26px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--bg);
   background: var(--fg);

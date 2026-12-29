@@ -123,7 +123,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__score span {
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg-subtle);
 }
 
@@ -146,7 +146,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   margin: 14px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -173,7 +173,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   gap: 16px;
   min-height: 46px;
   padding: 8px 20px;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 
 .p-exec__facts dt {
@@ -229,7 +229,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

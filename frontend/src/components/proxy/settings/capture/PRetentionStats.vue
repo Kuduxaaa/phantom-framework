@@ -72,7 +72,7 @@ function when(value: string | null): string {
 }
 
 .p-retention-stats dt {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -80,7 +80,7 @@ function when(value: string | null): string {
 .p-retention-stats dd {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--t-2xl);
   font-weight: 600;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -88,12 +88,12 @@ function when(value: string | null): string {
 }
 
 .p-retention-stats dd.is-text {
-  font-size: 16px;
+  font-size: var(--t-lg);
   line-height: 1.7;
 }
 
 .p-retention-stats small {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   white-space: nowrap;
   overflow: hidden;

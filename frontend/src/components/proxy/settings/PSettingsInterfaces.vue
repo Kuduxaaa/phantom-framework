@@ -117,7 +117,7 @@ const host = defineModel<string>({ required: true })
 }
 
 .p-settings-interfaces__text strong {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   line-height: 1.35;
   color: var(--fg);
@@ -126,7 +126,7 @@ const host = defineModel<string>({ required: true })
 
 .p-settings-interfaces__text code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -135,7 +135,7 @@ const host = defineModel<string>({ required: true })
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--warn-bg);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--warn);
 }

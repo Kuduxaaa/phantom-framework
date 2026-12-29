@@ -141,7 +141,7 @@ function onHeaderDrop(target: string): void {
   align-items: center;
   min-width: 0;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
   cursor: grab;

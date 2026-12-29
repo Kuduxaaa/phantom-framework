@@ -72,7 +72,7 @@ watch(() => [props.messageId, props.text] as const, async ([messageId, text]) =>
   align-items: center;
   gap: 6px 14px;
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.4;
   color: var(--fg-faint);
 }

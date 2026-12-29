@@ -156,7 +156,7 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 24px;
+  font-size: var(--t-2xl);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -180,14 +180,14 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
 
 .p-target__start h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--t-lg);
   font-weight: 500;
 }
 
 .p-target__start p {
   max-width: 480px;
   margin: 6px 0 16px;
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.6;
   color: var(--fg-subtle);
 }
@@ -231,7 +231,7 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
   }
 
   .p-target__head h1 {
-    font-size: 21px;
+    font-size: var(--t-2xl);
     white-space: normal;
     overflow-wrap: anywhere;
   }

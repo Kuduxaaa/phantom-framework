@@ -62,7 +62,7 @@ const fieldLabel = useFieldLabel()
   border: 1px solid var(--field-line);
   border-radius: var(--r-2);
   padding: 0 30px 0 12px;
-  font-size: var(--t-md);
+  font-size: var(--t-base);
   outline: none;
   cursor: pointer;
   transition:

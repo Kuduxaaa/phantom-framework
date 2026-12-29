@@ -91,7 +91,7 @@ async function add(): Promise<void> {
   resize: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg);
 }
@@ -114,7 +114,7 @@ async function add(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   cursor: pointer;
 }
@@ -124,7 +124,7 @@ async function add(): Promise<void> {
 }
 
 .p-payadd__count {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -132,7 +132,7 @@ async function add(): Promise<void> {
   height: 28px;
   padding: 0 14px;
   border-radius: 7px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--bg);
   background: var(--fg);

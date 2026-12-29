@@ -64,7 +64,7 @@ const hint = computed<string>(() => (description.value ? t('agent.refs.openWith'
   border-radius: 7px;
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   transition:
     box-shadow var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease);
@@ -110,7 +110,7 @@ const hint = computed<string>(() => (description.value ? t('agent.refs.openWith'
 
 .p-chip__label.is-mono {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
 }
 
 .p-chip__remove {

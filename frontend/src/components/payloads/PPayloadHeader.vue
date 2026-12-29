@@ -140,7 +140,7 @@ async function rename(): Promise<void> {
   flex-wrap: wrap;
   gap: 6px 14px;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg-subtle);
 }
 </style>

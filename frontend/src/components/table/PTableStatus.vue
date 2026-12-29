@@ -82,7 +82,7 @@ const emit = defineEmits<{ retry: [] }>()
   flex-direction: column;
   gap: 2px;
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-table-status__copy span {

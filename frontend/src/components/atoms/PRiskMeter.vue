@@ -29,7 +29,7 @@ const risk = computed(() => riskOf(props.findings))
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   white-space: nowrap;
 }
 

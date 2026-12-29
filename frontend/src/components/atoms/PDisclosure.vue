@@ -36,14 +36,14 @@ const open = defineModel<boolean>('open', { default: false })
   gap: 8px;
   width: 100%;
   min-height: 32px;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   text-align: left;
   color: var(--fg);
 }
 
 .p-disclosure > button span {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 400;
   color: var(--fg-faint);
 }

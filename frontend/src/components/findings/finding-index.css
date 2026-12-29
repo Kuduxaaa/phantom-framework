@@ -43,7 +43,7 @@
   height: 26px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
   transition:
@@ -89,7 +89,7 @@
 }
 
 .p-findex__group span {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
@@ -159,18 +159,18 @@
 }
 
 .p-findex strong {
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
 .p-findex small {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-findex code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-findex .is-place code {
@@ -184,6 +184,6 @@
 .p-findex__none {
   margin: 0;
   padding: 16px 28px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }

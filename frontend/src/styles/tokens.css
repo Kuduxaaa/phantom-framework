@@ -13,14 +13,16 @@
   --font-mono: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace;
   --font-serif: var(--font-sans);
 
-  --t-xs: 11px;
-  --t-sm: 12px;
+  --t-xs:   11px;
+  --t-sm:   12px;
   --t-base: 13px;
-  --t-md: 13px;
-  --t-lg: 15px;
-  --t-xl: 18px;
-  --t-2xl: 24px;
-  --t-3xl: 30px;
+  --t-md:   14px;
+  --t-lg:   16px;
+  --t-xl:   18px;
+  --t-2xl:  20px;
+  --t-3xl:  24px;
+  --t-4xl:  28px;
+  --t-read: 15px;
 
   --lh-tight: 1.15;
   --lh-snug: 1.35;
@@ -62,7 +64,7 @@
   --dur-slow: 260ms;
   --dur-long: 480ms;
 
-  --title: 24px;
+  --title: var(--t-2xl);
   --page-top: 32px;
   --page-list: 1180px;
   --page-text: 860px;

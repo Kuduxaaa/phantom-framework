@@ -58,13 +58,13 @@ const value = defineModel<boolean>({ required: true })
 }
 
 .p-setting-row__text strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-setting-row__text span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--fg-faint);
 }

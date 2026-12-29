@@ -110,7 +110,7 @@ const tone = computed<string>(() => (props.line.sign === '-' ? 'is-minus' : prop
   border-radius: 4px;
   background: var(--diff-same-mark);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
 }
 

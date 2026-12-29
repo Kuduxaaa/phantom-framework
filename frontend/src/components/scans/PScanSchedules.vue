@@ -93,7 +93,7 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
 
 .p-schedules h3 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
 }
 
@@ -137,7 +137,7 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
 
 .p-schedules__row strong {
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   text-overflow: ellipsis;
@@ -145,7 +145,7 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
 }
 
 .p-schedules__row small {
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-schedules__row small.is-refused {

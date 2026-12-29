@@ -190,7 +190,7 @@ async function split(): Promise<void> {
 
 .p-fdetail :deep(h3) {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-subtle);
 }
@@ -218,7 +218,7 @@ async function split(): Promise<void> {
 }
 
 .p-fdetail__chip {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   text-decoration: none;
   color: var(--fg-faint);
 }
@@ -230,7 +230,7 @@ a.p-fdetail__chip:hover {
 .p-fdetail__head h2 {
   margin: 16px 0 0;
   overflow-wrap: anywhere;
-  font-size: 28px;
+  font-size: var(--t-3xl);
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -238,7 +238,7 @@ a.p-fdetail__chip:hover {
 
 .p-fdetail__badges time {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -247,13 +247,13 @@ a.p-fdetail__chip:hover {
   flex-wrap: wrap;
   gap: 2px 18px;
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-fdetail__where code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   overflow-wrap: anywhere;
   color: var(--fg-muted);
 }
@@ -294,7 +294,7 @@ a.p-fdetail__chip:hover {
 }
 
 .p-fdetail__prose :deep(.p-prose) {
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 
 .p-fdetail__duplicate {
@@ -305,7 +305,7 @@ a.p-fdetail__chip:hover {
   padding: 8px 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -325,7 +325,7 @@ a.p-fdetail__chip:hover {
   padding: 10px 12px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.45;
   color: var(--fg-muted);
 }
@@ -359,7 +359,7 @@ a.p-fdetail__chip:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-fdetail__refs a {
@@ -407,7 +407,7 @@ a.p-fdetail__chip:hover {
   }
 
   .p-fdetail__head h2 {
-    font-size: 24px;
+    font-size: var(--t-3xl);
   }
 }
 </style>

@@ -143,14 +143,14 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
 .p-notes-empty p {
   margin: 10px 0 0;
   max-width: 560px;
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.65;
   color: var(--fg-subtle);
 }
 
 .p-notes-empty code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -178,13 +178,13 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
 }
 
 .p-notes-empty__card strong {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-notes-empty__card span {
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-subtle);
 }

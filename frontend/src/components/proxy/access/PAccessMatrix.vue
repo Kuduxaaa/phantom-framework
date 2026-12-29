@@ -115,7 +115,7 @@ function title(row: AccessRow): string {
 .p-access-matrix table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-access-matrix th {
@@ -150,7 +150,7 @@ function title(row: AccessRow): string {
 
 .p-access-matrix__req code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -173,7 +173,7 @@ function title(row: AccessRow): string {
 
 .p-access-matrix__band td {
   padding: 14px 10px 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
   box-shadow: none;
 }
@@ -193,7 +193,7 @@ function title(row: AccessRow): string {
   white-space: nowrap;
   padding: 3px 8px;
   border-radius: var(--r-2);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   background: var(--surface-2);
 }
@@ -209,7 +209,7 @@ function title(row: AccessRow): string {
 
 .p-access-cell small {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -235,7 +235,7 @@ function title(row: AccessRow): string {
 .p-access-matrix__tag {
   padding: 0 5px;
   border-radius: var(--r-full);
-  font-size: 10px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
   background: var(--surface-3);
 }

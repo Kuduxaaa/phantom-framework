@@ -85,7 +85,7 @@ const notes = useNotesStore()
 
 .p-note-rail :deep(h2) {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
@@ -105,7 +105,7 @@ const notes = useNotesStore()
 
 .p-note-rail__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -115,7 +115,7 @@ const notes = useNotesStore()
   padding: 6px 8px;
   border-radius: var(--r-2);
   text-align: left;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   transition:
     color var(--dur-fast) var(--ease),

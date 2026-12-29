@@ -61,7 +61,7 @@ const emit = defineEmits<{
 
 .p-paybulk__count {
   padding: 0 10px 0 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   white-space: nowrap;
 }
@@ -79,7 +79,7 @@ const emit = defineEmits<{
   height: 30px;
   padding: 0 11px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
   white-space: nowrap;

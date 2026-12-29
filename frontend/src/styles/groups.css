@@ -30,7 +30,7 @@
 
 .p-group__text strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
@@ -39,7 +39,7 @@
   display: block;
   max-width: 64ch;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -49,7 +49,7 @@
   align-items: center;
   flex-shrink: 0;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -68,7 +68,7 @@
   outline: none;
   background: var(--fill-2);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--t-base);
   font-variant-numeric: tabular-nums;
   color: var(--fg);
   color-scheme: light dark;

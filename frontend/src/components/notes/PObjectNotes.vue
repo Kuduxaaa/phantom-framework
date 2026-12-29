@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
   height: 24px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -142,7 +142,7 @@ onBeforeUnmount(() => {
 
 .p-object-notes__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
 }
 
 .p-object-notes strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

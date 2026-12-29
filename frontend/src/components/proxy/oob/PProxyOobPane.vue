@@ -282,7 +282,7 @@ function time(value: string): string {
 .p-oob__head h2 {
   margin: 0 0 6px;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-2xl);
   font-weight: 600;
   color: var(--fg);
 }
@@ -291,14 +291,14 @@ function time(value: string): string {
 .p-oob__base {
   margin: 0;
   max-width: 72ch;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-muted);
 }
 
 .p-oob__base code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -313,7 +313,7 @@ function time(value: string): string {
 
 .p-oob__setup h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 600;
   color: var(--fg);
 }
@@ -321,7 +321,7 @@ function time(value: string): string {
 .p-oob__setup p {
   margin: 0;
   max-width: 72ch;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-muted);
 }
@@ -396,7 +396,7 @@ function time(value: string): string {
 .p-oob__label {
   grid-area: label;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   text-overflow: ellipsis;
@@ -407,7 +407,7 @@ function time(value: string): string {
   grid-area: url;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -420,7 +420,7 @@ function time(value: string): string {
   border-radius: var(--r-full);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   line-height: 20px;
   text-align: center;
   color: var(--fg-subtle);
@@ -450,7 +450,7 @@ function time(value: string): string {
 .p-oob__none {
   margin: 0;
   padding: 10px 12px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -475,7 +475,7 @@ function time(value: string): string {
   gap: 10px;
   padding: 9px 12px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-oob__hit-head:hover {
@@ -485,7 +485,7 @@ function time(value: string): string {
 .p-oob__hit-head code {
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -493,7 +493,7 @@ function time(value: string): string {
 
 .p-oob__method {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg);
 }
@@ -501,7 +501,7 @@ function time(value: string): string {
 .p-oob__from,
 .p-oob__hit-head time {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -512,7 +512,7 @@ function time(value: string): string {
   overflow: auto;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-all;

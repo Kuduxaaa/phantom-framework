@@ -149,14 +149,14 @@ function clear(): void {
 
 <style scoped>
 .p-cvss__rating {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
 }
 
 .p-cvss__adjusted {
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
 }

@@ -100,13 +100,13 @@ const tiles = computed<Tile[]>(() => {
 }
 
 .p-rglance span {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
 .p-rglance strong {
   margin: 8px 0 2px;
-  font-size: 30px;
+  font-size: var(--t-4xl);
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -118,7 +118,7 @@ const tiles = computed<Tile[]>(() => {
 }
 
 .p-rglance small {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

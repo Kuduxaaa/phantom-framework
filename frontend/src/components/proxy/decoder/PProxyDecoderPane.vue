@@ -99,7 +99,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -130,7 +130,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .p-decoder__head button.is-text {
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 

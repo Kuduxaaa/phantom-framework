@@ -183,7 +183,7 @@ function open(id: number): void {
 .p-strip__none {
   margin: 0;
   padding: 6px 8px 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

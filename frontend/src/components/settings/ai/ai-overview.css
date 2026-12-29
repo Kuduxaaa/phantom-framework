@@ -30,7 +30,7 @@
 .p-ai__title p {
   margin: 8px 0 0;
   max-width: 560px;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
 }
@@ -64,13 +64,13 @@
 }
 
 .p-ai-block__head small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-ai-label {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -125,7 +125,7 @@
 }
 
 .p-ai-kind__name {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -144,13 +144,13 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-muted);
 }
 
 .p-ai-banner strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 

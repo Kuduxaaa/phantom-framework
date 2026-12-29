@@ -62,12 +62,12 @@ defineProps<Props>()
 
 .p-attack-estimate__line strong {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--t-lg);
   font-weight: 500;
 }
 
 .p-attack-estimate__line span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -79,7 +79,7 @@ defineProps<Props>()
 
 .p-attack-estimate__note {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -90,7 +90,7 @@ defineProps<Props>()
   gap: 4px;
   margin: 0;
   padding-left: 16px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.45;
 }
 
@@ -104,7 +104,7 @@ defineProps<Props>()
 
 .p-attack-estimate__save {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 </style>

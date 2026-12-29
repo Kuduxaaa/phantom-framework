@@ -25,7 +25,7 @@ import { OVERVIEW_PATH } from '@/utils/navItems'
   height: 34px;
   padding: 0 9px;
   border-radius: var(--r-2);
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--fg);

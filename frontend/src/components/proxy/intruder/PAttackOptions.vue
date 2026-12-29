@@ -136,7 +136,7 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
 
 .p-attack-options h3 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -151,7 +151,7 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -163,12 +163,12 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-attack-options__grid small {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -186,7 +186,7 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -194,7 +194,7 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -205,12 +205,12 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
   border: 0;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-attack-options__account small {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

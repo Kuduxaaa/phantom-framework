@@ -374,7 +374,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   height: 36px;
   padding: 0 10px;
   border-radius: var(--r-3);
-  font-size: 14px;
+  font-size: var(--t-md);
   text-align: left;
   color: var(--fg);
   transition:
@@ -471,7 +471,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 
 .p-side__sub .p-side__row {
   height: 32px;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -481,7 +481,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 }
 
 .p-side__section {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -490,7 +490,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }

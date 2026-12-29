@@ -142,7 +142,7 @@ watch(() => files.activeId, (id) => {
   padding: 10px 12px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -157,12 +157,12 @@ watch(() => files.activeId, (id) => {
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--focus);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-files__naming span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

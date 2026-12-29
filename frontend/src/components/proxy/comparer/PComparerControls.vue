@@ -124,7 +124,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
   height: 26px;
   padding: 0 12px;
   border-radius: 7px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -145,7 +145,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
   padding: 0 12px;
   border-radius: var(--r-full);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     background-color var(--dur) var(--ease),
@@ -177,21 +177,21 @@ const reveal = defineModel<boolean>('reveal', { required: true })
   padding: 0 5px;
   border-radius: 9px;
   background: var(--fill-4);
-  font-size: 11px;
+  font-size: var(--t-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .p-compare__menu-label {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-compare__differs {
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   color: var(--warn);
 }
 

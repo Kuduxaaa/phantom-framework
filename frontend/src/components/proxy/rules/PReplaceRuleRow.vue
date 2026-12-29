@@ -164,13 +164,13 @@ function onKey(event: KeyboardEvent): void {
 }
 
 .p-replace__field > span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-replace__note {
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 @media (max-width: 639.98px) {

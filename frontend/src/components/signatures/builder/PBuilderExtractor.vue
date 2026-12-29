@@ -103,7 +103,7 @@ function change(edit: () => void): void {
 }
 
 .p-bextractor__kept {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -111,7 +111,7 @@ function change(edit: () => void): void {
 .p-bextractor pre {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   white-space: pre-wrap;
   color: var(--fg-subtle);
 }

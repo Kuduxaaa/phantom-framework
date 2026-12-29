@@ -122,7 +122,7 @@ function startCreate(): void {
 .p-payside__group h3 {
   margin: 0 0 4px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -131,7 +131,7 @@ function startCreate(): void {
 .p-payside__error {
   margin: 0;
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

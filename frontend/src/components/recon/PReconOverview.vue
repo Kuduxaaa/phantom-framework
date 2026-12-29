@@ -96,7 +96,7 @@ function versions(accepted: Record<string, boolean | null>): string {
 
 .p-rover h2 {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: var(--t-lg);
   font-weight: 500;
 }
 
@@ -130,7 +130,7 @@ function versions(accepted: Record<string, boolean | null>): string {
   padding: 3px 9px;
   border-radius: var(--r-2);
   background: var(--active);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-rover__tech span {
@@ -145,21 +145,21 @@ function versions(accepted: Record<string, boolean | null>): string {
 }
 
 .p-rover dt {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-rover dd {
   margin: 4px 0 0;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-variant-numeric: tabular-nums;
 }
 
 .p-rover small {
   display: block;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -182,12 +182,12 @@ function versions(accepted: Record<string, boolean | null>): string {
 
 .p-rover__rows dd {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-rover__rows .is-code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 @container (max-width: 860px) {

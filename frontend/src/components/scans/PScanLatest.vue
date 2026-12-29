@@ -110,7 +110,7 @@ const line = computed<string>(() => {
 .p-latest h2 {
   min-width: 0;
   margin: 0;
-  font-size: 24px;
+  font-size: var(--t-2xl);
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -143,14 +143,14 @@ const line = computed<string>(() => {
 }
 
 .p-latest__line {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
 
 .p-latest .p-latest__error {
   margin-top: 12px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 
@@ -162,7 +162,7 @@ const line = computed<string>(() => {
   }
 
   .p-latest h2 {
-    font-size: 20px;
+    font-size: var(--t-2xl);
   }
 }
 </style>

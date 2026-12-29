@@ -181,13 +181,13 @@ function keep(): void {
 }
 
 .p-trow__name strong {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-trow__name small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

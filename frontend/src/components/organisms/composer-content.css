@@ -23,14 +23,14 @@
 
 .p-composer-section__title {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-subtle);
 }
 
 .p-composer-section__hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-faint);
 }

@@ -91,7 +91,7 @@ function label(suggestion: Suggestion): string {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--line-strong);
@@ -108,7 +108,7 @@ function label(suggestion: Suggestion): string {
 }
 
 .p-dadd__group {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -126,7 +126,7 @@ function label(suggestion: Suggestion): string {
   height: 28px;
   padding: 0 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg);
   background: var(--accent-soft);

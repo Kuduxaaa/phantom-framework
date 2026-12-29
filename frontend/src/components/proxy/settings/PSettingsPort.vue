@@ -54,7 +54,7 @@ function step(delta: number): void {
 .p-settings-port button {
   width: 40px;
   height: 100%;
-  font-size: 16px;
+  font-size: var(--t-lg);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -75,7 +75,7 @@ function step(delta: number): void {
   background: transparent;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg);
   appearance: textfield;
 }

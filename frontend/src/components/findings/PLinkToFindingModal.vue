@@ -107,7 +107,7 @@ async function link(finding: Finding): Promise<void> {
   outline: none;
   background: var(--bg-sunken);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -117,7 +117,7 @@ async function link(finding: Finding): Promise<void> {
 
 .p-link-finding__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -153,7 +153,7 @@ async function link(finding: Finding): Promise<void> {
 .p-link-finding__title {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -161,7 +161,7 @@ async function link(finding: Finding): Promise<void> {
 
 .p-link-finding__status {
   flex-shrink: 0;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 </style>

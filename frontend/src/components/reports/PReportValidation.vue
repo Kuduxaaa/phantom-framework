@@ -77,7 +77,7 @@ const verdict = computed<string>(() => {
 
 .p-validation__verdict p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-muted);
 }
@@ -106,7 +106,7 @@ const verdict = computed<string>(() => {
 .p-validation__again {
   align-self: flex-start;
   margin-top: -6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
 }
@@ -120,7 +120,7 @@ const verdict = computed<string>(() => {
   gap: 6px;
   margin: 0 0 4px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }

@@ -139,7 +139,7 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
 .p-impopt__label {
   flex-shrink: 0;
   width: 72px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -155,7 +155,7 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
   height: 28px;
   padding: 0 10px;
   border-radius: 7px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
@@ -189,7 +189,7 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -200,7 +200,7 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
 .p-impopt__error {
   flex-basis: 100%;
   margin: 2px 0 0;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 
@@ -214,7 +214,7 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   cursor: pointer;
 }

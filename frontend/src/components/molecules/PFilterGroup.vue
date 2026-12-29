@@ -93,11 +93,11 @@ function capitalize(s: string): string {
 }
 
 .p-filter-group__option-content {
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-filter-group__count {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

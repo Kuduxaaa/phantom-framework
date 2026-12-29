@@ -71,7 +71,7 @@ onMounted(load)
 
 .p-body-store__line {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -84,7 +84,7 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--ok);
 }
 

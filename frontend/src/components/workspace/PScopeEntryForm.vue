@@ -75,7 +75,7 @@ function set<K extends keyof EntryDetails>(key: K, value: EntryDetails[K]): void
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -94,7 +94,7 @@ function set<K extends keyof EntryDetails>(key: K, value: EntryDetails[K]): void
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
   color-scheme: light dark;
 }

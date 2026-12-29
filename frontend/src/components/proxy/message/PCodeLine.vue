@@ -126,7 +126,7 @@ const hidden = computed<number>(() => (props.foldEnd !== null ? props.foldEnd - 
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
   background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--line);

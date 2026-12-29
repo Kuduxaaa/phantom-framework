@@ -98,7 +98,7 @@ function clean(): void {
   align-items: center;
   height: 32px;
   border-radius: var(--r-2);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

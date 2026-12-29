@@ -133,14 +133,14 @@ function live(name = 'main'): void {
 
 .p-bview__closed h2 {
   margin: 22px 0 0;
-  font-size: 19px;
+  font-size: var(--t-xl);
   font-weight: 500;
   letter-spacing: -0.015em;
 }
 
 .p-bview__closed p {
   margin: 8px 0 22px;
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.6;
   color: var(--fg-subtle);
 }
@@ -154,7 +154,7 @@ function live(name = 'main'): void {
 
 .p-bview__head h2 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 400;
   color: var(--fg-subtle);
 }
@@ -170,7 +170,7 @@ function live(name = 'main'): void {
 .p-bview__steps > p {
   max-width: 56ch;
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-faint);
 }

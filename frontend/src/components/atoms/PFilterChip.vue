@@ -48,7 +48,7 @@ defineEmits<{ click: [] }>()
 
 .p-filter-chip--pill {
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   border-radius: var(--r-2);
 }
 
@@ -59,7 +59,7 @@ defineEmits<{ click: [] }>()
 
 .p-filter-chip--flat {
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   border-radius: var(--r-1);
 }
 

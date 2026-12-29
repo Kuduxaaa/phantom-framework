@@ -99,7 +99,7 @@ function keep(): void {
 
 <style scoped>
 .p-skill-row__off {
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -111,7 +111,7 @@ function keep(): void {
   height: 15px;
   margin-right: 4px;
   border-radius: 50%;
-  font-size: 10px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--warn);
   background: transparent;

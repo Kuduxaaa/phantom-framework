@@ -204,7 +204,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   border: 0;
   background: transparent;
   outline: none;
-  font-size: 15px;
+  font-size: var(--t-lg);
   color: var(--fg);
 }
 

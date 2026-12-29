@@ -176,7 +176,7 @@ const saveGoal = (): Promise<void> => act(async () => {
 .p-ap h1 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 26px;
+  font-size: var(--t-3xl);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -187,7 +187,7 @@ const saveGoal = (): Promise<void> => act(async () => {
   align-items: center;
   gap: 8px;
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -203,7 +203,7 @@ const saveGoal = (): Promise<void> => act(async () => {
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: var(--r-4);
-  font-size: 13.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
 }
@@ -250,7 +250,7 @@ const saveGoal = (): Promise<void> => act(async () => {
 
 .p-ap__error {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 
@@ -262,7 +262,7 @@ const saveGoal = (): Promise<void> => act(async () => {
   padding: 10px 16px;
   border: 1px solid var(--line);
   border-radius: var(--r-4);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -274,7 +274,7 @@ const saveGoal = (): Promise<void> => act(async () => {
 .p-ap__attended button {
   margin-left: auto;
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--accent);
 }
@@ -294,25 +294,25 @@ const saveGoal = (): Promise<void> => act(async () => {
 }
 
 .p-ap__summary strong {
-  font-size: 22px;
+  font-size: var(--t-2xl);
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
 .p-ap__summary span {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-ap__summary p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-ap__timeline h2 {
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 400;
   color: var(--fg-subtle);
 }
@@ -325,7 +325,7 @@ const saveGoal = (): Promise<void> => act(async () => {
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: var(--r-4);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

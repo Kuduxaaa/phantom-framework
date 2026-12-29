@@ -113,7 +113,7 @@ const cells = computed<Record<DiffSide, DiffCell>>(() => {
   border-radius: 4px;
   background: var(--diff-same-mark);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
 }
 

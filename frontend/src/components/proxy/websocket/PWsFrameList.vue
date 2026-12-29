@@ -123,7 +123,7 @@ watch(rows, (visible) => {
 .p-wslist__empty {
   margin: 0;
   padding: 24px 16px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

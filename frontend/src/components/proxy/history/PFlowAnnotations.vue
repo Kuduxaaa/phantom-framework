@@ -141,7 +141,7 @@ function openTag(event: Event, id: number): void {
   height: 24px;
   padding: 0 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);

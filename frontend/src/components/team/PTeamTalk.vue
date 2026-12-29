@@ -99,7 +99,7 @@ onBeforeUnmount(off)
   min-width: 0;
   max-height: 460px;
   overflow: auto;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   line-height: 1.6;
 }
 
@@ -112,7 +112,7 @@ onBeforeUnmount(off)
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -132,7 +132,7 @@ onBeforeUnmount(off)
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
 }
 
 .p-talk__none {

@@ -29,7 +29,7 @@
 
 .p-reports-home h2 {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
@@ -37,7 +37,7 @@
 .p-reports-home__lead {
   margin-top: 10px;
   margin-bottom: 0;
-  font-size: 15px;
+  font-size: var(--t-lg);
   line-height: 1.65;
   color: var(--fg-subtle);
 }
@@ -65,7 +65,7 @@
 
 .p-reports-home__note {
   margin-top: 20px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -92,14 +92,14 @@
 }
 
 .p-reports-home__templates strong {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-reports-home__templates span {
   grid-row: 2;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-subtle);
 }

@@ -51,7 +51,7 @@
 }
 
 .p-assets__look span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -96,7 +96,7 @@
 
 .p-assets__picked {
   margin-left: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -114,7 +114,7 @@
   padding: 10px;
   border: 0;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   cursor: pointer;
 }

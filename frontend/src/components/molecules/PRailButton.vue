@@ -101,7 +101,7 @@ defineEmits<{
 
 .p-rail-button__kbd {
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
   padding: 1px 5px;
   border-radius: 4px;

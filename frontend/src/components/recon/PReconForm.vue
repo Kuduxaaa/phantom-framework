@@ -89,7 +89,7 @@ async function start(): Promise<void> {
   height: 44px;
   border: 0;
   background: none;
-  font-size: 17px;
+  font-size: var(--t-lg);
   letter-spacing: -0.01em;
   color: var(--fg);
   outline: none;
@@ -108,7 +108,7 @@ async function start(): Promise<void> {
 
 .p-rform p {
   margin: 10px 0 0 20px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

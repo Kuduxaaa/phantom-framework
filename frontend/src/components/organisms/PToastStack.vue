@@ -64,7 +64,7 @@ function hold(element: Element): void {
   max-width: min(520px, calc(100vw - 48px));
   min-height: 40px;
   padding: 6px 6px 6px 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   background: var(--toast-bg);

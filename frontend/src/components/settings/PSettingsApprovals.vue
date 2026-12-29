@@ -159,19 +159,19 @@ function what(item: TestingApproval): string {
 }
 
 .p-approvals__main strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-approvals__main small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 
 .p-approvals__empty {
   margin: 12px 0 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -182,7 +182,7 @@ function what(item: TestingApproval): string {
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 

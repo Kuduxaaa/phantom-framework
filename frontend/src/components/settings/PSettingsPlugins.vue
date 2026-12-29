@@ -165,7 +165,7 @@ function waiting(plugin: Plugin): boolean {
 
 .p-plugins__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -216,14 +216,14 @@ function waiting(plugin: Plugin): boolean {
 }
 
 .p-plugins__name strong {
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-plugins__name small {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 
@@ -236,7 +236,7 @@ function waiting(plugin: Plugin): boolean {
   height: 20px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-muted);
   background: var(--hover);
@@ -254,13 +254,13 @@ function waiting(plugin: Plugin): boolean {
 
 .p-plugins__text {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-muted);
 }
 
 .p-plugins__label {
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--fg-faint);
@@ -277,7 +277,7 @@ function waiting(plugin: Plugin): boolean {
 .p-plugins__chip {
   padding: 2px 8px;
   border-radius: var(--r-1);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -305,7 +305,7 @@ function waiting(plugin: Plugin): boolean {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -322,7 +322,7 @@ function waiting(plugin: Plugin): boolean {
 
 .p-plugins__error code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--err);
   white-space: pre-wrap;
@@ -334,7 +334,7 @@ function waiting(plugin: Plugin): boolean {
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 

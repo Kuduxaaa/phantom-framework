@@ -93,7 +93,7 @@ function optionalNumber(value: string): number | null {
 .p-matcher__id {
   min-width: 28px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg);
 }

@@ -118,7 +118,7 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
 
 .p-scans__earlier h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
 }
 

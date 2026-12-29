@@ -30,7 +30,7 @@
   padding-left: 10px;
   padding-right: 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: -0.003em;
@@ -89,7 +89,7 @@
   padding: 1px 6px;
   border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   letter-spacing: 0.02em;
   color: var(--fg-faint);
   background: var(--fill-1);
@@ -102,7 +102,7 @@
 
 :is([data-slot='context-menu-label'], [data-slot='dropdown-menu-label']) {
   padding: 8px 10px 5px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }

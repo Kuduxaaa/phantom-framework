@@ -95,7 +95,7 @@ const groups = computed(() => {
 .p-settings-nav h2 {
   margin: 0;
   padding: 20px 10px 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -108,7 +108,7 @@ const groups = computed(() => {
   height: 36px;
   padding: 0 10px;
   border-radius: var(--r-3);
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg);
 }
 

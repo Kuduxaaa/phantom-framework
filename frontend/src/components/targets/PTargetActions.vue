@@ -89,7 +89,7 @@ async function remove(): Promise<void> {
 }
 
 .p-target-hero__warn {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -97,7 +97,7 @@ async function remove(): Promise<void> {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);

@@ -74,7 +74,7 @@ const stage = (row: SentRequest): string => (['crawler', 'signature', 'research'
   height: 100%;
   overflow: auto;
   padding: 6px 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-scan-sent__row {
@@ -116,7 +116,7 @@ button.p-scan-sent__row:focus-visible {
 .p-scan-sent code,
 .p-scan-sent__status {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
 }
 
@@ -139,7 +139,7 @@ button.p-scan-sent__row:focus-visible {
 .p-scan-sent small {
   display: block;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.45;
   color: var(--fg-subtle);
 }
@@ -163,7 +163,7 @@ button.p-scan-sent__row:focus-visible {
 .p-scan-sent__empty {
   margin: 0;
   padding: 10px 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -175,7 +175,7 @@ button.p-scan-sent__row:focus-visible {
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--active);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   backdrop-filter: blur(8px);
 }

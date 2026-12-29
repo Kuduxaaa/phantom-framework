@@ -55,7 +55,7 @@ async function apply(): Promise<void> {
 }
 
 .p-tls-ca__label {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -83,7 +83,7 @@ async function apply(): Promise<void> {
   outline: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -93,7 +93,7 @@ async function apply(): Promise<void> {
 
 .p-tls-ca__row button {
   padding: 0 16px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   box-shadow: inset 1px 0 0 var(--line);
@@ -106,7 +106,7 @@ async function apply(): Promise<void> {
 
 .p-tls-ca__hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--fg-faint);
 }

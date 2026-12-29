@@ -39,7 +39,7 @@ const emit = defineEmits<{ restore: []; back: [] }>()
   min-height: 45px;
   padding: 8px 10px 8px 14px;
   border-top: 1px solid var(--line-soft);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

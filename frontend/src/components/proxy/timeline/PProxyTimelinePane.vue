@@ -81,7 +81,7 @@ const { view, selection, extent, windowRange, focus, buckets, stats, hosts, zoom
 
 .p-timeline__hint {
   margin: 6px 0 0;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

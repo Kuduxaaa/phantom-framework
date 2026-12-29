@@ -129,7 +129,7 @@ function onKey(event: KeyboardEvent): void {
   field-sizing: content;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--t-lg);
   line-height: 22px;
   color: var(--fg);
 }
@@ -162,7 +162,7 @@ function onKey(event: KeyboardEvent): void {
 
 .p-wfd p {
   margin: 8px 0 0 20px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 </style>

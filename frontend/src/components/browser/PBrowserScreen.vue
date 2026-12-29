@@ -239,12 +239,12 @@ onBeforeUnmount(drop)
   gap: 4px;
   width: 100%;
   height: 100%;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-screen__wait strong {
-  font-size: 15px;
+  font-size: var(--t-lg);
   font-weight: 500;
   color: var(--fg);
 }
@@ -261,7 +261,7 @@ onBeforeUnmount(drop)
   border-radius: 999px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line-strong), 0 12px 32px rgb(0 0 0 / 35%);
-  font-size: 13px;
+  font-size: var(--t-base);
   transform: translateX(-50%);
 }
 

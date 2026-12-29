@@ -241,7 +241,7 @@ function onPointerUp(): void {
 }
 
 .p-timeline-chart__tick {
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   fill: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }

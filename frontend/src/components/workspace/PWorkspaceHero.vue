@@ -81,12 +81,12 @@ const subject = computed<string>(() => {
   align-items: center;
   gap: 8px;
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
 .p-workspace-hero__domain {
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg-subtle);
 }
 
@@ -106,7 +106,7 @@ const subject = computed<string>(() => {
   }
 
   .p-workspace-hero__text h1 {
-    font-size: 22px;
+    font-size: var(--t-2xl);
   }
 
   .p-workspace-hero__actions {

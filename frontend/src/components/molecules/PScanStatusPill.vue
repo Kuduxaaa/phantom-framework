@@ -31,7 +31,7 @@ const label = computed<string>(() => enumLabel(props.status).toLowerCase())
 
 <style scoped>
 .p-scan-status-pill {
-  font-size: 12px;
+  font-size: var(--t-sm);
   text-transform: capitalize;
 }
 </style>

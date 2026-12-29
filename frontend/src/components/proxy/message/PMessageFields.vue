@@ -70,7 +70,7 @@ async function copy(row: FieldRow): Promise<void> {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-fields tr {
@@ -108,7 +108,7 @@ async function copy(row: FieldRow): Promise<void> {
   margin-left: 6px;
   padding: 0 5px;
   border-radius: 4px;
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
   background: var(--surface-3);
 }
@@ -144,7 +144,7 @@ async function copy(row: FieldRow): Promise<void> {
 .p-fields__empty {
   margin: 0;
   padding: 16px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

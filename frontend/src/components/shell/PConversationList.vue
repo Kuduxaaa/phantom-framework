@@ -133,7 +133,7 @@ onMounted(load)
 }
 
 .p-convs :deep(.p-nav-row__label) {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 400;
   color: var(--fg-muted);
   text-overflow: clip;
@@ -159,7 +159,7 @@ onMounted(load)
 
 .p-convs__head h2 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -185,7 +185,7 @@ onMounted(load)
 .p-convs__none {
   margin: 0;
   padding: 4px 10px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -196,7 +196,7 @@ onMounted(load)
   height: 28px;
   margin-top: 4px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

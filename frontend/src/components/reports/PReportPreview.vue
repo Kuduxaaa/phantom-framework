@@ -78,7 +78,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
 .p-preview__error {
   margin: 12px 20px 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 
@@ -112,7 +112,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
 .p-preview__wait {
   margin: auto;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

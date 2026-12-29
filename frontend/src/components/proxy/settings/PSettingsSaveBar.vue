@@ -52,7 +52,7 @@ const proxy = useProxyStore()
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   box-shadow: var(--shadow-floating);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 

@@ -201,26 +201,26 @@ onMounted(reload)
 }
 
 .p-access-setup header h2 {
-  font-size: 15px;
+  font-size: var(--t-lg);
   font-weight: 600;
   color: var(--fg);
 }
 
 .p-access-setup header p {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
 .p-access-setup h3 {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   margin-bottom: 6px;
 }
 
 .p-access-setup__hint {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
   margin-bottom: 10px;
   max-width: 60ch;
@@ -247,7 +247,7 @@ onMounted(reload)
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -260,7 +260,7 @@ onMounted(reload)
 }
 
 .p-access-setup__none {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   margin-bottom: 12px;
 }
@@ -276,7 +276,7 @@ onMounted(reload)
   align-items: center;
   gap: 6px;
   justify-self: start;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -287,7 +287,7 @@ onMounted(reload)
 .p-access-setup__skipped {
   display: grid;
   gap: 2px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -295,7 +295,7 @@ onMounted(reload)
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -309,7 +309,7 @@ onMounted(reload)
 }
 
 .p-access-setup__unsafe p {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--warn);
   max-width: 60ch;
 }
@@ -318,7 +318,7 @@ onMounted(reload)
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 

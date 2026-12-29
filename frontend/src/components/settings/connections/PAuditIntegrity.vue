@@ -83,7 +83,7 @@ onMounted(() => void load())
   align-items: baseline;
   gap: 4px 12px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-audit-integrity__text strong {
@@ -97,7 +97,7 @@ onMounted(() => void load())
 
 .p-audit-integrity__head {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -112,7 +112,7 @@ onMounted(() => void load())
 }
 
 .p-audit-integrity__export {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
   text-decoration: none;

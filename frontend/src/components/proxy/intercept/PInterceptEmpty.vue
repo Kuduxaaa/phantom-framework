@@ -69,14 +69,14 @@ const action = computed<string>(() => (intercept.enabled ? 'Turn intercept off' 
 .p-intercept__empty h2 {
   margin: 6px 0 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-2xl);
   font-weight: 600;
 }
 
 .p-intercept__empty p {
   max-width: 440px;
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg-subtle);
   text-wrap: pretty;

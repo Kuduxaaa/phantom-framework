@@ -89,14 +89,14 @@ const ATTACKS: Record<string, string> = {
 
 .p-sig-request__method {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-sig-request__index,
 .p-sig-request__tag {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -116,7 +116,7 @@ const ATTACKS: Record<string, string> = {
 
 .p-sig-request code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   overflow-wrap: anywhere;
 }
@@ -124,7 +124,7 @@ const ATTACKS: Record<string, string> = {
 .p-sig-request__more {
   align-self: flex-start;
   margin-top: -8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
 }
@@ -139,7 +139,7 @@ const ATTACKS: Record<string, string> = {
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
   gap: 12px;
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-sig-request__sends dt {
@@ -153,7 +153,7 @@ const ATTACKS: Record<string, string> = {
 
 .p-sig-request__payloads p {
   margin: 0 0 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -166,13 +166,13 @@ const ATTACKS: Record<string, string> = {
 
 .p-sig-request__set b {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-sig-request__set span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

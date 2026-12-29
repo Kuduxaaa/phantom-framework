@@ -40,13 +40,13 @@ defineProps<Props>()
 }
 
 .p-timeline-stats__stat span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-timeline-stats__stat b {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--t-2xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

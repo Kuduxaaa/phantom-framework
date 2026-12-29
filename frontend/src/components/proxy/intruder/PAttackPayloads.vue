@@ -104,7 +104,7 @@ function hintOf(position: string | null | undefined): string {
 
 .p-attack-payloads h3 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -112,7 +112,7 @@ function hintOf(position: string | null | undefined): string {
 .p-attack-payloads__explain,
 .p-attack-payloads__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

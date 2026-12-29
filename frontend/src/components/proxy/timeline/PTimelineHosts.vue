@@ -40,7 +40,7 @@ defineProps<Props>()
 
 .p-timeline-hosts__title {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--t-lg);
   font-weight: 500;
 }
 
@@ -58,7 +58,7 @@ defineProps<Props>()
   height: 32px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-timeline-hosts__row:hover {

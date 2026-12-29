@@ -70,7 +70,7 @@ function said(run: ReconSummary): string {
   height: 44px;
   padding: 0 12px;
   border-radius: calc(var(--r-4) - 6px);
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-variant-numeric: tabular-nums;
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
@@ -119,7 +119,7 @@ function said(run: ReconSummary): string {
 .p-rhosts small {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -127,7 +127,7 @@ function said(run: ReconSummary): string {
   display: flex;
   flex-shrink: 0;
   gap: 18px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

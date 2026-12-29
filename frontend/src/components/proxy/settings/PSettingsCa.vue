@@ -107,7 +107,7 @@ async function regenerate(): Promise<void> {
   padding: 0 16px;
   border-radius: var(--r-3);
   background: var(--fg);
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--bg);
   transition:
@@ -127,7 +127,7 @@ async function regenerate(): Promise<void> {
   flex: 1;
   min-width: 220px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -140,7 +140,7 @@ async function regenerate(): Promise<void> {
   padding: 10px 12px;
   border-radius: var(--r-2);
   background: color-mix(in srgb, var(--warn) 10%, transparent);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--warn);
 }
@@ -150,7 +150,7 @@ async function regenerate(): Promise<void> {
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 6px 12px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-settings-ca__facts dt {
@@ -166,7 +166,7 @@ async function regenerate(): Promise<void> {
 
 .p-settings-ca__facts .is-mono {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
 }
 
 .p-settings-ca__regen {
@@ -174,7 +174,7 @@ async function regenerate(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

@@ -148,7 +148,7 @@ const commit = (): void => props.builder.commit()
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -160,7 +160,7 @@ const commit = (): void => props.builder.commit()
   margin: 0;
   padding: 12px 14px;
   border-radius: var(--r-3);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 8%, transparent);

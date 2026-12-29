@@ -80,7 +80,7 @@ async function move(delta: number): Promise<void> {
 
 .p-template-pick__empty {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -91,7 +91,7 @@ async function move(delta: number): Promise<void> {
   padding: 14px 16px;
   border-radius: var(--r-3);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.5;
   text-align: left;
   color: var(--fg-subtle);
@@ -115,13 +115,13 @@ async function move(delta: number): Promise<void> {
 }
 
 .p-template-pick__card strong {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-template-pick__card small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

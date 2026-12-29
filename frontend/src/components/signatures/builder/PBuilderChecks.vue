@@ -123,7 +123,7 @@ function replaceAt(key: 'matchers' | 'extractors', item: DocMap, next: DocMap | 
 }
 
 .p-bchecks__label {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -137,7 +137,7 @@ function replaceAt(key: 'matchers' | 'extractors', item: DocMap, next: DocMap | 
 
 .p-bchecks__add span {
   margin-right: 4px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -145,7 +145,7 @@ function replaceAt(key: 'matchers' | 'extractors', item: DocMap, next: DocMap | 
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -161,7 +161,7 @@ function replaceAt(key: 'matchers' | 'extractors', item: DocMap, next: DocMap | 
 
 .p-bchecks__none {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

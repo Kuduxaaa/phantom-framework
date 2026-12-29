@@ -185,13 +185,13 @@ const { preference, setTheme } = useTheme()
 }
 
 .p-theme__label strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-theme__label span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 

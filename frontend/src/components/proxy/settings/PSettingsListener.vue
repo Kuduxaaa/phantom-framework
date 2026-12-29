@@ -95,7 +95,7 @@ const port = defineModel<number>('port', { required: true })
 <style scoped>
 .p-settings-listener__label {
   margin-bottom: -8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -108,13 +108,13 @@ const port = defineModel<number>('port', { required: true })
   padding: 8px 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 
 .p-settings-listener__credential code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -144,14 +144,14 @@ const port = defineModel<number>('port', { required: true })
   padding: 12px 14px;
   border-radius: var(--r-3);
   background: var(--warn-bg);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--warn);
 }
 
 .p-settings-listener__note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -161,7 +161,7 @@ const port = defineModel<number>('port', { required: true })
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 

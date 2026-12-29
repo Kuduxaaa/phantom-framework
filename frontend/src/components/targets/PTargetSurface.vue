@@ -123,7 +123,7 @@ function requests(entry: SurfaceOrigin, item: SurfaceEndpoint): void {
   min-height: 42px;
   gap: 8px;
   background: color-mix(in srgb, var(--fg) 2.5%, transparent);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -148,7 +148,7 @@ function requests(entry: SurfaceOrigin, item: SurfaceEndpoint): void {
 .p-surface__row {
   min-height: 36px;
   border-top: 1px solid var(--line-soft);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-surface__row > :first-child {

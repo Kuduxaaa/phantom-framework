@@ -108,7 +108,7 @@ async function runCleanup(): Promise<void> {
 
 .p-cleanup__hint {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -123,7 +123,7 @@ async function runCleanup(): Promise<void> {
 
 .p-cleanup__result p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-muted);
 }
@@ -152,7 +152,7 @@ async function runCleanup(): Promise<void> {
 
 .p-cleanup__warn {
   margin-right: auto;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -160,7 +160,7 @@ async function runCleanup(): Promise<void> {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);

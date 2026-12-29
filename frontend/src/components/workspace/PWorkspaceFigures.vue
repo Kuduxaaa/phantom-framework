@@ -91,13 +91,13 @@ const figures = computed<Figure[]>(() => [
 }
 
 .p-figures__label {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
 .p-figures strong {
   margin-top: 8px;
-  font-size: 28px;
+  font-size: var(--t-4xl);
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -107,7 +107,7 @@ const figures = computed<Figure[]>(() => [
 .p-figures__note {
   min-height: 20px;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

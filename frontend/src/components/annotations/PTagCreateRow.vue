@@ -54,7 +54,7 @@ const emit = defineEmits<{ create: [] }>()
   height: 30px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
@@ -81,7 +81,7 @@ const emit = defineEmits<{ create: [] }>()
 
 .p-tagpick__create kbd {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 

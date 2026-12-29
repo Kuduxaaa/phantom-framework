@@ -63,7 +63,7 @@ function remove(index: number): void {
   outline: none;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -103,7 +103,7 @@ function remove(index: number): void {
   height: 26px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 

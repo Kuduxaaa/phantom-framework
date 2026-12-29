@@ -123,7 +123,7 @@ watch(state.tag, (tag) => {
 
 .p-tag-view__none {
   margin: 8px 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -132,7 +132,7 @@ watch(state.tag, (tag) => {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 

@@ -54,13 +54,13 @@ const slow = computed<boolean>(() => props.external && now.value - (Date.parse(p
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg-muted);
 }
 
 .p-working__time {
   font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -103,7 +103,7 @@ const slow = computed<boolean>(() => props.external && now.value - (Date.parse(p
 .p-working__hint {
   margin: 6px 0 0;
   max-width: 520px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
 }

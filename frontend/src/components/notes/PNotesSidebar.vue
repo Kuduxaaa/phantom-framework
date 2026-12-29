@@ -106,7 +106,7 @@ function create(template: NoteTemplate | null): void {
 }
 
 .p-notes-side__label {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -117,7 +117,7 @@ function create(template: NoteTemplate | null): void {
 }
 
 .p-notes-side__template span {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.4;
   color: var(--fg-faint);
 }

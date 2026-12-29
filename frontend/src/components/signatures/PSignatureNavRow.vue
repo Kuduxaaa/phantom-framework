@@ -173,7 +173,7 @@ function keep(): void {
 }
 
 .p-sig-row__off {
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-faint);
 }

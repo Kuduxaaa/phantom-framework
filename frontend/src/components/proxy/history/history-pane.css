@@ -32,12 +32,12 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
 .p-history__none button {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 

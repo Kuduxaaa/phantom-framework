@@ -136,7 +136,7 @@ function errorOf(id: number): string | null {
   border-radius: 4px;
   background: var(--shade-1);
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   font-weight: 500;
 }
 </style>

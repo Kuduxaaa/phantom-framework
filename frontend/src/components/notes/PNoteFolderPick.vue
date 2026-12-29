@@ -103,7 +103,7 @@ async function moveToNew(label: string = name.value): Promise<void> {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
   transition:
     color var(--dur-fast) var(--ease),
@@ -135,7 +135,7 @@ async function moveToNew(label: string = name.value): Promise<void> {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 

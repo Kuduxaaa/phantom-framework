@@ -47,7 +47,7 @@ function use(text: string): void {
   padding: 10px 14px;
   border-radius: var(--r-3);
   text-align: left;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-muted);
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);

@@ -62,7 +62,7 @@ const mix = computed(() => severityMix(props.findings))
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-sevbar li {
@@ -80,7 +80,7 @@ const mix = computed(() => severityMix(props.findings))
 
 .p-sevbar p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

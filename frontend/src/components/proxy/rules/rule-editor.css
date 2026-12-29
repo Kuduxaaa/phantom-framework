@@ -34,7 +34,7 @@
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
@@ -72,11 +72,11 @@
 
 .p-rules__input.is-mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-rules__word {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -85,7 +85,7 @@
   padding: 0 9px;
   border-radius: var(--r-full);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   transition:
     background-color var(--dur) var(--ease),

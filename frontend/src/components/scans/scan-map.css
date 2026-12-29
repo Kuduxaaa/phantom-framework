@@ -35,7 +35,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-3);
   background: var(--surface-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   cursor: default;
 }
@@ -70,7 +70,7 @@
 .p-scan-map__heads {
   position: relative;
   height: 34px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -197,7 +197,7 @@
 
 .p-scan-map__site span {
   max-width: 100%;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   line-height: 1.35;
   text-align: center;
@@ -214,7 +214,7 @@
   border-radius: var(--r-3);
   background: var(--surface-2);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   text-align: left;
   color: var(--fg);
 }
@@ -232,7 +232,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--ok);
 }
 
@@ -244,7 +244,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--tone) 16%, transparent);
   font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -270,7 +270,7 @@
 
 .p-scan-map__rest {
   padding-left: 11px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -286,7 +286,7 @@
   border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
   border-radius: var(--r-3);
   background: linear-gradient(100deg, color-mix(in srgb, var(--tone) 13%, var(--surface)), var(--surface) 75%);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.45;
   text-align: left;
   color: var(--fg);
@@ -340,7 +340,7 @@
   display: grid;
   gap: 1px;
   padding-left: 10px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.4;
 }
 
@@ -356,7 +356,7 @@
 }
 
 .p-scan-map__proof small {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -370,7 +370,7 @@
   place-items: center;
   height: 100%;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

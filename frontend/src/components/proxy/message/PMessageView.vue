@@ -238,7 +238,7 @@ function onKey(event: KeyboardEvent): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

@@ -35,7 +35,7 @@ withDefaults(defineProps<Props>(), {
   gap: 4px 12px;
   padding: 4px 14px 6px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 

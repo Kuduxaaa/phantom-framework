@@ -55,7 +55,7 @@ const model = defineModel<T>({ required: true })
   height: 26px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),

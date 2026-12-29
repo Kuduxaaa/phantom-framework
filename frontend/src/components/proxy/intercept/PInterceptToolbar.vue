@@ -89,7 +89,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     background-color var(--dur) var(--ease),
@@ -113,7 +113,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   padding: 0 5px;
   border-radius: 9px;
   background: var(--accent-soft);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg);
   display: inline-flex;
@@ -126,7 +126,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
 }
 
 .p-intercept__warn {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--warn);
 }
 
@@ -136,7 +136,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   padding: 0 6px;
   border-radius: 9px;
   background: var(--accent-solid);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--on-solid);
   display: inline-flex;

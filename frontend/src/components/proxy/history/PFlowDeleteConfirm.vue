@@ -85,7 +85,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 .p-delete__text {
   min-width: 0;
   padding: 0 6px 0 2px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -110,7 +110,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   white-space: nowrap;
   transition:
@@ -147,7 +147,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 
 .p-delete kbd {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   font-weight: 400;
   opacity: 0.7;
 }

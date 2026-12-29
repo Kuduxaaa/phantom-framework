@@ -83,12 +83,12 @@ onBeforeUnmount(() => realtime.disconnect())
   place-content: center;
   justify-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
 .p-blive__closed strong {
-  font-size: 15px;
+  font-size: var(--t-lg);
   font-weight: 500;
   color: var(--fg);
 }

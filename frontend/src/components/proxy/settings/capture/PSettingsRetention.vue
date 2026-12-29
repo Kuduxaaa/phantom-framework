@@ -103,7 +103,7 @@ async function save(): Promise<void> {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -117,18 +117,18 @@ async function save(): Promise<void> {
   background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-retention__note {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--warn);
 }
 
 .p-retention__error {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 
@@ -140,7 +140,7 @@ async function save(): Promise<void> {
 
 .p-retention__last {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

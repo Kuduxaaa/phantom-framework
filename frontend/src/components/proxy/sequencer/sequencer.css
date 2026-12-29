@@ -16,7 +16,7 @@
 .p-sequencer__head h1 {
   margin: 0 0 4px;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-2xl);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--fg);
@@ -24,7 +24,7 @@
 
 .p-sequencer__head p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -54,7 +54,7 @@
   outline: none;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -77,7 +77,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -95,7 +95,7 @@
 }
 
 .p-sequencer__count {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

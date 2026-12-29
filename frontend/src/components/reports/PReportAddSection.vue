@@ -87,7 +87,7 @@ const available = computed(() => {
 }
 
 .p-add-section__label {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -98,12 +98,12 @@ const available = computed(() => {
 }
 
 .p-add-section__item strong {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
 .p-add-section__item small {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -116,7 +116,7 @@ const available = computed(() => {
 .p-add-section__none {
   margin: 0;
   padding: 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -127,6 +127,6 @@ const available = computed(() => {
   gap: 8px;
   margin-left: -10px;
   padding: 0 12px 0 10px;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 </style>

@@ -41,7 +41,7 @@ withDefaults(defineProps<Props>(), {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   border-radius: var(--r-2);
   border: 1px solid transparent;

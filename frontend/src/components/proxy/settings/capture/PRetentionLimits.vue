@@ -90,12 +90,12 @@ function setNumber(key: 'max_flows' | 'max_age_days', value: string): void {
 
 .p-limits__label {
   width: 96px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
 .p-limits__unit {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -108,7 +108,7 @@ function setNumber(key: 'max_flows' | 'max_age_days', value: string): void {
   border-radius: var(--r-3);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
   appearance: textfield;
 }

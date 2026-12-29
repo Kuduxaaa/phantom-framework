@@ -107,6 +107,6 @@ function setDaily(on: boolean): void {
   border-radius: var(--r-1);
   background: var(--surface-3);
   color: var(--fg);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 </style>

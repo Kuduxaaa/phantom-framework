@@ -121,7 +121,7 @@ defineExpose({ mark })
   margin: 0;
   padding: 12px 14px 16px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.7;
   color: var(--fg-muted);
   white-space: pre-wrap;

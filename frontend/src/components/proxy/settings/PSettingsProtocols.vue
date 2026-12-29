@@ -72,13 +72,13 @@ onMounted(async () => {
 }
 
 .p-protocols__text strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-protocols__text small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 </style>

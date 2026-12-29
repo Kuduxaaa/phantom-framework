@@ -160,7 +160,7 @@ function statusClass(entry: ProxyEntry): string {
 }
 
 .p-flows__more {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -177,7 +177,7 @@ function statusClass(entry: ProxyEntry): string {
 
 .p-flows__mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   display: block;
   line-height: 32px;
 }
@@ -213,7 +213,7 @@ function statusClass(entry: ProxyEntry): string {
 
 .p-flows__method {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 

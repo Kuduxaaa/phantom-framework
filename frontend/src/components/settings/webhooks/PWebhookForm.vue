@@ -159,7 +159,7 @@ async function submit(): Promise<void> {
 
 .p-webhook-form__set legend {
   margin-bottom: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -168,14 +168,14 @@ async function submit(): Promise<void> {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg);
 }
 
 .p-webhook-form__check code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 

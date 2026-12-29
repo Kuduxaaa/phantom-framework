@@ -59,7 +59,7 @@ const title = computed<string>(() => (props.scan.summary.coverage?.reasons?.leng
   min-height: 44px;
   padding: 0 14px 0 16px;
   border-radius: inherit;
-  font-size: 13px;
+  font-size: var(--t-base);
   text-align: left;
 }
 
@@ -87,7 +87,7 @@ const title = computed<string>(() => (props.scan.summary.coverage?.reasons?.leng
 
 .p-missed > button span,
 .p-missed > button svg {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

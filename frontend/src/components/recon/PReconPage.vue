@@ -161,7 +161,7 @@ const remove = (): Promise<void> => act(async () => {
 .p-recon h1 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 26px;
+  font-size: var(--t-3xl);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -169,7 +169,7 @@ const remove = (): Promise<void> => act(async () => {
 
 .p-recon header p {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -182,7 +182,7 @@ const remove = (): Promise<void> => act(async () => {
 
 .p-recon__error {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 
