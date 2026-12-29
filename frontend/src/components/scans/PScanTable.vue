@@ -79,7 +79,7 @@ function said({ scan, live, found }: Row): string {
           <template v-if="row.found.length">
             <span class="p-stable__track" aria-hidden="true">
               <span class="p-grow" :style="{ width: `${(row.found.length / most) * 100}%` }">
-                <i v-for="part in severityMix(row.found)" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
+                <i v-for="part in severityMix(row.found)" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()}-fill)` }" />
               </span>
             </span>
             <PSeverityMix :findings="row.found" />

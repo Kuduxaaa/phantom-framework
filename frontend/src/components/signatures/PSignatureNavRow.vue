@@ -151,7 +151,7 @@ function keep(): void {
           @keydown="onKey"
         >
           <template #leading>
-            <span class="p-sig-row__sev" :style="{ background: `var(--sev-${template.severity})` }" :title="template.severity" />
+            <span class="p-sig-row__sev" :style="{ background: `var(--sev-${template.severity}-fill)` }" :title="template.severity" />
           </template>
           <template v-if="!template.is_active" #trailing>
             <span class="p-sig-row__off">Off</span>

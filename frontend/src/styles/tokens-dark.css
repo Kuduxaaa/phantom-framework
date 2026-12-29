@@ -45,18 +45,23 @@
   --on-solid:           #ffffff;
 
   --sev-critical:    #ff6a55;
+  --sev-critical-fill: var(--sev-critical);
   --sev-critical-bg: rgba(255, 106, 85, 0.12);
   --sev-critical-bd: rgba(255, 106, 85, 0.26);
   --sev-high:        #f39a4d;
+  --sev-high-fill: var(--sev-high);
   --sev-high-bg:     rgba(243, 154, 77, 0.12);
   --sev-high-bd:     rgba(243, 154, 77, 0.26);
   --sev-medium:      #dcc050;
+  --sev-medium-fill: var(--sev-medium);
   --sev-medium-bg:   rgba(220, 192, 80, 0.12);
   --sev-medium-bd:   rgba(220, 192, 80, 0.26);
   --sev-low:         #7ea9e6;
+  --sev-low-fill: var(--sev-low);
   --sev-low-bg:      rgba(126, 169, 230, 0.12);
   --sev-low-bd:      rgba(126, 169, 230, 0.26);
   --sev-info:        #a0a0a0;
+  --sev-info-fill: var(--sev-info);
   --sev-info-bg:     rgba(160, 160, 160, 0.12);
   --sev-info-bd:     rgba(160, 160, 160, 0.26);
 
