@@ -12,14 +12,14 @@
 
 .p-finding-pick__head h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-finding-pick__count {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
@@ -27,7 +27,7 @@
 .p-finding-pick__empty {
   margin: 0;
   padding: 10px 2px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
   list-style: none;
@@ -46,8 +46,8 @@
   gap: 6px;
   height: 26px;
   padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  border-radius: var(--r-1);
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -72,7 +72,7 @@
 
 .p-finding-pick__all {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
 }
@@ -130,7 +130,7 @@
 }
 
 .p-finding-pick__title {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   line-height: 1.35;
   color: var(--fg);
@@ -141,12 +141,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-finding-pick__flag {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--warn);
 }
 
@@ -158,10 +158,10 @@
   flex-shrink: 0;
   padding: 2px 8px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: none;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   cursor: pointer;
 }

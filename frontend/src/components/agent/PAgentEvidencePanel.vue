@@ -80,14 +80,14 @@ function state(entry: LedgerEntry): string {
   padding: 0 8px;
   border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
   white-space: nowrap;
 }
 
 .p-evidence-panel[data-missing='true'] {
-  color: var(--warn-text, var(--fg));
+  color: var(--warn);
 }
 
 .p-evidence-panel:hover {
@@ -102,14 +102,14 @@ function state(entry: LedgerEntry): string {
 
 .p-evidence-panel__pop h3 {
   margin: 6px 8px 2px;
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-faint);
 }
 
 .p-evidence-panel__lead {
   margin: 0 8px 8px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.45;
   color: var(--fg-faint);
 }
@@ -133,7 +133,7 @@ function state(entry: LedgerEntry): string {
   padding: 6px 8px;
   border-radius: var(--r-1);
   text-align: left;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -156,11 +156,11 @@ function state(entry: LedgerEntry): string {
 
 .p-evidence-panel__state {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-evidence-panel__pop li button[data-exists='false'] .p-evidence-panel__state {
-  color: var(--warn-text, var(--fg));
+  color: var(--warn);
 }
 </style>

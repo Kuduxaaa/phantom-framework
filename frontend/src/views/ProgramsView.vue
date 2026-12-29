@@ -120,7 +120,7 @@ onMounted(() => attempt(bounty.load))
 
 .p-programs__broken {
   margin-block: 16px 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--warn);
 }
 
@@ -168,7 +168,7 @@ onMounted(() => attempt(bounty.load))
 }
 
 .p-programs__grid button.is-used {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--fg);
 }
 
 .p-programs__top {
@@ -183,7 +183,7 @@ onMounted(() => attempt(bounty.load))
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-style: normal;
   color: var(--fg);
 }
@@ -193,14 +193,14 @@ onMounted(() => attempt(bounty.load))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14.5px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-programs__grid small {
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-programs__tags {
@@ -212,9 +212,9 @@ onMounted(() => attempt(bounty.load))
 
 .p-programs__tags i {
   padding: 2px 8px;
-  border-radius: 99px;
+  border-radius: var(--r-1);
   background: var(--hover);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-style: normal;
   color: var(--fg-subtle);
 }
@@ -229,7 +229,7 @@ onMounted(() => attempt(bounty.load))
 
 .p-programs__none {
   margin-block: 28px;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

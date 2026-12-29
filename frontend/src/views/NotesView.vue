@@ -126,9 +126,8 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
   min-height: 0;
   overflow: auto;
   width: 100%;
-  max-width: calc(var(--page-text) + 80px);
-  margin: 0 auto;
-  padding: var(--page-top) 40px;
+  max-width: calc(var(--page-text) + 2 * var(--page-x));
+  padding: var(--page-top) var(--page-x);
   animation: p-notes-in var(--dur-slow) var(--ease-out);
 }
 
@@ -143,14 +142,14 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
 .p-notes-empty p {
   margin: 10px 0 0;
   max-width: 560px;
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.65;
   color: var(--fg-subtle);
 }
 
 .p-notes-empty code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -178,13 +177,13 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
 }
 
 .p-notes-empty__card strong {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-notes-empty__card span {
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-subtle);
 }

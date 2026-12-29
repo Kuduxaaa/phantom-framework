@@ -37,7 +37,7 @@ function versions(accepted: Record<string, boolean | null>): string {
       <section>
         <h2>Worth attention</h2>
         <PReconIssues v-if="issues.length" :issues="issues" :running="run.status === 'running'" />
-        <p v-else class="p-block__empty">{{ run.status === 'running' ? 'Nothing so far.' : 'Nothing to gossip about. Rare, but it happens.' }}</p>
+        <p v-else class="p-block__empty">{{ run.status === 'running' ? 'Nothing so far.' : 'No issues found.' }}</p>
       </section>
 
       <aside v-if="facts.length || technologies.length">
@@ -96,7 +96,7 @@ function versions(accepted: Record<string, boolean | null>): string {
 
 .p-rover h2 {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: var(--t-md);
   font-weight: 500;
 }
 
@@ -109,12 +109,6 @@ function versions(accepted: Record<string, boolean | null>): string {
 
 .p-rover__main.is-alone {
   grid-template-columns: minmax(0, 1fr);
-}
-
-.p-rover aside {
-  padding: 20px 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
 }
 
 .p-rover__tech {
@@ -130,7 +124,7 @@ function versions(accepted: Record<string, boolean | null>): string {
   padding: 3px 9px;
   border-radius: var(--r-2);
   background: var(--active);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-rover__tech span {
@@ -145,21 +139,21 @@ function versions(accepted: Record<string, boolean | null>): string {
 }
 
 .p-rover dt {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-rover dd {
   margin: 4px 0 0;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-variant-numeric: tabular-nums;
 }
 
 .p-rover small {
   display: block;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -182,12 +176,12 @@ function versions(accepted: Record<string, boolean | null>): string {
 
 .p-rover__rows dd {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-rover__rows .is-code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 @container (max-width: 860px) {

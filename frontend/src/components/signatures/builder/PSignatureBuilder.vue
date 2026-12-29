@@ -134,8 +134,7 @@ const commit = (): void => props.builder.commit()
   min-height: 48px;
   padding: 8px 12px;
   border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--surface-2) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -148,7 +147,7 @@ const commit = (): void => props.builder.commit()
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -160,10 +159,10 @@ const commit = (): void => props.builder.commit()
   margin: 0;
   padding: 12px 14px;
   border-radius: var(--r-3);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
-  color: var(--sev-medium);
-  background: color-mix(in srgb, var(--sev-medium) 8%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
 }
 
 .p-sig-builder__notice.is-lock {

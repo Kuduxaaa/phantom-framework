@@ -72,7 +72,7 @@ const STAGE_ICON = { scan: 'scan', verify: 'check', report: 'report', done: 'che
 .p-aptimeline strong {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 400;
   line-height: 1.5;
   color: var(--fg);
@@ -81,7 +81,7 @@ const STAGE_ICON = { scan: 'scan', verify: 'check', report: 'report', done: 'che
 .p-aptimeline time {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

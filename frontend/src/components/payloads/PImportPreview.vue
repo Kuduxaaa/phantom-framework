@@ -84,7 +84,7 @@ const stats = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -100,7 +100,7 @@ const stats = computed(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--fg);
   animation: p-imppre-pulse 0.9s var(--ease) infinite alternate;
 }
 
@@ -108,7 +108,7 @@ const stats = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -135,7 +135,7 @@ const stats = computed(() => {
   gap: 12px;
   padding: 2px 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-imppre__n {
@@ -161,13 +161,13 @@ const stats = computed(() => {
 .p-imppre__empty,
 .p-imppre__more {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-imppre__error {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 

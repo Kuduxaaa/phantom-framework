@@ -46,7 +46,7 @@ const fieldLabel = useFieldLabel()
   border: 1px solid var(--field-line);
   border-radius: var(--r-2);
   padding: 10px 12px;
-  font-size: var(--t-md);
+  font-size: var(--t-base);
   line-height: 1.55;
   outline: none;
   transition:
@@ -69,8 +69,7 @@ const fieldLabel = useFieldLabel()
 }
 
 .p-textarea:focus {
-  box-shadow:
-    0 0 0 1px var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
   border-color: var(--focus);
 }
 

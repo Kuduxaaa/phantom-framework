@@ -117,14 +117,14 @@ async function toggleCapture(): Promise<void> {
 }
 
 .p-settings-connect__caption {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-settings-connect__value {
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: var(--t-xl);
   color: var(--fg);
 }
 
@@ -151,14 +151,14 @@ async function toggleCapture(): Promise<void> {
 }
 
 .p-settings-connect__steps strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-settings-connect__steps p {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -171,7 +171,7 @@ async function toggleCapture(): Promise<void> {
   justify-content: center;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
   transition:

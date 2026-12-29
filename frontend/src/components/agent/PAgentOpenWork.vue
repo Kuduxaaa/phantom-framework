@@ -52,7 +52,7 @@ const count = computed<number>(() => open.value.length + waiting.value.length)
   height: 28px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   white-space: nowrap;
 }
@@ -69,7 +69,7 @@ const count = computed<number>(() => open.value.length + waiting.value.length)
 
 .p-open-work__pop h3 {
   margin: 6px 8px 6px;
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -82,7 +82,7 @@ const count = computed<number>(() => open.value.length + waiting.value.length)
   padding: 0 8px 8px;
   list-style: none;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--fg-muted);
   overflow-wrap: anywhere;

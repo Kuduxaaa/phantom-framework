@@ -56,7 +56,7 @@ watch(() => props.view, (view) => {
   place-items: center;
   padding: 0 6px;
   border-radius: calc(var(--r-2) - 2px);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
   text-decoration: none;
   white-space: nowrap;

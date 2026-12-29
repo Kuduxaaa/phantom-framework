@@ -41,7 +41,7 @@ const shown = computed<string>(() => enumLabel(String(props.level)).toLowerCase(
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
   text-transform: capitalize;
@@ -51,14 +51,14 @@ const shown = computed<string>(() => enumLabel(String(props.level)).toLowerCase(
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   white-space: nowrap;
   text-transform: capitalize;
   color: var(--fg-muted);
 }
 
 .p-severity-badge.is-lg {
-  font-size: 13.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 </style>

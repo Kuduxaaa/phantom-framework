@@ -121,7 +121,7 @@ defineExpose({ mark })
   margin: 0;
   padding: 12px 14px 16px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.7;
   color: var(--fg-muted);
   white-space: pre-wrap;
@@ -159,13 +159,13 @@ defineExpose({ mark })
 }
 
 .is-marker {
-  color: var(--accent);
+  color: var(--warn);
   font-weight: 500;
 }
 
 .is-value {
-  border-radius: 3px;
+  border-radius: var(--r-1);
   color: var(--fg);
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
 }
 </style>

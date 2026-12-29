@@ -130,12 +130,12 @@ function change(edit: () => void): void {
 
 .p-bmatcher__index {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-bmatcher__kept {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -147,7 +147,7 @@ function change(edit: () => void): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   color: var(--fg-faint);
 }
 
@@ -171,7 +171,7 @@ function change(edit: () => void): void {
 .p-bmatcher__yaml {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.6;
   white-space: pre-wrap;
   color: var(--fg-subtle);

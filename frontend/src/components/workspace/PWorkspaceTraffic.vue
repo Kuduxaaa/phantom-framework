@@ -55,7 +55,7 @@ function open(host: string): void {
 <style scoped>
 .p-workspace-traffic__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-faint);
 }
@@ -78,11 +78,11 @@ function open(host: string): void {
 
 .p-workspace-traffic__hosts button {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) 72px 48px;
+  grid-template-columns: 8px minmax(0, 1fr) 56px 44px;
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 40px;
+  height: 34px;
   padding: 0 12px;
   border-radius: var(--r-3);
   text-align: left;
@@ -107,7 +107,8 @@ function open(host: string): void {
 }
 
 .p-workspace-traffic__host {
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
   color: var(--fg);
   white-space: nowrap;
   overflow: hidden;
@@ -116,7 +117,7 @@ function open(host: string): void {
 
 .p-workspace-traffic__bar {
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--surface-3);
   overflow: hidden;
 }
@@ -130,7 +131,7 @@ function open(host: string): void {
 }
 
 .p-workspace-traffic__count {
-  font-size: 13px;
+  font-size: var(--t-base);
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);

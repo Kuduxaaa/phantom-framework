@@ -194,7 +194,7 @@ watch(() => skills.activeId, () => {
 }
 
 .p-skill__new span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -213,13 +213,12 @@ watch(() => skills.activeId, () => {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: 32px 48px;
+  padding: var(--page-top) var(--page-x);
 }
 
 .p-skill--loading span {
   width: 100%;
-  max-width: 1180px;
-  margin-inline: auto;
+  max-width: var(--page-list);
   height: 120px;
   border-radius: var(--r-4);
 }

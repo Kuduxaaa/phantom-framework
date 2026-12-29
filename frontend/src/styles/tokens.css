@@ -13,14 +13,16 @@
   --font-mono: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace;
   --font-serif: var(--font-sans);
 
-  --t-xs: 11px;
-  --t-sm: 12px;
+  --t-xs:   11px;
+  --t-sm:   12px;
   --t-base: 13px;
-  --t-md: 13px;
-  --t-lg: 15px;
-  --t-xl: 18px;
-  --t-2xl: 24px;
-  --t-3xl: 30px;
+  --t-md:   14px;
+  --t-lg:   16px;
+  --t-xl:   18px;
+  --t-2xl:  20px;
+  --t-3xl:  24px;
+  --t-4xl:  28px;
+  --t-read: 15px;
 
   --lh-tight: 1.15;
   --lh-snug: 1.35;
@@ -46,10 +48,10 @@
   --s-12: 72px;
 
   --r-0: 0;
-  --r-1: 6px;
-  --r-2: 8px;
-  --r-3: 10px;
-  --r-4: 14px;
+  --r-1: 4px;
+  --r-2: 6px;
+  --r-3: 8px;
+  --r-4: 10px;
   --r-full: 999px;
 
   --bw: 1px;
@@ -62,8 +64,22 @@
   --dur-slow: 260ms;
   --dur-long: 480ms;
 
-  --title: 24px;
-  --page-top: 32px;
-  --page-list: 1180px;
+  --nav-row: 30px;
+  --ctl: 34px;
+  --ctl-sm: 30px;
+
+  --title: var(--t-2xl);
+  --page-top: 28px;
+  --page-x: 32px;
+  --page-list: 1320px;
   --page-text: 860px;
+}
+
+/* A finger needs a taller target than a pointer. */
+@media (pointer: coarse) {
+  :root {
+    --nav-row: 40px;
+    --ctl: 40px;
+    --ctl-sm: 36px;
+  }
 }

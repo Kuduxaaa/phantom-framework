@@ -49,7 +49,7 @@ watch(days, load)
 <template>
   <PSettingsCard icon="layers" :title="t('settings.usage.title')" :text="t('settings.usage.text')">
     <div class="p-usage__bar">
-      <PSelect :model-value="String(days)" :options="PERIODS" size="sm" :aria-label="t('settings.usage.period')" @update:model-value="(value) => (days = Number(value))" />
+      <PSelect :model-value="String(days)" :options="PERIODS" size="sm" :label="t('settings.usage.period')" @update:model-value="(value) => (days = Number(value))" />
     </div>
 
     <span v-if="usage === null" class="phantom-skeleton p-usage__loading" aria-hidden="true" />
@@ -86,14 +86,13 @@ watch(days, load)
 
 .p-usage__totals dt {
   color: var(--fg-muted);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
 }
 
 .p-usage__totals dd {
   margin: 2px 0 0;
-  font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: var(--t-xl);
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }

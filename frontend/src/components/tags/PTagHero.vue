@@ -90,7 +90,6 @@ async function deleteTag(): Promise<void> {
       <div><dt>With notes</dt><dd>{{ counts.noted.toLocaleString() }}</dd></div>
     </dl>
 
-    <span class="p-tag-hero__glow" :style="{ background: tagHex(tag.color) }" aria-hidden="true" />
   </header>
 </template>
 
@@ -121,7 +120,7 @@ async function deleteTag(): Promise<void> {
 
 .p-tag-hero__eyebrow,
 .p-tag-hero__figures dt {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -208,22 +207,10 @@ async function deleteTag(): Promise<void> {
 .p-tag-hero__figures dd {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-2xl);
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-}
-
-.p-tag-hero__glow {
-  position: absolute;
-  top: -80px;
-  left: -60px;
-  width: 260px;
-  height: 160px;
-  border-radius: 50%;
-  opacity: 0.07;
-  filter: blur(60px);
-  pointer-events: none;
 }
 
 .p-tag-hero-fade-enter-active,

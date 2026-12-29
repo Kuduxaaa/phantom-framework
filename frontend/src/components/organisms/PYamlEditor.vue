@@ -140,7 +140,7 @@ function onTab(event: KeyboardEvent): void {
   display: grid;
   grid-template-columns: 50px 1fr;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.7;
   white-space: pre;
   pointer-events: none;
@@ -177,7 +177,7 @@ function onTab(event: KeyboardEvent): void {
   color: transparent;
   caret-color: var(--fg);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.7;
   letter-spacing: inherit;
   white-space: pre;
@@ -185,7 +185,7 @@ function onTab(event: KeyboardEvent): void {
 }
 
 .p-yaml-editor__input::selection {
-  background: var(--accent-soft);
+  background: var(--active);
   color: transparent;
 }
 
@@ -197,7 +197,7 @@ function onTab(event: KeyboardEvent): void {
   border-top: 1px solid var(--line);
   background: var(--bg-elev);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
   flex-shrink: 0;
 }
@@ -205,7 +205,7 @@ function onTab(event: KeyboardEvent): void {
 .p-yaml-editor__status-dot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--fg-faint);
 }
 
@@ -222,7 +222,7 @@ function onTab(event: KeyboardEvent): void {
 }
 
 .p-yaml-editor__status.is-checking .p-yaml-editor__status-dot {
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .p-yaml-editor__errors {
@@ -233,7 +233,7 @@ function onTab(event: KeyboardEvent): void {
   border-top: 1px solid var(--line-soft);
   background: var(--bg-elev);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   line-height: 1.6;
   color: var(--err);
   flex-shrink: 0;

@@ -40,7 +40,7 @@ function shown(text: string): string {
 <style scoped>
 .p-note-code {
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: var(--surface-3);
   font-family: var(--font-mono);
   font-size: 0.88em;
@@ -50,12 +50,12 @@ function shown(text: string): string {
 .p-note-link {
   color: var(--fg);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--fg) 60%, transparent);
   text-underline-offset: 3px;
   transition: text-decoration-color var(--dur-fast) var(--ease);
 }
 
 .p-note-link:hover {
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--fg);
 }
 </style>

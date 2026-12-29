@@ -66,13 +66,13 @@ function save(reveal: boolean): void {
 
 <style scoped>
 .p-download__label {
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-faint);
 }
 
 .p-download__hint {
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.45;
   white-space: normal;
   color: var(--fg-faint);

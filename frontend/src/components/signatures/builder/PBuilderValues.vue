@@ -98,7 +98,7 @@ function remove(index: number): void {
 
 .p-bvalues__index {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   text-align: center;
   color: var(--fg-faint);
 }
@@ -109,13 +109,13 @@ function remove(index: number): void {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-bvalues.is-mono input {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-bvalues__row button {
@@ -124,7 +124,7 @@ function remove(index: number): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   color: var(--fg-faint);
   opacity: 0;
   transition: opacity var(--dur-fast) var(--ease);
@@ -150,7 +150,7 @@ function remove(index: number): void {
   height: 26px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 

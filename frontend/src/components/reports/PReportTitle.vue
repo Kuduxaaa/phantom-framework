@@ -90,7 +90,7 @@ function revert(event: KeyboardEvent): void {
   field-sizing: content;
   background: transparent;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: var(--t-3xl);
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -98,7 +98,7 @@ function revert(event: KeyboardEvent): void {
 }
 
 .p-report-title button {
-  font-size: 14px;
+  font-size: var(--t-md);
   text-align: left;
   color: var(--fg-subtle);
 }
@@ -115,7 +115,7 @@ function revert(event: KeyboardEvent): void {
 
 @media (max-width: 639.98px) {
   .p-report-title textarea {
-    font-size: 24px;
+    font-size: var(--t-2xl);
   }
 }
 </style>

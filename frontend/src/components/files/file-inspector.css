@@ -13,7 +13,7 @@
   display: flex;
   justify-content: space-between;
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
@@ -38,7 +38,7 @@
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 7px 12px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-file-inspector dt {
@@ -53,7 +53,7 @@
 
 .p-file-inspector dd.is-mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-file-inspector__flags {
@@ -61,14 +61,14 @@
   align-items: center;
   gap: 6px;
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--warn);
 }
 
 .p-file-inspector__hash {
   display: block;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.55;
   color: var(--fg-muted);
   overflow-wrap: anywhere;
@@ -79,7 +79,7 @@
   align-items: center;
   gap: 10px;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .is-ok {
@@ -87,7 +87,7 @@
 }
 
 .is-bad {
-  color: var(--danger, var(--warn));
+  color: var(--err);
   font-weight: 500;
 }
 
@@ -119,17 +119,17 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-file-inspector__rev-head span {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-file-inspector__rev-meta {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   overflow-wrap: anywhere;
 }
@@ -139,7 +139,7 @@
 .p-file-inspector__ask {
   display: inline-block;
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
 }
 
 .p-file-inspector__current {
@@ -179,7 +179,7 @@
 
 .p-file-inspector__more summary {
   width: fit-content;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   cursor: pointer;
 }

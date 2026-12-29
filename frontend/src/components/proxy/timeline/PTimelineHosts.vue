@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Card listing the busiest hosts in the focused timeline range, each with
+ * The busiest hosts in the focused timeline range, each with
  * a meter relative to the busiest one, its error count and average
  * latency.
  */
@@ -31,23 +31,15 @@ defineProps<Props>()
 </template>
 
 <style scoped>
-.p-timeline-hosts {
-  padding: 16px 18px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
 .p-timeline-hosts__title {
-  font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--t-md);
   font-weight: 500;
 }
 
 .p-timeline-hosts__list {
   display: grid;
   gap: 2px;
-  margin-top: 10px;
+  margin: 6px -8px 0;
 }
 
 .p-timeline-hosts__row {
@@ -58,7 +50,7 @@ defineProps<Props>()
   height: 32px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-timeline-hosts__row:hover {
@@ -69,12 +61,14 @@ defineProps<Props>()
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
 .p-timeline-hosts__meter {
-  height: 6px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: var(--r-1);
   background: var(--fill-1);
   overflow: hidden;
 }
@@ -82,7 +76,7 @@ defineProps<Props>()
 .p-timeline-hosts__meter i {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--fg-subtle);
 }
 
@@ -94,5 +88,15 @@ defineProps<Props>()
 
 .p-timeline-hosts__num.is-err {
   color: var(--err);
+}
+
+@media (max-width: 639.98px) {
+  .p-timeline-hosts__row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .p-timeline-hosts__meter {
+    display: none;
+  }
 }
 </style>

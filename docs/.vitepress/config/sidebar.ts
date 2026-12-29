@@ -180,6 +180,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text      : 'Design notes',
     collapsed : true,
     items     : [
+      { text: 'Interface',             link: '/en/design/interface' },
       { text: 'Agent workspace',       link: '/en/design/agent-workspace' },
       { text: 'Workspace context',     link: '/en/design/workspace-context' },
       { text: 'Skills Engine',         link: '/en/design/skills-engine' },

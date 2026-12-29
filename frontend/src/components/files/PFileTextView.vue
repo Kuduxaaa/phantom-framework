@@ -169,7 +169,7 @@ defineExpose({ dirty })
   gap: 16px;
   min-height: 40px;
   padding-top: 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -211,7 +211,7 @@ defineExpose({ dirty })
   padding: 16px 0 16px 18px;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.65;
   text-align: right;
   color: var(--fg-faint);
@@ -227,7 +227,7 @@ defineExpose({ dirty })
   resize: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.65;
   color: var(--fg);
   tab-size: 2;

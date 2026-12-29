@@ -80,7 +80,7 @@ async function copy(): Promise<void> {
   padding: 0 6px 0 14px;
   box-shadow: inset 0 -1px 0 var(--line-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -92,7 +92,7 @@ async function copy(): Promise<void> {
   padding: 0 8px;
   border-radius: var(--r-1);
   font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
   opacity: 0;

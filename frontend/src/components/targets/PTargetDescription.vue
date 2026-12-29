@@ -110,7 +110,7 @@ useEventListener(window, 'pagehide', save)
   resize: none;
   overflow: hidden;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.65;
   color: var(--fg);
 }
@@ -122,7 +122,7 @@ useEventListener(window, 'pagehide', save)
 .p-target-text__state {
   min-height: 16px;
   margin: 4px 0 0;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

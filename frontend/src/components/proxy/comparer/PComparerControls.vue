@@ -123,8 +123,8 @@ const reveal = defineModel<boolean>('reveal', { required: true })
 .p-compare__segments button {
   height: 26px;
   padding: 0 12px;
-  border-radius: 7px;
-  font-size: 12.5px;
+  border-radius: var(--r-2);
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -143,9 +143,9 @@ const reveal = defineModel<boolean>('reveal', { required: true })
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     background-color var(--dur) var(--ease),
@@ -166,7 +166,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
 }
 
 .p-compare__toggle.is-warn {
-  background: var(--sev-medium-bg);
+  background: var(--warn-bg);
   box-shadow: none;
   color: var(--warn);
 }
@@ -175,23 +175,23 @@ const reveal = defineModel<boolean>('reveal', { required: true })
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--r-3);
   background: var(--fill-4);
-  font-size: 11px;
+  font-size: var(--t-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .p-compare__menu-label {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-compare__differs {
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   color: var(--warn);
 }
 

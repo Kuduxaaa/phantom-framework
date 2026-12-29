@@ -16,7 +16,7 @@
   --foreground: var(--fg);
   --card: var(--surface);
   --card-foreground: var(--fg);
-  --popover: var(--surface-2);
+  --popover: var(--floating);
   --popover-foreground: var(--fg);
   --primary: var(--fg);
   --primary-foreground: var(--bg);

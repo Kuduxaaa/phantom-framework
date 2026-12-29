@@ -104,6 +104,6 @@ const setupHint = computed<string>(() => {
 
 .p-history__bone-row span {
   height: 12px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }
 </style>

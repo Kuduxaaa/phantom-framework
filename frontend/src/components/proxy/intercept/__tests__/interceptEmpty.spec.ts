@@ -13,18 +13,17 @@ describe('the empty Intercept pane', () => {
   it.each([
     [true, 'Turn intercept off'],
     [false, 'Turn intercept on'],
-  ])('toggles from the beacon and the button when enabled is %s', async (enabled, label) => {
+  ])('toggles from its button when enabled is %s', async (enabled, label) => {
     useInterceptStore().options = { enabled, requests: true, responses: false, timeout: 300 } as unknown as InterceptOptions
 
     const wrapper = mount(PInterceptEmpty)
-    const [beacon, button] = wrapper.findAll('button')
+    const buttons = wrapper.findAll('button')
 
-    expect(beacon!.attributes('aria-label')).toBe(label)
-    expect(button!.text()).toBe(label)
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]!.text()).toBe(label)
 
-    await beacon!.trigger('click')
-    await button!.trigger('click')
+    await buttons[0]!.trigger('click')
 
-    expect(wrapper.emitted('toggle')).toHaveLength(2)
+    expect(wrapper.emitted('toggle')).toHaveLength(1)
   })
 })

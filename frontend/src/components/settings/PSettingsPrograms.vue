@@ -129,7 +129,7 @@ onMounted(() => attempt(bounty.load))
   margin-right: 6px;
   border-radius: var(--r-3);
   background: var(--selected);
-  font-size: 16px;
+  font-size: var(--t-lg);
   font-weight: 500;
   color: var(--fg);
 }
@@ -144,12 +144,12 @@ onMounted(() => attempt(bounty.load))
   min-width: 0;
   display: grid;
   gap: 2px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
 .p-set-programs__who strong {
-  font-size: 14.5px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
@@ -175,7 +175,7 @@ onMounted(() => attempt(bounty.load))
   display: flex;
   gap: 18px;
   margin-top: 14px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

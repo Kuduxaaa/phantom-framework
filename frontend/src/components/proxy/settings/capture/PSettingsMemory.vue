@@ -97,19 +97,19 @@ async function restoreDefaults(): Promise<void> {
 }
 
 .p-memory__fields span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
 
 .p-memory__fields small {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-memory__error {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 
@@ -121,7 +121,7 @@ async function restoreDefaults(): Promise<void> {
 }
 
 .p-memory__live {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

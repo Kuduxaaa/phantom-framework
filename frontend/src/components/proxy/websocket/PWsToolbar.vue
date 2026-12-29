@@ -89,7 +89,7 @@ function toggle(opcode: FrameOpcode): void {
   padding: 0 8px;
   border-radius: var(--r-1);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
   transition:
     color var(--dur-fast) var(--ease),
@@ -131,13 +131,13 @@ function toggle(opcode: FrameOpcode): void {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-wstools__count {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

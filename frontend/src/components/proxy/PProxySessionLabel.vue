@@ -97,7 +97,7 @@ defineExpose({ focus: () => field.value?.focus() })
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 

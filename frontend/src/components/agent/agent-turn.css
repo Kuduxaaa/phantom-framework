@@ -14,9 +14,9 @@
 
 .p-turn--user .p-turn__body {
   padding: 9px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-4);
   background: var(--surface-3);
-  font-size: 14.5px;
+  font-size: var(--t-md);
   line-height: 1.6;
   color: var(--fg);
   white-space: pre-wrap;
@@ -29,8 +29,8 @@
 
 .p-thread.is-compact .p-turn--user .p-turn__body {
   padding: 8px 14px;
-  border-radius: 14px;
-  font-size: 13.5px;
+  border-radius: var(--r-4);
+  font-size: var(--t-base);
   line-height: 1.55;
 }
 
@@ -60,7 +60,7 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.4;
   text-align: right;
   color: var(--fg-faint);
@@ -82,7 +82,7 @@
 }
 
 .p-turn__link {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg);
   text-decoration: underline;
@@ -96,12 +96,12 @@
 
 .p-turn__gap {
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-turn--error .p-turn__body {
-  font-size: 13.5px;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg-subtle);
   white-space: pre-wrap;
@@ -114,7 +114,7 @@
 
 .p-turn__cause {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg-subtle);
   white-space: pre-wrap;
@@ -126,7 +126,7 @@
   padding: 5px 11px;
   border-radius: var(--r-2);
   background: var(--fill-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
   cursor: pointer;
 }
@@ -137,7 +137,7 @@
 
 .p-turn--system {
   align-self: center;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   text-align: center;
 }
@@ -205,7 +205,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: var(--r-4);
   background: var(--surface-3);
 }
 
@@ -218,7 +218,7 @@
   outline: 0;
   background: transparent;
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--t-md);
   line-height: 1.6;
   color: var(--fg);
   field-sizing: content;
@@ -226,7 +226,7 @@
 
 .p-turn__edit-note {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.4;
   color: var(--fg-faint);
 }
@@ -240,8 +240,8 @@
 .p-turn__edit-btn {
   height: 28px;
   padding: 0 12px;
-  border-radius: var(--r-full);
-  font-size: 12.5px;
+  border-radius: var(--r-2);
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   transition: background-color var(--dur-fast) var(--ease);

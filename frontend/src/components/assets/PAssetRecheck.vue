@@ -173,8 +173,8 @@ onMounted(() => attempt(() => assetsApi.recheck()))
 .p-recheck__step {
   height: 28px;
   padding: 0 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--r-1);
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -197,7 +197,7 @@ onMounted(() => attempt(() => assetsApi.recheck()))
 
 .p-recheck__when {
   flex: 1 1 200px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -208,7 +208,7 @@ onMounted(() => attempt(() => assetsApi.recheck()))
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 
@@ -229,7 +229,7 @@ onMounted(() => attempt(() => assetsApi.recheck()))
 
 .p-recheck__note {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 

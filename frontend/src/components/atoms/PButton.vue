@@ -3,10 +3,12 @@
  * Buttons across all surfaces.
  *
  * Variants:
- *   - primary   → high-contrast (foreground on background)
- *   - accent    → vermillion brand action
- *   - secondary → outlined surface button
- *   - ghost     → transparent, hover-tinted
+ *   - primary, accent → the one action a view is about, in full ink
+ *   - secondary       → any other action, on a quiet fill
+ *   - ghost           → text until it is pointed at
+ *
+ * A press darkens the button and never moves it. A disabled one loses
+ * its fill, so it can't be read as a dimmer version of an active one.
  */
 
 interface Props {
@@ -40,75 +42,76 @@ withDefaults(defineProps<Props>(), {
 .p-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   border-radius: var(--r-2);
-  border: 1px solid transparent;
   white-space: nowrap;
   transition:
-    background var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease),
-    transform var(--dur-fast) var(--ease-out);
-}
-
-.p-button:active:not(:disabled) {
-  transform: scale(0.97);
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
 .p-button--sm {
-  height: 30px;
+  height: var(--ctl-sm);
   padding: 0 11px;
 }
 
 .p-button--md {
-  height: 34px;
+  height: var(--ctl);
   padding: 0 14px;
 }
 
-.p-button--primary {
-  background: var(--fg);
-  color: var(--bg);
-  border-color: var(--fg);
-}
-
+.p-button--primary,
 .p-button--accent {
   background: var(--fg);
   color: var(--bg);
-  border-color: var(--fg);
 }
 
-.p-button--accent:hover {
-  background: color-mix(in srgb, var(--fg) 86%, var(--bg));
+:is(.p-button--primary, .p-button--accent):hover {
+  background: color-mix(in srgb, var(--fg) 88%, var(--bg));
+}
+
+:is(.p-button--primary, .p-button--accent):active {
+  background: color-mix(in srgb, var(--fg) 76%, var(--bg));
 }
 
 .p-button--secondary {
-  background: var(--surface-2);
+  background: var(--fill-3);
   color: var(--fg);
-  border-color: transparent;
 }
 
 .p-button--secondary:hover {
-  background: var(--surface-3);
+  background: var(--fill-5);
+}
+
+.p-button--secondary:active {
+  background: var(--fill-3);
 }
 
 .p-button--ghost {
   color: var(--fg-muted);
 }
 
-.p-button--ghost:hover,
-.p-button--ghost.is-active {
+.p-button--ghost:hover {
   background: var(--hover);
   color: var(--fg);
 }
 
+.p-button--ghost:active,
 .p-button--ghost.is-active {
   background: var(--active);
+  color: var(--fg);
 }
 
 .p-button:disabled {
-  opacity: 0.45;
+  background: var(--fill-1);
+  color: var(--fg-disabled);
   cursor: not-allowed;
+}
+
+.p-button--ghost:disabled {
+  background: none;
 }
 </style>

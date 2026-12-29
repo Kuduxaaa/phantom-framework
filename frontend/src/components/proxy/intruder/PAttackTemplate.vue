@@ -115,7 +115,7 @@ function setPort(field: HTMLInputElement): void {
   border-radius: var(--r-3);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -145,14 +145,14 @@ function setPort(field: HTMLInputElement): void {
 }
 
 .p-attack-template__label {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-attack-template__count {
   margin-right: auto;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -163,7 +163,7 @@ function setPort(field: HTMLInputElement): void {
   height: 26px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -202,7 +202,7 @@ function setPort(field: HTMLInputElement): void {
 
 .p-attack-template__name {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg);
 }
@@ -212,13 +212,13 @@ function setPort(field: HTMLInputElement): void {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 
 .p-attack-template__hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

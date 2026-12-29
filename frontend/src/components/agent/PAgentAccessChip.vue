@@ -54,7 +54,7 @@ const emit = defineEmits<{ toggle: [value: boolean] }>()
   justify-content: center;
   padding: 0 7px;
   border-radius: var(--r-1);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   white-space: nowrap;
   transition:

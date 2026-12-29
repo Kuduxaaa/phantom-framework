@@ -108,7 +108,7 @@ const levels = computed<Choice<ModelAccess>[]>(() => [
 
 .p-model-form h3 {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
@@ -124,7 +124,7 @@ const levels = computed<Choice<ModelAccess>[]>(() => [
 .p-model-form__note,
 .p-model-form__error {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
 }
@@ -136,12 +136,12 @@ const levels = computed<Choice<ModelAccess>[]>(() => [
 .p-model-form__residency {
   margin: 0;
   padding: 10px 12px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
   background: var(--bg-sunken);
   border-left: 2px solid var(--ok);
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 
 .p-model-form__residency--remote {

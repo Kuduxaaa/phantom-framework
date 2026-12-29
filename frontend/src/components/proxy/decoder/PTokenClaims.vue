@@ -85,7 +85,7 @@ const rows = computed<Row[]>(() => {
 
 .p-tclaims dt code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -94,7 +94,7 @@ const rows = computed<Row[]>(() => {
 }
 
 .p-tclaims dt span {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -108,19 +108,19 @@ const rows = computed<Row[]>(() => {
 
 .p-tclaims__value {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   word-break: break-all;
   color: var(--fg-muted);
 }
 
 .p-tclaims__time {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
 .p-tclaims__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

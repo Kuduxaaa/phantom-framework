@@ -28,20 +28,20 @@ withDefaults(defineProps<Props>(), {
   align-items: center;
   height: 20px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--t-xs);
   font-weight: 500;
   letter-spacing: 0.04em;
 }
 
 .p-intercept__dir.is-request {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--fg);
+  background: var(--active);
 }
 
 .p-intercept__dir.is-response {
-  color: var(--sev-info);
-  background: var(--sev-info-bg);
+  color: var(--note);
+  background: var(--note-bg);
 }
 </style>

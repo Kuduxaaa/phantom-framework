@@ -93,12 +93,12 @@ function click(group: FindingGroup): void {
 }
 
 .p-fgroups__more {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
 .p-fgroups__path {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-sm);
 }
 </style>

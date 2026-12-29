@@ -100,7 +100,7 @@ async function run(action: SignatureRevisionAction, row: SignatureRevision): Pro
 
 .p-sig-history__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -120,7 +120,7 @@ async function run(action: SignatureRevisionAction, row: SignatureRevision): Pro
   border-bottom: 1px solid var(--line);
   background: transparent;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   text-align: left;
   color: var(--fg);
   cursor: pointer;
@@ -146,7 +146,7 @@ async function run(action: SignatureRevisionAction, row: SignatureRevision): Pro
 
 .p-sig-history__row code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -161,7 +161,7 @@ async function run(action: SignatureRevisionAction, row: SignatureRevision): Pro
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 </style>

@@ -47,12 +47,12 @@ const running = computed<boolean>(() => props.run.status === 'running')
 const done = computed<string>(() => {
   const count = (state: string): number => props.run.steps.filter((step) => step.state === state).length
 
-  return [counted(count('done'), 'step'), count('skipped') ? `${count('skipped')} skipped` : '', count('failed') ? `${count('failed')} left on read` : ''].filter(Boolean).join(', ')
+  return [counted(count('done'), 'step'), count('skipped') ? `${count('skipped')} skipped` : '', count('failed') ? `${count('failed')} failed` : ''].filter(Boolean).join(', ')
 })
 
 const line = computed<string>(() => [
-  props.run.active ? '' : 'Quiet look',
-  running.value ? 'Snooping around' : props.run.status === 'completed' ? fmtRel(new Date(props.run.finished_at ?? props.run.created_at)) : `${props.run.status.charAt(0).toUpperCase()}${props.run.status.slice(1)} ${fmtRel(new Date(props.run.finished_at ?? props.run.created_at))}`,
+  props.run.active ? '' : 'Public records only',
+  running.value ? 'Running' : props.run.status === 'completed' ? fmtRel(new Date(props.run.finished_at ?? props.run.created_at)) : `${props.run.status.charAt(0).toUpperCase()}${props.run.status.slice(1)} ${fmtRel(new Date(props.run.finished_at ?? props.run.created_at))}`,
   props.run.actor === 'agent' ? 'Started by the agent' : '',
 ].filter(Boolean).join(' · '))
 
@@ -98,12 +98,12 @@ const remove = (): Promise<void> => act(async () => {
 
       <header>
         <div>
-          <h1>{{ reconHost(run) }}</h1>
+          <h1 class="p-wire">{{ reconHost(run) }}</h1>
           <p>{{ line }}</p>
         </div>
         <div class="p-recon__acts">
           <PButton v-if="running" :disabled="busy" @click="act(() => recon.cancel(run.id))">Stop</PButton>
-          <PButton v-else :disabled="busy" @click="again">Look again</PButton>
+          <PButton v-else :disabled="busy" @click="again">Run again</PButton>
           <PButton variant="primary" :disabled="busy" @click="scan">
             <template #icon><PIcon name="scan" :size="12" /></template>
             Scan this host
@@ -116,7 +116,7 @@ const remove = (): Promise<void> => act(async () => {
 
       <p v-if="run.error" class="p-recon__error" role="alert">{{ run.error }}</p>
 
-      <section v-if="running" class="p-recon__card"><PReconSteps :steps="run.steps" /></section>
+      <PReconSteps v-if="running" :steps="run.steps" />
 
       <PReconGlance :run="run" @open="tab = $event" />
 
@@ -126,7 +126,7 @@ const remove = (): Promise<void> => act(async () => {
       <PReconArchive v-else-if="tab === 'archive' && run.result.archive" :found="run.result.archive" />
       <template v-else>
         <PReconOverview :run="run" />
-        <PDisclosure v-if="!running" title="How we got here" :hint="done">
+        <PDisclosure v-if="!running" title="Steps" :hint="done">
           <PReconSteps class="p-recon__steps" :steps="run.steps" />
         </PDisclosure>
       </template>
@@ -146,9 +146,8 @@ const remove = (): Promise<void> => act(async () => {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 40px 48px 56px;
+  max-width: calc(var(--page-list) + 2 * var(--page-x));
+  padding: var(--page-top) var(--page-x) 56px;
 }
 
 .p-recon header {
@@ -161,15 +160,14 @@ const remove = (): Promise<void> => act(async () => {
 .p-recon h1 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 26px;
+  font-size: var(--t-xl);
   font-weight: 500;
-  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
 .p-recon header p {
-  margin: 6px 0 0;
-  font-size: 13px;
+  margin: 4px 0 0;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -182,14 +180,8 @@ const remove = (): Promise<void> => act(async () => {
 
 .p-recon__error {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--err);
-}
-
-.p-recon__card {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
 }
 
 .p-recon__steps {

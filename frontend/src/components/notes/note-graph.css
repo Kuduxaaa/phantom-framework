@@ -3,9 +3,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 45%, var(--graph-halo), transparent 60%),
-    var(--surface);
+  background: var(--surface);
   animation: p-graph-in var(--dur-slow) var(--ease-out);
 }
 
@@ -51,14 +49,14 @@
 .p-graph__title h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-2xl);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--fg);
 }
 
 .p-graph__title span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
@@ -85,12 +83,12 @@
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-graph__found {
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
@@ -126,9 +124,8 @@
   max-width: calc(100% - 260px);
   padding: 4px;
   border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--floating) 88%, transparent);
+  background: var(--floating);
   box-shadow: inset 0 0 0 1px var(--line);
-  backdrop-filter: blur(8px);
 }
 
 .p-graph__kind {
@@ -138,7 +135,7 @@
   height: 26px;
   padding: 0 9px;
   border-radius: var(--r-1);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
   transition:
@@ -160,7 +157,7 @@
 }
 
 .p-graph__kind span {
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
@@ -190,28 +187,27 @@
   gap: 2px;
   padding: 4px;
   border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--floating) 88%, transparent);
+  background: var(--floating);
   box-shadow: inset 0 0 0 1px var(--line);
-  backdrop-filter: blur(8px);
 }
 
 .p-graph__zoom button {
   height: 26px;
   min-width: 26px;
-  font-size: 15px;
+  font-size: var(--t-lg);
 }
 
 .p-graph__zoom span {
   min-width: 40px;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-graph__zoom .p-graph__fit {
   padding: 0 9px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
 }
 
@@ -231,7 +227,7 @@
 }
 
 .p-graph__card strong {
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   line-height: 1.4;
   color: var(--fg);
@@ -239,7 +235,7 @@
 }
 
 .p-graph__card > span:last-child {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -247,7 +243,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-subtle);
 }
@@ -258,7 +254,7 @@
   top: 62px;
   right: 20px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -275,21 +271,21 @@
 .p-graph__empty h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--t-xl);
   font-weight: 600;
   color: var(--fg);
 }
 
 .p-graph__empty p {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg-subtle);
 }
 
 .p-graph__empty code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 

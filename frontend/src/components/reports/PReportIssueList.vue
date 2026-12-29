@@ -96,7 +96,7 @@ button.p-issues__item:focus-visible {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-muted);
   overflow-wrap: anywhere;
@@ -107,7 +107,7 @@ button.p-issues__item:focus-visible {
 }
 
 .p-issues__text small {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

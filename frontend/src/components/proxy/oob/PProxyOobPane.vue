@@ -172,13 +172,12 @@ function time(value: string): string {
     <div class="p-oob__column">
       <header class="p-oob__head">
         <div>
-          <h2>Out-of-band callbacks</h2>
           <p>Put a callback URL in a request. When the target's server calls it, the request shows up here. Blind SSRF, XXE and injection show themselves this way.</p>
         </div>
       </header>
 
       <section v-if="status && (!status.available || changing)" class="p-oob__setup">
-        <h3>Where can targets reach Phantom?</h3>
+        <h2>Where can targets reach Phantom?</h2>
         <p>A target on the internet needs a public address that forwards to this machine, such as a tunnel. Scans use it too, and skip checks that need a callback until it is set.</p>
 
         <form class="p-oob__new" @submit.prevent="setAddress(address.trim())">
@@ -275,14 +274,13 @@ function time(value: string): string {
   flex-direction: column;
   gap: 16px;
   max-width: 1080px;
-  margin: 0 auto;
   padding: 24px 28px 80px;
 }
 
 .p-oob__head h2 {
   margin: 0 0 6px;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-2xl);
   font-weight: 600;
   color: var(--fg);
 }
@@ -291,14 +289,14 @@ function time(value: string): string {
 .p-oob__base {
   margin: 0;
   max-width: 72ch;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-muted);
 }
 
 .p-oob__base code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -306,22 +304,19 @@ function time(value: string): string {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
 }
 
-.p-oob__setup h3 {
+.p-oob__setup h2 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--t-md);
+  font-weight: 500;
   color: var(--fg);
 }
 
 .p-oob__setup p {
   margin: 0;
   max-width: 72ch;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-muted);
 }
@@ -396,7 +391,7 @@ function time(value: string): string {
 .p-oob__label {
   grid-area: label;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   text-overflow: ellipsis;
@@ -407,7 +402,7 @@ function time(value: string): string {
   grid-area: url;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -417,18 +412,18 @@ function time(value: string): string {
   grid-area: count;
   min-width: 22px;
   padding: 0 6px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-1);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   line-height: 20px;
   text-align: center;
   color: var(--fg-subtle);
 }
 
 .p-oob__count.is-hit {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--warn);
 }
 
 .p-oob__more {
@@ -450,7 +445,7 @@ function time(value: string): string {
 .p-oob__none {
   margin: 0;
   padding: 10px 12px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -475,7 +470,7 @@ function time(value: string): string {
   gap: 10px;
   padding: 9px 12px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-oob__hit-head:hover {
@@ -485,7 +480,7 @@ function time(value: string): string {
 .p-oob__hit-head code {
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -493,7 +488,7 @@ function time(value: string): string {
 
 .p-oob__method {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg);
 }
@@ -501,7 +496,7 @@ function time(value: string): string {
 .p-oob__from,
 .p-oob__hit-head time {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -512,7 +507,7 @@ function time(value: string): string {
   overflow: auto;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-all;

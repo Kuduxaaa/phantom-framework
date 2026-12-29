@@ -78,7 +78,7 @@
 .p-turn__time {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
   opacity: 0;
   transition: opacity var(--dur-fast) var(--ease);
@@ -118,7 +118,7 @@
 
 .p-reply-actions__time {
   margin-left: 6px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }

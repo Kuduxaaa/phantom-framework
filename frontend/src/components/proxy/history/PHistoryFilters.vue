@@ -120,7 +120,7 @@ const chips = computed(() => groups.value.flatMap((group) => group.options
   height: 32px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 

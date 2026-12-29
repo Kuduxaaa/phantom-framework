@@ -226,7 +226,7 @@ function run(action: FileAction): void {
   height: 32px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   white-space: nowrap;
   color: var(--fg-subtle);
@@ -262,7 +262,7 @@ function run(action: FileAction): void {
 }
 
 .p-file-open__ask {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -304,7 +304,7 @@ function run(action: FileAction): void {
   outline: none;
   background: transparent;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--t-3xl);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -323,7 +323,7 @@ function run(action: FileAction): void {
 
 .p-file-open__title p {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -368,7 +368,7 @@ function run(action: FileAction): void {
 
   .p-file-open__title h1,
   .p-file-open__title input {
-    font-size: 22px;
+    font-size: var(--t-2xl);
   }
 }
 </style>

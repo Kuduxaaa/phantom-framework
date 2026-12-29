@@ -87,21 +87,21 @@ async function save(): Promise<void> {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
 
 .p-capture-rules__head small {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-capture-rules__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -125,7 +125,7 @@ async function save(): Promise<void> {
   padding: 0 12px;
   border-radius: var(--r-2);
   border: 1px dashed var(--line-strong);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),

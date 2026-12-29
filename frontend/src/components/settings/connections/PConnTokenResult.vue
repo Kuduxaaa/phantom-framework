@@ -155,13 +155,13 @@ async function copy(text: string, what: string): Promise<void> {
 }
 
 .p-token-result__once strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-token-result__once span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 
@@ -178,7 +178,7 @@ async function copy(text: string, what: string): Promise<void> {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   word-break: break-all;
   user-select: all;
 }
@@ -187,7 +187,7 @@ async function copy(text: string, what: string): Promise<void> {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -217,12 +217,12 @@ async function copy(text: string, what: string): Promise<void> {
 }
 
 .p-token-result__config strong {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
 .p-token-result__config span {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -234,7 +234,7 @@ async function copy(text: string, what: string): Promise<void> {
   margin-right: 8px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   color: var(--fg-muted);
 }
 

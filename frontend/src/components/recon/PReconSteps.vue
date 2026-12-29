@@ -73,7 +73,7 @@ const SAID: Record<ReconStep['state'], string> = { done: 'Done', running: 'Runni
 
 .p-rsteps strong {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   line-height: 20px;
 }
@@ -81,7 +81,7 @@ const SAID: Record<ReconStep['state'], string> = { done: 'Done', running: 'Runni
 .p-rsteps small {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.45;
   color: var(--fg-faint);
 }

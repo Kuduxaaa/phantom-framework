@@ -44,8 +44,8 @@ const style = computed(() => tagStyle(props.color))
   max-width: 100%;
   height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  border-radius: var(--r-1);
+  font-size: var(--t-sm);
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -56,7 +56,7 @@ const style = computed(() => tagStyle(props.color))
   height: 18px;
   gap: 5px;
   padding: 0 7px;
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 
 .p-tag__dot {

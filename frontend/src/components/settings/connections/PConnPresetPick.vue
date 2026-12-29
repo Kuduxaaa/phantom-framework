@@ -76,7 +76,7 @@ button.p-presets__item:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
@@ -96,7 +96,7 @@ button.p-presets__item:hover:not(:disabled) {
 
 .p-presets__item span {
   padding-left: 24px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-subtle);
 }

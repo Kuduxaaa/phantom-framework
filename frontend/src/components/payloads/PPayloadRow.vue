@@ -128,7 +128,7 @@ defineExpose({ edit })
 }
 
 .p-payrow.is-selected {
-  background: var(--accent-soft);
+  background: var(--active);
 }
 
 .p-payrow__number {
@@ -136,7 +136,7 @@ defineExpose({ edit })
   width: 64px;
   text-align: right;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -145,7 +145,7 @@ defineExpose({ edit })
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -169,7 +169,7 @@ defineExpose({ edit })
   height: 26px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   outline: none;
   resize: none;
   background: var(--bg-sunken);
@@ -217,18 +217,33 @@ defineExpose({ edit })
   width: 64px;
   text-align: right;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-payrow__source {
   flex-shrink: 0;
   width: 72px;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-payrow__source.is-flow {
   color: var(--fg);
+}
+
+@media (max-width: 639.98px) {
+  .p-payrow {
+    gap: 8px;
+    padding-right: 8px;
+  }
+
+  .p-payrow__number {
+    width: 32px;
+  }
+
+  .p-payrow__copy {
+    display: none;
+  }
 }
 </style>

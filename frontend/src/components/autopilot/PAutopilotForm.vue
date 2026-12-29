@@ -54,18 +54,17 @@ async function start(): Promise<void> {
 
 <template>
   <form class="p-apform" @submit.prevent="start">
-    <div class="p-apform__box">
-      <PIcon name="globe" :size="18" />
+    <div class="p-start">
+      <PIcon name="globe" :size="15" />
       <input v-model="address" type="url" inputmode="url" aria-label="Address to assess" placeholder="https://example.com" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
-      <PButton variant="primary" type="submit" :disabled="busy || !host">{{ busy ? 'Starting…' : 'Run autopilot' }}</PButton>
+      <PButton variant="primary" size="md" type="submit" :disabled="busy || !host">{{ busy ? 'Starting…' : 'Run autopilot' }}</PButton>
     </div>
-    <PTextarea v-model="goal" :rows="2" placeholder="What to look for, in your own words (optional) — e.g. &quot;Focus on auth and IDOR&quot;" aria-label="Goal" />
+    <PTextarea v-model="goal" :rows="2" placeholder="What to look for, optional. For example: focus on sign-in and access between accounts" aria-label="Goal" />
     <label class="p-apform__unattended">
       <PToggle v-model="unattended" aria-label="Approve test requests on its own" />
-      <span>Approve test requests on its own<small>Off, each data-changing test request waits for your yes in the scan&rsquo;s Research tab instead. The run itself still needs no attention.</small></span>
+      <span>Approve test requests on its own<small>When off, each request that changes data waits for your approval in the scan&rsquo;s Research tab.</small></span>
     </label>
     <p v-if="error" class="p-apform__error" role="alert">{{ error }}</p>
-    <p v-else>Maps the address, tests it with the research stage on, verifies what it finds on its own, and writes a report — never leaving its scope.</p>
   </form>
 </template>
 
@@ -74,59 +73,16 @@ async function start(): Promise<void> {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.p-apform__box {
-  display: flex;
-  align-items: center;
   gap: 12px;
-  padding: 10px 10px 10px 20px;
-  border-radius: 18px;
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: box-shadow var(--dur) var(--ease);
 }
 
-.p-apform__box:focus-within {
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 0 4px var(--hover);
-}
-
-.p-apform__box > svg {
-  flex-shrink: 0;
-  color: var(--fg-faint);
-}
-
-.p-apform input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  border: 0;
-  background: none;
-  font-size: 17px;
-  letter-spacing: -0.01em;
-  color: var(--fg);
-  outline: none;
-}
-
-.p-apform input::placeholder {
-  color: var(--fg-faint);
-}
-
-.p-apform__box > :deep(button) {
-  flex-shrink: 0;
-  height: 40px;
-  padding-inline: 18px;
-  border-radius: 11px;
-}
-
-.p-apform p {
-  margin: 0 0 0 20px;
-  font-size: 13px;
-  color: var(--fg-faint);
+.p-apform > * {
+  max-width: var(--page-text);
 }
 
 .p-apform__error {
+  margin: 0;
+  font-size: var(--t-base);
   color: var(--err);
 }
 
@@ -134,8 +90,7 @@ async function start(): Promise<void> {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin: 0 0 0 20px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -146,24 +101,9 @@ async function start(): Promise<void> {
 
 .p-apform__unattended small {
   display: block;
-  margin-top: 3px;
-  font-size: 12.5px;
+  margin-top: 2px;
+  font-size: var(--t-base);
   line-height: 1.5;
-  color: var(--fg-subtle);
-}
-
-@container (max-width: 620px) {
-  .p-apform__box {
-    flex-wrap: wrap;
-    padding: 8px 12px 12px 16px;
-  }
-
-  .p-apform input {
-    flex-basis: calc(100% - 40px);
-  }
-
-  .p-apform__box > :deep(button) {
-    margin-left: auto;
-  }
+  color: var(--fg-faint);
 }
 </style>

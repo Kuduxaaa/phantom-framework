@@ -37,7 +37,7 @@ withDefaults(defineProps<Props>(), { note: '', open: false })
   margin: 0 -10px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   cursor: pointer;
@@ -71,7 +71,7 @@ withDefaults(defineProps<Props>(), { note: '', open: false })
 .p-fold summary small {
   margin-left: auto;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 400;
   white-space: nowrap;
   text-overflow: ellipsis;

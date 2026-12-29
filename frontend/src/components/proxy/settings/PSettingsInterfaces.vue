@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Radio group of the interfaces the proxy can listen on, bound to the
+ * Radio list of the interfaces the proxy can listen on, bound to the
  * chosen address with `v-model`. Non-loopback interfaces carry a Network
  * tag.
  */
@@ -44,40 +44,28 @@ const host = defineModel<string>({ required: true })
 <style scoped>
 .p-settings-interfaces {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
+  gap: 2px;
+  margin-inline: -12px;
 }
 
 .p-settings-interfaces__option {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--r-3);
-  background: var(--bg-sunken);
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: var(--r-2);
   text-align: left;
-  transition:
-    box-shadow var(--dur) var(--ease),
-    background-color var(--dur) var(--ease),
-    transform var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease);
 }
 
 .p-settings-interfaces__option:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.p-settings-interfaces__option:active:not(:disabled) {
-  transform: scale(0.99);
+  background: var(--hover);
 }
 
 .p-settings-interfaces__option:disabled {
   cursor: default;
   opacity: 0.7;
-}
-
-.p-settings-interfaces__option.is-on {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-strong);
 }
 
 .p-settings-interfaces__radio {
@@ -95,13 +83,13 @@ const host = defineModel<string>({ required: true })
   position: absolute;
   inset: 4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--fg);
   transform: scale(0);
   transition: transform var(--dur) var(--ease-out);
 }
 
 .is-on .p-settings-interfaces__radio {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
 }
 
 .is-on .p-settings-interfaces__radio::after {
@@ -112,12 +100,13 @@ const host = defineModel<string>({ required: true })
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
 }
 
 .p-settings-interfaces__text strong {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   line-height: 1.35;
   color: var(--fg);
@@ -126,17 +115,13 @@ const host = defineModel<string>({ required: true })
 
 .p-settings-interfaces__text code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
 .p-settings-interfaces__tag {
   flex-shrink: 0;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--sev-medium-bg);
-  font-size: 10.5px;
-  font-weight: 500;
+  font-size: var(--t-sm);
   color: var(--warn);
 }
 </style>

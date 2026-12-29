@@ -183,7 +183,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
-  font-size: 11px;
+  font-size: var(--t-xs);
   line-height: 1;
   font-weight: 500;
   color: var(--fg);
@@ -198,10 +198,10 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
 .p-tooltip__kbd {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
   padding: 1px 4px;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  border-radius: var(--r-1);
 }
 </style>

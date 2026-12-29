@@ -85,7 +85,7 @@ const emit = defineEmits<{
   align-items: center;
   gap: 6px;
   margin-right: auto;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

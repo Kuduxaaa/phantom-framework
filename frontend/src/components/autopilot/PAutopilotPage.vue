@@ -82,7 +82,7 @@ const saveGoal = (): Promise<void> => act(async () => {
 
       <header>
         <div>
-          <h1>{{ run.target_identifier ?? `Target #${run.target_id}` }}</h1>
+          <h1 class="p-wire">{{ run.target_identifier ?? `Target #${run.target_id}` }}</h1>
           <p>
             <PRunningPulse v-if="running" />
             {{ line }}
@@ -161,9 +161,8 @@ const saveGoal = (): Promise<void> => act(async () => {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 40px 48px 56px;
+  max-width: calc(var(--page-list) + 2 * var(--page-x));
+  padding: var(--page-top) var(--page-x) 56px;
 }
 
 .p-ap header {
@@ -176,9 +175,8 @@ const saveGoal = (): Promise<void> => act(async () => {
 .p-ap h1 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 26px;
+  font-size: var(--t-xl);
   font-weight: 500;
-  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
@@ -187,7 +185,7 @@ const saveGoal = (): Promise<void> => act(async () => {
   align-items: center;
   gap: 8px;
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -199,11 +197,9 @@ const saveGoal = (): Promise<void> => act(async () => {
 }
 
 .p-ap__goal {
+  max-width: var(--page-text);
   margin: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
-  font-size: 13.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
 }
@@ -220,7 +216,6 @@ const saveGoal = (): Promise<void> => act(async () => {
 .p-ap__goalwait {
   margin-left: 8px;
   color: var(--fg-faint);
-  font-style: italic;
 }
 
 .p-ap__goaledit {
@@ -228,7 +223,8 @@ const saveGoal = (): Promise<void> => act(async () => {
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent);
+  color: var(--fg);
+  font-weight: 500;
   font-size: inherit;
   cursor: pointer;
 }
@@ -250,7 +246,7 @@ const saveGoal = (): Promise<void> => act(async () => {
 
 .p-ap__error {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 
@@ -259,11 +255,12 @@ const saveGoal = (): Promise<void> => act(async () => {
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
-  font-size: 13px;
-  color: var(--fg-subtle);
+  max-width: var(--page-text);
+  padding: 8px 14px;
+  border-radius: var(--r-3);
+  background: var(--accent-soft);
+  font-size: var(--t-base);
+  color: var(--fg);
 }
 
 .p-ap__attended > svg {
@@ -274,17 +271,14 @@ const saveGoal = (): Promise<void> => act(async () => {
 .p-ap__attended button {
   margin-left: auto;
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-ap__summary {
   display: flex;
   gap: 32px;
-  padding: 20px 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
 }
 
 .p-ap__summary div {
@@ -294,27 +288,26 @@ const saveGoal = (): Promise<void> => act(async () => {
 }
 
 .p-ap__summary strong {
-  font-size: 22px;
+  font-size: var(--t-2xl);
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
 .p-ap__summary span {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-ap__summary p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-ap__timeline h2 {
-  margin: 0 0 16px;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--fg-subtle);
+  margin: 0 0 14px;
+  font-size: var(--t-md);
+  font-weight: 500;
 }
 
 .p-ap__skipped {
@@ -322,10 +315,7 @@ const saveGoal = (): Promise<void> => act(async () => {
   flex-direction: column;
   gap: 6px;
   margin: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

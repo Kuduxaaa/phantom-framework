@@ -163,7 +163,7 @@ function pinLabel(id: string): string {
 }
 
 .p-more__count {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }

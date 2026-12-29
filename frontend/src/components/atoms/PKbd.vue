@@ -19,7 +19,7 @@
   height: 18px;
   padding: 0 4px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--t-xs);
   color: var(--fg-muted);
   background: var(--surface);
   border: 1px solid var(--line-strong);

@@ -77,10 +77,6 @@ defineEmits<{
   background: var(--hover);
 }
 
-.p-rail-button:active {
-  transform: scale(0.95);
-}
-
 .p-rail-button.is-active {
   color: var(--fg);
   background: transparent;
@@ -101,10 +97,10 @@ defineEmits<{
 
 .p-rail-button__kbd {
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--fill-2);
 }
 </style>

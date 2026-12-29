@@ -66,7 +66,7 @@ async function split(): Promise<void> {
 </script>
 
 <template>
-  <div class="p-fdetail" :style="{ '--tone': `var(--sev-${finding.severity.toLowerCase()})` }">
+  <div class="p-fdetail">
     <div ref="body" :key="finding.id" class="p-fdetail__body">
       <header class="p-fdetail__head">
         <div class="p-fdetail__badges">
@@ -108,7 +108,7 @@ async function split(): Promise<void> {
 
       <div class="p-fdetail__prose">
         <section>
-          <h3><PIcon name="bug" :size="14" />{{ t('findings.read.meaning') }}</h3>
+          <h3>{{ t('findings.read.meaning') }}</h3>
           <PEditableProse
             :key="finding.id"
             :value="finding.description"
@@ -120,7 +120,7 @@ async function split(): Promise<void> {
         </section>
 
         <section>
-          <h3 class="is-fix"><PIcon name="shield" :size="14" />{{ t('findings.read.fix') }}</h3>
+          <h3>{{ t('findings.read.fix') }}</h3>
           <PEditableProse
             :key="finding.id"
             :value="finding.remediation"
@@ -168,7 +168,6 @@ async function split(): Promise<void> {
   display: flex;
   flex-direction: column;
   container: finding / inline-size;
-  background: radial-gradient(ellipse 85% 300px at 25% 0, color-mix(in srgb, var(--tone) 11%, transparent), transparent);
 }
 
 .p-fdetail__body {
@@ -190,9 +189,9 @@ async function split(): Promise<void> {
 
 .p-fdetail :deep(h3) {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
-  color: var(--fg-subtle);
+  color: var(--fg);
 }
 
 .p-fdetail__badges {
@@ -218,7 +217,7 @@ async function split(): Promise<void> {
 }
 
 .p-fdetail__chip {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   text-decoration: none;
   color: var(--fg-faint);
 }
@@ -228,17 +227,17 @@ a.p-fdetail__chip:hover {
 }
 
 .p-fdetail__head h2 {
-  margin: 16px 0 0;
+  margin: 12px 0 0;
   overflow-wrap: anywhere;
-  font-size: 28px;
+  font-size: var(--t-2xl);
   font-weight: 500;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .p-fdetail__badges time {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -247,46 +246,24 @@ a.p-fdetail__chip:hover {
   flex-wrap: wrap;
   gap: 2px 18px;
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
 .p-fdetail__where code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   overflow-wrap: anywhere;
   color: var(--fg-muted);
 }
 
 .p-fdetail__prose {
   display: grid;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
+  gap: 32px 40px;
 }
 
 .p-fdetail__prose > section {
   min-width: 0;
-  padding: 18px 20px 20px;
-}
-
-.p-fdetail__prose > section + section {
-  border-top: 1px solid var(--line);
-}
-
-.p-fdetail__prose > section > h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--fg);
-}
-
-.p-fdetail__prose > section > h3 svg {
-  color: var(--tone);
-}
-
-.p-fdetail__prose > section > h3.is-fix svg {
-  color: var(--ok);
 }
 
 .p-fdetail__prose :deep(.p-prose p:last-of-type) {
@@ -294,7 +271,7 @@ a.p-fdetail__chip:hover {
 }
 
 .p-fdetail__prose :deep(.p-prose) {
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 
 .p-fdetail__duplicate {
@@ -305,7 +282,7 @@ a.p-fdetail__chip:hover {
   padding: 8px 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -325,7 +302,7 @@ a.p-fdetail__chip:hover {
   padding: 10px 12px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.45;
   color: var(--fg-muted);
 }
@@ -359,7 +336,7 @@ a.p-fdetail__chip:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-fdetail__refs a {
@@ -393,11 +370,6 @@ a.p-fdetail__chip:hover {
   .p-fdetail__prose {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .p-fdetail__prose > section + section {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
 }
 
 @container finding (max-width: 480px) {
@@ -406,8 +378,8 @@ a.p-fdetail__chip:hover {
     padding: 16px 16px 28px;
   }
 
-  .p-fdetail__head h2 {
-    font-size: 24px;
+  .p-fdetail__badges time {
+    margin-left: 0;
   }
 }
 </style>

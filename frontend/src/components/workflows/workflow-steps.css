@@ -80,7 +80,7 @@
   justify-content: center;
   border-radius: 50%;
   background: var(--surface-3);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
 }
@@ -108,14 +108,14 @@
 }
 
 .p-wfs__text strong {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 400;
   line-height: 20px;
   color: var(--fg);
 }
 
 .p-wfs__text span {
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-subtle);
 }
@@ -125,7 +125,7 @@
 }
 
 .p-wfs__hit small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -193,7 +193,7 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: var(--r-3);
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }

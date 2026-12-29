@@ -142,10 +142,6 @@ function statusClass(entry: ProxyEntry): string {
   color: var(--fg);
 }
 
-.p-flows__star:active {
-  transform: scale(0.86);
-}
-
 .p-flows__star.is-on {
   opacity: 1;
   color: var(--star);
@@ -160,7 +156,7 @@ function statusClass(entry: ProxyEntry): string {
 }
 
 .p-flows__more {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -177,7 +173,7 @@ function statusClass(entry: ProxyEntry): string {
 
 .p-flows__mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   display: block;
   line-height: 32px;
 }
@@ -201,6 +197,8 @@ function statusClass(entry: ProxyEntry): string {
 }
 
 .p-flows__host-name {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -213,7 +211,7 @@ function statusClass(entry: ProxyEntry): string {
 
 .p-flows__method {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 
@@ -228,7 +226,7 @@ function statusClass(entry: ProxyEntry): string {
 }
 
 .p-flows__method.p-flows__ws {
-  color: var(--sev-info);
+  color: var(--note);
 }
 
 .p-flows__mono.tok-status-2,

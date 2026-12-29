@@ -249,15 +249,17 @@ async function submit(): Promise<void> {
 .p-new-target__more {
   display: grid;
   gap: 10px;
-  align-content: start;
-  min-height: 58px;
+}
+
+.p-new-target__more:empty {
+  display: none;
 }
 
 .p-new-target__limit {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -269,7 +271,7 @@ async function submit(): Promise<void> {
 .p-new-target__limit small {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--fg-subtle);
 }

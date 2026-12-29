@@ -134,7 +134,7 @@ async function setRequired(value: boolean): Promise<void> {
 .p-publishers__policy small,
 .p-publishers__empty {
   color: var(--fg-muted);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-publishers__loading {
@@ -169,7 +169,7 @@ async function setRequired(value: boolean): Promise<void> {
 
 .p-publishers__row code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 

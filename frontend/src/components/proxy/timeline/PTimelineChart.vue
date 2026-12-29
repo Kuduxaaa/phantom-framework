@@ -224,15 +224,15 @@ function onPointerUp(): void {
 }
 
 .p-timeline-chart__latency {
-  fill: var(--accent);
-  stroke: var(--surface-2);
+  fill: var(--fg);
+  stroke: var(--surface);
   stroke-width: 1.5;
   transition: r var(--dur-fast) var(--ease-out);
 }
 
 .p-timeline-chart__brush {
-  fill: var(--accent-soft);
-  stroke: var(--accent-strong);
+  fill: var(--active);
+  stroke: var(--line-strong);
 }
 
 .p-timeline-chart__cursor {
@@ -241,7 +241,7 @@ function onPointerUp(): void {
 }
 
 .p-timeline-chart__tick {
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   fill: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }

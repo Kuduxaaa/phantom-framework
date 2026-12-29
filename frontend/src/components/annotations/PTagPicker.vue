@@ -131,7 +131,7 @@ onMounted(() => nextTick(() => input.value?.focus()))
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -148,7 +148,7 @@ onMounted(() => nextTick(() => input.value?.focus()))
   height: 30px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
@@ -166,7 +166,7 @@ onMounted(() => nextTick(() => input.value?.focus()))
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--bg);
 }
@@ -201,14 +201,14 @@ onMounted(() => nextTick(() => input.value?.focus()))
 
 .p-tagpick__count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-tagpick__empty {
   margin: 0;
   padding: 10px 9px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

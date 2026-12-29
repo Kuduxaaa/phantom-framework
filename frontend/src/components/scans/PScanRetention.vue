@@ -67,7 +67,7 @@ async function choose(value: string): Promise<void> {
   border-radius: var(--r-1);
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   cursor: pointer;
 }

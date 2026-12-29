@@ -31,7 +31,7 @@
 
 .p-block__head h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
@@ -44,7 +44,7 @@
 }
 
 .p-block__head > :is(button, a) {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   text-decoration: none;
   transition: color var(--dur-fast) var(--ease);
@@ -56,14 +56,14 @@
 
 .p-block__empty {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg-faint);
 }
 
 .p-block__more {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -82,10 +82,10 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 12px;
-  border-radius: var(--r-3);
-  font-size: 14px;
+  border-radius: var(--r-2);
+  font-size: var(--t-base);
   text-align: left;
   color: var(--fg);
   transition: background-color var(--dur-fast) var(--ease);
@@ -122,9 +122,14 @@ button.p-line:hover {
 
 .p-line__meta {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
+}
+
+.p-line__meta.is-when {
+  min-width: 28px;
+  text-align: right;
 }
 
 @media (max-width: 639.98px) {
@@ -146,7 +151,7 @@ button.p-line:hover {
   column-gap: 12px;
   align-items: baseline;
   min-height: 30px;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-props dt {

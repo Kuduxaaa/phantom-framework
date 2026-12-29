@@ -81,17 +81,17 @@ async function copy(): Promise<void> {
 
 .p-dvalue__size {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-dvalue__kind {
   padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10.5px;
+  border-radius: var(--r-1);
+  font-size: var(--t-xs);
   font-weight: 500;
-  color: var(--sev-medium);
-  background: color-mix(in srgb, var(--sev-medium) 12%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 
 .p-dvalue__spacer {
@@ -108,7 +108,7 @@ async function copy(): Promise<void> {
   height: 24px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
   transition:
@@ -145,7 +145,7 @@ async function copy(): Promise<void> {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
@@ -154,7 +154,7 @@ async function copy(): Promise<void> {
 
 .p-dvalue__empty {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

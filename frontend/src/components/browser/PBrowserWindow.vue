@@ -157,9 +157,9 @@ function move(action: 'back' | 'forward' | 'reload'): void {
   margin: 0 4px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-2);
   background: var(--hover);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
   outline: none;
 }

@@ -265,14 +265,14 @@ const preview = computed<string>(() => {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
 
 .p-mr__head small {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -283,7 +283,7 @@ const preview = computed<string>(() => {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -312,7 +312,7 @@ const preview = computed<string>(() => {
   padding: 0 12px;
   border-radius: var(--r-2);
   border: 1px dashed var(--line-strong);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -340,7 +340,7 @@ const preview = computed<string>(() => {
 
 .p-mr__tester summary {
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -364,7 +364,7 @@ const preview = computed<string>(() => {
 }
 
 .p-mr__pane > span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -378,7 +378,7 @@ const preview = computed<string>(() => {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.55;
   color: var(--fg);
   white-space: pre-wrap;

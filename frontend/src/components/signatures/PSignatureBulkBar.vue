@@ -53,7 +53,7 @@ watch(() => props.count, () => { confirming.value = false })
   flex-shrink: 0;
   height: 28px;
   padding: 0 2px 0 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

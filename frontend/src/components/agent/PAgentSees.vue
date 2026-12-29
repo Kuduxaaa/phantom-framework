@@ -110,7 +110,7 @@ function setSharing(value: boolean): void {
 
 .p-sees__label {
   flex-shrink: 0;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -119,7 +119,7 @@ function setSharing(value: boolean): void {
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 
@@ -132,7 +132,7 @@ function setSharing(value: boolean): void {
 
 .p-sees__error {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--err);
 }
 

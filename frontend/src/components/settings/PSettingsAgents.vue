@@ -77,19 +77,19 @@ const allowReveal = computed<boolean>({
 }
 
 .p-agents__reveal strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
 .p-agents__reveal span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--fg-faint);
 }
 
 .p-agents__reveal code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 </style>

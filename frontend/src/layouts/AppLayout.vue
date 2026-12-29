@@ -290,7 +290,7 @@ function skipToContent(): void {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: var(--t-md);
+  font-size: var(--t-base);
   overflow: hidden;
 }
 
@@ -311,7 +311,7 @@ function skipToContent(): void {
   background: var(--bg-elev);
   box-shadow: 0 0 0 2px var(--focus), var(--shadow-2);
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   text-decoration: none;
   transform: translateY(-160%);
@@ -352,8 +352,8 @@ function skipToContent(): void {
 
 .p-app__list {
   flex-shrink: 0;
-  width: 240px;
-  margin: 10px 0 10px 10px;
+  width: 224px;
+  margin: 8px 0 8px 8px;
   padding: 0 10px 10px;
   overflow: hidden auto;
   border-radius: var(--r-4) 0 0 var(--r-4);
@@ -377,19 +377,11 @@ function skipToContent(): void {
   border-radius: 0 var(--r-4) var(--r-4) 0;
 }
 
-@media (max-width: 1366px) {
-  .p-app__list {
-    width: 220px;
-    margin: 8px 0 8px 8px;
-  }
-}
-
 .p-app__scrim {
   position: fixed;
   inset: 0;
   z-index: 49;
   background: var(--shade-5);
-  backdrop-filter: blur(2px);
 }
 
 .p-app__scrim.is-below {

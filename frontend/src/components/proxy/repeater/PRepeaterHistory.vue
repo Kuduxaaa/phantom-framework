@@ -117,14 +117,14 @@ function saveNote(send: SendSummary, value: string): void {
 }
 
 .p-sends__label {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-sends__empty {
   padding: 8px 2px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -171,7 +171,7 @@ function saveNote(send: SendSummary, value: string): void {
 
 .p-sends__outcome {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -181,7 +181,7 @@ function saveNote(send: SendSummary, value: string): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-sends__path {
@@ -195,7 +195,7 @@ function saveNote(send: SendSummary, value: string): void {
 
 .p-sends__meta,
 .p-sends__when {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -206,7 +206,7 @@ function saveNote(send: SendSummary, value: string): void {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   text-align: left;
   color: var(--fg-subtle);
 }
@@ -217,7 +217,7 @@ function saveNote(send: SendSummary, value: string): void {
 
 .p-sends__note-input {
   padding: 3px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
   color: var(--fg);
@@ -225,7 +225,7 @@ function saveNote(send: SendSummary, value: string): void {
 
 .p-sends__more {
   align-self: flex-start;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
 }

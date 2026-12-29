@@ -54,7 +54,7 @@ function choose(item: HistoryPreset): void {
 
 .p-history__preset-hint {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }

@@ -23,7 +23,7 @@
   border: 0;
   background: none;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: var(--t-lg);
   color: var(--fg);
   outline: none;
 }
@@ -45,7 +45,7 @@
 
 .p-new-scan__depth > p {
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -90,7 +90,7 @@
 }
 
 .p-new-scan__name strong {
-  font-size: 15px;
+  font-size: var(--t-lg);
   font-weight: 500;
 }
 
@@ -121,13 +121,13 @@
 
 .p-new-scan__text {
   flex: 1;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-subtle);
 }
 
 .p-new-scan__profiles small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -146,7 +146,7 @@
   gap: 8px;
   min-height: 46px;
   padding: 0 16px;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   color: var(--fg);
   cursor: pointer;
   list-style: none;
@@ -173,7 +173,7 @@
 
 .p-new-scan__folds summary small {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -200,7 +200,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -209,7 +209,7 @@
   align-items: flex-start;
   gap: 10px;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -221,7 +221,7 @@
 .p-new-scan__unattended small {
   display: block;
   margin-top: 3px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-subtle);
 }
@@ -230,7 +230,7 @@
 .p-new-scan__note,
 .p-new-scan__share {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-subtle);
 }
@@ -242,7 +242,7 @@
 
 .p-new-scan__warn {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--warn, var(--fg-subtle));
 }
@@ -255,7 +255,7 @@
 
 .p-new-scan__link {
   font-size: inherit;
-  color: var(--accent);
+  color: var(--fg);
   cursor: pointer;
 }
 

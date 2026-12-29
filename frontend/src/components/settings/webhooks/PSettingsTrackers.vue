@@ -173,7 +173,7 @@ async function remove(item: Tracker): Promise<void> {
   gap: 12px;
   padding: 16px;
   border-radius: var(--r-3);
-  background: var(--surface-1);
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -186,7 +186,7 @@ async function remove(item: Tracker): Promise<void> {
 .p-trackers__check {
   display: flex;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -197,7 +197,7 @@ async function remove(item: Tracker): Promise<void> {
 
 .p-trackers__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -216,9 +216,9 @@ async function remove(item: Tracker): Promise<void> {
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--r-2);
-  background: var(--surface-1);
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-trackers__item:focus-visible {
@@ -234,7 +234,7 @@ async function remove(item: Tracker): Promise<void> {
 .p-trackers__item span {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
 }
 </style>

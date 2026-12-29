@@ -119,14 +119,14 @@ onMounted(() => {
 
 .p-claude__head h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
 }
 
 .p-claude__head p,
 .p-claude__foot {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-muted);
   max-width: 640px;
@@ -136,8 +136,8 @@ onMounted(() => {
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--r-2);
-  background: var(--accent-soft);
-  font-size: 12.5px;
+  background: var(--active);
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -165,7 +165,7 @@ onMounted(() => {
   justify-content: center;
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -179,19 +179,19 @@ onMounted(() => {
 }
 
 .p-claude__body strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
 .p-claude__body em {
   font-style: normal;
   font-weight: 500;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-claude__body > span {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.55;
   color: var(--fg-muted);
 }
@@ -216,12 +216,12 @@ onMounted(() => {
 }
 
 .p-claude__side strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
 .p-claude__side span {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-muted);
 }
@@ -240,7 +240,7 @@ onMounted(() => {
   padding: 8px 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-all;

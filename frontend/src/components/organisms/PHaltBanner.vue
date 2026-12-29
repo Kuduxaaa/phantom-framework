@@ -49,7 +49,7 @@ async function resume(): Promise<void> {
   padding: 7px 16px;
   background: color-mix(in srgb, var(--err) 12%, var(--bg));
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--err) 40%, transparent);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 

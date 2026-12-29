@@ -23,7 +23,7 @@ withDefaults(defineProps<Props>(), {
   margin: 0;
   padding: 4px 8px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   line-height: 1.6;
   color: var(--fg);
   background: var(--bg-sunken);

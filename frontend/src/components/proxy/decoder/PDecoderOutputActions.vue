@@ -88,7 +88,7 @@ function add(collection: PayloadCollection): void {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -107,7 +107,7 @@ function add(collection: PayloadCollection): void {
 }
 
 .p-dout__label {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -121,14 +121,14 @@ function add(collection: PayloadCollection): void {
 
 .p-dout__count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-dout__none {
   margin: 0;
   padding: 6px 8px 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

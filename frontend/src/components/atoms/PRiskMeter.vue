@@ -18,7 +18,7 @@ const risk = computed(() => riskOf(props.findings))
 </script>
 
 <template>
-  <span class="p-risk" :title="risk.title" :style="{ '--risk': risk.level ? `var(--sev-${risk.level.toLowerCase()})` : 'var(--fg-faint)' }">
+  <span class="p-risk" :title="risk.title" :style="{ '--risk': risk.level ? `var(--sev-${risk.level.toLowerCase()})` : 'var(--fg-faint)', '--risk-fill': risk.level ? `var(--sev-${risk.level.toLowerCase()}-fill)` : 'var(--fg-faint)' }">
     <span class="p-risk__steps" aria-hidden="true"><i v-for="step in RISK_STEPS" :key="step" :class="{ 'is-on': step <= risk.filled }" /></span>
     <span class="p-risk__label">{{ risk.label }}</span>
   </span>
@@ -29,7 +29,7 @@ const risk = computed(() => riskOf(props.findings))
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-base);
   white-space: nowrap;
 }
 
@@ -46,7 +46,7 @@ const risk = computed(() => riskOf(props.findings))
 }
 
 .p-risk__steps i.is-on {
-  background: var(--risk);
+  background: var(--risk-fill);
 }
 
 .p-risk__label {

@@ -193,7 +193,7 @@ async function copy(): Promise<void> {
 .p-envs__secret code {
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   white-space: nowrap;
 }
 
@@ -219,7 +219,7 @@ async function copy(): Promise<void> {
 .p-envs__row p {
   margin: 0;
   color: var(--fg-muted);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-envs__list {
@@ -257,14 +257,14 @@ async function copy(): Promise<void> {
 
 .p-envs__row header code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-envs__state {
   margin-left: auto;
   color: var(--fg-muted);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-envs__meta {

@@ -61,10 +61,10 @@ const hint = computed<string>(() => (description.value ? t('agent.refs.openWith'
   align-items: center;
   max-width: 100%;
   height: 26px;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   transition:
     box-shadow var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease);
@@ -82,7 +82,7 @@ const hint = computed<string>(() => (description.value ? t('agent.refs.openWith'
   min-width: 0;
   height: 100%;
   padding: 0 10px 0 8px;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   color: var(--fg);
 }
 
@@ -110,7 +110,7 @@ const hint = computed<string>(() => (description.value ? t('agent.refs.openWith'
 
 .p-chip__label.is-mono {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
 }
 
 .p-chip__remove {
@@ -120,7 +120,7 @@ const hint = computed<string>(() => (description.value ? t('agent.refs.openWith'
   width: 20px;
   height: 20px;
   margin-right: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   color: var(--fg-faint);
 }
 

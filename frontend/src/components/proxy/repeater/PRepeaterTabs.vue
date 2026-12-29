@@ -146,7 +146,7 @@ function drop(before: number | null): void {
   left: -3px;
   width: 2px;
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--fg);
 }
 
 .p-repeater__tab-enter-active {

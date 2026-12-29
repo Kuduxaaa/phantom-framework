@@ -77,7 +77,7 @@ function diagnosticsUrl(scanId: number): string {
     <RouterLink to="/scans" class="p-scan-hero__back" :aria-label="t('scans.page.back')" :title="t('scans.page.back')"><PIcon name="chevron-left" :size="16" /></RouterLink>
 
     <div class="p-scan-hero__text">
-      <h1><span>{{ address[0] }}</span>{{ address[1] }}</h1>
+      <h1 class="p-wire"><span>{{ address[0] }}</span>{{ address[1] }}</h1>
       <p :title="`#${scan.id} · ${scan.url}`">
         <i :class="limited ? 'is-limited' : `is-${scan.status.toLowerCase()}`" />
         <span>{{ timing }}</span>

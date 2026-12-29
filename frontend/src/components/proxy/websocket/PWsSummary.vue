@@ -77,7 +77,7 @@ onBeforeUnmount(() => window.clearInterval(ticker))
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -102,7 +102,7 @@ onBeforeUnmount(() => window.clearInterval(ticker))
 }
 
 .p-wssum__figures dt {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -110,19 +110,19 @@ onBeforeUnmount(() => window.clearInterval(ticker))
 .p-wssum__figures dd {
   margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
 .p-wssum__figures dd.is-warn {
-  color: var(--sev-medium);
+  color: var(--warn);
 }
 
 .p-wssum__error {
   margin: 0;
   padding: 8px 10px;
   border-radius: var(--r-2);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--err);
   background: color-mix(in srgb, var(--err) 9%, transparent);
 }

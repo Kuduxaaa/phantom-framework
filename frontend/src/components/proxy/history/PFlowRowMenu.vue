@@ -219,7 +219,7 @@ function settleFocus(event: Event): void {
 
 .p-flows__menu-label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-faint);
   white-space: nowrap;

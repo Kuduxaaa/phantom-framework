@@ -139,7 +139,7 @@ const { preference, setTheme } = useTheme()
   flex-direction: column;
   gap: 6px;
   padding: 9px 10px;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--r-2) var(--r-2) 0 0;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--edge);
 }
@@ -169,7 +169,7 @@ const { preference, setTheme } = useTheme()
   width: 30%;
   height: 10px;
   margin-top: 2px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--fg);
 }
 
@@ -185,13 +185,13 @@ const { preference, setTheme } = useTheme()
 }
 
 .p-theme__label strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-theme__label span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 

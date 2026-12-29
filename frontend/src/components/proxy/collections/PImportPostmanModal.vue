@@ -123,17 +123,17 @@ async function submit(): Promise<void> {
 }
 
 .p-pmimp__drop.is-dragging {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--fg);
 }
 
 .p-pmimp__drop strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-pmimp__drop span {
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-pmimp__field {
@@ -143,7 +143,7 @@ async function submit(): Promise<void> {
 }
 
 .p-pmimp__field label {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -155,7 +155,7 @@ async function submit(): Promise<void> {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-pmimp__field input:focus {
@@ -178,7 +178,7 @@ async function submit(): Promise<void> {
   margin: 10px 0 0;
   padding: 10px 12px;
   border-radius: var(--r-3);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--err);
   background: color-mix(in srgb, var(--err) 9%, transparent);
@@ -186,7 +186,7 @@ async function submit(): Promise<void> {
 
 .p-pmimp__count {
   margin: 10px 0 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg-subtle);
 }
@@ -204,7 +204,7 @@ async function submit(): Promise<void> {
 .p-pmimp__rows li {
   padding: 6px 8px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -217,7 +217,7 @@ async function submit(): Promise<void> {
 
 .p-pmimp__more {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

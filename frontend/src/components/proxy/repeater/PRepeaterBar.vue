@@ -133,10 +133,10 @@ function errorOf(id: number): string | null {
 .p-repeater__kbd {
   margin-left: 4px;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--shade-1);
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   font-weight: 500;
 }
 </style>

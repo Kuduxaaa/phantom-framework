@@ -55,21 +55,21 @@ async function answer(id: number): Promise<void> {
 
 .p-asks h2 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 400;
   color: var(--fg-subtle);
 }
 
 .p-asks p {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .p-asks small {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -86,7 +86,7 @@ async function answer(id: number): Promise<void> {
   border: 0;
   border-radius: var(--r-3);
   background: var(--hover);
-  font-size: 13.5px;
+  font-size: var(--t-base);
   color: var(--fg);
   outline: none;
 }

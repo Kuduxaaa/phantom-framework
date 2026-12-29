@@ -47,14 +47,14 @@ defineProps<Props>()
 
 .p-tag-section h2 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-tag-section__count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
 }
 
@@ -71,7 +71,7 @@ defineProps<Props>()
 .p-tag-section__empty {
   margin: 0;
   padding: 4px 8px 10px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

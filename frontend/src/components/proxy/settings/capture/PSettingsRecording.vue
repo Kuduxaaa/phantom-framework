@@ -96,7 +96,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 <style scoped>
 .p-recording__more {
   align-self: flex-start;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease);
@@ -115,7 +115,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .p-recording__preset span {
@@ -124,7 +124,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 
 .p-recording__preset code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.6;
   color: var(--fg-muted);
 }
@@ -133,7 +133,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 

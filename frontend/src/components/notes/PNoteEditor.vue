@@ -136,7 +136,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 }
 
 .p-note-editor__preview {
-  font-size: 15px;
+  font-size: var(--t-read);
   line-height: 1.75;
   color: var(--fg-muted);
   overflow-wrap: anywhere;
@@ -148,7 +148,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 }
 
 .p-note-editor__secrets {
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -160,7 +160,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-2);
   background: var(--surface-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 

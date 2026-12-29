@@ -44,7 +44,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 

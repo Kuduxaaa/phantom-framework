@@ -15,7 +15,7 @@
 .p-section__number {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -27,7 +27,7 @@
   outline: none;
   background: transparent;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-xl);
   font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.35;
@@ -41,7 +41,7 @@
 
 .p-section__state {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -82,7 +82,7 @@
 
 .p-section__aside {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
 }
@@ -114,7 +114,7 @@
 }
 
 .p-section__read {
-  font-size: 15px;
+  font-size: var(--t-read);
   line-height: 1.75;
   color: var(--fg-muted);
   overflow-wrap: anywhere;
@@ -133,7 +133,7 @@
   padding: 8px 12px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-section__conflict span {

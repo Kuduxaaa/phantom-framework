@@ -94,7 +94,7 @@ function manage(): void {
   height: 34px;
   padding: 0 12px;
   border-top: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   font-weight: 500;
   text-align: left;
   color: var(--fg-subtle);

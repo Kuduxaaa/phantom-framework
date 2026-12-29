@@ -50,14 +50,14 @@ const done = computed(() => (props.working ? [] : props.stages.filter((stage) =>
 
 .p-scan-empty h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--t-3xl);
   font-weight: 500;
   letter-spacing: -0.025em;
 }
 
 .p-scan-empty > p {
   margin: 6px 0 24px;
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.55;
   color: var(--fg-subtle);
 }

@@ -1,6 +1,6 @@
 .p-cvss h3 {
   margin: 0 0 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--fg-faint);
 }
@@ -14,21 +14,21 @@
 
 .p-cvss__current strong {
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: var(--t-xl);
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
 
 .p-cvss__current code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   word-break: break-all;
 }
 
 .p-cvss__current small,
 .p-cvss__none {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -47,7 +47,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -55,7 +55,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -67,7 +67,7 @@
   outline: none;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -88,12 +88,12 @@
 
 .p-cvss__draft {
   flex: 1;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
 .p-cvss__draft strong {
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: var(--t-lg);
   color: var(--fg);
 }

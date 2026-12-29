@@ -101,7 +101,7 @@ const draft = defineModel<string>({ required: true })
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -114,17 +114,17 @@ const draft = defineModel<string>({ required: true })
 .p-intercept__actions kbd {
   margin-left: 4px;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--fill-3);
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
 }
 
 .p-intercept__edited {
   padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--sev-medium-bg);
-  font-size: 11.5px;
+  border-radius: var(--r-2);
+  background: var(--warn-bg);
+  font-size: var(--t-sm);
   color: var(--warn);
 }
 
@@ -133,7 +133,7 @@ const draft = defineModel<string>({ required: true })
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 
@@ -142,7 +142,7 @@ const draft = defineModel<string>({ required: true })
   padding: 10px 12px;
   border-radius: var(--r-2);
   background: var(--surface-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

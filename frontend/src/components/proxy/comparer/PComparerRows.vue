@@ -69,14 +69,14 @@ defineExpose({ scrollToRow })
   overflow: auto;
   padding: 8px 0 16px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   line-height: 1.7;
 }
 
 .p-compare__note {
   margin: 0 16px 8px;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--warn);
 }
 
@@ -92,7 +92,7 @@ defineExpose({ scrollToRow })
   border-radius: var(--r-2);
   background: var(--surface-2);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   text-align: center;
   transition:

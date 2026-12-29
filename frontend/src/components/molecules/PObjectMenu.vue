@@ -119,7 +119,7 @@ function settleFocus(event: Event): void {
 
 .p-object-menu__label.is-mono {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;

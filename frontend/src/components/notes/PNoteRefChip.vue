@@ -50,7 +50,7 @@ const label = computed<string>(() => maskText(props.alias ?? props.link?.label ?
   max-width: 100%;
   margin: 0 1px;
   padding: 1px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--fill-2);
   font-size: 0.92em;
   line-height: 1.5;

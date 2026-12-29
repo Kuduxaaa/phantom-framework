@@ -65,7 +65,7 @@ const mix = computed(() => severityMix(props.findings))
   justify-content: space-between;
   gap: 20px;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -82,7 +82,7 @@ const mix = computed(() => severityMix(props.findings))
   margin: 3px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.45;
 }
 

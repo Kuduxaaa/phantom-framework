@@ -64,7 +64,7 @@ const head = computed<string>(() => {
 .p-wspayload__empty {
   margin: auto;
   padding: 24px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 </style>

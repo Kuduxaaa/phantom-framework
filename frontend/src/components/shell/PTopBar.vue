@@ -136,7 +136,7 @@ const page = computed<string>(() => {
 
 .p-topbar__page {
   overflow: hidden;
-  font-size: var(--t-md);
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   text-overflow: ellipsis;

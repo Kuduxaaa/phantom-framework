@@ -94,20 +94,20 @@ async function restoreDefaults(): Promise<void> {
 }
 
 .p-wsset__fields span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
 
 .p-wsset__fields input {
-  height: 36px;
+  height: var(--ctl);
   padding: 0 12px;
   border: 0;
   border-radius: var(--r-3);
   outline: none;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -118,13 +118,13 @@ async function restoreDefaults(): Promise<void> {
 }
 
 .p-wsset__fields small {
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-wsset__error {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 
@@ -136,7 +136,7 @@ async function restoreDefaults(): Promise<void> {
 }
 
 .p-wsset__live {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

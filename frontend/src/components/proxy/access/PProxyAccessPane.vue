@@ -154,7 +154,7 @@ function expected(row: AccessRow, value: boolean): void {
 }
 
 .p-access__title h2 {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 600;
   color: var(--fg);
   white-space: nowrap;
@@ -163,12 +163,12 @@ function expected(row: AccessRow, value: boolean): void {
 }
 
 .p-access__progress {
-  font-size: 12px;
-  color: var(--accent);
+  font-size: var(--t-sm);
+  color: var(--fg);
 }
 
 .p-access__status {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

@@ -113,7 +113,7 @@ async function anyway(): Promise<void> {
   margin-left: 6px;
   padding: 0 10px 0 14px;
   border-radius: var(--r-2);
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--bg);
   background: var(--fg);
@@ -130,7 +130,7 @@ async function anyway(): Promise<void> {
 }
 
 .p-report-export__label {
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -138,14 +138,14 @@ async function anyway(): Promise<void> {
 .p-report-export__by {
   margin-left: auto;
   padding-left: 12px;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-report-export__hint {
   margin: 0;
   padding: 6px 8px 4px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   line-height: 1.45;
   color: var(--fg-faint);
 }

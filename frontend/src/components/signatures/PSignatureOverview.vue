@@ -115,13 +115,13 @@ function host(url: string): string {
   align-items: baseline;
   justify-content: space-between;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-sig-overview__card h2 span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -131,7 +131,7 @@ function host(url: string): string {
 .p-sig-overview__description {
   margin: 0;
   max-width: 72ch;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   line-height: 1.65;
   color: var(--fg-muted);
 }
@@ -153,7 +153,7 @@ function host(url: string): string {
   align-items: center;
   border-radius: var(--r-2);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   background: var(--fill-1);
 }
@@ -162,7 +162,7 @@ function host(url: string): string {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease);
 }
@@ -184,7 +184,7 @@ function host(url: string): string {
 
 .p-sig-overview__unread {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

@@ -28,8 +28,8 @@ const segments = computed(() => highlight(props.text, props.query))
 <style scoped>
 .p-hl {
   padding: 0 1px;
-  border-radius: 3px;
-  background: var(--accent-soft);
+  border-radius: var(--r-1);
+  background: var(--warn-bg);
   color: var(--fg);
 }
 </style>

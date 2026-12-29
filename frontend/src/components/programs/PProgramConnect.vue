@@ -99,7 +99,7 @@ async function submit(): Promise<void> {
 
 .p-connect__problem {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 
@@ -113,7 +113,7 @@ async function submit(): Promise<void> {
 .p-connect footer p {
   flex: 1 1 240px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   color: var(--fg-faint);
 }

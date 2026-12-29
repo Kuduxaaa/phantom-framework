@@ -127,7 +127,7 @@ async function remove(view: GraphView): Promise<void> {
   border-radius: var(--r-2);
   background: var(--surface);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   cursor: pointer;
 }
@@ -141,7 +141,7 @@ async function remove(view: GraphView): Promise<void> {
 .p-gviews__empty {
   margin: 0;
   padding: 4px 8px 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -154,7 +154,7 @@ async function remove(view: GraphView): Promise<void> {
   display: inline-flex;
   padding: 2px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: none;
   color: var(--fg-faint);
   cursor: pointer;
@@ -177,7 +177,7 @@ async function remove(view: GraphView): Promise<void> {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
   outline: none;
 }
@@ -187,10 +187,10 @@ async function remove(view: GraphView): Promise<void> {
   padding: 0 10px;
   border: 0;
   border-radius: var(--r-2);
-  background: var(--accent);
+  background: var(--fg);
   font: inherit;
-  font-size: 12px;
-  color: var(--accent-fg, #fff);
+  font-size: var(--t-sm);
+  color: var(--bg);
   cursor: pointer;
 }
 

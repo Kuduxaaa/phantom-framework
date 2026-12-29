@@ -61,7 +61,7 @@ const self = computed<boolean>(() => seesOnlyAgent(context.context))
 
 .p-start h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--t-4xl);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.035em;
@@ -74,13 +74,13 @@ const self = computed<boolean>(() => seesOnlyAgent(context.context))
 }
 
 .p-start.is-compact h1 {
-  font-size: 18px;
+  font-size: var(--t-xl);
   letter-spacing: -0.02em;
 }
 
 .p-start p {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   line-height: 1.6;
   color: var(--fg-subtle);
 }
@@ -88,7 +88,7 @@ const self = computed<boolean>(() => seesOnlyAgent(context.context))
 .p-start b,
 .p-start code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -108,7 +108,7 @@ const self = computed<boolean>(() => seesOnlyAgent(context.context))
 
 @media (max-width: 639.98px) {
   .p-start:not(.is-compact) h1 {
-    font-size: 26px;
+    font-size: var(--t-3xl);
   }
 }
 </style>

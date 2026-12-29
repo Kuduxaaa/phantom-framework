@@ -95,7 +95,7 @@ const cells = computed<Record<DiffSide, DiffCell>>(() => {
 }
 
 .p-compare__mark {
-  border-radius: 3px;
+  border-radius: var(--r-1);
   color: var(--fg);
 }
 
@@ -110,10 +110,10 @@ const cells = computed<Record<DiffSide, DiffCell>>(() => {
 .p-compare__more {
   margin-left: 6px;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--diff-same-mark);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
 }
 
@@ -127,6 +127,6 @@ const cells = computed<Record<DiffSide, DiffCell>>(() => {
 }
 
 .p-compare__row.is-cursor .p-compare__no {
-  color: var(--accent);
+  color: var(--fg);
 }
 </style>

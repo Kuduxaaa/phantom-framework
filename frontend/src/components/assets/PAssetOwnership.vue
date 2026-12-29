@@ -92,7 +92,7 @@ function save(): void {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
@@ -104,7 +104,7 @@ function save(): void {
   border-radius: var(--r-2);
   background: var(--bg-sunken);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
   outline: none;
 }

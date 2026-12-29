@@ -167,7 +167,7 @@ async function save(): Promise<void> {
 }
 
 .p-agent-edit__icon {
-  border-radius: 18px;
+  border-radius: var(--r-4);
 }
 
 .p-agent-edit__icon:hover {
@@ -200,12 +200,12 @@ async function save(): Promise<void> {
 }
 
 .p-agent-edit__duties strong {
-  font-size: 13.5px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
 .p-agent-edit__duties span {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.45;
   color: var(--fg-subtle);
 }
@@ -222,9 +222,9 @@ async function save(): Promise<void> {
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 15px;
+  border-radius: var(--r-4);
   background: var(--hover);
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .p-agent-edit__skill:hover {
@@ -244,7 +244,7 @@ async function save(): Promise<void> {
 
 .p-agent-edit__error {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 
@@ -291,7 +291,7 @@ async function save(): Promise<void> {
   padding: 0 10px;
   border: 0;
   background: none;
-  font-size: 13.5px;
+  font-size: var(--t-base);
   color: var(--fg);
   outline: none;
 }
@@ -315,7 +315,7 @@ async function save(): Promise<void> {
 }
 
 .p-agent-edit__pick strong {
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
 }
 
@@ -324,7 +324,7 @@ async function save(): Promise<void> {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

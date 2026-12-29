@@ -81,7 +81,7 @@ function later(action: () => void): void {
 .p-ask-agent__note {
   margin: 0;
   padding: 4px 8px 6px;
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-subtle);
 }
 </style>

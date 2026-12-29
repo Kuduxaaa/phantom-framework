@@ -227,8 +227,8 @@ function fromSearch(event: KeyboardEvent): void {
   max-width: 150px;
   padding: 0 10px;
   overflow: hidden;
-  border-radius: 999px;
-  font-size: 13px;
+  border-radius: var(--r-2);
+  font-size: var(--t-base);
   color: var(--fg-muted);
   transition:
     background-color var(--dur-fast) var(--ease),
@@ -264,13 +264,13 @@ function fromSearch(event: KeyboardEvent): void {
 :global(.p-model__pop) {
   width: 280px;
   padding: 6px;
-  border-radius: 16px;
+  border-radius: var(--r-4);
 }
 
 .p-model__label {
   margin: 0;
   padding: 6px 10px 4px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -288,7 +288,7 @@ function fromSearch(event: KeyboardEvent): void {
   min-width: 0;
   border: 0;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg);
   outline: none;
 }
@@ -303,7 +303,7 @@ function fromSearch(event: KeyboardEvent): void {
 .p-model__note {
   margin: 0;
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 
@@ -314,7 +314,7 @@ function fromSearch(event: KeyboardEvent): void {
   margin: 2px 4px 0;
   padding: 7px 8px 3px;
   border-top: 1px solid var(--line);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -331,8 +331,8 @@ function fromSearch(event: KeyboardEvent): void {
   width: 100%;
   height: 36px;
   padding: 0 10px;
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: var(--r-3);
+  font-size: var(--t-md);
   text-align: left;
   color: var(--fg);
 }

@@ -60,7 +60,7 @@ function toggle(flowId: number): void {
 
 .p-evidence-pick__empty {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -69,7 +69,7 @@ function toggle(flowId: number): void {
   grid-template-columns: auto auto 1fr auto;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-muted);
   cursor: pointer;
 }
@@ -79,7 +79,7 @@ function toggle(flowId: number): void {
 }
 
 .p-evidence-pick__row code {
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg);
 }
 
@@ -90,7 +90,7 @@ function toggle(flowId: number): void {
 }
 
 .p-evidence-pick__status {
-  font: 11px var(--font-mono);
+  font: var(--t-xs) var(--font-mono);
   color: var(--fg-faint);
 }
 </style>

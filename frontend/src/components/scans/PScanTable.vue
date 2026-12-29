@@ -62,15 +62,15 @@ function said({ scan, live, found }: Row): string {
 
 <template>
   <div class="p-stable">
-    <PScanRowMenu v-for="row in rows" :key="row.scan.id" v-slot="{ onKey }" :scan="row.scan" :height="68" @open="emit('open', row.scan.id)">
+    <PScanRowMenu v-for="row in rows" :key="row.scan.id" v-slot="{ onKey }" :scan="row.scan" :height="54" @open="emit('open', row.scan.id)">
       <button type="button" class="p-stable__row" :title="row.scan.error_message ?? undefined" @click="emit('open', row.scan.id)" @keydown="onKey">
         <span class="p-stable__run">
           <span class="p-stable__state" :class="tone(row)">
             <PRunningPulse v-if="row.live" :paused="row.scan.status !== 'RUNNING'" />
-            <PIcon v-else :name="scanIcon(row.scan)" :size="12" />
+            <PIcon v-else :name="scanIcon(row.scan)" :size="15" />
           </span>
           <span class="p-stable__pair">
-            <strong>{{ scanOrigin(row.scan) }}</strong>
+            <strong class="p-wire">{{ scanOrigin(row.scan) }}</strong>
             <small>{{ said(row) }}</small>
           </span>
         </span>
@@ -79,7 +79,7 @@ function said({ scan, live, found }: Row): string {
           <template v-if="row.found.length">
             <span class="p-stable__track" aria-hidden="true">
               <span class="p-grow" :style="{ width: `${(row.found.length / most) * 100}%` }">
-                <i v-for="part in severityMix(row.found)" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
+                <i v-for="part in severityMix(row.found)" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()}-fill)` }" />
               </span>
             </span>
             <PSeverityMix :findings="row.found" />
@@ -122,11 +122,11 @@ function said({ scan, live, found }: Row): string {
   align-items: center;
   gap: 24px;
   width: 100%;
-  min-height: 68px;
+  min-height: 54px;
   padding: 0 12px;
-  border-radius: var(--r-3);
+  border-radius: var(--r-2);
   text-align: left;
-  font-size: 13px;
+  font-size: var(--t-base);
   font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
   transition: background-color var(--dur-fast) var(--ease);
@@ -150,12 +150,10 @@ function said({ scan, live, found }: Row): string {
 .p-stable__state {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
-  border-radius: 50%;
   color: var(--state, var(--fg-subtle));
-  background: color-mix(in srgb, var(--state, var(--fg)) 11%, transparent);
 }
 
 .p-stable__state.is-ok {
@@ -172,13 +170,13 @@ function said({ scan, live, found }: Row): string {
 
 .p-stable__pair {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
 .p-stable__pair strong {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--t-base);
   font-weight: 500;
   color: var(--fg);
   text-overflow: ellipsis;
@@ -187,7 +185,7 @@ function said({ scan, live, found }: Row): string {
 
 .p-stable small {
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,13 +193,13 @@ function said({ scan, live, found }: Row): string {
 
 .p-stable__found {
   display: grid;
-  gap: 9px;
+  gap: 7px;
   min-width: 0;
 }
 
 .p-stable__track {
   display: block;
-  height: 5px;
+  height: 4px;
 }
 
 .p-stable__track > span {
@@ -232,7 +230,7 @@ function said({ scan, live, found }: Row): string {
   .p-stable__found {
     grid-column: 1 / -1;
     grid-row: 2;
-    padding-left: 44px;
+    padding-left: 30px;
   }
 }
 </style>

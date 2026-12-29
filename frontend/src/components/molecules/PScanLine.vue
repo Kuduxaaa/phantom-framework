@@ -113,11 +113,11 @@ const levelColor = computed<string>(() => {
 
 .p-scan-line__ts {
   color: var(--fg-faint);
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 
 .p-scan-line__level {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 400;
 }
 

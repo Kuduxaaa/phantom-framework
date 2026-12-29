@@ -149,10 +149,6 @@ function openTag(event: Event, tag: Tag): void {
   background: var(--hover);
 }
 
-.p-objannot__star:active {
-  transform: scale(0.86);
-}
-
 .p-objannot__star.is-on {
   color: var(--star);
 }
@@ -167,14 +163,14 @@ function openTag(event: Event, tag: Tag): void {
 
 .p-objannot__chip {
   display: inline-flex;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   cursor: pointer;
   outline: none;
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .p-objannot__chip:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--active);
 }
 
 .p-objannot__chip:hover {
@@ -188,7 +184,7 @@ function openTag(event: Event, tag: Tag): void {
   height: 28px;
   padding: 0 8px;
   border-radius: var(--r-2);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),

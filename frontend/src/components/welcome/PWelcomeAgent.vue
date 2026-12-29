@@ -88,7 +88,7 @@ onMounted(() => {
 
 .p-welcome-agent__other {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

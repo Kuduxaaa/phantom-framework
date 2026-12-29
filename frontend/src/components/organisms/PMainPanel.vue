@@ -32,19 +32,13 @@ const { narrow } = useViewport()
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  margin: 10px;
+  margin: 8px;
   border-radius: var(--r-4);
   background: var(--surface);
   box-shadow:
     0 0 0 1px var(--edge);
   overflow: hidden;
   animation: p-sheet-in var(--dur-slow) var(--ease-out);
-}
-
-@media (max-width: 1366px) {
-  .p-sheet {
-    margin: 8px;
-  }
 }
 
 @media (max-width: 639.98px) {

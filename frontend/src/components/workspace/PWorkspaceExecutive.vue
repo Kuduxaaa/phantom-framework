@@ -48,14 +48,14 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
     <div v-else-if="!summary" class="phantom-skeleton p-exec__loading" aria-hidden="true" />
 
     <template v-else>
-      <div class="p-group p-exec__risk">
+      <div class="p-exec__risk">
         <div class="p-exec__score">
           <strong>{{ summary.risk.score }}</strong>
           <span>risk score, {{ openTotal }} open</span>
         </div>
 
         <div v-if="openTotal" class="p-exec__split" aria-hidden="true">
-          <span v-for="severity in levels" :key="severity" :style="{ flexGrow: summary.risk.open[severity], background: `var(--sev-${severity})` }" />
+          <span v-for="severity in levels" :key="severity" :style="{ flexGrow: summary.risk.open[severity], background: `var(--sev-${severity}-fill)` }" />
         </div>
 
         <ul v-if="openTotal" class="p-exec__severities">
@@ -66,13 +66,13 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
         </ul>
       </div>
 
-      <dl class="p-group p-exec__facts">
+      <dl class="p-exec__facts">
         <div><dt>Overdue</dt><dd :data-alert="summary.risk.overdue > 0">{{ summary.risk.overdue }}</dd></div>
         <div><dt>Risk accepted</dt><dd>{{ summary.risk.accepted }}</dd></div>
         <div v-if="summary.remediation.percent !== null"><dt>Resolved</dt><dd>{{ summary.remediation.percent }}%</dd></div>
         <div v-if="summary.remediation.median_days !== null"><dt>Median time to fix</dt><dd>{{ summary.remediation.median_days }} d</dd></div>
         <div><dt>Targets tested in the last 30 days</dt><dd>{{ summary.coverage.tested_recent }} / {{ summary.coverage.targets }}</dd></div>
-        <div><dt>Targets never tested</dt><dd :data-alert="summary.coverage.never_tested > 0">{{ summary.coverage.never_tested }}</dd></div>
+        <div><dt>Targets never tested</dt><dd>{{ summary.coverage.never_tested }}</dd></div>
       </dl>
 
       <figure v-if="trending" class="p-exec__trend" aria-label="Findings opened and resolved per week, last 12 weeks">
@@ -89,6 +89,11 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 </template>
 
 <style scoped>
+.p-exec > * {
+  width: 100%;
+  max-width: var(--page-text);
+}
+
 .p-exec {
   display: flex;
   flex-direction: column;
@@ -100,11 +105,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__risk {
-  padding: 20px;
-}
-
-.p-exec__risk > * + * {
-  border-top: 0;
+  padding-top: 8px;
 }
 
 .p-exec__score {
@@ -114,7 +115,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__score strong {
-  font-size: 40px;
+  font-size: var(--t-4xl);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -123,30 +124,30 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__score span {
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--fg-subtle);
 }
 
 .p-exec__split {
   display: flex;
-  gap: 3px;
-  height: 6px;
-  margin-top: 20px;
+  gap: 2px;
+  height: 5px;
+  margin-top: 14px;
 }
 
 .p-exec__split span {
   min-width: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
 }
 
 .p-exec__severities {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 20px;
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 
@@ -163,7 +164,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__facts {
-  margin: 16px 0 0;
+  margin: 24px 0 0;
 }
 
 .p-exec__facts > div {
@@ -171,9 +172,9 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 46px;
-  padding: 8px 20px;
-  font-size: 14px;
+  min-height: 38px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--t-base);
 }
 
 .p-exec__facts dt {
@@ -188,7 +189,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__facts dd[data-alert='true'] {
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 
 .p-exec__trend {
@@ -221,7 +222,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .is-resolved {
-  background: var(--success-text, var(--fg-muted));
+  background: var(--ok);
 }
 
 .p-exec__trend figcaption {
@@ -229,7 +230,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
 }
 

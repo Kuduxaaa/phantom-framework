@@ -45,7 +45,7 @@ const reasons = computed(() =>
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 10px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 

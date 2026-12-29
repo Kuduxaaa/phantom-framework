@@ -197,39 +197,39 @@ function ids(): number[] {
       <button type="button" class="p-file-browser__clear" @click="files.selected = new Set()">{{ t('files.bulk.clear') }}</button>
     </div>
 
-    <div v-if="files.view === 'list' && files.items.length" class="p-file-browser__columns" role="row">
-      <span role="columnheader"><span class="sr-only">{{ t('files.browser.kindColumn') }}</span></span>
-      <PSortHeader
-        v-for="column in COLUMNS"
-        :key="column.id"
-        as="div"
-        :column="column.id"
-        :label="t(column.key)"
-        :state="{ key: files.sort, order: files.order }"
-        :numeric="column.id === 'size'"
-        :class="{ 'is-on': files.sort === column.id, 'is-end': column.id === 'size' }"
-        @sort="sortBy"
-      />
-    </div>
+    <div v-if="files.items.length" class="p-file-browser__table" role="grid" :aria-label="where" :aria-multiselectable="true">
+      <div v-if="files.view === 'list'" class="p-file-browser__columns" role="row">
+        <span role="columnheader"><span class="sr-only">{{ t('files.browser.kindColumn') }}</span></span>
+        <PSortHeader
+          v-for="column in COLUMNS"
+          :key="column.id"
+          as="div"
+          :column="column.id"
+          :label="t(column.key)"
+          :state="{ key: files.sort, order: files.order }"
+          :numeric="column.id === 'size'"
+          :class="{ 'is-on': files.sort === column.id, 'is-end': column.id === 'size' }"
+          @sort="sortBy"
+        />
+      </div>
 
-    <div
-      v-if="files.items.length"
-      ref="list"
-      class="p-file-browser__list"
-      :class="{ 'is-grid': files.view === 'grid' }"
-      role="grid"
-      :aria-multiselectable="true"
-      @keydown="onKey"
-    >
-      <PFileRow
-        v-for="file in files.items"
-        :key="file.id"
-        :file="file"
-        :selected="files.selected.has(file.id)"
-        :tile="files.view === 'grid'"
-        @pick="(mode) => pick(file, mode)"
-        @open="openFile(file.id)"
-      />
+      <div
+        ref="list"
+        class="p-file-browser__list"
+        :class="{ 'is-grid': files.view === 'grid' }"
+        role="rowgroup"
+        @keydown="onKey"
+      >
+        <PFileRow
+          v-for="file in files.items"
+          :key="file.id"
+          :file="file"
+          :selected="files.selected.has(file.id)"
+          :tile="files.view === 'grid'"
+          @pick="(mode) => pick(file, mode)"
+          @open="openFile(file.id)"
+        />
+      </div>
     </div>
 
     <PTableStatus

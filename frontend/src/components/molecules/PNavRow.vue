@@ -93,7 +93,7 @@ defineEmits<{ click: [] }>()
 
 .p-nav-row__label {
   display: block;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: inherit;
   white-space: nowrap;
   overflow: hidden;
@@ -102,7 +102,7 @@ defineEmits<{ click: [] }>()
 
 .p-nav-row__sub {
   display: block;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -112,6 +112,6 @@ defineEmits<{ click: [] }>()
 .p-nav-row__trailing {
   flex-shrink: 0;
   color: var(--fg-faint);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 </style>

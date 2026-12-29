@@ -138,14 +138,14 @@ async function record(): Promise<void> {
 .p-access-sheet code {
   display: block;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
   word-break: break-all;
 }
 
 .p-access-sheet header small {
   color: var(--fg-faint);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
 }
 
 .p-access-sheet dl {
@@ -157,7 +157,7 @@ async function record(): Promise<void> {
   display: grid;
   grid-template-columns: 90px 1fr;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--t-base);
 }
 
 .p-access-sheet dt {
@@ -169,7 +169,7 @@ async function record(): Promise<void> {
 }
 
 .p-access-sheet__leak {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--err);
 }
 

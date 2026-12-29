@@ -181,7 +181,7 @@ onBeforeUnmount(drop)
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--t-base);
 }
 
 .is-open .p-steps__title {
@@ -190,21 +190,21 @@ onBeforeUnmount(drop)
 }
 
 .p-steps__row small {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
 .p-steps__count {
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
 
 .p-steps__proof {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: var(--hover);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--err);
 }
 
@@ -224,7 +224,7 @@ onBeforeUnmount(drop)
 
 .p-steps__note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   line-height: 1.5;
   overflow-wrap: anywhere;
   color: var(--fg-subtle);
@@ -237,7 +237,7 @@ onBeforeUnmount(drop)
   width: 100%;
   padding: 4px 6px;
   border-radius: var(--r-1);
-  font-size: 12px;
+  font-size: var(--t-sm);
   text-align: left;
 }
 
@@ -272,7 +272,7 @@ onBeforeUnmount(drop)
 .p-steps__log {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   overflow-wrap: anywhere;
   color: var(--fg-faint);
 }
@@ -285,7 +285,7 @@ onBeforeUnmount(drop)
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }

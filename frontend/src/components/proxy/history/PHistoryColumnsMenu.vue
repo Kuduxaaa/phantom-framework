@@ -179,7 +179,7 @@ const label = computed<string>(() => harScopeLabel(props.scope, props.filtered))
 .p-history__forced {
   margin: 0;
   padding: 2px 10px 6px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 </style>

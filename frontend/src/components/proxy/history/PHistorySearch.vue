@@ -55,7 +55,7 @@ defineExpose({ focus })
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 
@@ -69,9 +69,9 @@ defineExpose({ focus })
 
 .p-history__search kbd {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--t-xs);
   padding: 0 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: var(--fill-2);
   color: var(--fg-subtle);
 }

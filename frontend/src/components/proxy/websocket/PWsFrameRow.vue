@@ -56,7 +56,7 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
   padding: 0 8px;
   border-radius: var(--r-2);
   text-align: left;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   transition: background-color var(--dur-fast) var(--ease);
 }
@@ -73,13 +73,13 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 
 .p-wsrow__dir {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--t-base);
   font-weight: 500;
   text-align: center;
 }
 
 .is-client .p-wsrow__dir {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .is-server .p-wsrow__dir {
@@ -89,15 +89,15 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 .p-wsrow__op {
   justify-self: start;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--t-xs);
   color: var(--fg-subtle);
   background: var(--surface-3);
 }
 
 .is-binary .p-wsrow__op {
-  color: var(--sev-info);
+  color: var(--note);
 }
 
 .is-close .p-wsrow__op {
@@ -115,7 +115,7 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 
 .is-ping .p-wsrow__preview,
@@ -130,9 +130,9 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 
 .p-wsrow__marks i {
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--t-xs);
   font-style: normal;
   color: var(--fg-faint);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -141,7 +141,7 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 .p-wsrow__size,
 .p-wsrow__time {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);

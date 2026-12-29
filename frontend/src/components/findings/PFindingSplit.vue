@@ -119,7 +119,7 @@ onBeforeUnmount(() => store.inspect(null))
   gap: 5px;
   height: 32px;
   margin: 10px 0 -8px 22px;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-subtle);
 }
 

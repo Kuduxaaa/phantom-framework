@@ -160,7 +160,7 @@ async function check(dryRun: boolean): Promise<void> {
   padding: 4px 10px;
   border-radius: var(--r-1);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
   cursor: pointer;
 }
@@ -179,7 +179,7 @@ async function check(dryRun: boolean): Promise<void> {
   outline: none;
   background: var(--bg-sunken);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg);
 }
 
@@ -200,7 +200,7 @@ async function check(dryRun: boolean): Promise<void> {
 }
 
 .p-asset-import__preview {
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--fg-muted);
 }
 
@@ -211,7 +211,7 @@ async function check(dryRun: boolean): Promise<void> {
 
 .p-asset-import__preview code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -223,7 +223,7 @@ async function check(dryRun: boolean): Promise<void> {
 
 .p-asset-import__asked {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--t-base);
   color: var(--warn);
 }
 </style>

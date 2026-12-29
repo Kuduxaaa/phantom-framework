@@ -105,7 +105,7 @@ async function create(name: string, color: TagColor): Promise<void> {
   padding: 0 7px;
   margin-left: -7px;
   border-radius: var(--r-1);
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg-faint);
   transition:
     color var(--dur-fast) var(--ease),

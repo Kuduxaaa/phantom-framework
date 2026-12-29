@@ -65,6 +65,6 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-icon-button:active {
-  transform: scale(0.94);
+  background: var(--active);
 }
 </style>

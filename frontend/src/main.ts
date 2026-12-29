@@ -14,6 +14,7 @@ import '@/styles/utilities.css'
 import '@/styles/menus.css'
 import '@/styles/page.css'
 import '@/styles/facts.css'
+import '@/styles/start.css'
 import '@/styles/rows.css'
 import '@/styles/groups.css'
 

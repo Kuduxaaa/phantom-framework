@@ -128,7 +128,7 @@ async function createAndAdd(): Promise<void> {
 
 <style scoped>
 .p-addpay__label {
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--fg-faint);
 }
@@ -148,14 +148,14 @@ async function createAndAdd(): Promise<void> {
 
 .p-addpay__meta {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--fg-faint);
 }
 
 .p-addpay__empty {
   margin: 0;
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--fg-faint);
 }
 
@@ -174,7 +174,7 @@ async function createAndAdd(): Promise<void> {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--t-base);
   color: var(--fg);
 }
 </style>
