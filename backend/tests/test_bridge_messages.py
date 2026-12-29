@@ -8,7 +8,7 @@ import asyncio
 from fastapi.testclient import TestClient
 
 from app.schemas.bridge import MessageCreate
-from tests.bridge_support import BRIDGE, connect, conversation, send, services
+from tests.bridge_support import BRIDGE, connect, conversation, poll, send, services, task
 
 
 def test_idempotent_send_returns_the_original(client: TestClient) -> None:
@@ -139,3 +139,36 @@ def test_events_are_written_with_the_change_and_forwarded_to_the_interface(clien
     stored = services(client, lambda bridge: bridge.events.read(None, 0))
 
     assert [item.type for item in stored.events][-1] == 'message.created'
+
+
+def test_editing_a_message_goes_back_to_it(client: TestClient) -> None:
+    """
+    Editing a message of the user changes its text, removes what came
+    after it with the task of that work, continues the numbering from
+    it and records `message.edited`; with an agent that connects on its
+    own it is refused, as is an agent editing.
+    """
+    chat = conversation(client)
+    first = send(client, chat['id'], 'scan the login form')
+    work = task(client, conversation_id=chat['id'])
+    send(client, chat['id'], 'and then the profile page', task_id=work['id'])
+    client.post(f'{BRIDGE}/tasks/{work["id"]}/cancel')
+
+    edited = client.put(f'{BRIDGE}/messages/{first["id"]}', json={'content': 'scan the signup form'})
+
+    assert edited.status_code == 200, edited.text
+    assert edited.json()['content'] == 'scan the signup form' and edited.json()['seq'] == 1
+
+    page = client.get(f'{BRIDGE}/conversations/{chat["id"]}/messages').json()
+
+    assert [item['content'] for item in page['items']] == ['scan the signup form']
+    assert client.get(f'{BRIDGE}/tasks/{work["id"]}').status_code == 404
+    assert send(client, chat['id'], 'next')['seq'] == 2
+    assert 'message.edited' in [event['type'] for event in poll(client)['events']]
+
+    agent = connect(client)
+    theirs = conversation(client, agent)
+    read = send(client, theirs['id'], 'already read')
+
+    assert client.put(f'{BRIDGE}/messages/{read["id"]}', json={'content': 'changed'}).status_code == 409
+    assert client.put(f'{BRIDGE}/messages/{read["id"]}', json={'content': 'changed'}, headers=agent.headers).status_code == 403

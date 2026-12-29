@@ -17,11 +17,12 @@ import { bridgeApi } from '@/api/resources'
 import { realtime } from '@/api/realtime'
 import type { BridgeRef, DeltaEvent, Message } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
-import { contiguousSeq, hasGap, mergeMessages } from '@/utils/agent/messages'
+import { contiguousSeq, hasGap, mergeMessages, rewindMessages } from '@/utils/agent/messages'
 import { createPending, failPending, retryPending, type PendingSend } from '@/utils/agent/outbox'
 import { plainMentions } from '@/utils/agent/refs'
 import { applyDelta, type StreamBuffer } from '@/utils/agent/stream'
 import { useAgentConversationsStore } from './agentConversations'
+import { useAgentWorkStore } from './agentWork'
 import { useUiStore } from './ui'
 
 const PAGE = 200
@@ -150,6 +151,47 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
   }
 
   /**
+   * Go back to an edited message: drop what followed it, with its
+   * streams, and read the tasks and approvals again (those of the
+   * removed work are gone).
+   */
+  function rewind(edited: Message): void {
+    const held = byConversation.value[edited.conversation_id]
+
+    if (!held) {
+      return
+    }
+
+    for (const message of held) {
+      if (message.seq >= edited.seq) {
+        delete streams.value[message.id]
+      }
+    }
+
+    byConversation.value[edited.conversation_id] = rewindMessages(held, edited)
+    void useAgentWorkStore().load()
+  }
+
+  /**
+   * Change a message the user sent and have it answered again;
+   * everything after it is removed.
+   *
+   * Returns:
+   *     Whether Phantom accepted the edit.
+   */
+  async function edit(message: Message, content: string): Promise<boolean> {
+    try {
+      rewind(await bridgeApi.edit(message.id, content))
+
+      return true
+    } catch (error) {
+      ui.fail(error)
+
+      return false
+    }
+  }
+
+  /**
    * Drop a send that could not be stored.
    */
   function discard(conversationId: number, localId: string): void {
@@ -164,6 +206,12 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
     }
 
     conversations.touch(message.conversation_id, message.seq, message.created_at)
+
+    if (data.type === 'message.edited') {
+      rewind(message)
+
+      return
+    }
 
     if (message.sender.kind === 'user') {
       const waiting = pending.value[message.conversation_id] ?? []
@@ -214,5 +262,5 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
     }
   })
 
-  return { byConversation, streams, pending, loading, announcement, ensure, fetchAfter, send, resend, retry, discard, onMessage, onDelta }
+  return { byConversation, streams, pending, loading, announcement, ensure, fetchAfter, send, resend, retry, edit, discard, onMessage, onDelta }
 })

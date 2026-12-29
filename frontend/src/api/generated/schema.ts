@@ -2659,6 +2659,10 @@ export interface MessageCreate {
   share_sensitive?: boolean
 }
 
+export interface MessageEdit {
+  content: string
+}
+
 export interface MessageFail {
   reason?: string
 }

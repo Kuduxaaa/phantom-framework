@@ -147,3 +147,126 @@
     max-width: 88%;
   }
 }
+
+.p-turn__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0;
+}
+
+.p-turn__edit-open {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-1);
+  color: var(--fg-subtle);
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.p-tturn:hover .p-turn__edit-open,
+.p-tturn:focus-within .p-turn__edit-open {
+  opacity: 1;
+}
+
+.p-turn__edit-open:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-turn__edit-open:focus-visible {
+  opacity: 1;
+  color: var(--fg);
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+@media (hover: none) {
+  .p-turn__edit-open {
+    opacity: 1;
+  }
+}
+
+.p-turn--user:has(.p-turn__edit) {
+  width: 75%;
+}
+
+.p-turn__edit {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--surface-3);
+}
+
+.p-turn__edit-field {
+  width: 100%;
+  min-height: 72px;
+  max-height: 320px;
+  resize: vertical;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--fg);
+  field-sizing: content;
+}
+
+.p-turn__edit-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--fg-faint);
+}
+
+.p-turn__edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.p-turn__edit-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-turn__edit-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.p-turn__edit-btn.is-primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.p-turn__edit-btn.is-primary:hover:not(:disabled) {
+  background: var(--fg);
+  opacity: 0.88;
+}
+
+.p-turn__edit-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.p-turn__edit-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}

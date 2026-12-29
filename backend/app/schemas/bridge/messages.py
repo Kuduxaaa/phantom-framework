@@ -85,6 +85,15 @@ class MessageFail(BridgeBody):
     reason: str = Field(default='rejected', min_length=1, max_length=64, pattern=r'^[a-z0-9_.-]+$')
 
 
+class MessageEdit(BridgeBody):
+    """
+    New text for a message the user sent. Everything after the message
+    is removed and the message is answered again.
+    """
+
+    content: str = Field(min_length=1, max_length=MAX_CONTENT)
+
+
 class DeltaCreate(BridgeBody):
     """
     A piece of streamed text. `offset`, when given, must equal the length

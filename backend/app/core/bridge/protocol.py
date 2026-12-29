@@ -99,6 +99,7 @@ class EventType(str, Enum):
     MESSAGE_DELIVERED    = 'message.delivered'
     MESSAGE_FAILED       = 'message.failed'
     MESSAGE_RETRIED      = 'message.retried'
+    MESSAGE_EDITED       = 'message.edited'
     MESSAGE_COMPLETED    = 'message.completed'
     MESSAGE_DELTA        = 'message.delta'
     TASK_UPDATED         = 'task.updated'

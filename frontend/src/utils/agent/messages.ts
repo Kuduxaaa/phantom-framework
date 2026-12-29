@@ -57,6 +57,15 @@ export function mergeMessages(existing: Message[], incoming: Message[]): Message
 }
 
 /**
+ * Go back to an edited message: it replaces its earlier copy and
+ * everything after it is dropped (Phantom removed it and numbers what
+ * comes next from the message).
+ */
+export function rewindMessages(existing: Message[], edited: Message): Message[] {
+  return [...existing.filter((message) => message.seq < edited.seq), edited]
+}
+
+/**
  * The highest `seq` held below which every message is present: the
  * cursor to fetch after.
  */

@@ -5,7 +5,7 @@ Bridge message delivery and streaming.
 from fastapi import APIRouter
 
 from app.api.v1.bridge.deps import Bridge, Caller
-from app.schemas.bridge import DeltaCreate, DeltaRead, MessageAck, MessageAcked, MessageFail, MessageFinalize, MessageRead
+from app.schemas.bridge import DeltaCreate, DeltaRead, MessageAck, MessageAcked, MessageEdit, MessageFail, MessageFinalize, MessageRead
 
 
 router = APIRouter(prefix='/bridge/messages', tags=['bridge'])
@@ -36,6 +36,17 @@ async def retry_message(message_id: int, caller: Caller, bridge: Bridge) -> Mess
     """
 
     return await bridge.delivery.retry(caller, message_id)
+
+
+@router.put('/{message_id}', response_model=MessageRead)
+async def edit_message(message_id: int, payload: MessageEdit, caller: Caller, bridge: Bridge) -> MessageRead:
+    """
+    Change the text of a message the user sent to a model provider and
+    go back to it: everything after it is removed and it is answered
+    again (user only).
+    """
+
+    return await bridge.delivery.edit(caller, message_id, payload.content)
 
 
 @router.post('/{message_id}/deltas', response_model=DeltaRead)

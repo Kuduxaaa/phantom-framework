@@ -2,7 +2,9 @@
 /**
  * One written message (the turn header is drawn once by the thread):
  * the user's words as a soft surface with a subtle delivery note
- * (queued, failed with Retry), an agent's reply as Markdown through the
+ * (queued, failed with Retry) and, with a model provider that is not
+ * working, Edit: the text opens in place, and saving goes back to the
+ * message (what followed is removed and it is answered again), an agent's reply as Markdown through the
  * notes' safe renderer as plain reading prose (`agent-prose.css`:
  * highlighted code with Copy in its own scrolling box, reference chips
  * that open their module; a bold-only line becomes a section heading,
@@ -13,7 +15,8 @@
  * checked against the workspace, also label the chips in its text.
  */
 
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
 import PNoteMarkdown from '@/components/notes/PNoteMarkdown.vue'
 import type { NoteLink } from '@/api/notesTypes'
 import type { BridgeRef, Message } from '@/api/bridgeTypes'
@@ -35,12 +38,16 @@ interface Props {
   online:  boolean
   busy?:   boolean
   last?:   boolean
+  editable?: boolean
+  save?:   (content: string) => Promise<boolean>
 }
 
 const props = withDefaults(defineProps<Props>(), {
   gap:  false,
   busy: false,
   last: false,
+  editable: false,
+  save: undefined,
 })
 
 const emit = defineEmits<{ retry: []; again: [] }>()
@@ -57,6 +64,57 @@ const blocks = computed(() => replyBlocks(parseMarkdown(readableMarks(props.text
 const refs = computed<BridgeRef[]>(() => props.message.refs ?? [])
 const note = computed<string | null>(() => deliveryLabel(props.message.delivery, props.online, props.message.failed_reason, props.busy))
 
+const editing = ref<boolean>(false)
+const saving = ref<boolean>(false)
+const draft = ref<string>('')
+const field = ref<HTMLTextAreaElement | null>(null)
+
+const canEdit = computed<boolean>(() => props.editable && Boolean(props.save) && props.message.type === 'text')
+
+async function startEdit(): Promise<void> {
+  draft.value = props.message.content
+  editing.value = true
+
+  await nextTick()
+
+  field.value?.focus()
+  field.value?.setSelectionRange(draft.value.length, draft.value.length)
+}
+
+async function saveEdit(): Promise<void> {
+  const content = draft.value.trim()
+
+  if (!content || saving.value || !props.save) {
+    return
+  }
+
+  if (content === props.message.content.trim()) {
+    editing.value = false
+
+    return
+  }
+
+  saving.value = true
+
+  try {
+    if (await props.save(content)) {
+      editing.value = false
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
+function onEditKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    editing.value = false
+  } else if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault()
+    void saveEdit()
+  }
+}
+
 const time = computed<string>(() => {
   const at = props.message.created_at ? new Date(props.message.created_at) : null
 
@@ -66,7 +124,24 @@ const time = computed<string>(() => {
 
 <template>
   <article v-if="shape === 'user'" class="p-turn p-turn--user" :class="{ 'is-failed': message.delivery === 'failed' }" :aria-label="t('agent.turn.you', { time })">
-    <div class="p-turn__body">{{ maskText(message.content) }}</div>
+    <form v-if="editing" class="p-turn__edit" @submit.prevent="saveEdit">
+      <textarea
+        ref="field"
+        v-model="draft"
+        class="p-turn__edit-field"
+        rows="3"
+        :aria-label="t('agent.turn.editLabel')"
+        :disabled="saving"
+        @keydown="onEditKey"
+      />
+      <p class="p-turn__edit-note">{{ t('agent.turn.editNote') }}</p>
+      <div class="p-turn__edit-actions">
+        <button type="button" class="p-turn__edit-btn" :disabled="saving" @click="editing = false">{{ t('agent.turn.editCancel') }}</button>
+        <button type="submit" class="p-turn__edit-btn is-primary" :disabled="saving || !draft.trim()">{{ t('agent.turn.editSave') }}</button>
+      </div>
+    </form>
+
+    <div v-else class="p-turn__body">{{ maskText(message.content) }}</div>
 
     <div v-if="refs.length" class="p-turn__refs">
       <PAgentRefChip v-for="item in refs" :key="`${item.kind}:${item.id}`" :item="item" />
@@ -77,7 +152,12 @@ const time = computed<string>(() => {
       <button v-if="message.delivery === 'failed'" type="button" class="p-turn__link" @click="emit('retry')">{{ t('agent.turn.retry') }}</button>
     </p>
 
-    <time v-else-if="time" class="p-turn__time" :datetime="message.created_at ?? undefined">{{ time }}</time>
+    <p v-else-if="!editing && (time || canEdit)" class="p-turn__foot">
+      <button v-if="canEdit" type="button" class="p-turn__edit-open" :aria-label="t('agent.turn.edit')" :title="t('agent.turn.edit')" @click="startEdit">
+        <PIcon name="edit" :size="13" />
+      </button>
+      <time v-if="time" class="p-turn__time" :datetime="message.created_at ?? undefined">{{ time }}</time>
+    </p>
   </article>
 
   <article v-else-if="shape === 'error'" class="p-turn p-turn--error" role="alert">

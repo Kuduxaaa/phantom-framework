@@ -27,6 +27,7 @@ An agent only sees conversations it takes part in and tasks assigned to
 it (or unassigned); anything else answers `404 not_found`,
 exactly like an id that does not exist. **User only**: rename, pin,
 archive and context sharing of a conversation, retrying a failed message,
+editing a message,
 pausing and resuming tasks, deciding approvals (`403 permission_denied`,
 `details.reason = user_only`). **Agent only**: hello, claim, progress,
 complete, fail, approval requests (`details.reason = agent_identity`).
@@ -76,6 +77,17 @@ or acknowledges it (`POST /messages/ack`); then `delivered`. A message to
 the user is `delivered` when stored. The recipient may fail a message
 (`failed` with `failed_reason`); the user may retry a failed one (back to
 `queued`, `attempts + 1`). Disconnected agents never lose messages.
+
+**Editing.** `PUT /messages/{id}` with `content` changes a text message
+the user sent to a model provider and goes back to it: every message
+after it is removed, with the tasks and approvals of the work that
+followed and the helper conversations opened since; the conversation's
+`seq` continues from the message, which is `queued` again and answered
+anew (`message.edited`: a reader drops what it holds after that `seq`).
+It answers `409 invalid_state` in a conversation with an agent that
+connects on its own (`details.reason = external_agent`: it already read
+the message), while work of the conversation is still running
+(`work_running`), and for anything but a text message of the user.
 
 **Streaming.** A message sent with `streaming: true` is stored empty. The
 sender posts pieces to `/messages/{id}/deltas` (each becomes an ephemeral
@@ -163,7 +175,7 @@ reused (the resume cursor). Stored types:
 | Type | Stored payload (`data`) | Attached when read |
 |---|---|---|
 | `conversation.created`, `conversation.updated` | `conversation_id`, `action` (`created`, or the changed fields) | `conversation` |
-| `message.created`, `.delivered`, `.failed`, `.retried`, `.completed` | `message_id`, `conversation_id`, `seq`, `delivery` (`reason`, `approval_id` when set) | `message` |
+| `message.created`, `.delivered`, `.failed`, `.retried`, `.edited`, `.completed` | `message_id`, `conversation_id`, `seq`, `delivery` (`reason`, `approval_id` when set) | `message` |
 | `task.updated` | `task_id`, `state`, `previous`, `reason` | `task` |
 | `approval.requested`, `approval.decided` | `approval_id`, `task_id`, `state` | `approval` |
 | `agent.status` | `agent_id` (public), `status` (`connected`, `disconnected`) | |

@@ -708,6 +708,7 @@ export const bridgeApi = {
   send: (id: number, input: MessageCreate, key: string) =>
     http.post<Message>(`/bridge/conversations/${id}/messages`, input, undefined, { 'Idempotency-Key': key }),
   retry: (id: number) => http.post<Message>(`/bridge/messages/${id}/retry`),
+  edit: (id: number, content: string) => http.put<Message>(`/bridge/messages/${id}`, { content }),
   tasks: (conversationId?: number) => http.get<Task[]>('/bridge/tasks', { conversation_id: conversationId, limit: 200 }),
   cancelTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/cancel`),
   pauseTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/pause`),

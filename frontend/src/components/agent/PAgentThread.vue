@@ -150,6 +150,8 @@ defineExpose({ follow })
             :online="online"
             :busy="replying !== null"
             :last="!working && item.message.id === lastMessage"
+            :editable="!external && !working && replying === null"
+            :save="(content: string) => messages.edit(item.message, content)"
             @retry="messages.retry(item.message)"
             @again="messages.send(item.message.conversation_id, t('agent.turn.againText'), [])"
           />
