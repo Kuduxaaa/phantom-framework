@@ -7,8 +7,10 @@ and belongs to no single runtime component: listeners on the event bus
 and periodic checks. The container's supervisor keeps each one running.
 """
 
+from app.core.background import every
 from app.runtime.audit_seals import follow_audit_seals
 from app.runtime.container import Container
+from app.runtime.remote_scans import SWEEP_SECONDS
 from app.runtime.suspensions import follow_suspensions
 from app.runtime.webhooks import follow_webhooks
 from app.runtime.workflows import follow_workflows
@@ -38,6 +40,7 @@ def start_background_jobs(container: Container) -> None:
 
     start('revocations', lambda: follow_revocations(container))
     start('suspensions', lambda: follow_suspensions(container))
+    start('remote-scans', lambda: every(SWEEP_SECONDS, container.remote_scans.sweep, 'Checking for silent scan workers failed'))
     start('webhooks', lambda: follow_webhooks(container))
     start('workflows', lambda: follow_workflows(container))
     start('audit-seals', lambda: follow_audit_seals(container))

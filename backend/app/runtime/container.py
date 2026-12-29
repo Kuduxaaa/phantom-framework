@@ -32,6 +32,7 @@ from app.runtime.browser_drive import BrowserDriveRuntime
 from app.runtime.page_crawl import PageCrawlRuntime
 from app.runtime.files import FilesRuntime
 from app.runtime.access import AccessRuntime
+from app.runtime.remote_scans import RemoteScans
 from app.runtime.research import ResearchRuntime
 from app.runtime.recon import ReconRuntime
 from app.runtime.intruder import IntruderRuntime
@@ -67,6 +68,7 @@ class Container:
         bus: Event bus.
         registry: Engine registry.
         runner: Scan runner.
+        remote_scans: Scans claimed by private execution environments.
         proxy: Proxy runtime.
         intruder: Intruder executor.
         repeater: Repeater sends in flight.
@@ -90,6 +92,7 @@ class Container:
     bus:             EventBus
     registry:        EngineRegistry
     runner:          ScanRunner
+    remote_scans:    RemoteScans
     autopilot:       AutopilotRuntime
     proxy:           ProxyRuntime
     intruder:        IntruderRuntime
@@ -196,6 +199,7 @@ class Container:
             bus             = bus,
             registry        = engine_registry,
             runner          = runner,
+            remote_scans    = RemoteScans(session_factory, bus, runner),
             proxy           = proxy,
             intruder        = intruder,
             access          = access,
