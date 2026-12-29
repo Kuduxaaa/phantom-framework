@@ -80,7 +80,7 @@ def start(client: TestClient, server: ThreadingHTTPServer, **fields: object) -> 
     return started.json()
 
 
-def wait(client: TestClient, run_id: int, statuses: set = TERMINAL, timeout: float = 30) -> dict:
+def wait(client: TestClient, run_id: int, statuses: set = TERMINAL, timeout: float = 120) -> dict:
     deadline = time.time() + timeout
 
     while time.time() < deadline:

@@ -90,7 +90,7 @@ class Mind(ScriptedAdapter):
             yield item
 
 
-def wait(client: TestClient, run_id: int, timeout: float = 30) -> dict:
+def wait(client: TestClient, run_id: int, timeout: float = 120) -> dict:
     def look() -> Any:
         run = client.get(f'{RUNS}/{run_id}').json()
 

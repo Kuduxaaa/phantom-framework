@@ -588,6 +588,10 @@ export interface AutopilotRead {
   created_at?: string | null
 }
 
+export interface AutopilotRedirect {
+  goal?: string | null
+}
+
 export type AutopilotStage = 'scan' | 'verify' | 'report' | 'done'
 
 export type AutopilotStatus = 'running' | 'paused' | 'completed' | 'stopped' | 'failed'
@@ -930,6 +934,11 @@ export interface CheckRead {
   ok: boolean
   blocking: boolean
   message: string
+}
+
+export interface CheckResultRead {
+  check: string
+  held?: boolean[]
 }
 
 export interface ClientInfo {
@@ -1519,6 +1528,18 @@ export interface ExecutiveSummary {
   scope: ScopeRead
 }
 
+export interface ExpectCheckRead {
+  type: string
+  part?: string | null
+  words?: string[]
+  status?: number[]
+  regex?: string[]
+  size?: number[]
+  dsl?: string[]
+  callback?: string | null
+  negative?: boolean
+}
+
 export interface ExportRedactionPolicy {
   mode?: 'redact' | 'reveal' | 'ask'
 }
@@ -1554,6 +1575,14 @@ export interface ExternalReportRead {
   closed_at?: string | null
   synced_at?: string | null
   finding_ids?: number[]
+}
+
+export interface ExtractorRead {
+  name: string
+  type: string
+  regex?: string[]
+  header?: string | null
+  json_path?: string[]
 }
 
 export interface FileBrief {
@@ -2164,6 +2193,7 @@ export interface HypothesisRead {
   question?: string | null
   answer?: string | null
   finding_id?: number | null
+  proof?: ProofRead | null
   created_at?: string | null
 }
 
@@ -3218,6 +3248,26 @@ export interface ProgramWorkspace {
   confirm?: boolean
 }
 
+export interface ProofRead {
+  request: ProofRequestRead
+  expect: ExpectCheckRead[]
+  control: ProofRequestRead
+  steps?: ProofStepRead[]
+  matrix?: CheckResultRead[]
+}
+
+export interface ProofRequestRead {
+  method: string
+  url: string
+  body?: string | null
+  status_code?: number | null
+}
+
+export interface ProofStepRead {
+  request: ProofRequestRead
+  extractors?: ExtractorRead[]
+}
+
 export interface ProviderBrief {
   id: number
   kind: string
@@ -3602,6 +3652,7 @@ export interface ReplayRequest {
   headers?: unknown[][]
   body?: string | null
   timeout?: number
+  follow_redirects?: boolean
 }
 
 export interface ReportCreate {
@@ -3736,6 +3787,7 @@ export interface ResearchOptions {
   max_minutes?: number
   max_tokens?: number
   unattended?: boolean
+  objective?: string | null
 }
 
 export interface ResearchSay {
@@ -3749,6 +3801,12 @@ export interface ResearchStepRead {
   why: string
   outcome?: string | null
   flow_id?: number | null
+  request_method?: string | null
+  request_url?: string | null
+  request_excerpt?: string | null
+  response_status?: number | null
+  response_duration_ms?: number | null
+  response_excerpt?: string | null
   created_at?: string | null
 }
 
@@ -3973,6 +4031,7 @@ export interface ScanRerun {
 export interface ScanResearch {
   scan_id: number
   live: boolean
+  objective?: string
   requests: number
   max_requests: number
   tokens: number

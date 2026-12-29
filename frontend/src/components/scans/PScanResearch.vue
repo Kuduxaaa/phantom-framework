@@ -127,7 +127,7 @@ async function say(): Promise<void> {
                         <span v-if="step.request.status_code" class="tok-status" :class="`tok-status-${String(step.request.status_code)[0]}`">{{ step.request.status_code }}</span>
                         <code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code>
                         <ul v-if="step.extractors.length" class="p-research__extractors">
-                          <li v-for="ext in step.extractors" :key="ext.name"><code>→ {{ ext.name }}</code> <small>{{ t('scans.research.proof.extractorTypes.' + ext.type) }}: {{ ext.type === 'regex' ? ext.regex.join(', ') : ext.type === 'header' ? ext.header : ext.json_path.join(', ') }}</small></li>
+                          <li v-for="ext in step.extractors" :key="ext.name"><code>→ {{ ext.name }}</code> <small>{{ t(`scans.research.proof.extractorTypes.${ext.type}`) }}: {{ ext.type === 'regex' ? ext.regex.join(', ') : ext.type === 'header' ? ext.header : ext.json_path.join(', ') }}</small></li>
                         </ul>
                       </li>
                     </ol>
@@ -502,7 +502,6 @@ async function say(): Promise<void> {
 .p-research__matrix-flow.is-no {
   color: var(--danger, #c33);
   background: var(--danger-bg, rgba(204,51,51,0.12));
-}
 }
 
 .p-research__checks {
