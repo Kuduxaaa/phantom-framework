@@ -8,8 +8,9 @@ from typing import Annotated, List
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
-from app.api.deps import SessionDep
+from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.settings import refuse_agent_transport
+from app.runtime.webhooks import refused_ports
 from app.schemas.integration import (
     IntegrationKind,
     IntegrationPlace,
@@ -23,7 +24,9 @@ from app.schemas.integration import (
     SlackConnect,
 )
 from app.schemas.tracker import TicketRead
+from app.services.integrations.issues import LinearIssues
 from app.services.integrations.service import IntegrationService
+from app.services.trackers import TrackerService
 
 
 def user_only(request: Request) -> None:
@@ -37,11 +40,18 @@ def user_only(request: Request) -> None:
 router = APIRouter(prefix='/integrations', tags=['integrations'], dependencies=[Depends(user_only)])
 
 
-def service(session: SessionDep) -> IntegrationService:
-    return IntegrationService(session)
+def service(session: SessionDep, container: ContainerDep) -> IntegrationService:
+    return IntegrationService(session, container.bus, container.settings, container.integrations)
 
 
 Integrations = Annotated[IntegrationService, Depends(service)]
+
+
+def issues(integrations: Integrations, container: ContainerDep) -> LinearIssues:
+    return LinearIssues(integrations, TrackerService(integrations.session, container.settings, refused_ports(container)))
+
+
+Issues = Annotated[LinearIssues, Depends(issues)]
 
 
 @router.get('', response_model=List[IntegrationRead])
@@ -124,20 +134,20 @@ async def list_questions(kind: IntegrationKind, integrations: Integrations, limi
 
 
 @router.get('/linear/issues/draft', response_model=LinearIssueDraft)
-async def draft_linear_issue(finding_id: int, team_id: str, integrations: Integrations) -> LinearIssueDraft:
+async def draft_linear_issue(finding_id: int, team_id: str, linear_issues: Issues) -> LinearIssueDraft:
     """
     The Linear issue of a finding to review: title, Markdown description
     and priority, credentials masked. Nothing is sent.
     """
 
-    return await integrations.draft(finding_id, team_id)
+    return await linear_issues.draft(finding_id, team_id)
 
 
 @router.post('/linear/issues', response_model=TicketRead, status_code=status.HTTP_201_CREATED)
-async def create_linear_issue(payload: LinearIssueCreate, integrations: Integrations) -> TicketRead:
+async def create_linear_issue(payload: LinearIssueCreate, linear_issues: Issues) -> TicketRead:
     """
     Create the reviewed issue in Linear (masked again) and link it to the
     finding, next to its other tickets.
     """
 
-    return await integrations.create_issue(payload)
+    return await linear_issues.create(payload)
