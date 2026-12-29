@@ -3413,6 +3413,7 @@ export interface ProgressRead {
   won: boolean
   stuck: boolean
   state: string
+  severity?: string | null
   blockers?: BlockerRead[]
 }
 

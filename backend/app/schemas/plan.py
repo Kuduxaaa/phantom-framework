@@ -264,6 +264,7 @@ class ProgressRead(Schema):
     won: bool
     stuck: bool
     state: str = Field(description='empty, won, done, active, ready or stuck.')
+    severity: Optional[str] = Field(default=None, description='The worst severity the plan has reached, attack-path composition included; null when nothing proven carries one.')
     blockers: List[BlockerRead] = Field(default_factory=list)
 
 

@@ -212,6 +212,7 @@ class PlanService(BaseService):
             won = state.won,
             stuck = state.stuck,
             state = state.state,
+            severity = state.severity,
             blockers = [
                 BlockerRead(objective=blocker.objective, title=blocker.title, status=blocker.status, reason=blocker.reason)
                 for blocker in state.blockers

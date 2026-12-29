@@ -135,13 +135,14 @@ def test_progress_is_the_finish_gate(client: TestClient, workspace: dict) -> Non
     assert {b['objective'] for b in fresh.json()['blockers']} == {'b'}
 
     client.put(f'{BASE}/{plan_id}/objectives/a', json={'status': 'active', 'expected_revision': 1}).raise_for_status()
-    client.put(f'{BASE}/{plan_id}/objectives/a', json={'status': 'completed', 'outcome': 'finding', 'evidence_path': '/workspace/a.json', 'expected_revision': 2}).raise_for_status()
+    client.put(f'{BASE}/{plan_id}/objectives/a', json={'status': 'completed', 'outcome': 'finding', 'severity': 'high', 'evidence_path': '/workspace/a.json', 'expected_revision': 2}).raise_for_status()
     client.put(f'{BASE}/{plan_id}/objectives/b', json={'status': 'active', 'expected_revision': 3}).raise_for_status()
     client.put(f'{BASE}/{plan_id}/objectives/b', json={'status': 'completed', 'outcome': 'no-finding', 'expected_revision': 4}).raise_for_status()
 
     done = client.get(f'{BASE}/{plan_id}/progress').json()
     assert done['state'] == 'won'
     assert done['done'] and done['won'] and done['proven'] == 1
+    assert done['severity'] == 'high'  # a's finding was recorded high
 
 
 def test_playbooks_are_listed(client: TestClient, workspace: dict) -> None:

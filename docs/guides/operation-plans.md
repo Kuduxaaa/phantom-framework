@@ -112,7 +112,10 @@ but work remains — replan or escalate), `won` (every objective final, with a
 proof), `done` (every objective final, none proven) or `empty`. It also lists
 each objective still in the way with the reason it waits — a prerequisite not
 yet complete, or a fact not yet produced — so the operator knows exactly what
-to produce or replan next rather than spinning.
+to produce or replan next rather than spinning. It also carries the
+engagement's **severity** — the worst the plan has reached, attack-path
+composition included — so how bad the engagement is right now reads off the
+same gate.
 
 ## Playbooks
 
