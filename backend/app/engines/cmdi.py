@@ -24,6 +24,7 @@ from typing import Any, Dict, Optional
 
 from app.core.scanners import timing
 from app.core.scanners.cmdi import build, oob_payloads, payloads, points, sleep_payloads, token, verdict
+from app.core.scanners.reflection import defaults_map
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.http import ScanStopped
 from app.engines.registry import engine_registry
@@ -67,7 +68,7 @@ class CommandInjectionEngine(Engine):
         """
 
         marker, spelled = token()
-        form_defaults = {(str(row.get('method') or 'GET').upper(), str(row.get('path') or '')): row.get('defaults') or {} for row in context.consume('form_defaults')}
+        form_defaults = defaults_map(context.consume('form_defaults'))
         items = points(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, form_defaults)
 
         oob = context.inputs.get('oob')

@@ -46,6 +46,33 @@ def marker() -> str:
     return f'{token}"\'<x{token}>'
 
 
+def defaults_map(rows: Any) -> Dict[tuple, Dict[str, str]]:
+    """
+    Form control defaults keyed by `(method, path)` for `probe_points`.
+    """
+
+    return {(str(row.get('method') or 'GET').upper(), str(row.get('path') or '')): row.get('defaults') or {} for row in rows or []}
+
+
+def place(point: Dict[str, Any], mark: str, encoded: str) -> Dict[str, Any]:
+    """
+    The request of a probe point with a payload where its mark stands.
+
+    Args:
+        point: A point of `probe_points`, made with the mark as its probe.
+        mark: The mark to replace.
+        encoded: The payload, already encoded for a query or form value.
+
+    Returns:
+        `{url, body}`; body is None for a query probe.
+    """
+
+    return {
+        'url':  point['url'].replace(mark, encoded),
+        'body': point['body'].replace(mark, encoded) if point.get('body') is not None else None,
+    }
+
+
 def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base_url: str, probe: str, defaults: Optional[Dict[tuple, Dict[str, str]]] = None) -> List[Dict[str, Any]]:
     """
     One probe per parameter the crawl found: the request to send with the

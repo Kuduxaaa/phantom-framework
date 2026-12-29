@@ -14,6 +14,7 @@ import asyncio
 from typing import Any, Dict
 
 from app.core.scanners.redirect import PAYLOADS, body_target, plan, verdict
+from app.core.scanners.reflection import defaults_map
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
 
@@ -36,7 +37,7 @@ class RedirectEngine(Engine):
     name = 'redirect'
     title = 'Open redirect'
     description = 'Sends each parameter the crawl found a canary address on an unrelated host and reports where the answer redirects the browser to that host.'
-    consumes = ('endpoints', 'forms')
+    consumes = ('endpoints', 'forms', 'form_defaults')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -49,7 +50,7 @@ class RedirectEngine(Engine):
             Parameters checked and open redirects found.
         """
 
-        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS)
+        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, defaults_map(context.consume('form_defaults')))
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)

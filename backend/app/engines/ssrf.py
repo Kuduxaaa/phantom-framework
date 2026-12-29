@@ -13,6 +13,7 @@ import asyncio
 
 from typing import Any, Dict, Tuple
 
+from app.core.scanners.reflection import defaults_map
 from app.core.scanners.ssrf import METADATA, candidates, fill, metadata_verdict
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
@@ -52,7 +53,7 @@ class SsrfEngine(Engine):
         """
 
         values = {(row['method'], row['path'], row['parameter']): row['value'] for row in context.consume('parameter_values')}
-        form_defaults = {(str(row.get('method') or 'GET').upper(), str(row.get('path') or '')): row.get('defaults') or {} for row in context.consume('form_defaults')}
+        form_defaults = defaults_map(context.consume('form_defaults'))
         items = candidates(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, values, form_defaults)
 
         oob = context.inputs.get('oob')
