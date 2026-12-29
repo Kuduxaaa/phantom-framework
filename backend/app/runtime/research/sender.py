@@ -24,7 +24,7 @@ from app.core.redaction import redact_flow, redact_text
 from app.core.redaction.patterns import is_sensitive_header
 from app.core.research.functions import SAFE_METHODS, Request
 from app.core.research.proof import MAX_REGEX_BODY, Expect, failed_checks, passes
-from app.core.research.weighing import Exchange, Proving, caveats, control_problem, telling, timing_problem, unanswered
+from app.core.research.weighing import Exchange, Proving, caveats, control_problem, sent_text, telling, timing_problem, unanswered
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile, matching_cookies, parse_cookie_header
@@ -126,6 +126,8 @@ class Sender:
         sent: Requests that went out.
         flows: Their ids in the history.
         silent: Those the application did not really answer.
+        bound: Captured values the model may not read, and the host each
+            came from: the only one it is sent to.
     """
 
     def __init__(self, runtime: Any, site: Site, limit: int):
@@ -135,6 +137,7 @@ class Sender:
         self.sent = 0
         self.flows: Set[int] = set()
         self.silent: Set[int] = set()
+        self.bound: Dict[str, str] = {}
         # Cookie jar per account: cookies the target set during research
         # are kept and sent back with the next request of the same account,
         # so the model does not have to read Set-Cookie and add a Cookie
@@ -169,6 +172,12 @@ class Sender:
         if (signs_out(url) or address_key(url) in self.site.avoid) and self.signed_in(request.account):
             raise Refused('This address signs out and would end the session the scan works in. Send it as nobody, or leave it.')
 
+        if self.bound:
+            carried, host = sent_text(request), urlsplit(url).netloc.lower()
+
+            if any(value in carried and host != home for value, home in self.bound.items()):
+                raise Refused('A captured secret goes only to the host it came from')
+
         named = next((value for name, value in request.headers.items() if name.lower() == 'host'), None)
 
         if named is not None and not self.site.bounds.covers_host(host_of(named) or named):
@@ -186,6 +195,25 @@ class Sender:
             raise Refused(f'{error.message}. Masked values are never sent; choose an account instead.' if 'masked' in error.message else error.message) from error
 
         return url
+
+    def capture(self, extractor: Any, flow: FlowDetail) -> Tuple[Optional[str], Optional[str]]:
+        """
+        What an extractor takes from an answer, and the same as the model
+        may see it. A value that is masked for the model is bound to its
+        host.
+        """
+
+        value = extracted(extractor, flow)
+
+        if value is None:
+            return None, None
+
+        seen = readable(value, flow)
+
+        if seen != value:
+            self.bound[value] = urlsplit(flow.url).netloc.lower()
+
+        return value, seen
 
     def signed_in(self, account: str) -> bool:
         """
@@ -488,7 +516,7 @@ class Sender:
             answers.append(answer)
 
             for extractor in step.extractors:
-                value = extracted(extractor, answer)
+                value, _seen = self.capture(extractor, answer)
 
                 if value is not None:
                     variables[extractor.name] = value

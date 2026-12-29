@@ -60,7 +60,8 @@ Beyond sending requests and reading answers, the research model has:
   before the final request that shows the problem. The chain runs before
   each repeat and before each control; the last step's answer is what the
   expect checks run on. A token a step captures is used as it came; the
-  model is told only that there is one. This lets the model prove stateful
+  model is told only that there is one, and a masked one goes to no other
+  host than the one it came from. This lets the model prove stateful
   vulnerabilities it can now find behind authentication.
 - **Encoding helpers.** The `encode` function transforms a value: base64,
   URL-encode, hex, a hash (md5, sha1, sha256), or a random canary. The

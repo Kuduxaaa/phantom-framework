@@ -14,10 +14,12 @@ import pytest
 from app.bench import proof_cases, proof_cases_independent, proof_cases_second
 from app.bench.proofing import run_proofs
 from app.core.oob import Interaction, OobStore
-from app.core.research.functions import Proof, Request
+from app.core.research.functions import Extractor, Proof, Request
 from app.core.research.proof import Expect
 from app.core.research.weighing import Exchange, caveats, differences, shape, timing_problem, unanswered
+from app.runtime.research.sender import Refused, Sender, Site
 from app.runtime.research.work import says_the_same
+from app.schemas.proxy import FlowDetail, MessageBody
 
 
 def ask(path: str = '/', **fields: Any) -> Request:
@@ -140,3 +142,22 @@ def test_the_same_weakness_elsewhere_is_another_hypothesis() -> None:
     assert says_the_same(first, idea('The id is not checked'))
     assert not says_the_same(first, idea('The id is not checked', 'http://shop.test/invoices?id=1'))
     assert not says_the_same(idea('Ann reads Ben'), idea('Ben reads Ann'))
+
+
+def test_a_captured_secret_stays_with_its_host() -> None:
+    token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI3In0.c2lnbmF0dXJlLW9mLXRoaXMtdG9rZW4'
+    flow = FlowDetail(
+        id=1, source='replay', method='GET', scheme='http', host='127.0.0.1', port=81, path='/login', url='http://127.0.0.1:81/login', in_scope=True, status_code=200,
+        response_body=MessageBody(encoding='utf-8', content=f'{{"access_token": "{token}", "page": "start"}}', size=99, truncated=False),
+    )
+    site = Site(scan_id=1, target_id=1, url='http://127.0.0.1:81/', bounds=SimpleNamespace(allows=lambda _url: True, covers_host=lambda _host: True), gate=None)
+    sender = Sender(SimpleNamespace(oob=None, settings=SimpleNamespace(API_V1_PREFIX='/api/v1')), site, 10)
+
+    assert sender.capture(Extractor(name='page', type='json', json_path=['page']), flow) == ('start', 'start')
+    assert sender.capture(Extractor(name='token', type='json', json_path=['access_token']), flow)[1] != token
+    assert sender.bound == {token: '127.0.0.1:81'}
+
+    elsewhere = Request(method='GET', url='http://127.0.0.1:82/', headers={'Authorization': f'Bearer {token}'})
+
+    with pytest.raises(Refused, match='only to the host it came from'):
+        asyncio.run(sender.check(elsewhere))

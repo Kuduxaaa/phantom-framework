@@ -34,7 +34,7 @@ from app.core.team.duties import READ
 from app.engines.base import FindingReport, ScanContext
 from app.engines.signature import strip_query
 from app.models import AgentConversation, AiProvider, AiUsage, Finding, ScanHypothesis, ScanResearchStep, SessionProfile
-from app.runtime.research.sender import Refused, Sender, Site, changes_data, described, extracted, readable, shown
+from app.runtime.research.sender import Refused, Sender, Site, changes_data, described, shown
 from app.services.agents import AgentServices
 from app.services.finding_requests import FindingRequestService
 from app.services.notes.link_service import NoteLinkService
@@ -510,11 +510,11 @@ class Role:
         captured: Dict[str, str] = {}
 
         for extractor in payload.extractors if flow.status_code and not flow.error else ():
-            value = extracted(extractor, flow)
+            value, seen = self.work.sender.capture(extractor, flow)
 
             if value is not None:
                 self.variables[extractor.name] = value
-                captured[extractor.name] = readable(value, flow)
+                captured[extractor.name] = seen
 
         return captured
 

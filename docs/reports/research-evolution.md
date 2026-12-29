@@ -31,7 +31,7 @@ from the code and have tests.
   that keeps one is `tentative`. The rules are listed under
   [What counts as proof](../guides/scan-research.md#what-counts-as-proof).
 - **Extraction** reads the answer as it came. The model learns only that a
-  masked value was captured.
+  masked value was captured, and it is sent only to the host it came from.
 - **Refutation** needs an answer the application gave.
 - **Duplicates** are compared by wording and path.
 - **Record.** Setup requests and caveats are steps in the Research tab.
@@ -109,8 +109,6 @@ The second set in full:
   full.
 - A proof that holds takes four requests instead of three, and one more
   data-changing request where it changes data.
-- A captured token may be sent to any host in the scan's bounds, not only the
-  one it came from.
 - Autopilot lists tentative findings under Limitations, so a true finding with
   an unsettled caveat is not among the proven ones.
 
@@ -122,5 +120,4 @@ The second set in full:
    recognise a front page served for everything.
 3. Say when an answer came from another address after a redirect.
 4. Add a fifth request where several servers answer.
-5. Bind captured tokens to the host they came from.
-6. Write a new blind set before the next change to the rules.
+5. Write a new blind set before the next change to the rules.
