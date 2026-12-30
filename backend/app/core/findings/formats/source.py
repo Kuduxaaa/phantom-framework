@@ -159,7 +159,8 @@ def at_commit(commit: Optional[str]) -> str:
 
 def secret_rows(path: str, text: str, commit: Optional[str] = None) -> List[Dict[str, Any]]:
     """
-    One row for each distinct credential of a file, with every line it is on.
+    One row for each distinct credential of a file, with every line it is
+    on; `line` is the first.
     """
 
     found: Dict[Tuple[str, str], List[int]] = {}
@@ -178,13 +179,16 @@ def secret_rows(path: str, text: str, commit: Optional[str] = None) -> List[Dict
         'remediation':        'Revoke the credential and issue a new one, then read it from the environment or a secret store. Deleting the line is not enough: it stays in the repository history.',
         'confidence':         'tentative',
         'code':               True,
+        'file':               path,
+        'line':               lines[0],
         'commit':             commit,
     } for (kind, value), lines in found.items()]
 
 
 def flow_rows(path: str, text: str, flows: Callable[[str], List[Dict[str, Any]]], commit: Optional[str] = None) -> List[Dict[str, Any]]:
     """
-    One row for each kind of weakness in each function of a file.
+    One row for each kind of weakness in each function of a file; `line`
+    is the first call that receives the value.
 
     Raises:
         ValueError: The file cannot be parsed.
@@ -207,6 +211,8 @@ def flow_rows(path: str, text: str, flows: Callable[[str], List[Dict[str, Any]]]
         'remediation':        kind.remediation,
         'confidence':         'tentative',
         'code':               True,
+        'file':               path,
+        'line':               min(item['line'] for item in items),
         'commit':             commit,
     } for (kind, function), items in found.items()]
 

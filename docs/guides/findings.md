@@ -307,6 +307,11 @@ resolved to the one commit it names at the time of the check, and a finding
 read from that code cites it, since a branch can move later and a report
 should say exactly what was read.
 
+For scripts, the evidence of a finding from the code (`evidence.code`) holds
+its `file` and `line` as fields of their own, also when it came from a SARIF
+report. With several lines, `line` is the first. A vulnerable package has
+neither, and findings made before this have only `place`.
+
 A repository is reached over HTTPS or SSH. An HTTPS one takes a username and
 a token or password, for a private repository, sent as HTTP Basic. An SSH
 one — `ssh://user@host/path`, or the scp-style `user@host:path` — takes a

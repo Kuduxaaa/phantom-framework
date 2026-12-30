@@ -126,6 +126,7 @@ def test_static_analysis_results_keep_their_line_severity_and_code(client: TestC
     assert set(rows) == {'src/app.py:10', 'src/app.py:20'}
     assert (first['title'], first['severity'], first['cwe_id'], first['confidence']) == ('SQL query built from user-controlled sources', 'high', 'CWE-89', 'tentative')
     assert 'depends on a user-provided value.' in first['description'] and 'CodeQL' in first['description']
+    assert first['evidence']['code'] == {'place': 'src/app.py:10', 'file': 'src/app.py', 'line': 10}
     assert 'db.execute(query10)' in first['poc'] and '1. src/app.py:3' in first['poc']
 
 

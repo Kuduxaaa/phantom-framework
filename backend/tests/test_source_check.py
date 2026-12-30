@@ -64,6 +64,7 @@ def test_a_project_is_checked(client: TestClient, workspace: dict, osv: dict) ->
         ('Secret in source code', 'app/settings.py'): 'medium',
         ('Secret in source code: AWS key', 'app/tests/test_app.py'): 'info',
     }
+    assert secrets['Secret in source code: AWS key', 'app/settings.py']['evidence']['code'] == {'place': 'app/settings.py', 'file': 'app/settings.py', 'line': 2}
     assert 'line 2, 4.' in secrets['Secret in source code: AWS key', 'app/settings.py']['description']
     assert KEY not in json.dumps(found) and PASSWORD not in json.dumps(found) and PASSWORD[:4] not in json.dumps(found)
 
