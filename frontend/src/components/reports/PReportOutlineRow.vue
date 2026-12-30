@@ -110,7 +110,7 @@ function onKey(event: KeyboardEvent): void {
           @click="emit('select')"
           @keydown="onKey"
         >
-          <span v-if="section.kind === 'finding'" class="p-outline-row__severity" :style="{ background: `var(--sev-${section.finding?.severity ?? 'info'})` }" :title="section.finding?.severity" />
+          <span v-if="section.kind === 'finding'" class="p-outline-row__severity" :style="{ background: `var(--sev-${section.finding?.severity ?? 'info'}-fill)` }" :title="section.finding?.severity" />
           <span class="p-outline-row__title" :title="number ? `${number} · ${section.title}` : section.title">{{ section.title }}</span>
           <span v-if="!section.included || faded" class="p-outline-row__sub">{{ !section.included ? 'Left out' : 'Technical' }}</span>
           <span v-if="level" class="p-outline-row__dot" :class="`is-${level}`" :aria-label="`${count} ${count === 1 ? 'issue' : 'issues'}`" :title="`${count} ${count === 1 ? 'issue' : 'issues'}`" />

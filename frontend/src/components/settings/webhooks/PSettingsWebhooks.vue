@@ -161,7 +161,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
   gap: 8px;
   padding: 12px 14px;
   border-radius: var(--r-3);
-  background: var(--surface-1);
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
@@ -198,7 +198,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
   gap: 6px;
   padding: 12px 14px;
   border-radius: var(--r-3);
-  background: var(--surface-1);
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -239,7 +239,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
 
 .p-webhooks__counts em {
   font-style: normal;
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 
 .p-webhooks__url,

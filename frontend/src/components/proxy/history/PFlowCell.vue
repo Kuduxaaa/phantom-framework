@@ -228,7 +228,7 @@ function statusClass(entry: ProxyEntry): string {
 }
 
 .p-flows__method.p-flows__ws {
-  color: var(--sev-info);
+  color: var(--note);
 }
 
 .p-flows__mono.tok-status-2,

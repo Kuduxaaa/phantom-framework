@@ -151,7 +151,7 @@ function keep(): void {
           @keydown="onKey"
         >
           <template #leading>
-            <span class="p-sig-row__sev" :style="{ background: `var(--sev-${template.severity})` }" :title="template.severity" />
+            <span class="p-sig-row__sev" :style="{ background: `var(--sev-${template.severity}-fill)` }" :title="template.severity" />
           </template>
           <template v-if="!template.is_active" #trailing>
             <span class="p-sig-row__off">Off</span>
@@ -178,8 +178,12 @@ function keep(): void {
   color: var(--fg-faint);
 }
 
-.is-off {
-  opacity: 0.55;
+.is-off :deep(.p-nav-row__label) {
+  color: var(--fg-faint);
+}
+
+.is-off .p-sig-row__sev {
+  opacity: 0.5;
 }
 
 .p-sig-row {

@@ -87,7 +87,7 @@
 }
 
 .is-bad {
-  color: var(--danger, var(--warn));
+  color: var(--err);
   font-weight: 500;
 }
 

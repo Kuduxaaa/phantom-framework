@@ -496,13 +496,13 @@ async function say(): Promise<void> {
 }
 
 .p-research__matrix-flow.is-yes {
-  color: var(--success, #2a7);
-  background: var(--success-bg, rgba(34,170,119,0.12));
+  color: var(--ok);
+  background: var(--ok-bg);
 }
 
 .p-research__matrix-flow.is-no {
-  color: var(--danger, #c33);
-  background: var(--danger-bg, rgba(204,51,51,0.12));
+  color: var(--err);
+  background: var(--err-bg);
 }
 
 .p-research__checks {

@@ -40,7 +40,7 @@
 }
 
 .p-intruder-item__dot.is-paused {
-  background: var(--sev-medium);
+  background: var(--warn);
 }
 
 .p-intruder-item__dot.is-failed,

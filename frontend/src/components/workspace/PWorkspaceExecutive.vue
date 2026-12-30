@@ -55,7 +55,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
         </div>
 
         <div v-if="openTotal" class="p-exec__split" aria-hidden="true">
-          <span v-for="severity in levels" :key="severity" :style="{ flexGrow: summary.risk.open[severity], background: `var(--sev-${severity})` }" />
+          <span v-for="severity in levels" :key="severity" :style="{ flexGrow: summary.risk.open[severity], background: `var(--sev-${severity}-fill)` }" />
         </div>
 
         <ul v-if="openTotal" class="p-exec__severities">
@@ -188,7 +188,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__facts dd[data-alert='true'] {
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 
 .p-exec__trend {
@@ -221,7 +221,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .is-resolved {
-  background: var(--success-text, var(--fg-muted));
+  background: var(--ok);
 }
 
 .p-exec__trend figcaption {

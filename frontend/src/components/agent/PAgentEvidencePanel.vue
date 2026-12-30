@@ -87,7 +87,7 @@ function state(entry: LedgerEntry): string {
 }
 
 .p-evidence-panel[data-missing='true'] {
-  color: var(--warn-text, var(--fg));
+  color: var(--warn);
 }
 
 .p-evidence-panel:hover {
@@ -161,6 +161,6 @@ function state(entry: LedgerEntry): string {
 }
 
 .p-evidence-panel__pop li button[data-exists='false'] .p-evidence-panel__state {
-  color: var(--warn-text, var(--fg));
+  color: var(--warn);
 }
 </style>

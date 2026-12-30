@@ -61,7 +61,7 @@ const covered = computed<string | null>(() => (props.host && tls.settings ? cove
 .p-failure.is-note {
   flex: none;
   padding: 9px 14px;
-  border-bottom: 1px solid var(--hair);
+  border-bottom: 1px solid var(--line);
 }
 
 .p-failure__line {

@@ -199,6 +199,6 @@ async function show(renderer: PluginContribution): Promise<void> {
   margin: 0;
   padding: 4px 12px 12px;
   font-size: 12px;
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 </style>

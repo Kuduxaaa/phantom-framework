@@ -98,11 +98,11 @@ defineExpose({ load })
 }
 
 .p-webhook-log__table tr[data-status='failed'] td {
-  color: var(--danger-text, var(--fg));
+  color: var(--err);
 }
 
 .p-webhook-log__table tr[data-status='pending'] td {
-  color: var(--warn-text, var(--fg));
+  color: var(--warn);
 }
 
 .p-webhook-log__action {

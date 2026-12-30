@@ -41,7 +41,7 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-intercept__dir.is-response {
-  color: var(--sev-info);
-  background: var(--sev-info-bg);
+  color: var(--note);
+  background: var(--note-bg);
 }
 </style>
