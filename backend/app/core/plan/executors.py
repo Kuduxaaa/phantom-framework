@@ -39,6 +39,19 @@ class MissingInput(LookupError):
     """
 
 
+class NoProgress(RuntimeError):
+    """
+    Raised by `agent_executor` when the agent returns nothing — it could not
+    make progress on the objective.
+
+    The dispatcher blocks the objective so the loop can replan or escalate,
+    rather than recording an objective nobody actually tested as a clean
+    no-finding. An agent that did test the objective and found nothing says so
+    with ``StepResult(outcome=NO_FINDING)``; only returning None, "I got
+    nowhere", blocks.
+    """
+
+
 def _worst(issues: List[Dict]) -> str:
     """
     The severity to carry for a set of issues: the highest any of them reaches.
@@ -335,16 +348,24 @@ def agent_executor(run: AgentRun) -> Executor:
     stays free of the plan's types.
 
     An agent that returns nothing — it could not make progress on the
-    objective — is reported as a no-finding, so the loop moves on rather than
-    stalling. A proven outcome without evidence is still refused downstream,
-    as for any executor: the agent must bring its proof.
+    objective — blocks the objective (`NoProgress`), so the dispatcher can
+    replan or escalate rather than recording work nobody tested as a clean
+    no-finding. An agent that did test the objective and found nothing proven
+    says so explicitly with ``StepResult(outcome=NO_FINDING)``, which completes
+    cleanly. A proven outcome without evidence is still refused downstream, as
+    for any executor: the agent must bring its proof.
 
     Args:
         run: The agent loop; given a brief, it returns the StepResult it
-            proved, or None when it got nowhere.
+            proved (a NO_FINDING when it checked and found nothing), or None
+            when it got nowhere.
 
     Returns:
         An executor for `drive` (or, wrapped, for `drive_async`).
+
+    Raises:
+        NoProgress: When the agent returns None; the dispatcher blocks the
+            objective rather than completing it.
     """
 
     def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
@@ -355,6 +376,11 @@ def agent_executor(run: AgentRun) -> Executor:
             won_state = dict(inputs),
         )
 
-        return run(brief) or StepResult(outcome=Outcome.NO_FINDING)
+        result = run(brief)
+
+        if result is None:
+            raise NoProgress(f'agent made no progress on {objective.id}')
+
+        return result
 
     return execute

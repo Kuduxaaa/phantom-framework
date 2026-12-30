@@ -131,7 +131,9 @@ def test_the_dispatcher_drives_an_llm_agent_through_the_adapter() -> None:
     assert seen[1] == ('exploit', {'creds': '/workspace/creds.json'})
 
 
-def test_an_agent_that_gets_nowhere_is_a_no_finding_not_a_stall() -> None:
+def test_an_agent_that_gets_nowhere_blocks_not_a_clean_no_finding() -> None:
+    # An agent returning None could not make progress; that must block the
+    # objective for replan or escalation, not read as a clean no-finding.
     plan = Plan([obj('a'), obj('b')])
 
     def run(brief: AgentBrief):
@@ -140,8 +142,28 @@ def test_an_agent_that_gets_nowhere_is_a_no_finding_not_a_stall() -> None:
     result = drive(plan, agent_executor(run), max_active=2)
 
     assert set(result.dispatched) == {'a', 'b'}
-    assert result.progress.state == 'done'  # completed, nothing proven
-    assert all(o.outcome.value == 'no-finding' for o in plan.objectives)
+    # Both are blocked, nothing proven, and the plan reads stuck rather than done.
+    assert all(o.status.value == 'blocked' for o in plan.objectives)
+    assert all(o.outcome is None for o in plan.objectives)
+    assert all('agent' in (o.blocked_reason or '') for o in plan.objectives)
+    assert result.progress.state == 'stuck'
+    assert result.progress.blocked == 2
+
+
+def test_an_agent_that_checked_and_found_nothing_is_a_clean_no_finding() -> None:
+    # The other side of the contract: an explicit NO_FINDING is a real tested
+    # result and completes cleanly, so "checked, clean" stays distinct from
+    # "got nowhere".
+    plan = Plan([obj('a')])
+
+    def run(brief: AgentBrief):
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    result = drive(plan, agent_executor(run), max_active=1)
+
+    assert result.progress.state == 'done'
+    assert plan.objectives[0].status.value == 'completed'
+    assert plan.objectives[0].outcome.value == 'no-finding'
 
 
 @pytest.mark.asyncio
