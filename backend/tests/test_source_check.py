@@ -107,6 +107,46 @@ def test_an_express_project_is_compared_the_same_way(client: TestClient, workspa
     ]
 
 
+def test_a_weakness_names_the_route_of_its_handler(client: TestClient, workspace: dict, osv: dict) -> None:
+    """
+    Only when one function of the file can be meant: a helper, an inline
+    handler and a name used twice get none.
+    """
+
+    host = target(client, '127.0.0.1')['id']
+    body = '    db.execute("select " + request.args["q"])\n'
+    views = 'from flask import request\n' + ''.join(f'{line}\n{body}\n' for line in (
+        "@app.route('/orders/<int:id>')\ndef order(id):",
+        "@app.route('/search', methods=['GET', 'POST'])\ndef search():",
+        'def helper():',
+        "@app.get('/first')\ndef twice():",
+        "@app.get('/second')\ndef twice():",
+    ))
+    server = """const express = require('express');
+const app = express();
+app.get('/users/:id', show);
+app.get('/inline', (req, res) => { db.query('select ' + req.query.q); });
+function show(req, res) {
+  db.query('select ' + req.query.q);
+}
+"""
+    files = {'file': ('app.zip', archive({'app/views.py': views, 'app/server.js': server}))}
+
+    assert client.post('/api/v1/findings/source', params={'target_id': host, 'dry_run': False}, files=files).status_code in (200, 201)
+
+    found = {row['affected_parameter']: row['evidence']['code'] for row in client.get('/api/v1/findings').json()}
+    named = {name: (code.get('route'), code.get('routes')) for name, code in found.items()}
+
+    assert named == {
+        'order()':    ({'method': 'GET', 'path': '/orders/{id}'}, None),
+        'search()':   (None, [{'method': 'GET', 'path': '/search'}, {'method': 'POST', 'path': '/search'}]),
+        'helper()':   (None, None),
+        'twice()':    (None, None),
+        'show()':     ({'method': 'GET', 'path': '/users/{id}'}, None),
+        'a function': (None, None),
+    }
+
+
 def test_no_route_note_is_said_when_the_code_holds_no_recognised_route(client: TestClient, workspace: dict, osv: dict) -> None:
     host = target(client, '127.0.0.1')['id']
     seed_flows(client, [{'host': '127.0.0.1', 'method': 'GET', 'path': '/x'}])

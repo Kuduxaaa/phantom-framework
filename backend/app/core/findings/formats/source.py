@@ -33,7 +33,7 @@ from app.core.findings.formats.javaflow import java_flows
 from app.core.findings.formats.jsflow import js_flows
 from app.core.findings.formats.phpflow import php_flows
 from app.core.findings.formats.pyflow import Kind, python_flows
-from app.core.findings.formats.routes import js_routes, python_routes
+from app.core.findings.formats.routes import js_functions, js_routes, python_functions, python_routes, served_by
 from app.core.redaction import redact_text
 from app.core.redaction.patterns import FORMATS
 
@@ -217,6 +217,39 @@ def flow_rows(path: str, text: str, flows: Callable[[str], List[Dict[str, Any]]]
     } for (kind, function), items in found.items()]
 
 
+ROUTES: Dict[str, Tuple[Callable[[str, str], List[Dict[str, Any]]], Callable[[str], Set[str]]]] = {
+    'Python':     (python_routes, python_functions),
+    'JavaScript': (js_routes, js_functions),
+}
+"""
+How the routes of a language are read, and the functions of a file.
+"""
+
+
+def routes_of(path: str, text: str, language: str, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    The routes a file defines, each also noted on the rows of the
+    function that serves it.
+
+    Raises:
+        ValueError: The file cannot be parsed.
+    """
+
+    if language not in ROUTES:
+        return []
+
+    read, functions = ROUTES[language]
+    routes = read(text, path)
+
+    if routes and rows:
+        own = functions(text)
+
+        for row in rows:
+            row['routes'] = served_by(row['affected_parameter'], routes, own)
+
+    return routes
+
+
 def read_entry(archive: zipfile.ZipFile, entry: zipfile.ZipInfo, limit: int) -> bytes:
     """
     An entry's bytes, never more than `limit` whatever its header says.
@@ -312,13 +345,10 @@ def read_source(data: bytes, commit: Optional[str] = None) -> Source:
 
                 if flows is not None and not TESTS.search(path) and not BUILT.search(path):
                     try:
-                        found.rows.extend(flow_rows(path[:1000], text, flows, commit))
+                        rows = flow_rows(path[:1000], text, flows, commit)
+                        found.rows.extend(rows)
                         found.analysed[language] += 1
-
-                        if language == 'Python':
-                            found.routes.extend(python_routes(text, path[:1000]))
-                        elif language == 'JavaScript':
-                            found.routes.extend(js_routes(text, path[:1000]))
+                        found.routes.extend(routes_of(path[:1000], text, language, rows))
                     except ValueError:
                         found.unparsed[language] += 1
 
