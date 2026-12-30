@@ -86,7 +86,7 @@ async function regenerate(): Promise<void> {
         <PButton variant="accent" size="sm" :disabled="busy" @click="regenerate">{{ busy ? 'Creating…' : 'Create a new CA' }}</PButton>
       </template>
 
-      <PButton v-else variant="ghost" size="sm" @click="confirming = true">Regenerate CA…</PButton>
+      <PButton v-else variant="secondary" size="sm" @click="confirming = true">Regenerate CA…</PButton>
     </div>
   </PSettingsCard>
 </template>
