@@ -223,6 +223,14 @@ class Run:
         return self.site.oob
 
     @property
+    def callbacks(self) -> bool:
+        """
+        Whether a target could reach a callback URL.
+        """
+
+        return self.oob is not None
+
+    @property
     def closing_at(self) -> int:
         return max(1, int(self.limits.tokens * CLOSING_SHARE))
 
@@ -267,7 +275,7 @@ class ObjectiveRole(Role):
     def __init__(self, run: Run, objective: Objective, brief: str):
         super().__init__(run, TEST, brief, SimpleNamespace(id=None, statement=redact_text(objective.title)))
 
-        offered = OFFERED if run.oob is not None else OFFERED - {'callback_create'}
+        offered = OFFERED if run.callbacks else OFFERED - {'callback_create'}
         description = 'Your result for the objective. Call it once, when your tests have settled it or cannot.'
 
         self.run = run
@@ -400,7 +408,9 @@ class ObjectiveRole(Role):
         `check_matrix` takes the checks and `Proving.exchanges` alone.
         When the two meet, change this function: `clean` is then `not
         caveats`. Nobody takes a second look at a plan's proof as they do
-        in a scan, so one with caveats stays unconfirmed.
+        in a scan, so one with caveats stays unconfirmed. The role there
+        also reads `Run.deadline`, a `time.monotonic()` value that must be
+        finite, which a run does not have yet.
 
         Raises:
             ValueError: It does not hold.
@@ -690,6 +700,18 @@ class PlanDriveRuntime:
 
             await self._block(run.plan_id, objective.id, self._why(role, handle), Status.ACTIVE)
             await self._put_down(run, objective.id)
+
+            return None
+
+        except PhantomError:
+            raise
+
+        except Exception as error:
+            logger.exception('A turn of plan %s failed', run.plan_id)
+
+            if objective.id in run.in_hand:
+                await self._block(run.plan_id, objective.id, f'agent: something broke on our side ({type(error).__name__})', Status.ACTIVE)
+                await self._put_down(run, objective.id)
 
             return None
 

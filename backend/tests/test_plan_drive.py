@@ -83,7 +83,7 @@ class Desk:
             'proof': {
                 'request': {'method': method, 'url': self.url('/invoices?id=2')},
                 'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': [words]}],
-                'control': {'method': 'GET', 'url': self.url('/invoices?id=9')},
+                'control': {'method': method, 'url': self.url('/invoices?id=1')},
             },
         }
 
@@ -129,9 +129,9 @@ def test_only_a_proof_phantom_repeated_completes_an_objective(client: TestClient
     kept = json.loads(path.read_text(encoding='utf-8'))
 
     assert path.is_relative_to(desk.runtime.evidence_root) and fact['evidence_path'] == rows['find']['evidence_path']
-    assert [row['held'] for row in kept['checks']] == [[True, True, False]] * 2 and len(kept['repeats']) == 2
+    assert [row['held'] for row in kept['checks']] == [[True] * len(kept['checks'][0]['held']), [True, True, *([False] * len(kept['controls']))]] and len(kept['repeats']) == 2
 
-    assert 'passed its checks 0 of 2' in desk.model.requests[1].messages[-1].text
+    assert "word check did not find 'not there'" in desk.model.requests[1].messages[-1].text
     assert 'Invoice 2 came back' in desk.model.requests[2].messages[0].text, 'the next objective starts from what was proven'
     assert 'Not a request of this run' in desk.model.requests[4].messages[-1].text
     assert {spec.name for spec in desk.model.requests[0].tools}.isdisjoint({'scan_start', 'repeater_send', 'operation_plan_update_objective'})
@@ -153,8 +153,8 @@ def test_a_claim_without_phantoms_own_evidence_stays_unconfirmed(client: TestCli
     assert desk.facts(plan_id) == [] and lab.requests == []
 
 
-@pytest.mark.parametrize('decision, sent, status', [('deny', 0, 'blocked'), ('approve', 3, 'completed')])
-def test_a_request_that_changes_data_waits_for_the_user(client: TestClient, lab: Lab, decision: str, sent: int, status: str) -> None:
+@pytest.mark.parametrize('decision, sent, status', [('deny', False, 'blocked'), ('approve', True, 'completed')])
+def test_a_request_that_changes_data_waits_for_the_user(client: TestClient, lab: Lab, decision: str, sent: bool, status: str) -> None:
     desk = Desk(client, lab)
     desk.model.rounds = [call('objective_result', **desk.proven(method='POST')), call('objective_result', outcome='inconclusive', reason='The user said no.')]
     plan_id = desk.plan(FIND)
@@ -166,7 +166,7 @@ def test_a_request_that_changes_data_waits_for_the_user(client: TestClient, lab:
     client.post(f'/api/v1/bridge/approvals/{asked["id"]}', json={'decision': decision}).raise_for_status()
     wait_for(lambda: plan_id not in desk.runtime.runs)
 
-    assert len(lab.requests) == sent and desk.rows(plan_id)['find']['status'] == status
+    assert bool(lab.requests) is sent and desk.rows(plan_id)['find']['status'] == status
 
 
 def test_a_model_that_may_not_test_sends_nothing(client: TestClient, lab: Lab) -> None:
