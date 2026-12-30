@@ -193,15 +193,19 @@ def _source_location(record: Mapping[str, Any]) -> Optional[Tuple[str, int]]:
     The source ``(file, line)`` a stored finding points back to, or None when
     it carries none to anchor a dynamic proof to.
 
-    A structured ``evidence`` block wins (``file``/``path`` and ``line``);
-    otherwise an ``affected_url`` written as ``<path>:<line>`` — the location
-    shape `app.core.findings.formats.sarif` records — is read, but never an
-    absolute URL (that is the live endpoint, not a source line).
+    A source-code scan records the location in the finding's ``evidence.code``
+    block as ``file`` and ``line`` (`app.core.findings.formats.source`), so
+    that wins; a top-level ``evidence`` ``file``/``path`` and ``line`` is read
+    next for other shapes; and finally an ``affected_url`` written as
+    ``<path>:<line>`` — the location shape `…formats.sarif` records — but never
+    an absolute URL (that is the live endpoint, not a source line).
     """
 
     evidence = _evidence(record)
-    file = evidence.get('file') or evidence.get('path')
-    line = _as_line(evidence.get('line'))
+    code = evidence.get('code') if isinstance(evidence.get('code'), Mapping) else {}
+
+    file = code.get('file') or evidence.get('file') or evidence.get('path')
+    line = _as_line(code.get('line')) or _as_line(evidence.get('line'))
 
     if file and line:
         return str(file), line

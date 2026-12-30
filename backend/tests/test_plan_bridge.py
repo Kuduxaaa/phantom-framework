@@ -165,3 +165,22 @@ def test_the_projection_feeds_the_existing_bridge() -> None:
 def test_nothing_confirmable_projects_to_no_sinks() -> None:
     # Findings with neither a source line nor a CWE yield nothing to bridge.
     assert sinks_from_findings(FINDINGS[2:4]) == []
+
+
+def test_a_source_code_finding_reads_its_location_from_evidence_code() -> None:
+    # A source-code scan keeps the file and line in the evidence.code block
+    # (app.core.findings.formats.source), not at the top level; the projection
+    # reads them there and ties the sink to that exact line.
+    records = [{
+        'title': 'Command injection', 'cwe_id': 'CWE-78', 'severity': 'high',
+        'affected_url': 'https://shop.test/run', 'affected_parameter': 'cmd',
+        'evidence': {'code': {'place': 'app/jobs/run.py', 'file': 'app/jobs/run.py', 'line': 9, 'commit': 'abc123'}},
+    }]
+
+    sink = sinks_from_findings(records)[0]
+    assert (sink.file, sink.line) == ('app/jobs/run.py', 9)
+    assert sink.affected_url == 'https://shop.test/run'
+
+    # It bridges to a confirmation objective whose fact names that code line.
+    objective = objectives_from_sinks(sinks_from_findings(records))[0]
+    assert objective['produces_fact_ids'] == ['sink:app/jobs/run.py:9']
