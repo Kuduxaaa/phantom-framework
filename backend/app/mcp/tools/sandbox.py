@@ -14,6 +14,8 @@ from app.mcp.toolkit import Toolkit
 
 Timeout = Annotated[Optional[float], Field(ge=1, le=7200, description='Seconds before it is ended; the configured default when omitted, never above the configured maximum.')]
 
+WorkspacePath = Annotated[str, Field(min_length=1, max_length=1024, description='Path in the workspace, such as "words.txt".')]
+
 
 def register(toolkit: Toolkit) -> None:
     """
@@ -59,6 +61,89 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return (await services.sandbox.run_command(command, timeout)).model_dump(mode='json')
+
+    @toolkit.tool('sandbox_read', requires=(Resource.TESTING, Action.READ), read_only=True)
+    async def sandbox_read(
+        path:   WorkspacePath,
+        offset: Annotated[int, Field(ge=1, description='First line.')] = 1,
+        limit:  Annotated[int, Field(ge=1, le=5_000, description='Most lines.')] = 1_000,
+    ) -> Dict[str, Any]:
+        """
+        Read a text file of the sandbox workspace, such as the output of a run.
+
+        Returns:
+            {path, offset, lines, content, truncated}; lines is how many the file has.
+        """
+
+        async with toolkit.services() as services:
+            return await services.sandbox.read_file(path, offset, limit)
+
+    @toolkit.tool('sandbox_write', requires=(Resource.TESTING, Action.CREATE), idempotent=True)
+    async def sandbox_write(
+        path:    WorkspacePath,
+        content: Annotated[str, Field(max_length=1_000_000, description='The whole text of the file.')],
+    ) -> Dict[str, Any]:
+        """
+        Create a file in the sandbox workspace, or replace all of it. Use sandbox_edit to
+        change a part of a file.
+
+        Returns:
+            {path, size, replaced}.
+        """
+
+        async with toolkit.services() as services:
+            return await services.sandbox.write_file(path, content)
+
+    @toolkit.tool('sandbox_edit', requires=(Resource.TESTING, Action.UPDATE))
+    async def sandbox_edit(
+        path:        WorkspacePath,
+        old_text:    Annotated[str, Field(min_length=1, max_length=100_000, description='The passage as it is in the file, spaces included.')],
+        new_text:    Annotated[str, Field(max_length=100_000, description='What replaces it.')],
+        replace_all: Annotated[bool, Field(description='Replace it everywhere; otherwise it has to be there once.')] = False,
+    ) -> Dict[str, Any]:
+        """
+        Replace a passage of a text file in the sandbox workspace.
+
+        Returns:
+            {path, replacements}.
+        """
+
+        async with toolkit.services() as services:
+            return await services.sandbox.edit_file(path, old_text, new_text, replace_all)
+
+    @toolkit.tool('sandbox_glob', requires=(Resource.TESTING, Action.READ), read_only=True)
+    async def sandbox_glob(
+        pattern: Annotated[str, Field(min_length=1, max_length=500, description='Such as "*.txt", "runs/**/*nmap*" or "*.{js,py}".')],
+        path:    Annotated[str, Field(max_length=1024, description='Folder to look in.')] = '.',
+        limit:   Annotated[int, Field(ge=1, le=1_000, description='Most files.')] = 100,
+    ) -> Dict[str, Any]:
+        """
+        Find files of the sandbox workspace by name, the newest first.
+
+        Returns:
+            {files: [{path, size}], total, truncated}.
+        """
+
+        async with toolkit.services() as services:
+            return await services.sandbox.find_files(pattern, path, limit)
+
+    @toolkit.tool('sandbox_grep', requires=(Resource.TESTING, Action.READ), read_only=True)
+    async def sandbox_grep(
+        pattern:     Annotated[str, Field(min_length=1, max_length=1_000, description='Extended regular expression.')],
+        path:        Annotated[str, Field(max_length=1024, description='File or folder to search.')] = '.',
+        include:     Annotated[Optional[str], Field(max_length=200, description='Only files with such a name, "*.txt".')] = None,
+        ignore_case: Annotated[bool, Field(description='Ignore case.')] = False,
+        limit:       Annotated[int, Field(ge=1, le=500, description='Most lines.')] = 100,
+    ) -> Dict[str, Any]:
+        """
+        Search the contents of the sandbox workspace's text files.
+
+        Returns:
+            {matches: ["path:line:text"], truncated}.
+        """
+
+        async with toolkit.services() as services:
+            return await services.sandbox.search_files(pattern, path, include, ignore_case, limit)
 
     @toolkit.tool('sandbox_reset', requires=(Resource.TESTING, Action.EXECUTE), destructive=True)
     async def sandbox_reset() -> Dict[str, Any]:

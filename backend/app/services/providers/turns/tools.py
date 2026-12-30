@@ -17,6 +17,7 @@ passes through exactly the same wrapper as an MCP client: grant check, the servi
 
 import copy
 import json
+import re
 
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Optional
@@ -43,6 +44,25 @@ DRAFTS = frozenset({'repeater_tab_create', 'repeater_tab_update', 'attack_create
 Tools that only prepare work the user can see and undo. Nothing is sent
 until a send or start, which asks.
 """
+
+OFFERED_AS = {
+    'sandbox_read':  'read',
+    'sandbox_write': 'write',
+    'sandbox_edit':  'edit',
+    'sandbox_glob':  'glob',
+    'sandbox_grep':  'grep',
+    'sandbox_run':   'shell',
+    'skill_get':     'skill',
+    'web_fetch':     'webfetch',
+    'web_search':    'websearch',
+}
+"""
+Tools a model is offered under the short name models know such a function
+by. Everything Phantom keeps (messages, approvals, audit, allowlists) has the
+tool's own name.
+"""
+
+RENAMED = re.compile(rf'\b({"|".join(OFFERED_AS)})\b')
 
 BINARY_KEYS = ('body_base64', 'content_base64', 'raw_base64')
 
@@ -121,6 +141,14 @@ def function_schema(schema: Mapping[str, Any]) -> Dict[str, Any]:
     return shaped
 
 
+def offered_text(text: str) -> str:
+    """
+    A description naming other tools as the model knows them.
+    """
+
+    return RENAMED.sub(lambda found: OFFERED_AS[found[1]], text)
+
+
 def stripped(value: Any) -> Any:
     """
     A result with binary fields replaced: binary content is never sent.
@@ -156,11 +184,13 @@ class ProviderTools:
     Attributes:
         server: The MCP server holding the registry.
         requirements: Requirement of every tool by name.
+        hidden: Tools that cannot work here and are not offered.
     """
 
-    def __init__(self, server: Any, requirements: Mapping[str, Any]):
+    def __init__(self, server: Any, requirements: Mapping[str, Any], hidden: Iterable[str] = ()):
         self.server = server
         self.requirements = requirements
+        self.hidden = frozenset(hidden)
         self._catalog: Optional[Dict[str, Capability]] = None
 
     async def catalog(self) -> Dict[str, Capability]:
@@ -174,7 +204,7 @@ class ProviderTools:
             for tool in await self.server.list_tools():
                 need = self.requirements.get(tool.name)
 
-                if need is None or not offered(need):
+                if need is None or not offered(need) or tool.name in self.hidden:
                     continue
 
                 notes = tool.annotations
@@ -183,7 +213,7 @@ class ProviderTools:
                 found[tool.name] = Capability(
                     name             = tool.name,
                     need             = need,
-                    spec             = ToolSpec(tool.name, (tool.description or tool.name)[:DESCRIPTION_LIMIT], function_schema(schema)),
+                    spec             = ToolSpec(OFFERED_AS.get(tool.name, tool.name), offered_text(tool.description or tool.name)[:DESCRIPTION_LIMIT], function_schema(schema)),
                     destructive      = bool(notes and notes.destructive_hint),
                     open_world       = bool(notes and notes.open_world_hint),
                     has_conversation = 'conversation_id' in (schema.get('properties') or {}),

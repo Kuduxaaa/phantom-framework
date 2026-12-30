@@ -49,6 +49,7 @@ from app.services.providers.turns.bridge_ops import TurnBridge
 from app.services.providers.turns.calls import CallContext, TurnStopped, offered_map, run_call
 from app.services.providers.turns.framing import Framed, framed, provider_principal, user_text
 from app.services.providers.turns.helpers import Helpers
+from app.services.providers.turns.question import QUESTION_SPEC
 from app.services.providers.turns.rounds import RoundStream, run_round
 from app.services.providers.usage_service import UsageService
 
@@ -428,7 +429,7 @@ class Turn:
                 return
 
             usable = [] if role is not None and role.closing else capabilities
-            specs = tuple(item.spec for item in usable) + ((PLAN_SPEC,) if adapter.capabilities.function_calling and role is None else ()) + (() if role is None else role.specs) + (() if self.helpers is None else self.helpers.specs)
+            specs = tuple(item.spec for item in usable) + ((PLAN_SPEC, *(() if conversation.bypass_approvals else (QUESTION_SPEC,))) if adapter.capabilities.function_calling and role is None else ()) + (() if role is None else role.specs) + (() if self.helpers is None else self.helpers.specs)
             system = shaped.system + wrapup_note(round_number - directed)
             request = ChatRequest(model, system, fit_context(messages, base, budget), specs, provider.max_output_tokens or 2048)
             self.stream = RoundStream(self.bridge, conversation.id, task_id)

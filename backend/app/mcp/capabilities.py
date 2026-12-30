@@ -854,11 +854,21 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Agent sandbox (external command-line tools)',
-        mcp    = ('sandbox_tool', 'sandbox_run', 'sandbox_reset'),
+        mcp    = ('sandbox_tool', 'sandbox_run', 'sandbox_read', 'sandbox_write', 'sandbox_edit', 'sandbox_glob', 'sandbox_grep', 'sandbox_reset'),
         tests  = ('test_sandbox.py',),
         policy = (
             'One target per run, in scope (the workspace targets while the scope is off), admitted by excluded networks, the engagement rules, the emergency stop and, for an agent, '
-            'the user\'s approval like a scan; options from an allowlist; shell commands get no network; an agent needs testing.execute'
+            'the user\'s approval like a scan; options from an allowlist; shell commands get no network and need testing.execute; the file tools stay in the workspace and need testing.read, create or update'
+        ),
+        notes  = (('gui', 'not exposed: used through the agent'),),
+    ),
+    Capability(
+        name   = 'Public pages and web search for the agent',
+        mcp    = ('web_fetch', 'web_search'),
+        tests  = ('test_web_tools.py',),
+        policy = (
+            'For reading, never for testing: the hosts of the targets and excluded ones are refused; https to public addresses only, checked on every redirect; an address or query with a credential is refused; '
+            'off during the emergency stop; needs testing.execute and the user\'s approval; search needs PHANTOM_SEARCH_URL or PHANTOM_SEARCH_KEY'
         ),
         notes  = (('gui', 'not exposed: used through the agent'),),
     ),

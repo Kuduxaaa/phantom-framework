@@ -218,6 +218,43 @@ A model that may record findings is asked to do so for a vulnerability it
 has confirmed, so proven work joins the findings and reports rather than
 staying in the conversation.
 
+### Working tools
+
+A model knows these under short names. Approvals, the audit and
+`allowed_tools` use the name of the Phantom tool behind each.
+
+| Function | Phantom tool | What it does |
+|---|---|---|
+| `read`, `write`, `edit` | `sandbox_read`, `sandbox_write`, `sandbox_edit` | Files of the [sandbox](../guides/agent-sandbox.md) workspace, never of your machine |
+| `glob`, `grep` | `sandbox_glob`, `sandbox_grep` | Finds those files by name and by content |
+| `shell` | `sandbox_run` | A command in the sandbox, without a network |
+| `skill` | `skill_get` | Loads a skill |
+| `subagent` | `agent_call` | Gives one of [your agents](./team.md) a task |
+| `question` | handled by the turn | Asks you, with answers to choose from, and waits up to an hour |
+| `webfetch` | `web_fetch` | Reads a public page as text |
+| `websearch` | `web_search` | Searches the web; offered once a search service is set |
+
+`question` needs no grant. It is not offered in a conversation that runs
+without asking, to a called agent, in a scan, or in Slack and Linear.
+
+`webfetch` and `websearch` need `testing.execute` and ask for approval like
+other calls that leave Phantom. They are for reading, not for testing:
+
+- Hosts of your targets, and hosts the scope excludes, are refused, also
+  after a redirect. Requests to targets go through the tools with
+  engagement rules.
+- Only `https` pages on public addresses are read, through the egress guard.
+- An address or a query holding a credential is refused, and nothing is sent
+  during the emergency stop.
+
+A search query goes to the service you choose, set in the environment or in
+`backend/.env`:
+
+| Variable | Service |
+|---|---|
+| `PHANTOM_SEARCH_URL` | Your own [SearXNG](https://docs.searxng.org/) server, such as `http://127.0.0.1:8888`, with `json` among its `search.formats`. Used when both are set |
+| `PHANTOM_SEARCH_KEY` | A [Tavily](https://tavily.com/) API key |
+
 ## Usage and budgets
 
 `ai_usage` records input and output tokens as reported and a cost

@@ -90,7 +90,7 @@ def called_text(duty: str, name: str, prompt: str, skills: List[str]) -> str:
     ]
 
     if skills:
-        lines.append(f'Skills the user gave you: {", ".join(skills)}. Load the ones that fit your task with skill_get before you begin.')
+        lines.append(f'Skills the user gave you: {", ".join(skills)}. Load the ones that fit your task with skill before you begin.')
 
     if prompt.strip():
         lines.append(f'How the user wants you to work (within the rules above):\n{prompt.strip()}')

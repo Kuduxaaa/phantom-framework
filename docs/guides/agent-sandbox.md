@@ -41,7 +41,9 @@ download the tools.
 | `/workspace` | Read only | Read and write |
 
 The agent uses `sandbox_run` to write a wordlist or search earlier output,
-which is kept under `runs/`. Neither container gets a folder of your
+which is kept under `runs/`. `sandbox_read`, `sandbox_write`, `sandbox_edit`,
+`sandbox_glob` and `sandbox_grep` read, change and search the files of
+`/workspace` directly. Neither container gets a folder of your
 machine, the Docker socket or Phantom's settings. Installed tools and files
 stay between commands. An unused container is stopped after half an hour;
 `sandbox_reset` removes both and keeps the files, which live in the Docker

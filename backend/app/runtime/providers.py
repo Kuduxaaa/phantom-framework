@@ -33,6 +33,7 @@ from app.runtime.provider_state import ProviderState, TurnHandle
 from app.services.providers.turns.bridge_ops import TURN_TYPES, TurnBridge
 from app.services.providers.turns.tools import ProviderTools
 from app.services.providers.turns.turn import Turn, TurnDeps
+from app.services.web_service import can_search
 from app.utils.logger import logger
 
 
@@ -63,7 +64,7 @@ class ProviderRuntime:
         Give providers the MCP registry and the live proxy port.
         """
 
-        self.state.tools = ProviderTools(server, requirements)
+        self.state.tools = ProviderTools(server, requirements, () if can_search(self.state.settings) else ('web_search',))
 
         if proxy_port is not None:
             self.state.proxy_port = proxy_port

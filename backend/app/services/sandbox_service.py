@@ -15,20 +15,21 @@ import re
 import shlex
 
 from datetime import datetime, timezone
-from typing import FrozenSet, Optional, Tuple
+from typing import Any, Dict, FrozenSet, Optional, Tuple
 from urllib.parse import urlsplit, urlunsplit
 
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
 from app.core.events import EventBus
 from app.core.exceptions import EngagementRefusedError, InvalidValueError, ScopeViolationError
-from app.core.sandbox_tools import TOOL_NAMES, TOOLS, command_line
+from app.core.sandbox_tools import TOOL_NAMES, TOOLS, WORKDIR, command_line
 from app.core.scope import DEFAULT_PORTS
 from app.core.scope_patterns import join_port
 from app.core.scope_resolve import resolved_refusal
+from app.core.workspace_files import file_pattern, relative, replaced, workspace_path
 from app.repositories.reach import own_policy
 from app.runtime.engagement import EngagementRuntime, scope_checked
-from app.runtime.sandbox import HOST_NAME, SHOWN, ExecResult, SandboxRuntime
+from app.runtime.sandbox import EXISTING, HOST_NAME, IS_FOLDER, IS_LARGE, IS_MISSING, SHOWN, ExecResult, SandboxRuntime
 from app.schemas.sandbox import SandboxResult, SandboxToolResult
 from app.services.base import BaseService
 from app.services.workspace_service import WorkspaceService
@@ -36,6 +37,12 @@ from app.utils.logger import logger
 
 
 HOST = re.compile(r'[a-z0-9_](?:[a-z0-9_.-]*[a-z0-9_])?', re.IGNORECASE)
+
+FILE_SECONDS = 30
+
+LINE = 2_000
+
+MATCH_LINE = 400
 
 OWN_NAMES = frozenset({'localhost', HOST_NAME, 'gateway.docker.internal'})
 
@@ -213,6 +220,144 @@ class SandboxService(BaseService):
         require(Resource.TESTING, Action.EXECUTE)
 
         return SandboxResult(**self.shown(command, await self.runtime.run_shell(command, self.limit(timeout))))
+
+    async def read_file(self, path: str, offset: int = 1, limit: int = 1_000) -> Dict[str, Any]:
+        """
+        Lines of a workspace text file.
+
+        Raises:
+            InvalidValueError: The path is not a text file in the workspace.
+            ServiceUnavailableError: Docker is not available.
+        """
+
+        require(Resource.TESTING, Action.READ)
+
+        full = workspace_path(path)
+        script = f'{EXISTING} grep -c "" < "$1"; sed -n "$2,$3p;$3q" -- "$1"'
+        result = self.usable(path, await self.runtime.run_files(['sh', '-c', script, 'sh', full, str(offset), str(offset + limit - 1)], FILE_SECONDS))
+        count, _, text = result.stdout.partition('\n')
+        lines = [line if len(line) <= LINE else f'{line[:LINE]}…' for line in text.removesuffix('\n').split('\n')] if text else []
+        content = '\n'.join(lines)
+
+        return {
+            'path':      relative(full),
+            'offset':    offset,
+            'lines':     int(count or 0),
+            'content':   content[:SHOWN],
+            'truncated': int(count or 0) >= offset + limit or len(content) > SHOWN,
+        }
+
+    async def write_file(self, path: str, content: str) -> Dict[str, Any]:
+        """
+        Create or replace a workspace file.
+        """
+
+        require(Resource.TESTING, Action.CREATE)
+
+        name = self.file_name(path)
+        found: Dict[str, bool] = {}
+
+        def change(existing: ExecResult) -> str:
+            if existing.exit_code == IS_FOLDER:
+                raise InvalidValueError(f'{path} is a folder', details={'field': 'path'})
+
+            found['replaced'] = existing.exit_code != IS_MISSING
+
+            return content
+
+        await self.runtime.rewrite(name, change)
+
+        return {'path': name, 'size': len(content.encode('utf-8')), **found}
+
+    async def edit_file(self, path: str, old_text: str, new_text: str, replace_all: bool = False) -> Dict[str, Any]:
+        """
+        Replace a passage of a workspace file.
+        """
+
+        require(Resource.TESTING, Action.UPDATE)
+
+        name = self.file_name(path)
+        found: Dict[str, int] = {}
+
+        def change(existing: ExecResult) -> str:
+            text = self.usable(path, existing).stdout
+            changed = replaced(text, old_text, new_text, replace_all)
+            found['replacements'] = text.count(old_text)
+
+            return changed
+
+        await self.runtime.rewrite(name, change)
+
+        return {'path': name, **found}
+
+    async def find_files(self, pattern: str, path: str = '.', limit: int = 100) -> Dict[str, Any]:
+        """
+        Workspace files whose path matches, the newest first.
+        """
+
+        require(Resource.TESTING, Action.READ)
+
+        full, matcher = workspace_path(path), file_pattern(pattern)
+        result = await self.runtime.run_files(['find', full, '-type', 'f', '-printf', '%T@ %s %P\\n'], FILE_SECONDS)
+
+        if result.exit_code != 0 and not result.stdout:
+            raise InvalidValueError(f'{path} is not a folder in the workspace', details={'field': 'path'})
+
+        rows = []
+
+        for line in result.stdout.splitlines():
+            changed, size, name = (line.split(' ', 2) + ['', ''])[:3]
+
+            if name and size.isdigit() and matcher.fullmatch(name):
+                rows.append((float(changed), relative(f'{full}/{name}'), int(size)))
+
+        rows.sort(reverse=True)
+
+        return {'files': [{'path': name, 'size': size} for _changed, name, size in rows[:limit]], 'total': len(rows), 'truncated': len(rows) > limit}
+
+    async def search_files(self, pattern: str, path: str = '.', include: Optional[str] = None, ignore_case: bool = False, limit: int = 100) -> Dict[str, Any]:
+        """
+        Lines of the workspace's text files that match an expression.
+        """
+
+        require(Resource.TESTING, Action.READ)
+
+        full = workspace_path(path)
+        argv = ['grep', '-rHnIE', f'-m{limit + 1}', *(['-i'] if ignore_case else []), *([f'--include={include}'] if include else []), '-e', pattern, '--', full]
+        result = await self.runtime.run_files(argv, FILE_SECONDS)
+
+        if result.exit_code not in (0, 1) and not result.stdout:
+            raise InvalidValueError(f'The search failed: {(result.stderr.strip() or "it took too long")[:300]}', details={'field': 'pattern'})
+
+        lines = result.stdout.splitlines()
+
+        return {
+            'matches':   [line.removeprefix(f'{WORKDIR}/')[:MATCH_LINE] for line in lines[:limit]],
+            'truncated': len(lines) > limit or result.timed_out,
+        }
+
+    @staticmethod
+    def file_name(path: str) -> str:
+        name = relative(workspace_path(path))
+
+        if name == '.':
+            raise InvalidValueError('Name a file in the workspace', details={'field': 'path'})
+
+        return name
+
+    @staticmethod
+    def usable(path: str, result: ExecResult) -> ExecResult:
+        """
+        What was read, when it is a whole text file.
+        """
+
+        problems = {IS_FOLDER: 'is a folder', IS_MISSING: 'is not in the workspace', IS_LARGE: 'is too large to edit; change it with a shell command'}
+        problem = problems.get(result.exit_code) or ('could not be read' if result.exit_code else 'is not a UTF-8 text file' if '\0' in result.stdout or '\ufffd' in result.stdout else None)
+
+        if problem:
+            raise InvalidValueError(f'{path} {problem}', details={'field': 'path'})
+
+        return result
 
     async def reset(self) -> None:
         """

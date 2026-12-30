@@ -108,7 +108,7 @@ def test_the_user_calls_an_agent_with_at(client: TestClient) -> None:
 
     assert 'is order 2 safe?' in chat.seen['Researcher'][0].messages[0].text
     assert any(message.role == 'tool' and 'Order 2 is open to anyone' in message.text for message in chat.seen['main'][0].messages)
-    assert 'agent_call' in {spec.name for spec in chat.seen['main'][0].tools} and 'agent_call' not in {spec.name for spec in chat.seen['Researcher'][0].tools}
+    assert 'subagent' in {spec.name for spec in chat.seen['main'][0].tools} and 'subagent' not in {spec.name for spec in chat.seen['Researcher'][0].tools}
     assert all(f'- {name} (' in chat.seen['main'][0].system for name in NAMES)
 
     listed = client.get(f'{BRIDGE}/conversations').json()['items']
@@ -118,7 +118,7 @@ def test_the_user_calls_an_agent_with_at(client: TestClient) -> None:
 
 def test_the_model_calls_an_agent_itself_and_may_not_invent_one(client: TestClient) -> None:
     chat, talk_id = talk(
-        client, {'main': [call('agent_call', agent='Nobody', task='x'), call('agent_call', agent='Verifier', task='Check order 2'), say('Checked')], 'Verifier': [say('Refuted')]}, 'Is order 2 safe?',
+        client, {'main': [call('subagent', agent='Nobody', task='x'), call('subagent', agent='Verifier', task='Check order 2'), say('Checked')], 'Verifier': [say('Refuted')]}, 'Is order 2 safe?',
     )
     answered(client, talk_id, 'Checked')
 

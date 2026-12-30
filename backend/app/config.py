@@ -117,6 +117,10 @@ class Settings(BaseSettings):
         SANDBOX_IDLE_SECONDS: An unused container is stopped after this.
         SANDBOX_DOCKER_HOST: Docker daemon to use; the environment's own
             when unset.
+        SEARCH_URL: SearXNG server the agent searches the web with (env
+            PHANTOM_SEARCH_URL); it has to allow the json format.
+        SEARCH_KEY: Tavily key used when no SearXNG server is set (env
+            PHANTOM_SEARCH_KEY).
     """
 
     model_config = SettingsConfigDict(
@@ -199,6 +203,9 @@ class Settings(BaseSettings):
     SANDBOX_PIDS: int = Field(default=512, ge=16, le=16_384, validation_alias=AliasChoices('PHANTOM_SANDBOX_PIDS', 'SANDBOX_PIDS'))
     SANDBOX_IDLE_SECONDS: int = Field(default=1800, ge=60, le=86_400, validation_alias=AliasChoices('PHANTOM_SANDBOX_IDLE_SECONDS', 'SANDBOX_IDLE_SECONDS'))
     SANDBOX_DOCKER_HOST: Optional[str] = Field(default=None, validation_alias=AliasChoices('PHANTOM_SANDBOX_DOCKER_HOST', 'SANDBOX_DOCKER_HOST'))
+
+    SEARCH_URL: Optional[str] = Field(default=None, validation_alias=AliasChoices('PHANTOM_SEARCH_URL', 'SEARCH_URL'))
+    SEARCH_KEY: Optional[SecretStr] = Field(default=None, validation_alias=AliasChoices('PHANTOM_SEARCH_KEY', 'SEARCH_KEY'))
 
 
 settings = Settings()

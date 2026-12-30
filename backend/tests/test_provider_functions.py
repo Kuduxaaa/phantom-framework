@@ -264,7 +264,7 @@ def test_the_conversation_allowlist_narrows_the_offer(client):
     send(client, chat['id'], 'go')
     wait_for(lambda: task_done(client))
 
-    assert [tool.name for tool in adapter.requests[0].tools] == ['workspace_get', 'show_plan']
+    assert [tool.name for tool in adapter.requests[0].tools] == ['workspace_get', 'show_plan', 'question']
 
 
 def test_auto_approve_needs_a_non_read_grant(client):
@@ -574,3 +574,54 @@ def test_a_message_sent_during_the_answer_is_answered_in_the_same_turn(client):
 
     assert len(tasks(client)) == 1
     assert [(message.role, message.text) for message in adapter.requests[1].messages] == [('user', 'one'), ('assistant', 'First.'), ('user', 'two')]
+
+
+def test_working_functions_have_short_names_and_keep_their_own_in_phantom(client):
+    adapter = install(client, [call('skill', skill_id='plan'), final()])
+    provider = create_provider(client)
+    set_grants(client, provider['id'], preset='full_access')
+    chat = conversation(client, provider)
+
+    assert client.get('/api/v1/team/agents').status_code == 200
+    assert client.patch(f'{BRIDGE}/conversations/{chat["id"]}', json={'bypass_approvals': False}).status_code == 200
+
+    send(client, chat['id'], 'plan it')
+    wait_for(lambda: task_done(client))
+
+    offered = {tool.name for tool in adapter.requests[0].tools}
+
+    assert {'edit', 'glob', 'grep', 'question', 'read', 'shell', 'skill', 'subagent', 'webfetch', 'write'} <= offered
+    assert not offered & {'skill_get', 'sandbox_run', 'web_fetch', 'agent_call', 'websearch', 'web_search'}
+    assert tool_messages(client, chat['id'])[0][1].startswith('skill_get ')
+
+
+def test_a_question_waits_for_the_users_answer(client):
+    adapter = install(client, [call('question', question='Which account?', options=['The first', 'The second']), final('The second it is.')])
+    provider = create_provider(client)
+    chat = conversation(client, provider)
+
+    send(client, chat['id'], 'check the account')
+    asked = wait_for(lambda: [row for row in messages(client, chat['id']) if row['type'] == 'text' and row['content'] != 'check the account'])
+
+    assert asked[0]['content'] == 'Which account?\n\n1. The first\n2. The second'
+    assert len(adapter.requests) == 1 and approvals(client) == []
+
+    send(client, chat['id'], 'the second')
+    wait_for(lambda: task_done(client))
+
+    assert len(tasks(client)) == 1
+    assert [(row.role, row.text) for row in adapter.requests[1].messages[-2:]] == [('tool', 'The user answered. Their message is next.'), ('user', 'the second')]
+
+
+def test_a_conversation_left_alone_is_not_asked(client):
+    adapter = install(client, [call('question', question='Which account?'), final()])
+    provider = create_provider(client)
+    chat = conversation(client, provider)
+
+    assert client.patch(f'{BRIDGE}/conversations/{chat["id"]}', json={'bypass_approvals': True}).status_code == 200
+
+    send(client, chat['id'], 'check the account')
+    wait_for(lambda: task_done(client))
+
+    assert 'question' not in {tool.name for tool in adapter.requests[0].tools}
+    assert 'Decide yourself' in adapter.requests[1].messages[-1].text
