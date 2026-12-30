@@ -184,6 +184,14 @@ of it — so one line cannot starve the rest. It accounts only and dispatches
 nothing; every request a dispatched objective sends still passes the
 engagement gate (scope, rules, budget, emergency stop).
 
+`drive_async` turns that budget into real concurrency, but its executor must
+be async; the real tools are blocking (a scanner waits on the network, the
+access judge on captures, an agent loop on a model). `threaded` bridges the
+two: it wraps a synchronous executor so each run happens in a worker thread,
+and `drive_async(plan, threaded(header_scan(...)), max_active=3)` then runs up
+to three blocking tools at once, overlapping instead of serializing on the
+event loop — real parallelism for the I/O-bound work that fills an engagement.
+
 ## Progress and the finish gate
 
 An operator that dispatches the ready frontier in a loop needs to know when to
