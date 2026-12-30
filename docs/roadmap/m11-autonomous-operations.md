@@ -17,12 +17,16 @@ replan, and a dispatch seam — over REST (`/operation-plans`) and as MCP tools
 (`plan_commit`, `plan_frontier`, `plan_dispatch`, `plan_advance`, …). The
 automated dispatcher is shipped too, as a control loop (`drive`/`drive_async`)
 that pulls the gated frontier and folds results back in by itself, with an
-injected executor as its one seam to the outside. The first real executor
-binding is shipped as well: `header_scan` drives the real security-header
-detector so an objective completes as a genuine finding with real evidence
-(`app.core.plan.executors`, proven in `tests/test_plan_executors.py`). What
-remains is widening that binding to the rest of the tools and to an LLM agent
-executor (Autopilot's domain) and the live view.
+injected executor as its one seam to the outside. The real executor bindings
+are shipped too: `header_scan`, `access_probe` and `sqli_error_probe` drive
+the real header detector, access judge and SQL-error oracle, `detector_probe`
+is the general seam that wires the rest of the scanner-verdict family through
+one contract, and `agent_executor` is the seam for an LLM agent — so an
+objective completes as a genuine finding with real evidence, sequentially or
+with real concurrency (`app.core.plan.executors`, proven in
+`tests/test_plan_executors.py`). What remains is the live view (the Vue in
+front of these read endpoints and events) and the agent runtime that supplies
+the LLM loop (Autopilot's domain).
 
 - [x] A planner that commits an operation plan: a graph of bounded objectives with real prerequisites (blocked-by, any-of, required facts), not a flat to-do list. Forward references within one commit are valid; duplicate or missing ids, self-edges, cycles and impossible completion order are rejected.
 - [x] A ready frontier: only objectives whose prerequisites and evidence are satisfied are dispatched, and the engagement gate (scope, RoE, request budget, emergency stop) is re-checked before every dispatch. Readiness never grants scope or tool authorization. — The ordered frontier, per-objective briefs and the dispatch seam are built; an agent-driven dispatch pulls ready work and every request it sends still passes the engagement gate. The automated dispatcher is built as a control loop (`app.core.plan.dispatcher.drive`): each tick it re-checks the engagement gate (the emergency stop), asks `plan_capacity` how many ready objectives the concurrency ceiling allows, hands each to an injected executor, and folds the proven result back in so a produced fact unblocks the next objective — until the finish gate says done, won or stuck. The executor is the seam to the outside: an LLM agent harness or Autopilot runs the objective with real tools inside the engagement's scope, and the loop never runs a scanner or relaxes the gate itself. The loop is proven end to end against a stand-in executor and through the public API (`tests/test_plan_dispatcher.py`, `test_plan_api.py::test_exit_gate_end_to_end`): a committed chain is driven to a composed attack path with per-link evidence. The finish gate the loop reads between dispatches is built: `plan_progress` (and `GET /operation-plans/{id}/progress`) reports counts, the ready frontier and a single state word — ready, active, stuck, won, done or empty — plus what each remaining objective waits on, so the loop knows when to dispatch, when to replan or escalate (stuck), and when to stop (done/won).
@@ -39,7 +43,7 @@ executor (Autopilot's domain) and the live view.
 
 ### AUTHZ — Multi-identity testing [P1]
 
-- [ ] Provision or accept two or more identities for a run and keep their sessions apart, so testing can act as each in turn.
+- [x] Provision or accept two or more identities for a run and keep their sessions apart, so testing can act as each in turn. — Shipped in the session-profile subsystem: a `SessionProfile` is one test identity — its own encrypted sign-in headers and scoped cookie jar, a role, a health check and an optional login recipe (`{steps, apply, refresh_minutes}`) that signs it in and keeps it fresh (`app/models/session_profile.py`, `SessionProfileService`, provisioned through `browser_drive.save_account`). A run accepts two or more: an access check carries a list of `accounts`, each naming a profile, and its run loads every one's values and keeps them apart by key (`app/runtime/access/run.py`), replaying a captured request as each identity in turn (`app.core.access.credentials`/`selection` label the personas `p0`, `p1`, … apart from `signed out`). The plan drives it end to end: the `access_probe` executor runs the access judge across two of these identities to prove IDOR / BOLA (below).
 - [x] Diff responses across identities to prove IDOR / BOLA and broken function-level authorization — the first-class autonomous flow for the top paid bug-bounty class, which a signature scanner cannot reach on its own. — The cross-identity verdict is the mature access judge (`app.core.access.judge`): it compares a second identity's answer with the owner's and calls it `same` (the owner's own data came back), `different`, `refused` or `failed`, and `row_state` rolls a resource up to `exposed`, `open` or `protected`, with admin-path detection for function-level authorization. It is now an autonomous plan flow: the `access_probe` executor (`app.core.plan.executors`) drives that judge from an objective, so a cross-identity exposure completes as a proven high finding with the verdict as its evidence, and a scoped endpoint as a clean no-finding (`tests/test_plan_executors.py`).
 - [x] Extend the broken-access matrix (`access_check`, today a read surface the research model browses) into a flow the operator drives end to end. — The matrix the model browses (`access_check`) and the plan now meet: an operation-plan objective runs the real judge through `access_probe` and records the exposure as a fact with evidence, so broken access is proven inside the same gated, chained control loop as every other objective rather than only read off a surface.
 
