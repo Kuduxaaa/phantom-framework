@@ -230,3 +230,60 @@ async def test_drive_async_blocks_a_failing_executor_and_still_observes_the_rest
     assert by_id['ok2'].status.value == 'completed'
     assert set(result.dispatched) == {'ok1', 'boom', 'ok2'}
     assert result.progress.blocked == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('bad', [StepResult(outcome=Outcome.FINDING), 'not a result'])
+async def test_a_bad_result_blocks_its_objective_not_the_run(bad) -> None:
+    def execute(objective, inputs):
+        return bad if objective.id == 'a' else StepResult(outcome=Outcome.NO_FINDING)
+
+    one, many = Plan([obj('a'), obj('b')]), Plan([obj('a'), obj('b')])
+    drive(one, execute)
+    await drive_async(many, threaded(execute), max_active=2)
+
+    for plan in (one, many):
+        assert [o.status for o in plan.objectives] == [Status.BLOCKED, Status.COMPLETED]
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_drive_leaves_nothing_running() -> None:
+    ended = []
+
+    async def execute(objective, inputs):
+        try:
+            await asyncio.sleep(5)
+        finally:
+            await asyncio.sleep(0)
+            ended.append(objective.id)
+
+    plan = Plan([obj('a'), obj('b')])
+    run = asyncio.ensure_future(drive_async(plan, execute, max_active=2))
+    await asyncio.sleep(0.01)
+    run.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await run
+
+    assert sorted(ended) == ['a', 'b']
+    assert [o.status for o in plan.objectives] == [Status.BLOCKED] * 2
+
+
+@pytest.mark.asyncio
+async def test_one_cancelled_executor_and_a_stop_while_filling() -> None:
+    async def execute(objective, inputs):
+        if objective.id == 'a':
+            raise asyncio.CancelledError
+
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    plan = Plan([obj('a'), obj('b')])
+    await drive_async(plan, execute)
+    assert [o.status for o in plan.objectives] == [Status.BLOCKED, Status.COMPLETED]
+
+    # The stop is read before every launch, not once for the whole batch.
+    checks = iter([False, False])
+    plan = Plan([obj('a'), obj('b'), obj('c')])
+    result = await drive_async(plan, execute, max_active=3, stopped=lambda: next(checks, True))
+
+    assert result.stopped is True and result.dispatched == ['a']
