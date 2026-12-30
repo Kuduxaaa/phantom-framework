@@ -40,7 +40,7 @@ from typing import Awaitable, Callable, Dict, List, Optional, Set, Union
 
 from app.core.exceptions import InvalidValueError
 from app.core.plan.budget import capacity
-from app.core.plan.dispatcher import PROVEN_OUTCOMES, StepResult, _apply
+from app.core.plan.dispatcher import Gate, PROVEN_OUTCOMES, StepResult, _apply
 from app.core.plan.executors import AgentBrief
 from app.core.plan.graph import Objective, Plan, Status, ordered_frontier, resolved_inputs
 from app.core.plan.progress import Progress, assess
@@ -260,6 +260,7 @@ async def operate(
     evidence_root: Optional[Union[str, Path]] = None,
     max_active:    int = 1,
     stopped:       Optional[Callable[[], bool]] = None,
+    gate:          Optional[Gate] = None,
     budget:        Optional[Budget] = None,
     poll:          float = DEFAULT_POLL,
 ) -> AutonomousResult:
@@ -287,6 +288,12 @@ async def operate(
         stopped: The engagement gate's emergency-stop check. While turns are in
             flight it is also watched every ``poll`` seconds, so a stop cancels
             them promptly.
+        gate: The engagement gate consulted before each objective (see
+            `app.core.plan.actions.gate`). When it returns a reason the
+            objective is blocked with it and no turn is launched — an action
+            class the engagement did not grant, or a destructive step with no
+            human approval, never runs. None launches every ready objective, so
+            callers that pass no gate are unaffected.
         budget: The step and/or token ceiling; its exhaustion halts dispatch.
         poll: How often to re-read ``stopped`` while awaiting turns.
 
@@ -314,6 +321,11 @@ async def operate(
             else:
                 for key in capacity(plan, max_active=max_active).dispatchable:
                     objective = index[key]
+
+                    if gate is not None and (refusal := gate(objective)) is not None:
+                        _block(objective, refusal)
+                        continue
+
                     objective.status = Status.ACTIVE
                     steps += 1
                     task = asyncio.ensure_future(_run(objective, resolved_inputs(plan, objective), turn, verify, root))

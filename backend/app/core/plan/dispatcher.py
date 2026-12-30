@@ -65,6 +65,15 @@ Executor = Callable[[Objective, Dict[str, str]], StepResult]
 # awaited, so several objectives can be in flight at once.
 AsyncExecutor = Callable[[Objective, Dict[str, str]], Awaitable[StepResult]]
 
+# The engagement gate the loop consults before dispatching an objective: given
+# the objective, it returns the reason the objective may not run now, or None
+# when it may. It is injected and optional — with no gate every ready objective
+# is dispatched, as before. `app.core.plan.actions.gate` builds one from the
+# engagement's granted action classes and the operator's per-action approvals,
+# so a gated action class (a foothold, a C2 session, a destructive step) is
+# blocked here rather than run; this module never decides policy itself.
+Gate = Callable[[Objective], Optional[str]]
+
 
 def threaded(execute: Executor) -> AsyncExecutor:
     """
@@ -189,12 +198,29 @@ def _block(objective: Objective, error: BaseException) -> None:
     objective.evidence_path = None
 
 
+def _refuse(objective: Objective, reason: str) -> None:
+    """
+    Block an objective the engagement gate did not clear, recording the reason
+    as given. The executor never runs: a class that was not granted, or a
+    destructive step with no human approval, is blocked here — the loop cannot
+    grant it — so the finish gate reads the plan stuck rather than quietly
+    running an action beyond what the engagement allowed.
+    """
+
+    objective.status = Status.BLOCKED
+    objective.blocked_reason = reason
+    objective.outcome = None
+    objective.severity = None
+    objective.evidence_path = None
+
+
 def drive(
     plan:       Plan,
     execute:    Executor,
     *,
     max_active: int = 1,
     stopped:    Optional[Callable[[], bool]] = None,
+    gate:       Optional[Gate] = None,
     max_ticks:  int = DEFAULT_MAX_TICKS,
 ) -> DriveResult:
     """
@@ -211,6 +237,9 @@ def drive(
         max_active: The concurrency ceiling passed to `capacity`.
         stopped: The engagement gate's emergency-stop check, re-read before
             every dispatch; when it returns True the loop halts at once.
+        gate: The engagement gate consulted before each objective; when it
+            returns a reason the objective is blocked with it and its executor
+            never runs. None dispatches every ready objective, as before.
         max_ticks: A safety bound on iterations.
 
     Returns:
@@ -240,6 +269,11 @@ def drive(
                 break
 
             objective = index[key]
+
+            if gate is not None and (refusal := gate(objective)) is not None:
+                _refuse(objective, refusal)
+                continue
+
             objective.status = Status.ACTIVE
 
             try:
@@ -261,6 +295,7 @@ async def drive_async(
     *,
     max_active: int = 1,
     stopped:    Optional[Callable[[], bool]] = None,
+    gate:       Optional[Gate] = None,
 ) -> DriveResult:
     """
     Drive a plan with real concurrency: keep up to ``max_active`` objectives
@@ -280,6 +315,9 @@ async def drive_async(
         execute: The async executor — the seam to the agent or Autopilot.
         max_active: The most objectives in flight at once.
         stopped: The engagement gate's emergency-stop check.
+        gate: The engagement gate consulted before each objective; when it
+            returns a reason the objective is blocked with it and no turn is
+            launched for it. None launches every ready objective, as before.
 
     Returns:
         The run's tally and the finish-gate reading when it ended.
@@ -306,6 +344,11 @@ async def drive_async(
                         break
 
                     objective = index[key]
+
+                    if gate is not None and (refusal := gate(objective)) is not None:
+                        _refuse(objective, refusal)
+                        continue
+
                     objective.status = Status.ACTIVE
                     task = asyncio.ensure_future(execute(objective, resolved_inputs(plan, objective)))
                     in_flight[task] = key

@@ -34,8 +34,9 @@ coverage and for clearance.
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, Iterable, Optional, Tuple
+from typing import Callable, Dict, Iterable, Optional, Tuple
 
+from app.core.plan.graph import Objective
 from app.core.plan.killchain import normalize
 
 
@@ -233,3 +234,39 @@ def clearance(
         code    = 'not_granted',
         reason  = f'{action.title} is not granted for this engagement; the loop cannot grant it to itself.',
     )
+
+
+def gate(
+    *,
+    granted:  Iterable[str] = (),
+    approved: Iterable[str] = (),
+) -> Callable[[Objective], Optional[str]]:
+    """
+    Build the engagement gate the dispatcher and driver consult per objective.
+
+    Given the classes the engagement granted and the specific objectives a human
+    approved, return a check that maps an objective to the reason it may not run
+    now, or None when it may. This is the glue between `clearance` and the drive
+    loops' ``gate`` seam: the loops stay pure mechanics and call this to decide
+    whether to dispatch an objective or block it.
+
+    Args:
+        granted: The action-class keys the engagement granted for the run.
+        approved: The ids of the objectives a human has approved individually —
+            the only thing that clears a destructive / human-approval class.
+
+    Returns:
+        A callable ``(objective) -> reason or None`` for the ``gate`` parameter
+        of `app.core.plan.dispatcher.drive` / `drive_async` and
+        `app.core.plan.driver.operate`.
+    """
+
+    granted_set  = set(granted)
+    approved_set = set(approved)
+
+    def check(objective: Objective) -> Optional[str]:
+        decision = clearance(objective.phase, granted=granted_set, approved=objective.id in approved_set)
+
+        return None if decision.allowed else decision.reason
+
+    return check
