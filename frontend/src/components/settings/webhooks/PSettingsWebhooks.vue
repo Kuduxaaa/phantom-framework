@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * Settings › Webhooks: the webhooks with their events, workspaces and how
- * their deliveries went, the form to add one, the signing secret shown
- * once after creating or rotating, and each webhook's delivery log.
- * Every webhook has the same actions on right click.
+ * Settings › Integrations: Slack and Linear first, then the webhooks
+ * with their events, workspaces and how their deliveries went, the form
+ * to add one, the signing secret shown once after creating or rotating,
+ * and each webhook's delivery log, then the issue trackers. Every
+ * webhook has the same actions on right click.
  */
 
 import { onMounted, ref } from 'vue'
@@ -18,6 +19,7 @@ import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { onMenuKey } from '@/utils/menuKey'
 import { webhookMenu, type WebhookAction } from '@/utils/menus/webhook'
+import PSettingsIntegrations from '../integrations/PSettingsIntegrations.vue'
 import PWebhookDeliveries from './PWebhookDeliveries.vue'
 import PSettingsTrackers from './PSettingsTrackers.vue'
 import PWebhookForm from './PWebhookForm.vue'
@@ -83,6 +85,8 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
 </script>
 
 <template>
+  <PSettingsIntegrations />
+
   <PSettingsCard icon="send" :title="t('settings.webhooks.card')" :text="t('settings.webhooks.cardText')">
     <div v-if="secret" class="p-webhooks__secret" role="alert">
       <p>{{ t('settings.webhooks.secret') }}</p>

@@ -5,9 +5,12 @@
  * where it stands: as which workspace, what it still needs before it
  * answers anyone, what is wrong in the service's own words, when the
  * credentials were set (never the credentials) and when it was last
- * asked. Below that: turn it off and on, the model that answers, the
- * channels or teams it may answer in, the address its answers link to,
- * a connection test, replacing the credentials and disconnecting.
+ * asked. Rejected credentials and a missing permission are states of
+ * their own, each with the one thing that settles it; other errors pass
+ * by themselves or after a test. Below that: turn it off and on, the
+ * model that answers, the channels or teams it may answer in, for Linear
+ * the team new issues go to, the address its answers link to, a
+ * connection test, replacing the credentials and disconnecting.
  */
 
 import { computed, ref, watch } from 'vue'
@@ -23,7 +26,7 @@ import type { Provider } from '@/api/providerTypes'
 import { t } from '@/i18n'
 import { useIntegrationsStore } from '@/stores/integrations'
 import { useUiStore } from '@/stores/ui'
-import { INTEGRATION_NAMES, nextStep, stateTone } from '@/utils/integrations'
+import { INTEGRATION_NAMES, errorAdvice, nextStep, stateLabel, stateTone } from '@/utils/integrations'
 import { fmtRel } from '@/utils/time'
 import PIntegrationLeaves from './PIntegrationLeaves.vue'
 import PIntegrationPlaces from './PIntegrationPlaces.vue'
@@ -59,6 +62,13 @@ const models = computed<SelectOption[]>(() => [
   ...props.providers.map((provider) => ({ value: String(provider.id), label: provider.model ? `${provider.display_name} · ${provider.model}` : provider.display_name })),
 ])
 
+const teams = computed<SelectOption[]>(() => [
+  ...(props.item.default_place_id == null ? [{ value: '', label: t('integrations.status.noDefault') }] : []),
+  ...places.value.map((place) => ({ value: place.id, label: place.name })),
+])
+
+const scopes = computed<string>(() => (props.item.error_code === 'missing_scope' ? (store.setups[props.item.kind]?.scopes ?? []).join(', ') : ''))
+
 const credentials = computed<string>(() => {
   const ago = props.item.connected_at ? fmtRel(new Date(props.item.connected_at)) : ''
 
@@ -72,6 +82,12 @@ const credentials = computed<string>(() => {
 watch(() => props.item.link_base_url, (value) => {
   links.value = value ?? ''
 })
+
+watch(() => props.item.error_code, (code) => {
+  if (code === 'missing_scope') {
+    void store.setupOf(props.item.kind)
+  }
+}, { immediate: true })
 
 /**
  * Keep what a change returned and close whatever was open.
@@ -100,6 +116,12 @@ async function change(input: IntegrationUpdate, said: string): Promise<void> {
 
 function setPaused(on: boolean): void {
   void change({ paused: !on }, on ? t('integrations.status.resumed') : t('integrations.status.pausedNow'))
+}
+
+function setDefault(value: string): void {
+  if (value) {
+    void change({ default_place_id: value }, t('integrations.status.saved'))
+  }
 }
 
 function setModel(value: string): void {
@@ -146,7 +168,7 @@ async function disconnect(): Promise<void> {
       </div>
 
       <span v-if="connected" class="p-integration__state" :data-tone="stateTone(item.state)">
-        <i aria-hidden="true" />{{ t(`integrations.state.${item.state}`) }}
+        <i aria-hidden="true" />{{ t(stateLabel(item)) }}
       </span>
       <PButton v-else-if="mode === 'idle'" variant="secondary" @click="mode = 'setup'">{{ t('integrations.connect') }}</PButton>
     </header>
@@ -164,7 +186,9 @@ async function disconnect(): Promise<void> {
     <template v-if="connected && mode !== 'setup'">
       <div v-if="item.state === 'error'" class="p-integration__problem" role="alert">
         <strong>{{ item.error ?? t('integrations.state.error') }}</strong>
-        <span>{{ t('integrations.next.errorLead') }}</span>
+        <span>{{ t(errorAdvice(item.error_code)) }}</span>
+        <span v-if="scopes">{{ t('integrations.errors.scopeNeeds', { scopes }) }}</span>
+        <PButton v-if="item.error_code === 'token_rejected'" variant="secondary" :disabled="busy" @click="mode = 'setup'">{{ t('integrations.setup.replaceTitle') }}</PButton>
       </div>
       <p v-else-if="next" class="p-integration__next" role="status">{{ t(next) }}</p>
 
@@ -216,9 +240,16 @@ async function disconnect(): Promise<void> {
             <PButton v-if="mode !== 'places'" variant="ghost" :disabled="busy" @click="mode = 'places'">{{ places.length ? t('integrations.places.change') : t('integrations.places.choose') }}</PButton>
           </dd>
         </div>
+        <div v-if="kind === 'linear' && places.length">
+          <dt>{{ t('integrations.status.defaultTeam') }}</dt>
+          <dd>
+            <PSelect :model-value="item.default_place_id ?? ''" :options="teams" size="sm" :disabled="busy" :label="t('integrations.status.defaultTeam')" @update:model-value="setDefault" />
+            <span class="is-quiet">{{ t('integrations.status.defaultHint') }}</span>
+          </dd>
+        </div>
       </dl>
 
-      <PIntegrationPlaces v-if="mode === 'places'" :kind="kind" :allowed="places" @saved="settled" @cancel="mode = 'idle'" />
+      <PIntegrationPlaces v-if="mode === 'places'" :kind="kind" :allowed="places" :default-id="item.default_place_id ?? null" @saved="settled" @cancel="mode = 'idle'" />
 
       <form class="p-integration__links" @submit.prevent="change({ link_base_url: links.trim() }, t('integrations.status.saved'))">
         <label :for="`p-integration-links-${kind}`">{{ t('integrations.status.links') }}</label>
@@ -340,6 +371,11 @@ async function disconnect(): Promise<void> {
 
 .p-integration__problem span {
   color: var(--fg-subtle);
+}
+
+.p-integration__problem button {
+  align-self: flex-start;
+  margin-top: 6px;
 }
 
 .p-integration__facts {

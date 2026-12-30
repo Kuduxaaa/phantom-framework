@@ -1,10 +1,11 @@
 /**
  * Slack and Linear in Settings: their names, what each credential must
- * start with, the tone of a state and the next thing a connected service
- * needs before it answers anyone.
+ * start with, the tone of a state, the next thing a connected service
+ * needs before it answers anyone, and what to do about each reason it
+ * stopped working.
  */
 
-import type { Integration, IntegrationKind, IntegrationState } from '@/api/integrationTypes'
+import type { Integration, IntegrationErrorCode, IntegrationKind, IntegrationState } from '@/api/integrationTypes'
 import type { MessageKey } from '@/i18n/keys'
 
 export const INTEGRATION_NAMES: Record<IntegrationKind, string> = {
@@ -16,10 +17,6 @@ export const INTEGRATION_HOSTS: Record<IntegrationKind, string> = {
   slack:  'slack.com',
   linear: 'api.linear.app',
 }
-
-export const SLACK_APPS_URL = 'https://api.slack.com/apps'
-
-export const SLASH_COMMAND = '/phantom'
 
 export const BOT_PREFIX = 'xoxb-'
 
@@ -80,11 +77,37 @@ export function nextStep(item: Integration): MessageKey | null {
       return 'integrations.next.paused'
     case 'connecting':
       return 'integrations.next.connecting'
-    case 'error':
-      return 'integrations.next.errorLead'
     default:
       return null
   }
+}
+
+const ADVICE: Record<IntegrationErrorCode, MessageKey> = {
+  token_rejected: 'integrations.errors.tokenText',
+  missing_scope:  'integrations.errors.scopeText',
+  network:        'integrations.errors.networkText',
+  rate_limited:   'integrations.errors.rateText',
+  other:          'integrations.errors.otherText',
+}
+
+/**
+ * What the user can do about an error; an unknown reason reads as any
+ * other.
+ */
+export function errorAdvice(code: IntegrationErrorCode | null | undefined): MessageKey {
+  return ADVICE[code ?? 'other'] ?? ADVICE.other
+}
+
+/**
+ * The words beside the state dot: the reason, for the two errors only
+ * the user can settle.
+ */
+export function stateLabel(item: Integration): MessageKey {
+  if (item.state === 'error' && (item.error_code === 'token_rejected' || item.error_code === 'missing_scope')) {
+    return `integrations.errors.${item.error_code}`
+  }
+
+  return `integrations.state.${item.state}`
 }
 
 export const LINEAR_PRIORITIES = [0, 1, 2, 3, 4] as const

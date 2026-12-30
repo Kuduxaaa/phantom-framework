@@ -4,7 +4,8 @@
  * read from the service now, with the ones already allowed ticked.
  * Saving sends the whole selection, which replaces the earlier one. A
  * place that is allowed but no longer listed stays ticked until the user
- * unticks it.
+ * unticks it. Unticking the default team clears the default, which the
+ * list says before it is saved.
  */
 
 import { computed, onMounted, ref } from 'vue'
@@ -15,11 +16,12 @@ import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 
 interface Props {
-  kind:    IntegrationKind
-  allowed: IntegrationPlace[]
+  kind:       IntegrationKind
+  allowed:    IntegrationPlace[]
+  defaultId?: string | null
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { defaultId: null })
 
 const emit = defineEmits<{
   saved:  [item: Integration]
@@ -80,6 +82,7 @@ async function save(): Promise<void> {
           <span class="p-integration-places__name">{{ kind === 'slack' ? '#' : '' }}{{ place.name }}</span>
           <small v-if="place.private">{{ t('integrations.places.private') }}</small>
           <small v-if="place.member === false" class="is-warn">{{ t('integrations.places.notMember') }}</small>
+          <small v-if="place.id === defaultId" :class="{ 'is-warn': !chosen.includes(place.id) }">{{ chosen.includes(place.id) ? t('integrations.places.isDefault') : t('integrations.places.defaultCleared') }}</small>
         </label>
       </li>
       <li v-for="place in gone" :key="place.id">

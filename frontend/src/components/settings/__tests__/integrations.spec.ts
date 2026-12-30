@@ -13,6 +13,8 @@ function service(fields: Partial<Integration> = {}): Integration {
 
 const listening = service({ state: 'listening', connected: true, account: 'Acme', token_hint: 'k9Qz', places: [{ id: 'C1', name: 'security' }], provider_id: 1, connected_at: '2026-12-01T10:00:00Z' })
 
+vi.mock('@/api/realtime', () => ({ realtime: { on: vi.fn() } }))
+
 vi.mock('@/api/resources', () => ({
   integrationsApi: {
     list: async () => [service(), service({ kind: 'linear' })],
@@ -28,6 +30,7 @@ vi.mock('@/api/resources', () => ({
     },
     places: async () => [{ id: 'C1', name: 'security' }, { id: 'C2', name: 'triage', private: true }, { id: 'C3', name: 'general', member: false }],
     questions: async () => [],
+    setup: async () => ({ kind: 'slack', create_url: 'https://api.slack.com/apps?new_app=1', scopes: ['app_mentions:read', 'chat:write'], manifest: '{"settings":{"socket_mode_enabled":true}}', app_token_scope: 'connections:write', command: '/phantom' }),
     test: async () => ({ ok: false, message: 'token revoked' }),
     disconnect: async (kind: string) => {
       calls.push(['disconnect', kind])
@@ -61,6 +64,11 @@ describe('Slack and Linear in Settings', () => {
     const wrapper = entry(service())
 
     await wrapper.find('button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('pre').text()).toContain('socket_mode_enabled')
+    expect(wrapper.text()).toContain('connections:write')
+    expect(wrapper.find('a[href="https://api.slack.com/apps?new_app=1"]').exists()).toBe(true)
 
     const submit = wrapper.find('button[type="submit"]')
     const [bot, app] = wrapper.findAll('input[type="password"]')
@@ -90,6 +98,26 @@ describe('Slack and Linear in Settings', () => {
     expect(wrapper.find('[role="alert"]').text()).toContain('Slack refused the bot token')
     expect(wrapper.text()).toContain('bot token ends in …k9Qz')
     expect(wrapper.find('input[type="password"]').exists()).toBe(false)
+  })
+
+  it('gives rejected credentials a state of their own, with Replace', async () => {
+    const wrapper = entry(service({ ...listening, state: 'error', error: 'invalid_auth', error_code: 'token_rejected' }))
+
+    expect(wrapper.find('.p-integration__state').text()).toBe('Credentials rejected')
+    expect(wrapper.find('[role="alert"]').text()).toContain('expired or were revoked')
+
+    await wrapper.find('[role="alert"] button').trigger('click')
+
+    expect(wrapper.findAll('input[type="password"]')).toHaveLength(2)
+  })
+
+  it('names the permissions when one is missing', async () => {
+    const wrapper = entry(service({ ...listening, state: 'error', error: 'missing_scope', error_code: 'missing_scope' }))
+
+    await flushPromises()
+
+    expect(wrapper.find('.p-integration__state').text()).toBe('Permission missing')
+    expect(wrapper.find('[role="alert"]').text()).toContain('Needed: app_mentions:read, chat:write')
   })
 
   it('sends the whole selection of channels, not a change to it', async () => {
