@@ -16,6 +16,7 @@ from app.core.redaction.policy import export_decision, mcp_reveals
 from app.core.redaction.spans import SecretSpan, find_secrets
 from app.core.redaction.structures import (
     redact_annotation,
+    redact_evidence,
     redact_finding,
     redact_flow,
     redact_intercept_item,
@@ -52,6 +53,7 @@ __all__ = [
     'redact_body',
     'redact_bytes',
     'redact_data',
+    'redact_evidence',
     'redact_finding',
     'redact_flow',
     'redact_header',

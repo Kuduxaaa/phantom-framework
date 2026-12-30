@@ -188,6 +188,60 @@ def redact_intercept_item(item: Any) -> Record:
     return record
 
 
+def redact_route(route: Any) -> Any:
+    """
+    Redact a route of the checked code: its method and path are read as
+    text, anything else in it is masked.
+    """
+
+    if not isinstance(route, dict):
+        return redact_data(route, sensitive=True)
+
+    return {
+        name: redact_text(item) if name in ('method', 'path') and isinstance(item, str) else redact_data(item, sensitive=True)
+        for name, item in route.items()
+    }
+
+
+def redact_code_place(code: Dict[str, Any]) -> Record:
+    """
+    Redact where in the checked source code a finding is. `code` is a
+    one-time code anywhere else, so only the fields known to name a place
+    are read as text; any other key, and a known one of another shape,
+    stays masked.
+    """
+
+    shown: Record = {}
+
+    for name, item in code.items():
+        if name in ('place', 'file', 'commit') and isinstance(item, str):
+            shown[name] = redact_text(item)
+        elif name == 'line' and isinstance(item, int):
+            shown[name] = item
+        elif name == 'route':
+            shown[name] = redact_route(item)
+        elif name == 'routes' and isinstance(item, list):
+            shown[name] = [redact_route(route) for route in item]
+        else:
+            shown[name] = redact_data(item, sensitive=True)
+
+    return shown
+
+
+def redact_evidence(evidence: Any) -> Any:
+    """
+    Redact the evidence of a finding, keeping the place in the source
+    code it was read from.
+    """
+
+    shown = redact_data(evidence)
+
+    if isinstance(evidence, dict) and isinstance(evidence.get('code'), dict):
+        shown['code'] = redact_code_place(evidence['code'])
+
+    return shown
+
+
 def redact_finding(finding: Any) -> Record:
     """
     Redact a finding: its texts, affected URL, PoC and evidence.
@@ -205,7 +259,7 @@ def redact_finding(finding: Any) -> Record:
         record[field] = redact_optional(record.get(field))
 
     if record.get('evidence') is not None:
-        record['evidence'] = redact_data(record['evidence'])
+        record['evidence'] = redact_evidence(record['evidence'])
 
     return record
 

@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from app.services import code_source as code_source_module
 from tests.agent_support import issue_token
 from tests.annotations_support import target
+from tests.test_mcp import tool
 
 
 KEY = 'AKIA' + 'Q7RT2MZX9WLB4KPD'
@@ -124,6 +125,11 @@ def test_checking_reaches_the_project_pipeline_with_the_right_ref_and_credential
     assert finding['affected_url'] == 'app.py'
     assert finding['evidence']['code'] == {'place': 'app.py', 'file': 'app.py', 'line': 1, 'commit': COMMIT}
     assert f'at commit `{COMMIT}`' in finding['description']
+
+    exported = client.get('/api/v1/findings/export', params={'format': 'json'}).text
+
+    assert COMMIT in exported and KEY not in exported
+    assert tool(client, 'finding_get', finding_id=finding['id'])['evidence']['code'] == finding['evidence']['code']
 
 
 def test_checking_a_public_source_passes_no_credential(client: TestClient, workspace: dict, fetched: list) -> None:
