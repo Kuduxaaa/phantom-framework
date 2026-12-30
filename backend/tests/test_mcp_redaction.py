@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.core.redaction import redact_data
 from tests.annotations_support import seed_flows
 from tests.test_mcp import call, tool, tool_error
 from tests.test_proxy_intercept import EchoServer, browse, echo, pool, wait_until  # noqa: F401
@@ -324,6 +325,50 @@ def test_findings_and_scans_are_redacted_for_agents_only(client: TestClient, wor
     assert leaks(tool(client, 'scan_list')) == []
     assert leaks(tool(client, 'scan_get', scan_id=scan['id'])) == []
     assert tool(client, 'scan_logs', scan_id=scan['id'])['redacted'] is True
+
+
+def test_a_configured_header_is_masked_whatever_its_name(client: TestClient, workspace: dict) -> None:
+    """
+    A header added to a scan is often a gateway key under a name that says
+    nothing. Agents see that it is set, not its value; the user's own
+    interface and an agent the user lets see values get it as stored.
+    """
+
+    value = 'blue-green-42'
+    target = tool(client, 'target_create', identifier='127.0.0.1')
+
+    scan = tool(
+        client, 'scan_start',
+        target_id = target['id'],
+        url       = 'http://127.0.0.1:9/',
+        config    = {'engines': ['crawler'], 'crawl': {'depth': 0, 'max_pages': 1}, 'http': {'headers': {'X-Team-Key': value}}},
+    )
+
+    for seen in (scan, tool(client, 'scan_get', scan_id=scan['id']), tool(client, 'scan_list')):
+        text = json.dumps(seen)
+
+        assert 'X-Team-Key' in text
+        assert value not in text
+
+    assert client.get(f'/api/v1/scans/{scan["id"]}').json()['config']['http']['headers'] == {'X-Team-Key': value}
+
+    set_policy(client, mcp={'mode': 'reveal', 'allow_reveal_argument': False})
+
+    assert tool(client, 'scan_get', scan_id=scan['id'])['config']['http']['headers'] == {'X-Team-Key': value}
+
+
+def test_a_scan_event_leaves_without_its_configured_headers() -> None:
+    """
+    Webhooks and chat messages carry the scan inside an event.
+    """
+
+    data = {'id': 1, 'config': {'http': {'headers': {'X-Team-Key': 'blue-green-42', 'Authorization': f'Bearer {JWT}'}, 'timeout': 5}}}
+    http = redact_data(data)['config']['http']
+
+    assert 'blue-green-42' not in json.dumps(http)
+    assert http['headers']['Authorization'].startswith('Bearer ••••••••')
+    assert http['timeout'] == 5
+    assert data['config']['http']['headers']['X-Team-Key'] == 'blue-green-42'
 
 
 @pytest.mark.parametrize('url', [
