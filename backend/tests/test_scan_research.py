@@ -23,7 +23,7 @@ from app.core.exceptions import PermissionDeniedError
 from app.core.oob import Interaction
 from app.core.research.functions import parsed, specs
 from app.models import ProxyFlow
-from app.runtime.research.work import Work, lower_of
+from app.runtime.research.work import Role, Work, lower_of
 from app.schemas.scan_research import ResearchModelIn
 from app.services.scan_research import EXCERPT, body_excerpt
 from app.services.scan_research_model import choose
@@ -491,6 +491,30 @@ def test_the_user_steers(client: TestClient, lab: Lab) -> None:
     assert 'Third thing' in site.mind.text('test', 1) and 'Leave the shop front alone' in site.mind.text('test', 1)
     assert 'Their answer: Only the owner' in site.mind.text('test', 3)
     assert client.post(f'{base}/messages', json={'text': 'Too late'}).status_code == 409
+
+
+@pytest.mark.parametrize('breaks', [False, True])
+def test_a_function_that_cannot_work_does_not_end_the_research(client: TestClient, lab: Lab, monkeypatch: pytest.MonkeyPatch, breaks: bool) -> None:
+    """
+    No callback address is set on a fresh install: the function is not
+    offered, and calling it anyway, or one that breaks, costs only itself.
+    """
+
+    async def broken(*_: Any) -> None:
+        raise RuntimeError('a detail for the log only')
+
+    if breaks:
+        monkeypatch.setattr(Role, 'on_encode', broken)
+
+    asked = call('encode', operation='base64', input='a') if breaks else call('callback_create', label='ssrf')
+    site = bench(client, lab, look=[asked, idea(), say()], test=[call('hypothesis_verdict', verdict='inconclusive', reason='Enough.')])
+    scan = site.ended(site.start())
+    offered = {tool.name for tool in site.mind.seen['look'][0].tools}
+    told = site.mind.text('look', 1)
+
+    assert scan['result_summary']['research']['status'] == 'done' and scan['result_summary']['research']['hypotheses'] == 1
+    assert 'callback_create' not in offered and 'encode' in offered and 'Callbacks are not set up' in site.mind.seen['look'][0].system
+    assert ('RuntimeError' in told and 'a detail' not in told) if breaks else 'error' in told
 
 
 def test_an_answer_that_comes_as_the_research_would_end_is_tested(client: TestClient, lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:

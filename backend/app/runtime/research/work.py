@@ -44,7 +44,7 @@ from app.services.agents import AgentServices
 from app.services.finding_requests import FindingRequestService
 from app.services.notes.link_service import NoteLinkService
 from app.services.providers.policy import PROVIDER_BRIDGE
-from app.services.providers.turns.calls import wait_for_decision
+from app.services.providers.turns.calls import TurnStopped, wait_for_decision
 from app.utils.logger import logger
 
 
@@ -81,6 +81,8 @@ Characters of an answer to one of Phantom's own requests in that brief.
 """
 
 CHECK_TRIES = 2
+
+NO_CALLBACKS = 'Callbacks are not set up here: callback_create is not offered, and a blind effect needs another proof, such as timing.'
 
 FAILURES = 4
 
@@ -276,6 +278,11 @@ class Role:
         self.seen = seen
         self.text = role_text(kind)
         self.specs: Sequence[ToolSpec] = specs(kind)
+
+        if not work.callbacks:
+            self.specs = tuple(spec for spec in self.specs if spec.name != 'callback_create')
+            self.text += f'\n\n{NO_CALLBACKS}'
+
         self.names = {spec.name for spec in self.specs}
         self.toolkit = TOOLKITS[kind]
         self.max_rounds = ROUNDS[kind]
@@ -383,6 +390,15 @@ class Role:
 
         except PhantomError as error:
             raise ValueError(error.message) from error
+
+        except (ValueError, TurnStopped):
+            raise
+
+        except Exception as error:
+            # One function that breaks costs its result, not the research.
+            logger.exception('The research function %s failed', name)
+
+            raise ValueError(f'{name} broke on the side of Phantom ({type(error).__name__}). Go on without it.') from error
 
         async with self.work.sessions() as session:
             await AgentServices(session, self.work.runtime.bus, self.work.runtime.agents).audit.record(principal, name, 'ok', refs=dict(principal.work))
@@ -785,7 +801,7 @@ class Role:
         reached it.
         """
 
-        if self.work.oob is None:
+        if not self.work.callbacks:
             raise ValueError('Callbacks are not set up. The user sets them in Proxy > Callbacks.')
 
         token = self.work.oob.mint(payload.label or f'scan {self.work.site.scan_id}')
@@ -823,6 +839,14 @@ class Work:
         self.ended = 'done'
         self.oob = oob
         self._callbacks: Dict[str, str] = {}
+
+    @property
+    def callbacks(self) -> bool:
+        """
+        Whether a target could reach a callback URL.
+        """
+
+        return self.oob is not None and self.oob.available
 
     async def idle(self, waiting: Awaitable[Any]) -> Any:
         """
