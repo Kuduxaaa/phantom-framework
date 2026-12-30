@@ -589,6 +589,8 @@ export interface AutopilotCreate {
   url?: string | null
   goal?: string | null
   unattended?: boolean
+  session_profile_id?: number | null
+  headers?: Record<string, unknown> | null
 }
 
 export interface AutopilotRead {
