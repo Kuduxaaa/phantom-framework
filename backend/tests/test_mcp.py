@@ -39,6 +39,7 @@ EXPECTED_TOOLS = {
     'callback_create', 'callback_get',
     'jwt_check',
     'observation_list', 'observation_record',
+    'cve_recent',
     'recon_cancel', 'recon_finding', 'recon_get', 'recon_list', 'recon_start',
     'access_check_preview', 'access_check_run', 'access_check_list', 'access_check_get', 'access_check_cancel', 'access_check_finding',
     'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove', 'sequencer_analyze', 'collection_list', 'collection_get', 'collection_create', 'collection_add', 'collection_import_openapi', 'collection_import_postman', 'collection_import_graphql', 'session_profile_list', 'session_profile_check',

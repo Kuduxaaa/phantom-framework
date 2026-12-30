@@ -940,6 +940,7 @@ migrations by itself; see the [release process](./releases.md).
 - **Stop a build on exploited vulnerabilities.** `--fail-on-exploited` fails the pipeline check when an open finding or library has a CVE from CISA's exploited list.
 - **Check a project's libraries for known vulnerabilities.** Import › Code reads npm, Composer, Poetry, uv, Cargo and pinned pip files and records each affected package with its advisories and fixed versions.
 - **One command for pipelines.** `ci/phantom_ci.py` sends scanner results and fails the build when open findings break the policy ([Pipelines](../guides/ci.md)).
+- **See which CVEs are new.** An update of the CVE library also reads what NVD published in the last 30 days. `GET /cves/recent` and `cve_recent` count them and list the latest, those of a technology in your inventory first. The update now takes a few minutes.
 - **A CVE library that works offline.** Settings › CVE library keeps CISA's exploited vulnerabilities and every EPSS score on this machine, searchable by CVE, vendor or product. A finding's CVE data falls back to it without a connection.
 - **Results of code scanners import properly.** A SARIF file from CodeQL, Semgrep or another static analyser keeps the file and line, the severity of its rule, the snippet and the data flow. These findings start as tentative, and suppressed results stay out.
 - CVSS v3.1 and v4.0, CVE enrichment (NVD, EPSS, CISA KEV), OWASP Top

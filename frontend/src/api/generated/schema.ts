@@ -1313,6 +1313,8 @@ export interface CveLibraryRead {
   scored?: number
   kev_date?: string | null
   epss_date?: string | null
+  recent_at?: string | null
+  recent_failed?: boolean
 }
 
 export interface DailyWindow {
@@ -3696,6 +3698,27 @@ export interface RawBody {
   encoding: 'utf-8' | 'base64'
   content: string
   size: number
+}
+
+export interface RecentCve {
+  cve_id: string
+  published: string
+  severity?: string | null
+  score?: number | null
+  cvss_version?: string | null
+  summary: string
+  exploited: boolean
+  epss?: number | null
+  technologies: string[]
+}
+
+export interface RecentCves {
+  as_of?: string | null
+  last_7_days: number
+  last_30_days: number
+  matching: number
+  without_product: number
+  items: RecentCve[]
 }
 
 export interface RecheckOutcome {
