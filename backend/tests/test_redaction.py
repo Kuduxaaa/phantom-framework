@@ -272,7 +272,7 @@ def test_intercept_items_findings_and_scans() -> None:
 
     scans = redact_scan(scan)
 
-    assert scans['config']['http']['headers'] == {'Authorization': 'Bearer •••••••• (Bearer, 6 chars)', 'X-Trace': 'keep'}
+    assert scans['config']['http']['headers'] == {'Authorization': 'Bearer •••••••• (Bearer, 6 chars)', 'X-Trace': '•••••••• (header, 4 chars)'}
     assert 't-9' not in json.dumps(scans) and 'pw-1' not in json.dumps(scans)
     assert redact_data({'nested': [{'client_secret': 42}]}) == {'nested': [{'client_secret': '•••••••• (field, 2 chars)'}]}
 

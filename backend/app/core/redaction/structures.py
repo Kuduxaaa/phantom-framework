@@ -225,7 +225,7 @@ def redact_scan(scan: Any) -> Record:
 
     for field in ('config', 'result_summary', 'progress'):
         if record.get(field):
-            record[field] = redact_data(record[field])
+            record[field] = redact_data(record[field], key=field)
 
     record['error_message'] = redact_optional(record.get('error_message'))
 

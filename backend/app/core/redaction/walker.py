@@ -3,14 +3,15 @@ Redact structured data: decoded JSON bodies, finding evidence, scan
 configuration and progress.
 
 Header maps and [name, value] pair lists stored under a key ending in
-`headers` are masked like headers. Values under a sensitive key are
+`headers` are masked like headers; those a scan is configured to send are
+masked whatever they are called. Values under a sensitive key are
 masked whatever their type, nested values included. Every other string is
 scanned like text.
 """
 
 from typing import Any
 
-from app.core.redaction.patterns import is_sensitive_key
+from app.core.redaction.patterns import is_sensitive_header, is_sensitive_key
 from app.core.redaction.text import placeholder, redact_header, redact_headers, redact_text
 
 
@@ -51,6 +52,27 @@ def redact_headers_value(value: Any) -> Any:
     return None
 
 
+def hide_configured_headers(config: Any, shown: Any) -> None:
+    """
+    Mask the extra headers in a redacted scan configuration whose name
+    says nothing: what a user adds to every request is often a key.
+
+    Args:
+        config: The configuration as stored.
+        shown: Its redacted copy, changed in place.
+    """
+
+    http = config.get('http')
+    headers = http.get('headers') if isinstance(http, dict) else None
+
+    if not isinstance(headers, dict):
+        return
+
+    for name, value in headers.items():
+        if isinstance(value, str) and value and not is_sensitive_header(str(name)):
+            shown['http']['headers'][name] = placeholder(value, 'header')
+
+
 def redact_data(value: Any, sensitive: bool = False, key: str = '') -> Any:
     """
     Redact decoded JSON-compatible data.
@@ -71,10 +93,15 @@ def redact_data(value: Any, sensitive: bool = False, key: str = '') -> Any:
             return headers
 
     if isinstance(value, dict):
-        return {
+        shown = {
             name: redact_data(item, sensitive or is_sensitive_key(str(name)), str(name))
             for name, item in value.items()
         }
+
+        if key == 'config' and not sensitive:
+            hide_configured_headers(value, shown)
+
+        return shown
 
     if isinstance(value, list):
         return [redact_data(item, sensitive, key) for item in value]
