@@ -277,7 +277,7 @@ def test_a_run_signs_in_and_sends_its_headers_without_telling_their_values(clien
 
     slow_server.RequestHandlerClass = Recording
     defaults = client.get('/api/v1/scan-defaults').json()
-    client.put('/api/v1/scan-defaults', json={**defaults, 'engines': ['crawler', 'headers']})
+    client.put('/api/v1/scan-defaults', json={**defaults, 'engines': ['crawler', 'headers'], 'access': {'enabled': False}})
     account = client.post('/api/v1/session-profiles', json={'name': 'bee', 'cookies': [{'name': 'sid', 'value': 'account-c00kie', 'domain': '127.0.0.1', 'path': '/', 'host_only': True}]}).json()['id']
 
     subscription = client.app.state.container.bus.subscribe()
