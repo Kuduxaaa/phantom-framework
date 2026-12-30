@@ -8,6 +8,7 @@ import type { Plugin, PluginCatalog, PluginContribution, PluginKind, PluginPermi
 import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecret } from './webhookTypes'
 import type { ExecutiveSummary } from './executiveTypes'
 import type { FindingTicket, TicketDraft, Tracker, TrackerInput } from './trackerTypes'
+import type { Integration, IntegrationKind, IntegrationPlace, IntegrationQuestion, IntegrationSetup, IntegrationTest, IntegrationUpdate, LinearConnect, LinearIssueCreate, LinearIssueDraft, SlackConnect } from './integrationTypes'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
 import { API_BASE, fetchBlob, http } from './http'
@@ -885,4 +886,18 @@ export const trackersApi = {
   draft: (findingId: number, trackerId: number) => http.get<TicketDraft>(`/findings/${findingId}/tickets/draft`, { tracker_id: trackerId }),
   createTicket: (findingId: number, draft: TicketDraft) => http.post<FindingTicket>(`/findings/${findingId}/tickets`, draft),
   sync: (findingId: number, ticketId: number) => http.post<FindingTicket>(`/findings/${findingId}/tickets/${ticketId}/sync`),
+}
+
+export const integrationsApi = {
+  list: () => http.get<Integration[]>('/integrations'),
+  connectSlack: (input: SlackConnect) => http.put<Integration>('/integrations/slack', input),
+  connectLinear: (input: LinearConnect) => http.put<Integration>('/integrations/linear', input),
+  update: (kind: IntegrationKind, input: IntegrationUpdate) => http.patch<Integration>(`/integrations/${kind}`, input),
+  disconnect: (kind: IntegrationKind) => http.delete(`/integrations/${kind}`),
+  test: (kind: IntegrationKind) => http.post<IntegrationTest>(`/integrations/${kind}/test`),
+  setup: (kind: IntegrationKind) => http.get<IntegrationSetup>(`/integrations/${kind}/setup`),
+  places: (kind: IntegrationKind) => http.get<IntegrationPlace[]>(`/integrations/${kind}/places`),
+  questions: (kind: IntegrationKind, limit = 30) => http.get<IntegrationQuestion[]>(`/integrations/${kind}/questions`, { limit }),
+  draftIssue: (findingId: number, teamId: string) => http.get<LinearIssueDraft>('/integrations/linear/issues/draft', { finding_id: findingId, team_id: teamId }),
+  createIssue: (input: LinearIssueCreate) => http.post<FindingTicket>('/integrations/linear/issues', input),
 }

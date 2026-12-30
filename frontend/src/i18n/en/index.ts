@@ -13,6 +13,7 @@ import common from './common'
 import connections from './connections'
 import coverage from './coverage'
 import findings from './findings'
+import integrations from './integrations'
 import menus from './menus'
 import palette from './palette'
 import scans from './scans'
@@ -32,6 +33,7 @@ const en = {
   connections,
   coverage,
   findings,
+  integrations,
   menus,
   palette,
   scans,
