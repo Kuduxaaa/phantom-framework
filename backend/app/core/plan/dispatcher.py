@@ -20,6 +20,7 @@ executor, while the real executor stays the caller's.
 
 import asyncio
 
+from concurrent.futures import Executor as WorkerPool
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Dict, List, Optional, Tuple
 
@@ -87,6 +88,46 @@ def threaded(execute: Executor) -> AsyncExecutor:
 
     async def run(objective: Objective, inputs: Dict[str, str]) -> StepResult:
         return await asyncio.to_thread(execute, objective, inputs)
+
+    return run
+
+
+def pooled(execute: Executor, pool: WorkerPool) -> AsyncExecutor:
+    """
+    Run a synchronous executor in a caller-supplied worker pool, so
+    `drive_async` gives CPU-bound work real parallelism across cores.
+
+    `threaded` overlaps I/O-bound work — a scanner waiting on the network, an
+    agent waiting on a model — but work that is genuinely CPU-bound (diffing
+    and sequence-matching large response bodies, parsing big documents, running
+    signatures over a corpus) does not overlap in threads under the GIL. Handed
+    a process pool, this wrapper offloads each objective to a separate process,
+    so such work runs on several cores at once, up to `max_active`.
+
+    Because the work crosses a process boundary, both ``execute`` and its
+    arguments must be picklable: pass a module-level executor function (not a
+    closure or a lambda), and keep the captured inputs to plain data. The probes
+    in `app.core.plan.executors` return closures, so they run in `threaded` or a
+    thread pool, not in a process pool. The
+    pool's lifecycle is the caller's — create it once (`ProcessPoolExecutor`),
+    reuse it across the run, and shut it down afterwards. Any pool satisfying
+    the `concurrent.futures.Executor` interface works; a `ThreadPoolExecutor`
+    gives the same contract without separate processes, for I/O-bound work that
+    prefers an explicit bounded pool over `threaded`'s default.
+
+    Args:
+        execute: The synchronous executor to offload — a picklable, module-level
+            callable with the `Executor` signature.
+        pool: The caller-owned worker pool to run it in (a
+            `concurrent.futures.ProcessPoolExecutor` for CPU-bound work).
+
+    Returns:
+        An async executor for `drive_async` that runs ``execute`` in ``pool``.
+    """
+
+    async def run(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(pool, execute, objective, inputs)
 
     return run
 
@@ -202,11 +243,9 @@ def drive(
             objective.status = Status.ACTIVE
 
             try:
-                result = execute(objective, resolved_inputs(plan, objective))
-            except Exception as error:  # noqa: BLE001 — a bad executor blocks its objective, not the run
+                _apply(plan, objective, execute(objective, resolved_inputs(plan, objective)))
+            except Exception as error:  # noqa: BLE001 — a bad executor or result blocks its objective, not the run
                 _block(objective, error)
-            else:
-                _apply(plan, objective, result)
 
             dispatched.append(key)
 
@@ -233,7 +272,8 @@ async def drive_async(
     it against the ceiling), and its result is folded in when it finishes,
     which may unblock further objectives for the freed slot. The gate is
     re-checked before launching each objective; when it halts, no new work is
-    launched and the loop waits for what is already in flight to settle.
+    launched and the loop waits for what is already in flight to settle. A
+    drive that is itself cancelled cancels what is in flight and waits for it.
 
     Args:
         plan: The plan to drive; it is advanced in place.
@@ -254,32 +294,45 @@ async def drive_async(
     def gate_open() -> bool:
         return not (stopped is not None and stopped())
 
-    while True:
-        rounds += 1
+    try:
+        while True:
+            rounds += 1
 
-        if gate_open():
-            # Fill every free slot with ready, not-yet-running objectives.
-            for key in capacity(plan, max_active=max_active).dispatchable:
-                objective = index[key]
-                objective.status = Status.ACTIVE
-                task = asyncio.ensure_future(execute(objective, resolved_inputs(plan, objective)))
-                in_flight[task] = key
-                dispatched.append(key)
-        else:
-            was_stopped = True
+            if gate_open():
+                # Fill every free slot with ready, not-yet-running objectives.
+                for key in capacity(plan, max_active=max_active).dispatchable:
+                    if not gate_open():
+                        was_stopped = True
+                        break
 
-        if not in_flight:
-            break
-
-        done, _pending = await asyncio.wait(in_flight, return_when=asyncio.FIRST_COMPLETED)
-
-        for task in done:
-            objective = index[in_flight.pop(task)]
-            error = task.exception()
-
-            if error is not None:
-                _block(objective, error)
+                    objective = index[key]
+                    objective.status = Status.ACTIVE
+                    task = asyncio.ensure_future(execute(objective, resolved_inputs(plan, objective)))
+                    in_flight[task] = key
+                    dispatched.append(key)
             else:
-                _apply(plan, objective, task.result())
+                was_stopped = True
+
+            if not in_flight:
+                break
+
+            done, _pending = await asyncio.wait(in_flight, return_when=asyncio.FIRST_COMPLETED)
+
+            for task in done:
+                objective = index[in_flight.pop(task)]
+
+                try:
+                    _apply(plan, objective, task.result())
+                except asyncio.CancelledError:
+                    _block(objective, RuntimeError('it was cancelled'))
+                except Exception as error:  # noqa: BLE001 — a bad executor or result blocks its objective, not the run
+                    _block(objective, error)
+    finally:
+        for task, key in in_flight.items():
+            task.cancel()
+            _block(index[key], RuntimeError('the run was cancelled'))
+
+        if in_flight:
+            await asyncio.gather(*in_flight, return_exceptions=True)
 
     return DriveResult(ticks=rounds, dispatched=dispatched, stopped=was_stopped, progress=assess(plan))

@@ -20,7 +20,7 @@ from app.core.plan.graph import (
     Plan,
     Status,
     ordered_frontier,
-    prereq_reason,
+    prereq_reader,
 )
 from app.core.plan.paths import SEVERITY_ORDER, attack_paths, composite_severity
 
@@ -126,11 +126,14 @@ def assess(plan: Plan) -> Progress:
     blockers: List[Blocker] = []
 
     if not done:
+        waiting = set(ready)
+        waits_on = prereq_reader(plan)
+
         for objective in plan.objectives:
-            if objective.status not in OPEN or objective.id in ready:
+            if objective.status not in OPEN or objective.id in waiting:
                 continue
 
-            reason = prereq_reason(plan, objective)
+            reason = waits_on(objective)
 
             if reason is None:
                 # An objective the dispatcher blocked (no input, or an executor

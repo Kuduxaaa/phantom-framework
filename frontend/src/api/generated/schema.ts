@@ -3188,6 +3188,8 @@ export interface PlanRead {
   goal?: string | null
   status: string
   revision: number
+  created_at?: string | null
+  updated_at?: string | null
   objectives?: ObjectiveRead[]
   facts?: FactRead[]
   ready?: string[]

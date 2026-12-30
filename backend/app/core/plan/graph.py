@@ -274,10 +274,11 @@ def _prereqs_met(objective: Objective, completed: Callable[[str], bool], facts: 
     return None
 
 
-def prereq_reason(plan: Plan, objective: Objective) -> Optional[str]:
+def prereq_reader(plan: Plan) -> Callable[[Objective], Optional[str]]:
     """
-    Why an objective's prerequisites are not met, or None when they are,
-    ignoring the objective's own status and whether it is a leaf.
+    `prereq_reason` for many objectives of one plan: what holds is worked out
+    once, not again for every objective. It describes the plan as it stands
+    now, so read it before the plan changes.
     """
 
     index = by_id(plan.objectives)
@@ -285,7 +286,18 @@ def prereq_reason(plan: Plan, objective: Objective) -> Optional[str]:
     def completed(ref: str) -> bool:
         return ref in index and index[ref].status == Status.COMPLETED
 
-    return _prereqs_met(objective, completed, _satisfied_facts(plan, completed))
+    facts = _satisfied_facts(plan, completed)
+
+    return lambda objective: _prereqs_met(objective, completed, facts)
+
+
+def prereq_reason(plan: Plan, objective: Objective) -> Optional[str]:
+    """
+    Why an objective's prerequisites are not met, or None when they are,
+    ignoring the objective's own status and whether it is a leaf.
+    """
+
+    return prereq_reader(plan)(objective)
 
 
 def unmet(plan: Plan, objective: Objective) -> Optional[str]:
@@ -320,7 +332,14 @@ def ready_frontier(plan: Plan) -> List[str]:
     order they were given.
     """
 
-    return [objective.id for objective in plan.objectives if unmet(plan, objective) is None]
+    parents = _parents(plan.objectives)
+    reason = prereq_reader(plan)
+
+    return [
+        objective.id
+        for objective in plan.objectives
+        if objective.status == Status.PENDING and objective.id not in parents and reason(objective) is None
+    ]
 
 
 def ordered_frontier(plan: Plan) -> List[str]:
