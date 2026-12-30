@@ -1,6 +1,6 @@
 """
-A setting saved for the first time by two pieces of work at once, as two
-recon runs do with the daily count of a public record service.
+Settings written by several pieces of work at once, as recon runs do with
+the daily count of a public record service.
 """
 
 import asyncio
@@ -42,3 +42,27 @@ def test_two_first_saves_at_once_both_succeed(client: TestClient, monkeypatch) -
     client.portal.call(both)
 
     assert client.portal.call(read) in (1, 2)
+
+
+def test_lookups_at_once_are_all_counted_and_stop_at_the_limit(client: TestClient) -> None:
+    container = client.app.state.container
+
+    async def count(name: str) -> bool:
+        async with container.session_factory() as session:
+            added = await AppSettingRepository(session).count_up('race.used.', name, 5)
+            await session.commit()
+
+            return added
+
+    async def many() -> list:
+        return await asyncio.gather(*(count('monday') for _ in range(8)))
+
+    async def used(name: str) -> int:
+        async with container.session_factory() as session:
+            return await SettingService(session, container.bus).get(f'race.used.{name}')
+
+    assert client.portal.call(many).count(True) == 5
+    assert client.portal.call(used, 'monday') == 5
+
+    assert client.portal.call(count, 'tuesday')
+    assert (client.portal.call(used, 'monday'), client.portal.call(used, 'tuesday')) == (None, 1)

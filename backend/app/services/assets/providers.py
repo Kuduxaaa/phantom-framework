@@ -23,6 +23,7 @@ from app.core.assets.structure import with_parents
 from app.core.assets.types import ReviewState, SourceKind
 from app.core.config_key import config_fernet
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
+from app.repositories.app_setting import AppSettingRepository
 from app.schemas.assets.providers import ProviderLookup, ProviderRead
 from app.services.assets.access import AssetAccess, current_actor
 from app.services.assets.inventory_service import user_only
@@ -32,6 +33,8 @@ from app.services.setting_service import SettingService
 
 
 KEY = 'providers.state'
+
+COUNTS = 'providers.used.'
 
 TIMEOUT = 30.0
 
@@ -65,9 +68,22 @@ class ProviderService(AssetAccess):
 
         return PROVIDERS[name]
 
-    @staticmethod
-    def used_today(entry: Dict[str, Any]) -> int:
-        return int(entry.get('used', 0)) if entry.get('day') == date.today().isoformat() else 0
+    async def used_today(self, name: str) -> int:
+        return int(await SettingService(self.session, self.bus).get(f'{COUNTS}{name}.{date.today().isoformat()}', 0))
+
+    async def spend(self, provider: Provider) -> None:
+        """
+        Count one lookup against today's quota.
+
+        Raises:
+            ConflictError: The quota is spent.
+        """
+
+        counted = await AppSettingRepository(self.session).count_up(f'{COUNTS}{provider.name}.', date.today().isoformat(), provider.daily_limit)
+        await self.commit()
+
+        if not counted:
+            raise ConflictError(f'The daily quota of {provider.daily_limit} {provider.title} lookups is spent', details={'provider': provider.name, 'limit': provider.daily_limit})
 
     async def list(self) -> List[ProviderRead]:
         state = await self.state()
@@ -76,7 +92,7 @@ class ProviderService(AssetAccess):
             ProviderRead(
                 name=provider.name, title=provider.title, needs_key=provider.needs_key,
                 configured=not provider.needs_key or bool((state.get(provider.name) or {}).get('key')),
-                used_today=self.used_today(state.get(provider.name) or {}), daily_limit=provider.daily_limit,
+                used_today=await self.used_today(provider.name), daily_limit=provider.daily_limit,
             )
             for provider in PROVIDERS.values()
         ]
@@ -134,24 +150,17 @@ class ProviderService(AssetAccess):
         if not workspace.scope.allows(domain):
             raise InvalidValueError(f'{domain} is not in this workspace\'s scope; providers are asked only about in-scope names', details={'domain': domain})
 
-        state = await self.state()
-        entry = dict(state.get(provider.name) or {})
-        used = self.used_today(entry)
-
-        if used >= provider.daily_limit:
-            raise ConflictError(f'The daily quota of {provider.daily_limit} {provider.title} lookups is spent', details={'provider': provider.name, 'limit': provider.daily_limit})
-
         key = None
 
         if provider.needs_key:
+            entry = (await self.state()).get(provider.name) or {}
+
             if not entry.get('key'):
                 raise InvalidValueError(f'Add your {provider.title} key first', details={'provider': provider.name})
 
             key = self.fernet().decrypt(entry['key'].encode()).decode()
 
-        entry.update({'day': date.today().isoformat(), 'used': used + 1})
-        state[provider.name] = entry
-        await self.save(state)
+        await self.spend(provider)
 
         try:
             return provider.names(domain, await self.fetch(provider, domain, key))
@@ -175,7 +184,7 @@ class ProviderService(AssetAccess):
         workspace = await self.workspace()
         domain = payload.domain.strip().lower().lstrip('*.').rstrip('.')
         names = await self.names(payload)
-        used = self.used_today(dict((await self.state()).get(provider.name) or {}))
+        used = await self.used_today(provider.name)
 
         now = datetime.now(timezone.utc)
         source = Source(SourceKind.PROVIDER, f'{provider.name}:{domain}:{now.date().isoformat()}', None, now)
