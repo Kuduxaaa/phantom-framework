@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
- * The tickets made from a finding, each a link to its issue with whether
- * it is open, and, while Linear is connected, Create Linear issue: pick
- * one of the allowed teams, review the masked draft (title, description,
- * priority), and only then send it. The created issue joins the list.
+ * The tickets made from a finding, whatever tracker they are in: each a
+ * link to its issue, with whether it is open only where Phantom reads
+ * the state back. While Linear is connected, Create Linear issue: pick
+ * one of the allowed teams (the default first), review the masked draft
+ * (title, description, priority), and only then send it. The created
+ * issue joins the list.
  * Nothing shows for a finding without tickets while Linear is not
  * connected.
  */
@@ -22,7 +24,8 @@ import { t } from '@/i18n'
 import { useIntegrationsStore } from '@/stores/integrations'
 import { useUiStore } from '@/stores/ui'
 import { LINEAR_PRIORITIES } from '@/utils/integrations'
-import { TRACKER_NAMES } from '@/utils/trackers'
+import { enumLabel } from '@/utils/menus/finding'
+import { TRACKER_NAMES, syncs } from '@/utils/trackers'
 
 interface Props {
   findingId: number
@@ -48,6 +51,12 @@ const busy = ref<boolean>(false)
 const linear = computed<boolean>(() => integrations.linear?.connected === true)
 const teams = computed<SelectOption[]>(() => (integrations.linear?.places ?? []).map((place) => ({ value: place.id, label: place.name })))
 const priorities = computed<SelectOption[]>(() => LINEAR_PRIORITIES.map((value) => ({ value: String(value), label: t(`integrations.tickets.p${value}`) })))
+const priorityHint = computed<string>(() => {
+  const map = Object.entries(integrations.setups.linear?.priorities ?? {})
+
+  return map.length ? t('integrations.tickets.priorityHint', { map: map.map(([severity, value]) => `${enumLabel(severity)}: ${t(`integrations.tickets.p${value as 0 | 1 | 2 | 3 | 4}`)}`).join(', ') }) : ''
+})
+
 const visible = computed<boolean>(() => tickets.value.length > 0 || linear.value || failure.value !== null)
 
 /**
@@ -97,9 +106,20 @@ async function prepare(): Promise<void> {
   }
 }
 
+/**
+ * Whether the ticket's state is read back: the trackers that sync, and
+ * Linear while it is connected.
+ */
+function tracked(ticket: FindingTicket): boolean {
+  return syncs(ticket.tracker_kind) || (ticket.tracker_kind === 'linear' && linear.value)
+}
+
 function start(): void {
+  const preferred = integrations.linear?.default_place_id
+
   creating.value = true
-  team.value = teams.value[0]?.value ?? ''
+  team.value = teams.value.find((item) => item.value === preferred)?.value ?? teams.value[0]?.value ?? ''
+  void integrations.setupOf('linear')
 
   if (team.value) {
     void prepare()
@@ -161,7 +181,7 @@ watch(() => props.findingId, () => {
       <li v-for="ticket in tickets" :key="ticket.id">
         <span class="p-finding-tickets__kind">{{ TRACKER_NAMES[ticket.tracker_kind] }}</span>
         <a :href="ticket.url" target="_blank" rel="noopener noreferrer" :title="t('integrations.tickets.openIn', { key: ticket.key, service: TRACKER_NAMES[ticket.tracker_kind] })">{{ ticket.key }} <PIcon name="external" :size="11" /></a>
-        <span class="p-finding-tickets__state" :class="{ 'is-closed': ticket.closed }">{{ ticket.closed ? t('integrations.tickets.closed') : t('integrations.tickets.open') }}</span>
+        <span v-if="tracked(ticket)" class="p-finding-tickets__state" :class="{ 'is-closed': ticket.closed }">{{ ticket.closed ? t('integrations.tickets.closed') : t('integrations.tickets.open') }}</span>
       </li>
     </ul>
 
@@ -198,7 +218,7 @@ watch(() => props.findingId, () => {
           <PFormField :label="t('integrations.tickets.description')">
             <PTextarea v-model="description" :rows="10" mono :disabled="busy" />
           </PFormField>
-          <PFormField :label="t('integrations.tickets.priority')" :hint="t('integrations.tickets.priorityHint')">
+          <PFormField :label="t('integrations.tickets.priority')" :hint="priorityHint || undefined">
             <PSelect v-model="priority" :options="priorities" size="sm" :disabled="busy" />
           </PFormField>
         </template>
