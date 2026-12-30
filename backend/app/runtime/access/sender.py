@@ -12,7 +12,7 @@ as the raw answer the check compares.
 """
 
 
-from typing import List, Optional, Tuple
+from typing import Iterable, List, Optional, Tuple
 from urllib.parse import urlsplit
 
 from app.core.pacing import Pace
@@ -20,6 +20,7 @@ from app.core.access.content import Answer
 from app.core.access.credentials import sendable, without_credentials
 from app.core.access.selection import SIGNED_OUT_LABEL
 from app.core.exceptions import EngagementRefusedError, PermissionDeniedError, ScopeViolationError
+from app.core.redaction import is_sensitive_header
 from app.runtime.safety import EngagementHaltedError
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.models import ProxyFlow
@@ -28,6 +29,11 @@ from app.runtime.intruder.checks import normalized
 from app.schemas.proxy import ReplayRequest
 from app.services.proxy_service import ProxyService
 
+
+LOGIN_HEADERS = frozenset({'authorization', 'proxy-authorization', 'cookie'})
+"""
+Headers that are always somebody's login, whatever a scan is told to send.
+"""
 
 SENT_LABEL = {'signed_out': SIGNED_OUT_LABEL}
 
@@ -44,9 +50,11 @@ class Sender:
 
     Attributes:
         api_prefix: REST prefix, for the agent control-plane guard.
+        gateway: Lower-case names of headers the scan adds to every
+            request that look like a login without being one for certain.
     """
 
-    def __init__(self, session_factory, bus, safety, engagement, api_prefix: str, agent: bool, extra_headers: List[str], pace: Optional[Pace] = None):
+    def __init__(self, session_factory, bus, safety, engagement, api_prefix: str, agent: bool, extra_headers: List[str], pace: Optional[Pace] = None, gateway: Iterable[str] = ()):
         self._session_factory = session_factory
         self._bus = bus
         self._safety = safety
@@ -55,22 +63,25 @@ class Sender:
         self._agent = agent
         self._pace = pace
         self._extra = [name.lower() for name in extra_headers]
+        self.gateway = frozenset(name.lower() for name in gateway if is_sensitive_header(name)) - LOGIN_HEADERS - frozenset(self._extra)
 
-    def request_for(self, flow: ProxyFlow, label: str, values: Optional[ProfileValues]) -> Tuple[str, str, List[Tuple[str, str]], Optional[str]]:
+    def request_for(self, flow: ProxyFlow, label: str, values: Optional[ProfileValues], through: bool = False) -> Tuple[str, str, List[Tuple[str, str]], Optional[str]]:
         """
         The method, url, headers and body to send a captured request as
         one account: its sign-in taken out and the account's put in.
+        `through` leaves the gateway's headers in.
         """
 
         headers = sendable([tuple(pair) for pair in flow.request_headers or []])
-        headers = without_credentials(headers, self._extra)
+        passing = [pair for pair in headers if through and pair[0].lower() in self.gateway]
+        headers = without_credentials(headers, self._extra) + passing
         path = urlsplit(flow.url).path or '/'
         headers = apply_profile(headers, flow.host, path, values)
         body = flow.request_body
 
         return flow.method, flow.url, headers, body.decode('utf-8', 'replace') if body else None
 
-    async def send(self, flow: ProxyFlow, label: str, values: Optional[ProfileValues]) -> Tuple[Optional[int], Answer]:
+    async def send(self, flow: ProxyFlow, label: str, values: Optional[ProfileValues], through: bool = False) -> Tuple[Optional[int], Answer]:
         """
         Send a captured request as one account.
 
@@ -82,7 +93,7 @@ class Sender:
             Halted: The emergency stop or the engagement rules ended it.
         """
 
-        method, url, headers, body = self.request_for(flow, label, values)
+        method, url, headers, body = self.request_for(flow, label, values, through)
 
         if self._agent:
             try:

@@ -9,11 +9,14 @@ from types import SimpleNamespace
 
 import pytest
 
+from aiohttp import web
 from fastapi.testclient import TestClient
 
 from app.models import FlowSource
 from app.services.access.service import AccessService, cover_flows
-from tests.access_support import access_url, capture, make_account, practice_app
+from tests.access_support import INVOICES, access_url, account_of, capture, make_account, practice_app
+from tests.provider_support import wait_for
+from tests.scan_lab import Lab, serving
 
 
 def _flow(id, scheme, port, path, authed=True, method='GET', host='127.0.0.1', status=200, source=FlowSource.PROXY, label=None):
@@ -237,3 +240,96 @@ def test_a_sweep_does_not_bring_back_a_dismissed_weakness(client, workspace, app
 
     assert again['finding_ids'] == []
     assert [row['id'] for row in scan_findings(client)] == first
+
+
+GATE = 'gate-7f3a91c2'
+
+
+def gated(name: str):
+    """
+    A shop behind a gateway: nothing is answered without the gateway's
+    header, and behind it any signed-in account reads any invoice.
+    """
+
+    def answer(lab: Lab, request: web.Request) -> web.Response:
+        account = account_of(request)
+        lab.requests.append((request.path, request.headers.get(name), account['name'] if account else None))
+
+        if request.headers.get(name) != GATE:
+            return web.json_response({'error': 'gateway'}, status=403)
+
+        if account is None:
+            return web.json_response({'error': 'login required'}, status=401)
+
+        return web.json_response(INVOICES['1']) if request.path == '/api/invoices/1' else web.json_response({'error': 'not found'}, status=404)
+
+    return answer
+
+
+def scan_with(client: TestClient, lab: Lab, name: str) -> list:
+    """
+    Scan the invoice as Alice with one extra header, Bob saved beside her.
+
+    Returns:
+        The access findings of the scan.
+    """
+
+    alice = make_account(client, 'Alice', 'alice-token', 'customer')
+    make_account(client, 'Bob', 'bob-token', 'customer')
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+
+    started = client.post('/api/v1/scans', json={
+        'target_id': target['id'],
+        'url':       f'{lab.url}/api/invoices/1',
+        'config':    {
+            'engines': ['crawler'],
+            'crawl':   {'depth': 0, 'max_pages': 1, 'browser': False, 'api_metadata': False},
+            'http':    {'headers': {name: GATE}, 'session_profile_id': alice},
+        },
+    })
+
+    assert started.status_code == 202, started.text
+
+    address = f'/api/v1/scans/{started.json()["id"]}'
+    scan = wait_for(lambda: next((row for row in [client.get(address).json()] if row['status'] in ('completed', 'failed')), None), 60)
+
+    assert scan['status'] == 'completed'
+    assert scan['result_summary']['access']['status'] == 'ran'
+
+    return scan_findings(client)
+
+
+@pytest.mark.parametrize('name', ['X-Team-Key', 'X-Gateway-Token'])
+def test_a_scan_behind_a_gateway_still_compares_the_accounts(client, workspace, name) -> None:
+    """
+    The site answers only requests that carry the scan's own extra header,
+    whether or not its name looks like a login.
+    """
+
+    with serving(Lab(mode='gated'), gated(name)) as lab:
+        findings = scan_with(client, lab, name)
+
+    assert ('/api/invoices/1', GATE, 'Bob Carter') in lab.requests
+    assert ['Bob' in row['title'] for row in findings] == [True]
+
+
+def test_an_extra_header_that_is_a_login_is_never_sent_as_somebody_else(client, workspace) -> None:
+    """
+    The header alone opens the invoice, so Bob would seem to read it.
+    """
+
+    def answer(lab: Lab, request: web.Request) -> web.Response:
+        account = account_of(request)
+        lab.requests.append((request.headers.get('X-Auth-Token'), account['name'] if account else None))
+
+        if request.headers.get('X-Auth-Token') != GATE:
+            return web.json_response({'error': 'login required'}, status=401)
+
+        return web.json_response(INVOICES['1'])
+
+    with serving(Lab(mode='login'), answer) as lab:
+        findings = scan_with(client, lab, 'X-Auth-Token')
+
+    assert (None, 'Bob Carter') in lab.requests
+    assert (GATE, 'Bob Carter') not in lab.requests
+    assert findings == []

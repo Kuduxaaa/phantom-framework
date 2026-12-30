@@ -12,7 +12,7 @@ and read it, but cannot include unsafe methods without the active-testing
 approval the user already uses, and never creates or changes accounts.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 from urllib.parse import urlsplit
 
 from sqlalchemy import select, update
@@ -305,7 +305,7 @@ class AccessService(BaseService):
 
         return await self.get(check.id)
 
-    async def sweep(self, hosts: Optional[set] = None, agent: bool = False, scan_id: Optional[int] = None, pace: Optional[Pace] = None) -> Optional[Dict[str, Any]]:
+    async def sweep(self, hosts: Optional[set] = None, agent: bool = False, scan_id: Optional[int] = None, pace: Optional[Pace] = None, gateway: Iterable[str] = ()) -> Optional[Dict[str, Any]]:
         """
         Run an authorization sweep as part of a scan: replay the workspace's
         in-scope captured requests across every saved account and record a
@@ -326,6 +326,7 @@ class AccessService(BaseService):
             agent: Whether an agent drives the scan.
             scan_id: The scan to attach recorded findings to, so they show
                 among that scan's findings.
+            gateway: Names of the headers the scan adds to every request.
 
         Returns:
             {'check_id', 'finding_ids', 'error'} for a sweep that ran
@@ -366,7 +367,7 @@ class AccessService(BaseService):
         await self.commit()
         await self.session.refresh(check)
 
-        await self.runtime.run_blocking(check.id, agent, pace)
+        await self.runtime.run_blocking(check.id, agent, pace, gateway)
         await self.session.refresh(check)
         finding_ids = await self._record_alarming(check.id, scan_id)
 
