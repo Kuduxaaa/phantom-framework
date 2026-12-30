@@ -136,9 +136,15 @@ two identities, so an objective that replays a resource as another account
 completes as a proven high IDOR / BOLA finding when that account received the
 owner's own data, and as a clean no-finding when the endpoint is scoped — the
 top paid bug-bounty class, run inside the same gated, chained loop as every
-other objective. The dispatcher driving both real tools end to end is covered
-by `tests/test_plan_executors.py`. Further bindings — recon, the injection
-scanners — follow the same shape.
+other objective. `sqli_error_probe` is the third: it reads the response a
+quote-closing probe drew and asks the real SQL-error oracle
+(`app.core.scanners.sqli.error_engine`) whether a database error surfaced, so
+a body that names MySQL, PostgreSQL or SQLite completes as a proven high
+SQL-injection finding and a clean response as a no-finding. The dispatcher
+driving all three real detectors end to end — through the synchronous loop and
+the concurrent `drive_async` + `threaded` path alike — is covered by
+`tests/test_plan_executors.py`. Further bindings (recon, the other injection
+scanners) follow the same shape.
 
 An LLM agent is itself just an executor that chooses its own tools, and
 `agent_executor` is the seam for it: given an agent loop, it builds an
