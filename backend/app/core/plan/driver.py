@@ -12,15 +12,18 @@ three things the roadmap requires of it, and nothing else:
 
 1. **Stop cancels the running turn.** The emergency stop does not wait an
    in-flight turn out; it cancels it, so a halt reaches the model promptly. A
-   cancelled turn's objective is left blocked, never recorded as tested.
+   cancelled turn's objective is left blocked, never recorded as tested. One
+   that had already finished keeps its result. A run that is itself cancelled
+   ends its turns the same way before it goes.
 2. **The model's word is not evidence.** A turn that claims a finding is not
-   believed on its say-so: the evidence file it names must actually exist, and
+   believed on its say-so: the evidence file it names must be a real file in
+   the evidence directory the caller gives, as must that of every fact, and
    the finding stays *unconfirmed* — blocked, not completed — until an injected
    verifier (Phantom re-running its own detector) confirms it. A turn that
    checked and found nothing (`NO_FINDING`) needs no verification; it completes.
 3. **A budget bounds the run.** A step and/or token budget caps the work; when
-   it is exhausted the loop stops launching and blocks the objectives it did
-   not reach with a budget reason, so the plan reads as stopped-on-budget, not
+   it is exhausted the loop stops launching and blocks every ready objective it
+   did not reach with a budget reason, so the plan reads as stopped-on-budget, not
    falsely done.
 
 Like the dispatcher, this module runs no tools and never widens scope: the
@@ -31,14 +34,15 @@ stand-ins, while the real turn, re-verification and metering stay the caller's.
 
 import asyncio
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Awaitable, Callable, Dict, List, Optional, Set
+from typing import Awaitable, Callable, Dict, List, Optional, Set, Union
 
+from app.core.exceptions import InvalidValueError
 from app.core.plan.budget import capacity
 from app.core.plan.dispatcher import PROVEN_OUTCOMES, StepResult, _apply
 from app.core.plan.executors import AgentBrief
-from app.core.plan.graph import Objective, Plan, Status, resolved_inputs
+from app.core.plan.graph import Objective, Plan, Status, ordered_frontier, resolved_inputs
 from app.core.plan.progress import Progress, assess
 
 
@@ -52,6 +56,8 @@ AgentTurn = Callable[[AgentBrief], Awaitable[Optional[StepResult]]]
 # the turn's result, it re-runs the real detector over the named evidence and
 # returns whether the finding holds. Until it does, the finding is unconfirmed.
 Verify = Callable[[Objective, StepResult], Awaitable[bool]]
+
+STOPPED = 'stopped: emergency stop cancelled the turn'
 
 DEFAULT_POLL = 0.05
 """How often the stop watcher re-reads the gate while turns are in flight, so a
@@ -69,12 +75,20 @@ class Budget:
         max_tokens: The most tokens the run may spend across its turns, or None
             for no token cap. Read through ``spent``.
         spent: Returns the cumulative tokens spent so far — the provider tracks
-            it; the driver only reads it. Required for ``max_tokens`` to bite.
+            it; the driver only reads it. Required with ``max_tokens``.
+
+    Raises:
+        InvalidValueError: A token cap without a way to read what is spent,
+            which would be no cap at all.
     """
 
     max_steps:  Optional[int] = None
     max_tokens: Optional[int] = None
     spent:      Optional[Callable[[], int]] = None
+
+    def __post_init__(self) -> None:
+        if self.max_tokens is not None and self.spent is None:
+            raise InvalidValueError('A token budget needs a way to read the tokens spent', details={'field': 'spent'})
 
     def exhausted(self, steps: int) -> Optional[str]:
         """
@@ -84,7 +98,7 @@ class Budget:
         if self.max_steps is not None and steps >= self.max_steps:
             return f'step budget of {self.max_steps} reached'
 
-        if self.max_tokens is not None and self.spent is not None and self.spent() >= self.max_tokens:
+        if self.max_tokens is not None and self.spent() >= self.max_tokens:
             return f'token budget of {self.max_tokens} reached'
 
         return None
@@ -137,16 +151,36 @@ def _block(objective: Objective, reason: str) -> None:
     objective.evidence_path = None
 
 
+def _kept(path: Optional[str], root: Optional[Path]) -> bool:
+    """
+    Whether evidence is a regular file inside the evidence directory, wherever
+    links lead. Without a directory nothing is.
+    """
+
+    if not path or root is None:
+        return False
+
+    try:
+        found = Path(path).resolve(strict=True)
+
+        return found.is_file() and found.is_relative_to(root.resolve(strict=True))
+
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
 async def _run(
     objective: Objective,
     inputs:    Dict[str, str],
     turn:      AgentTurn,
     verify:    Optional[Verify],
+    root:      Optional[Path],
 ) -> _Resolution:
     """
     Run one objective's turn and decide what it resolved to, applying rule 2:
     a claimed finding is trusted only with a real evidence file that Phantom
-    re-verifies; nothing claimed (a clean no-finding) is taken at its word.
+    re-verifies; nothing claimed (a clean no-finding) is taken at its word, but
+    it carries no facts. A fact whose own evidence is no such file is left out.
     """
 
     brief = AgentBrief(
@@ -162,13 +196,15 @@ async def _run(
         return _Resolution(block=f'agent: made no progress on {objective.id}')
 
     if result.outcome not in PROVEN_OUTCOMES:
-        return _Resolution(apply=result)
+        return _Resolution(apply=replace(result, facts=()))
 
-    if not result.evidence_path or not Path(result.evidence_path).exists():
+    if not _kept(result.evidence_path, root):
         return _Resolution(
-            block       = f'unconfirmed: {objective.id} claimed {result.outcome.value} with no evidence file on disk',
+            block       = f'unconfirmed: {objective.id} claimed {result.outcome.value} with no evidence file in the evidence directory',
             unconfirmed = True,
         )
+
+    result = replace(result, facts=tuple((fact, path) for fact, path in result.facts if _kept(path, root)))
 
     confirmed = bool(await verify(objective, result)) if verify is not None else False
 
@@ -198,6 +234,17 @@ def _resolve(plan: Plan, objective: Objective, resolution: _Resolution, out: Aut
         out.confirmed.append(objective.id)
 
 
+def _fold(plan: Plan, objective: Objective, task: asyncio.Future, out: AutonomousResult) -> None:
+    """Fold one finished turn in; one that broke or was cancelled blocks its objective only."""
+
+    if task.cancelled():
+        _block(objective, 'stopped: the turn was cancelled')
+    elif (error := task.exception()) is not None:
+        _block(objective, f'executor: {error}')
+    else:
+        _resolve(plan, objective, task.result(), out)
+
+
 async def _until_stopped(stopped: Callable[[], bool], poll: float) -> None:
     """Resolve once the emergency stop is pulled, re-reading it every ``poll``."""
 
@@ -209,11 +256,12 @@ async def operate(
     plan:   Plan,
     turn:   AgentTurn,
     *,
-    verify:     Optional[Verify] = None,
-    max_active: int = 1,
-    stopped:    Optional[Callable[[], bool]] = None,
-    budget:     Optional[Budget] = None,
-    poll:       float = DEFAULT_POLL,
+    verify:        Optional[Verify] = None,
+    evidence_root: Optional[Union[str, Path]] = None,
+    max_active:    int = 1,
+    stopped:       Optional[Callable[[], bool]] = None,
+    budget:        Optional[Budget] = None,
+    poll:          float = DEFAULT_POLL,
 ) -> AutonomousResult:
     """
     Drive a plan to completion with a real agent turn, under the three rules.
@@ -232,6 +280,9 @@ async def operate(
         verify: Phantom's independent re-check of a claimed finding. A finding
             is left unconfirmed (blocked) until it returns True; with no
             verifier given, no claimed finding is ever confirmed.
+        evidence_root: The directory evidence is kept in. A claimed finding or
+            fact counts only when its evidence is a regular file in there; with
+            no directory given, none does.
         max_active: The most turns in flight at once.
         stopped: The engagement gate's emergency-stop check. While turns are in
             flight it is also watched every ``poll`` seconds, so a stop cancels
@@ -244,6 +295,7 @@ async def operate(
         whether a stop or a budget ended it — and the finish-gate reading.
     """
 
+    root = Path(evidence_root) if evidence_root is not None else None
     index = {objective.id: objective for objective in plan.objectives}
     out = AutonomousResult()
     steps = 0
@@ -264,7 +316,7 @@ async def operate(
                     objective = index[key]
                     objective.status = Status.ACTIVE
                     steps += 1
-                    task = asyncio.ensure_future(_run(objective, resolved_inputs(plan, objective), turn, verify))
+                    task = asyncio.ensure_future(_run(objective, resolved_inputs(plan, objective), turn, verify, root))
                     in_flight[task] = key
                     out.dispatched.append(key)
 
@@ -274,7 +326,7 @@ async def operate(
 
             if out.stopped:
                 # Rule 1: cancel the turns in flight; a halt does not wait them out.
-                await _cancel(in_flight, index)
+                await _cancel(plan, in_flight, index, out, STOPPED)
                 break
 
             if not in_flight:
@@ -290,24 +342,21 @@ async def operate(
             if watcher is not None and watcher in done:
                 # The stop was pulled while turns were running: cancel them now.
                 out.stopped = True
-                await _cancel(in_flight, index)
+                await _cancel(plan, in_flight, index, out, STOPPED)
                 break
 
             for task in done:
-                objective = index[in_flight.pop(task)]
-                error = task.exception()
-
-                if error is not None:
-                    _block(objective, f'executor: {error}')
-                else:
-                    _resolve(plan, objective, task.result(), out)
+                _fold(plan, index[in_flight.pop(task)], task, out)
 
         if out.budget_exhausted:
             # Rule 3: the ready work the budget stopped us reaching is blocked,
             # with the reason, so the plan does not read as cleanly finished.
-            for key in capacity(plan, max_active=max_active).dispatchable:
+            for key in ordered_frontier(plan):
                 _block(index[key], f'budget: {budget_reason}')
     finally:
+        if in_flight:
+            await _cancel(plan, in_flight, index, out, 'stopped: the run was cancelled')
+
         if watcher is not None and not watcher.done():
             watcher.cancel()
 
@@ -321,17 +370,24 @@ async def operate(
     return out
 
 
-async def _cancel(in_flight: Dict[asyncio.Future, str], index: Dict[str, Objective]) -> None:
+async def _cancel(plan: Plan, in_flight: Dict[asyncio.Future, str], index: Dict[str, Objective], out: AutonomousResult, reason: str) -> None:
     """
-    Cancel every turn in flight and block its objective as stopped — rule 1.
+    End every turn in flight and block its objective — rule 1. A turn that had
+    finished before the stop is folded in like any other.
     """
+
+    finished = {task for task in in_flight if task.done()}
 
     for task in in_flight:
         task.cancel()
 
-    await asyncio.gather(*in_flight, return_exceptions=True)
+    try:
+        await asyncio.gather(*in_flight, return_exceptions=True)
+    finally:
+        for task, objective_id in in_flight.items():
+            if task in finished:
+                _fold(plan, index[objective_id], task, out)
+            else:
+                _block(index[objective_id], reason)
 
-    for objective_id in in_flight.values():
-        _block(index[objective_id], 'stopped: emergency stop cancelled the turn')
-
-    in_flight.clear()
+        in_flight.clear()

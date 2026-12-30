@@ -616,7 +616,7 @@ class PlanDriveRuntime:
         spent = False
 
         try:
-            out = await operate(plan, turn, verify=verify, max_active=run.limits.parallel + elsewhere, stopped=lambda: self.safety.halted, budget=budget)
+            out = await operate(plan, turn, verify=verify, evidence_root=self.evidence_root, max_active=run.limits.parallel + elsewhere, stopped=lambda: self.safety.halted, budget=budget)
             run.ended, spent = 'stopped' if out.stopped else 'done', out.budget_exhausted and not out.stopped
 
         except asyncio.CancelledError:

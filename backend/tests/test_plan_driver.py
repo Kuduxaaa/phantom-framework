@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from app.core.exceptions import InvalidValueError
 from app.core.plan import (
     Budget,
     Objective,
@@ -51,7 +52,7 @@ async def test_a_re_verified_finding_is_confirmed_and_completed(tmp_path) -> Non
     async def verify(objective, result):
         return True
 
-    result = await operate(plan, turn, verify=verify)
+    result = await operate(plan, turn, verify=verify, evidence_root=tmp_path)
 
     done = plan.objectives[0]
     assert done.status is Status.COMPLETED
@@ -76,7 +77,7 @@ async def test_a_finding_the_re_check_rejects_stays_unconfirmed(tmp_path) -> Non
     async def verify(objective, result):
         return False
 
-    result = await operate(plan, turn, verify=verify)
+    result = await operate(plan, turn, verify=verify, evidence_root=tmp_path)
 
     blocked = plan.objectives[0]
     assert blocked.status is Status.BLOCKED
@@ -101,7 +102,7 @@ async def test_a_claimed_finding_with_no_evidence_file_is_rejected(tmp_path) -> 
         checked['verify'] = True
         return True
 
-    result = await operate(plan, turn, verify=verify)
+    result = await operate(plan, turn, verify=verify, evidence_root=tmp_path)
 
     blocked = plan.objectives[0]
     assert blocked.status is Status.BLOCKED
@@ -247,7 +248,7 @@ async def test_the_loop_gates_findings_through_a_real_detector(tmp_path) -> None
         return bool(sqli.error_engine(data['body']))  # Phantom's real oracle re-derives the verdict
 
     plan = Plan([obj('real'), obj('fake')])
-    result = await operate(plan, turn, verify=verify, max_active=2)
+    result = await operate(plan, turn, verify=verify, evidence_root=tmp_path, max_active=2)
 
     by_id = {o.id: o for o in plan.objectives}
     assert by_id['real'].status is Status.COMPLETED and by_id['real'].outcome is Outcome.FINDING
@@ -285,8 +286,128 @@ async def test_a_confirmed_findings_fact_unblocks_and_feeds_the_next_objective(t
     async def verify(objective, result):
         return True
 
-    result = await operate(plan, turn, verify=verify)
+    result = await operate(plan, turn, verify=verify, evidence_root=tmp_path)
 
     assert result.dispatched == ['sqli', 'idor']  # idor only after creds was produced
     assert result.confirmed == ['sqli', 'idor']
     assert all(o.status is Status.COMPLETED for o in plan.objectives)
+
+
+@pytest.mark.asyncio
+async def test_a_run_cancelled_from_outside_ends_its_turns() -> None:
+    # Nobody else holds the turns, so the run may not leave them spending tokens.
+    seen = []
+
+    plan = Plan([obj('a'), obj('b')])
+
+    async def turn(brief):
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            await asyncio.sleep(0)
+            seen.append(brief.objective)
+            raise
+
+    run = asyncio.ensure_future(operate(plan, turn, max_active=2))
+    await asyncio.sleep(0.01)
+    run.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await run
+
+    assert sorted(seen) == ['a', 'b']  # awaited, not only asked
+    assert [o.blocked_reason for o in plan.objectives] == ['stopped: the run was cancelled'] * 2
+
+
+@pytest.mark.asyncio
+async def test_a_turn_cancelled_on_its_own_blocks_only_its_objective() -> None:
+    plan = Plan([obj('a'), obj('b')])
+
+    async def turn(brief):
+        if brief.objective == 'a':
+            raise asyncio.CancelledError
+
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    result = await operate(plan, turn)
+
+    assert (plan.objectives[0].status, plan.objectives[0].blocked_reason) == (Status.BLOCKED, 'stopped: the turn was cancelled')
+    assert plan.objectives[1].status is Status.COMPLETED
+    assert result.stopped is False
+
+
+@pytest.mark.asyncio
+async def test_a_spent_budget_blocks_everything_that_was_ready() -> None:
+    plan = Plan([obj('a'), obj('b'), obj('c'), obj('d'), obj('later', blocked_by=('b',))])
+
+    async def turn(brief):
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    result = await operate(plan, turn, budget=Budget(max_steps=1))
+
+    assert [o.status for o in plan.objectives[1:4]] == [Status.BLOCKED] * 3
+    assert all('step budget' in o.blocked_reason for o in plan.objectives[1:4])
+    assert result.progress.ready == []
+
+
+def test_a_token_budget_that_cannot_be_read_is_refused() -> None:
+    with pytest.raises(InvalidValueError):
+        Budget(max_tokens=100)
+
+
+@pytest.mark.asyncio
+async def test_evidence_must_be_a_file_in_the_evidence_directory(tmp_path) -> None:
+    root = tmp_path / 'evidence'
+    (root / 'folder').mkdir(parents=True)
+    good, outside = root / 'good.json', tmp_path / 'outside.json'
+    good.write_text('{}')
+    outside.write_text('{}')
+
+    claims = {'folder': root / 'folder', 'outside': outside, 'dotted': root / '..' / 'outside.json', 'good': good}
+
+    try:
+        (root / 'link.json').symlink_to(outside)
+        claims['link'] = root / 'link.json'
+    except OSError:
+        pass  # Windows may not let this user create links
+
+    plan = Plan([obj(name, produces=(f'{name}-kept', f'{name}-made-up')) for name in claims] + [obj('clean', produces=('clean-kept',))])
+
+    async def turn(brief):
+        if brief.objective == 'clean':
+            return StepResult(outcome=Outcome.NO_FINDING, facts=(('clean-kept', str(good)),))
+
+        return StepResult(Outcome.FINDING, str(claims[brief.objective]), 'high', ((f'{brief.objective}-kept', str(good)), (f'{brief.objective}-made-up', str(outside))))
+
+    async def verify(objective, result):
+        return True
+
+    result = await operate(plan, turn, verify=verify, evidence_root=root)
+
+    assert result.confirmed == ['good']
+    assert sorted(result.unconfirmed) == sorted(set(claims) - {'good'})
+    assert [fact.id for fact in plan.facts] == ['good-kept']
+
+
+@pytest.mark.asyncio
+async def test_a_turn_finished_when_the_stop_comes_keeps_its_result() -> None:
+    gate = {'stop': False}
+
+    plan = Plan([obj('quick'), obj('slow')])
+
+    async def turn(brief):
+        if brief.objective == 'slow':
+            await asyncio.sleep(5)
+
+        gate['stop'] = True
+
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    def stopped() -> bool:
+        return gate['stop']
+
+    result = await operate(plan, turn, stopped=stopped, max_active=2, poll=0)
+
+    assert result.stopped is True
+    assert plan.objectives[0].outcome is Outcome.NO_FINDING
+    assert plan.objectives[1].blocked_reason.startswith('stopped:')
