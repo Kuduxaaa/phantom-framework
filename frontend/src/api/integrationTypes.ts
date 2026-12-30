@@ -8,7 +8,7 @@
 import type { IntegrationRead, IntegrationQuestionRead } from './generated/schema'
 
 export type {
-  IntegrationPlace, IntegrationQuestionRead as IntegrationQuestion, IntegrationRead as Integration, IntegrationTest, IntegrationUpdate,
+  IntegrationPlace, IntegrationQuestionRead as IntegrationQuestion, IntegrationRead as Integration, IntegrationSetup, IntegrationTest, IntegrationUpdate,
   LinearConnect, LinearIssueCreate, LinearIssueDraft, SlackConnect,
 } from './generated/schema'
 
@@ -17,3 +17,5 @@ export type IntegrationKind = IntegrationRead['kind']
 export type IntegrationState = IntegrationRead['state']
 
 export type QuestionState = IntegrationQuestionRead['state']
+
+export type IntegrationErrorCode = NonNullable<IntegrationRead['error_code']>

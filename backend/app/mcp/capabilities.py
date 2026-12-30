@@ -1159,7 +1159,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         gui    = (
             'integrationsApi.list', 'integrationsApi.connectSlack', 'integrationsApi.connectLinear', 'integrationsApi.update',
             'integrationsApi.disconnect', 'integrationsApi.test', 'integrationsApi.places', 'integrationsApi.questions',
-            'integrationsApi.draftIssue', 'integrationsApi.createIssue',
+            'integrationsApi.draftIssue', 'integrationsApi.createIssue', 'integrationsApi.setup',
         ),
         tests  = ('test_integrations.py',),
         policy = 'User only; off until connected and channels or teams are named; tokens encrypted, never returned; questions are untrusted and can only read findings, targets and scans; answers masked; every question stored and audited; an issue is created only from a reviewed draft',
