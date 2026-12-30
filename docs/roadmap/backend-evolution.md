@@ -106,18 +106,33 @@ SQLite on one Windows machine, before and after the change:
 ### Operation plans
 
 Found while reviewing the changes arriving on `main`; nothing in the
-application starts these functions yet.
+application starts these functions yet. All three are now fixed, each with a
+test.
 
-- `header_scan` and `access_probe` report `no_finding` for an objective they
-  have no input for, so untested work reads as tested and clean.
-- `drive_async` lets the exception of one executor through: the objective stays
-  active and the others in flight are left running unobserved.
-- `attack_paths` stops at `MAX_PATHS` before it sorts, so the longest chain,
-  and the severity that follows from it, can be missed.
+- ~~`header_scan` and `access_probe` report `no_finding` for an objective they
+  have no input for, so untested work reads as tested and clean.~~ Fixed: an
+  objective with no input now raises `MissingInput`, and the dispatcher blocks
+  it (an open, non-final status) with the reason instead of completing it, so a
+  coverage gap reads as a gap, not as tested-and-clean. `sqli_error_probe`
+  carried the same bug and is fixed too; `detector_probe` delegates the verdict
+  to its caller, whose contract is now explicit — `None` is a checked-clean
+  result, a raise is "nothing to check". `assess` surfaces the block reason as
+  a blocker.
+- ~~`drive_async` lets the exception of one executor through: the objective
+  stays active and the others in flight are left running unobserved.~~ Fixed:
+  `drive_async` reads each task's exception and blocks that objective with the
+  error, still awaiting the rest; `drive` does the same, so one bad executor
+  blocks its objective rather than abandoning the run.
+- ~~`attack_paths` stops at `MAX_PATHS` before it sorts, so the longest chain,
+  and the severity that follows from it, can be missed.~~ Fixed: enumeration is
+  bounded by a separate, far larger `ENUMERATION_LIMIT`, and the result is
+  sorted longest-first before the `MAX_PATHS` cap, so the longest chains (and
+  the composite severity they carry) survive the bound.
 
 ### Next steps
 
-1. Fix the three points above before an executor is wired to real targets.
+1. ~~Fix the three points above before an executor is wired to real targets.~~
+   Done — see the three fixed points above.
 2. Run the suite against PostgreSQL. The refusal of values it cannot store was
    checked on SQLite only.
 3. Split `ScanRunner._run_claimed`, about 340 lines, in a change of its own.
