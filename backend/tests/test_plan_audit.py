@@ -24,8 +24,8 @@ from app.core.plan.graph import Objective, Outcome, Plan, Status
 NOW = datetime(2026, 12, 30, 9, 0, 0, tzinfo=timezone.utc)
 
 
-def obj(oid: str, phase: str, outcome: Outcome | None = None) -> Objective:
-    return Objective(id=oid, title=oid, phase=phase, status=Status.COMPLETED, outcome=outcome)
+def obj(oid: str, phase: str, outcome: Outcome | None = None, status: Status = Status.COMPLETED) -> Objective:
+    return Objective(id=oid, title=oid, phase=phase, status=status, outcome=outcome)
 
 
 def test_a_granted_action_records_its_class_tier_and_evidence() -> None:
@@ -117,26 +117,31 @@ def test_the_evidence_reference_is_inside_the_seal() -> None:
 # --- trail: reconstructing a run's post-exploitation records ----------------
 
 def _driven_plan() -> Plan:
-    # recon + discovery (autonomous, not post-exploitation), a foothold, a lateral
-    # hop, and an exfiltration attempt — a plan carried past proof.
+    # A plan carried past proof: recon + discovery (autonomous, not post-
+    # exploitation), a foothold and a lateral hop that ran, an exfiltration the
+    # gate blocked, and a C2 objective that never ran (still pending).
     return Plan([
         obj('recon', 'reconnaissance', Outcome.FINDING),
         obj('enum', 'discovery', Outcome.NO_FINDING),
         obj('foothold', 'initial-access', Outcome.OBJECTIVE_MET),
         obj('hop', 'lateral-movement', Outcome.OBJECTIVE_MET),
-        obj('exfil', 'exfiltration'),
+        obj('exfil', 'exfiltration', status=Status.BLOCKED),
+        obj('c2', 'command-and-control', status=Status.PENDING),
     ])
 
 
-def test_post_exploitation_objectives_skips_autonomous_recon_and_discovery() -> None:
+def test_post_exploitation_objectives_is_by_class_and_keeps_not_run_ones() -> None:
+    # Class-based and status-independent: recon/enum (autonomous) are out, but
+    # the never-run c2 is in — trail is what narrows to what actually ran.
     picked = [o.id for o in post_exploitation_objectives(_driven_plan())]
 
-    assert picked == ['foothold', 'hop', 'exfil']          # recon/enum are autonomous, left out; plan order kept
+    assert picked == ['foothold', 'hop', 'exfil', 'c2']
 
 
-def test_trail_reconstructs_a_record_per_post_exploitation_objective_in_order() -> None:
+def test_trail_accounts_only_for_objectives_the_run_acted_on() -> None:
     recs = trail(_driven_plan(), actor='run-7', at=NOW, granted=['initial-access', 'lateral-movement'])
 
+    # c2 never ran, so it is not an action in the trail; recon/enum are autonomous.
     assert [r.resource for r in recs] == ['foothold', 'hop', 'exfil']
     assert [r.id for r in recs] == ['0000:foothold', '0001:hop', '0002:exfil']   # order-prefixed ids
 
@@ -146,6 +151,17 @@ def test_trail_reconstructs_a_record_per_post_exploitation_objective_in_order() 
     # exfiltration is destructive and was not approved: recorded as blocked.
     assert by_res['exfil'].outcome == 'blocked/needs_human_approval'
     assert by_res['exfil'].error_code == 'needs_human_approval'
+
+
+def test_trail_marks_records_reconstructed_and_carries_the_real_state() -> None:
+    recs = trail(_driven_plan(), actor='run-7', at=NOW, granted=['initial-access', 'lateral-movement'])
+    by_res = {r.resource: r for r in recs}
+
+    # Every reconstructed record says so, and carries the objective's real
+    # terminal state beside the re-derived clearance.
+    assert all('reconstructed:true' in r.object_refs for r in recs)
+    assert 'state:completed' in by_res['foothold'].object_refs
+    assert 'state:blocked' in by_res['exfil'].object_refs
 
 
 def test_trail_folds_in_evidence_digests_by_objective_id() -> None:
