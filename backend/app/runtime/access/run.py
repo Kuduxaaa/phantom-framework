@@ -10,6 +10,11 @@ and signed out. Each answer is judged against the baseline and the row
 is written with its cells and its state. One `access.row` event per row
 keeps the interface live; `access.updated` carries the counts.
 
+A scan can add a header to every request to get past a gateway. One that
+is named like a login is taken out with the logins, so an owner refused
+without it is asked once more with it, and only when the header by itself
+opens nothing: then it is no login, and the whole row is sent with it.
+
 Stopping: a cancel ends the walk and marks the check cancelled; the
 emergency stop or the engagement rules end it stopped; a restart leaves
 it running until recovery marks it stopped. Rows already written are
@@ -22,7 +27,7 @@ from typing import Any, Dict, List, Optional
 
 from app.core.pacing import Pace
 from app.core.access.content import Answer, Content, read_content
-from app.core.access.judge import difference, judge, owner_unknown, row_change, row_facts, row_score, row_state, state_counts, usable
+from app.core.access.judge import SIGNED_OUT, difference, judge, owner_unknown, row_change, row_facts, row_score, row_state, state_counts, to_sign_in, usable
 from app.core.access.limits import RATE_LIMIT_WAIT, ROW_CONCURRENCY
 from app.models import AccessRow, AccessStatus, ProxyFlow
 from app.repositories import AccessCheckRepository, AccessRowRepository
@@ -33,6 +38,8 @@ from app.utils.logger import logger
 
 
 STOP_REASON = 'The workstation stopped while the check was running'
+
+REFUSED = frozenset({401, 403})
 
 _STATES = frozenset({'exposed', 'open', 'generic', 'unclear', 'protected', 'public', 'expected'})
 
@@ -47,6 +54,7 @@ class AccessRun:
         reason: Why it stops (`cancel`, `shutdown`, `halted`), or None.
         pace: Waited for before every request, when a scan it belongs to
             is limited to so many a second.
+        gateway: Names of the headers that scan adds to every request.
     """
 
     def __init__(self, session_factory, bus, settings, safety, engagement, api_prefix: str, check_id: int, agent: bool):
@@ -62,6 +70,7 @@ class AccessRun:
         self.task: Optional[asyncio.Task] = None
         self.reason: Optional[str] = None
         self.pace: Optional[Pace] = None
+        self.gateway: List[str] = []
 
     def start(self) -> None:
         self.task = asyncio.create_task(self._main(), name=f'access-{self.check_id}')
@@ -129,7 +138,7 @@ class AccessRun:
         trusted = check.options.get('trusted') or []
         rate = float(check.options.get('rate') or 5.0)
         bucket = TokenBucket(rate)
-        sender = Sender(self._session_factory, self._bus, self._safety, self._engagement, self._api_prefix, self._agent, extra, self.pace)
+        sender = Sender(self._session_factory, self._bus, self._safety, self._engagement, self._api_prefix, self._agent, extra, self.pace, self.gateway)
         waiting = [row for row in rows if row.state == 'waiting']
         done = len(rows) - len(waiting)
 
@@ -171,7 +180,7 @@ class AccessRun:
 
             return
 
-        owner_answer, owner_content, baseline_flow, unstable = await self._baseline(flow, owner, values.get(owner) if owner else None, sender, bucket)
+        owner_answer, owner_content, baseline_flow, unstable, through = await self._baseline(flow, owner, values.get(owner) if owner else None, sender, bucket)
         comparable = usable(owner_answer, owner_content)
         cells: Dict[str, Dict[str, Any]] = {}
 
@@ -182,7 +191,7 @@ class AccessRun:
                 return
 
             await bucket.acquire()
-            cells[key] = await self._cell(flow, key, values.get(key), owner_answer, owner_content, unstable, sender)
+            cells[key] = await self._cell(flow, key, values.get(key), owner_answer, owner_content, unstable, sender, through)
 
         slots = asyncio.Semaphore(ROW_CONCURRENCY)
 
@@ -211,7 +220,8 @@ class AccessRun:
         """
         The answer the others are compared with, and the facts of it that
         change by themselves. The captured response is the baseline when
-        the owner is unknown or its fresh answer is not usable.
+        the owner is unknown or its fresh answer is not usable. The last
+        item says whether the row goes out with the gateway's headers.
         """
 
         captured = Answer(
@@ -225,31 +235,53 @@ class AccessRun:
         captured_content = read_content(captured)
 
         if owner is None:
-            return captured, captured_content, None, frozenset()
+            return captured, captured_content, None, frozenset(), False
 
         await bucket.acquire()
         baseline_id, fresh = await sender.send(flow, owner, values)
         fresh_content = read_content(fresh)
+        through = not usable(fresh, fresh_content) and await self._needs_gateway(flow, sender, bucket)
+
+        if through:
+            await bucket.acquire()
+            baseline_id, fresh = await sender.send(flow, owner, values, through)
+            fresh_content = read_content(fresh)
 
         if not usable(fresh, fresh_content):
-            return captured, captured_content, baseline_id, frozenset()
+            return captured, captured_content, baseline_id, frozenset(), False
 
         await bucket.acquire()
-        _again_id, again = await sender.send(flow, owner, values)
+        _again_id, again = await sender.send(flow, owner, values, through)
         unstable = difference(fresh_content, read_content(again)) if usable(again, read_content(again)) else difference(fresh_content, captured_content)
 
-        return fresh, fresh_content, baseline_id, unstable
+        return fresh, fresh_content, baseline_id, unstable, through
 
-    async def _cell(self, flow: ProxyFlow, key: str, values, owner_answer: Answer, owner_content: Content, unstable, sender: Sender) -> Dict[str, Any]:
+    async def _needs_gateway(self, flow: ProxyFlow, sender: Sender, bucket: TokenBucket) -> bool:
+        """
+        Whether the gateway's headers may go with every account: the
+        captured request has one, and alone, signed out, it is refused. A
+        header that opens the page by itself is a login, and sending it as
+        somebody else would show its data under their name.
+        """
+
+        if not any(name.lower() in sender.gateway for name, _value in flow.request_headers or []):
+            return False
+
+        await bucket.acquire()
+        _flow_id, alone = await sender.send(flow, SIGNED_OUT, None, True)
+
+        return alone.status in REFUSED or to_sign_in(alone)
+
+    async def _cell(self, flow: ProxyFlow, key: str, values, owner_answer: Answer, owner_content: Content, unstable, sender: Sender, through: bool = False) -> Dict[str, Any]:
         """
         Send the request as one account and judge the answer.
         """
 
-        flow_id, answer = await sender.send(flow, key, values)
+        flow_id, answer = await sender.send(flow, key, values, through)
 
         if answer.status == 429:
             await asyncio.sleep(RATE_LIMIT_WAIT)
-            flow_id, answer = await sender.send(flow, key, values)
+            flow_id, answer = await sender.send(flow, key, values, through)
 
         content = read_content(answer)
         verdict = judge(owner_answer, owner_content, answer, content, unstable)
