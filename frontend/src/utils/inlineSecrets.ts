@@ -39,6 +39,20 @@ const BARE_SCHEME =
 
 const OPAQUE = /[0-9=]|[A-Za-z0-9]{20}/
 const MIXED_CASE = /[a-z][A-Z]/
+
+/**
+ * Words that hold a digit and are no secret: dates and times, a number with
+ * its unit (`128-bit`), and the names of standards (`OAuth2`, `AES-256`).
+ */
+const ORDINARY =
+  /^[([]?(?:[0-9]{4}[-/][0-9]{2}[-/][0-9]{2}(?:T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})?)?|[0-9]{1,2}[./][0-9]{1,2}[./][0-9]{4}|[0-9]{1,2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?|[0-9]{1,5}-?(?:bits?|bytes?|[km]b|chars?|characters?|digits?|letters?|words?|ms|sec|seconds?|min|minutes?|hours?|days?|weeks?|months?|years?|steps?|factors?|rounds?|times?)|OAuth-?[12](?:\.[0-9])?|SAML-?[12](?:\.[0-9])?|(?:AES|RSA|P)-?[0-9]{3,4}(?:-(?:GCM|CBC|CTR|ECB|CCM|OAEP|PSS))?|(?:HMAC-?)?SHA-?(?:[123]|224|256|384|512)(?:-(?:224|256|384|512))?|(?:HS|RS|ES|PS)(?:256|384|512)|(?:HMAC-?)?MD5|(?:Ed|X)25519|Argon2(?:id|i|d)?|PBKDF2|3DES|Base(?:32|64)(?:url)?|UTF-?8|(?:TLS|HTTP)[v/-]?[0-9](?:\.[0-9])?|RFC-?[0-9]{3,5}|CVE-[0-9]{4}-[0-9]{4,7})$/i
+
+/**
+ * The id of a detection rule, such as `sqli-error-2`. Ordinary only after
+ * `signature:`; elsewhere the same shape can be a passphrase.
+ */
+const RULE_ID = /^[a-z]+(?:-[a-z]+)+-[0-9]{1,2}$/
+
 const CLOSING = '.,;:)]}*'
 const SHORTEST = 4
 
@@ -60,14 +74,15 @@ function withoutClosing(value: string): string {
 
 /**
  * Whether a word reads as a credential and not as prose or source code: it
- * has a digit, an equals sign or a long unbroken run of letters. After an
+ * has a digit, an equals sign or a long unbroken run of letters, and is no
+ * date, measure or standard. After an
  * authentication scheme, mixed case is enough. The length counts characters,
  * not UTF-16 units, as the backend does.
  */
 function looksSecret(value: string, afterScheme = false): boolean {
   const longEnough = value.length >= SHORTEST * 2 || [...value].length >= SHORTEST
 
-  return longEnough && (OPAQUE.test(value) || (afterScheme && MIXED_CASE.test(value)))
+  return longEnough && !ORDINARY.test(value) && (OPAQUE.test(value) || (afterScheme && MIXED_CASE.test(value)))
 }
 
 /**
@@ -161,7 +176,7 @@ export function inlineSpans(text: string): InlineSpan[] {
 
     done = end
 
-    if (span) {
+    if (span && !(name === 'signature' && RULE_ID.test(text.slice(span.start, span.end)))) {
       spans.push(span)
     }
   }

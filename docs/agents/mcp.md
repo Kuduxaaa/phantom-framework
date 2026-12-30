@@ -461,7 +461,8 @@ the interface):
   and a bare `Bearer` or `Basic` credential, is masked when the value looks
   like a credential: it has a digit, an equals sign or a long unbroken run
   of letters, or mixed case after a scheme. Prose such as `Bearer
-  authentication is missing` stays, and so does a password of plain words
+  authentication is missing` stays, dates, measures (`128-bit`) and names of
+  standards (`OAuth2`, `AES-256`) stay, and so does a password of plain words
   in the middle of a sentence.
 - `mode: "reveal"`: data is returned as stored.
 - `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,

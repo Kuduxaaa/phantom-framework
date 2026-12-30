@@ -58,6 +58,41 @@ OPAQUE = re.compile(r'[0-9=]|[A-Za-z0-9]{20}')
 
 MIXED_CASE = re.compile(r'[a-z][A-Z]')
 
+ORDINARY = re.compile(
+    r'[(\[]?(?:'
+    r'[0-9]{4}[-/][0-9]{2}[-/][0-9]{2}(?:T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?(?:Z|[+-][0-9]{2}:?[0-9]{2})?)?'
+    r'|[0-9]{1,2}[./][0-9]{1,2}[./][0-9]{4}'
+    r'|[0-9]{1,2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?'
+    r'|[0-9]{1,5}-?(?:bits?|bytes?|[km]b|chars?|characters?|digits?|letters?|words?|ms|sec|seconds?|min|minutes?|hours?|days?|weeks?|months?|years?|steps?|factors?|rounds?|times?)'
+    r'|OAuth-?[12](?:\.[0-9])?'
+    r'|SAML-?[12](?:\.[0-9])?'
+    r'|(?:AES|RSA|P)-?[0-9]{3,4}(?:-(?:GCM|CBC|CTR|ECB|CCM|OAEP|PSS))?'
+    r'|(?:HMAC-?)?SHA-?(?:[123]|224|256|384|512)(?:-(?:224|256|384|512))?'
+    r'|(?:HS|RS|ES|PS)(?:256|384|512)'
+    r'|(?:HMAC-?)?MD5'
+    r'|(?:Ed|X)25519'
+    r'|Argon2(?:id|i|d)?'
+    r'|PBKDF2'
+    r'|3DES'
+    r'|Base(?:32|64)(?:url)?'
+    r'|UTF-?8'
+    r'|(?:TLS|HTTP)[v/-]?[0-9](?:\.[0-9])?'
+    r'|RFC-?[0-9]{3,5}'
+    r'|CVE-[0-9]{4}-[0-9]{4,7}'
+    r')',
+    re.IGNORECASE | re.ASCII,
+)
+"""
+Words that hold a digit and are no secret: dates and times, a number with
+its unit (`128-bit`), and the names of standards (`OAuth2`, `AES-256`).
+"""
+
+RULE_ID = re.compile(r'[a-z]+(?:-[a-z]+)+-[0-9]{1,2}')
+"""
+The id of a detection rule, such as `sqli-error-2`. Ordinary only after
+`signature:`; elsewhere the same shape can be a passphrase.
+"""
+
 CLOSING = '.,;:)]}*'
 
 SHORTEST = 4
@@ -76,10 +111,10 @@ def looks_secret(value: str, after_scheme: bool = False) -> bool:
 
     Returns:
         True for a word with a digit, an equals sign or a long unbroken
-        run of letters.
+        run of letters, unless it is a date, a measure or a standard.
     """
 
-    if len(value) < SHORTEST:
+    if len(value) < SHORTEST or ORDINARY.fullmatch(value):
         return False
 
     return OPAQUE.search(value) is not None or (after_scheme and MIXED_CASE.search(value) is not None)
@@ -182,7 +217,7 @@ def inline_spans(text: str) -> List[InlineSpan]:
 
         done, span = value_span(text, start, name.endswith('authorization'))
 
-        if span is not None:
+        if span is not None and not (name == 'signature' and RULE_ID.fullmatch(text, span[0], span[1])):
             spans.append(span)
 
     for bare in BARE_SCHEME.finditer(text):

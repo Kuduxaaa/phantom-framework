@@ -444,6 +444,48 @@
       "input": "const a = { token: getToken(), password: string }",
       "output": "const a = { token: getToken(), password: string }",
       "kinds": []
+    },
+    {
+      "name": "dates and times",
+      "input": "the session: 2026-12-30 was slow, session: 2026-12-30T10:15:00Z too, and token: 10:15:30",
+      "output": "the session: 2026-12-30 was slow, session: 2026-12-30T10:15:00Z too, and token: 10:15:30",
+      "kinds": []
+    },
+    {
+      "name": "numbers with a unit",
+      "input": "a token: 128-bit random, Password: 12-character minimum",
+      "output": "a token: 128-bit random, Password: 12-character minimum",
+      "kinds": []
+    },
+    {
+      "name": "names of standards",
+      "input": "the auth: OAuth2 is used, Authorization: use OAuth2 here, the secret: AES-256 is used, token: HS256, signature: SHA-256",
+      "output": "the auth: OAuth2 is used, Authorization: use OAuth2 here, the secret: AES-256 is used, token: HS256, signature: SHA-256",
+      "kinds": []
+    },
+    {
+      "name": "signature id",
+      "input": "The signature: sqli-error-2 matched",
+      "output": "The signature: sqli-error-2 matched",
+      "kinds": []
+    },
+    {
+      "name": "passphrase ending in a number",
+      "input": "the password: correct-horse-2 works",
+      "output": "the password: •••••••• (header, 15 chars) works",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "values close to ordinary words",
+      "input": "a password: 128-bitter7 b token: OAuth2x9 c secret: 2026-12-30-x",
+      "output": "a password: •••••••• (header, 11 chars) b token: •••••••• (header, 8 chars) c secret: •••••••• (header, 12 chars)",
+      "kinds": [
+        "header",
+        "header",
+        "header"
+      ]
     }
   ],
   "value": [
