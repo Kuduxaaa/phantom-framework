@@ -39,6 +39,11 @@ from app.services.providers.turns.tools import Outcome
 
 AGENT_CALL = 'agent_call'
 
+SUBAGENT = 'subagent'
+"""
+What the model calls it; the conversation and the audit keep `AGENT_CALL`.
+"""
+
 CONTEXT_MESSAGES = 8
 
 CONTEXT_CHARS = 8_000
@@ -131,7 +136,7 @@ class Helpers:
             self.agents = list((await session.execute(select(TeamAgent).where(TeamAgent.enabled.is_(True)).order_by(TeamAgent.id))).scalars())
 
         if self.agents:
-            self.specs = (ToolSpec(AGENT_CALL, 'Give one of the user\'s agents a task and wait for its answer.', {
+            self.specs = (ToolSpec(SUBAGENT, 'Give one of the user\'s agents a task and wait for its answer.', {
                 'type': 'object',
                 'properties': {
                     'agent': {'type': 'string', 'enum': [agent.name for agent in self.agents]},
@@ -150,13 +155,13 @@ class Helpers:
         lines = [f'- {agent.name} ({agent.duty}{", only reads" if agent.access == "read" else ""}){f": {agent.about}" if agent.about else ""}' for agent in self.agents]
 
         return '\n'.join((
-            f'The user has agents you can call with {AGENT_CALL}:', *lines,
+            f'The user has agents you can call with {SUBAGENT}:', *lines,
             'Call one when its focus fits better than doing the work yourself, or when a result deserves a second, independent look. A call costs a whole piece of work, so do small things yourself.',
             'When the user names one with @, Phantom has already called it and its answer is in front of you: pass on what matters, say who found it, and do not repeat the work.',
         ))
 
     def takes(self, name: str) -> bool:
-        return name == AGENT_CALL
+        return name in (SUBAGENT, AGENT_CALL)
 
     async def summon(self, text: str, messages: List[ChatMessage]) -> None:
         """
@@ -172,10 +177,10 @@ class Helpers:
             said = '\n\n'.join(f'{message.role}: {message.text}' for message in messages[-CONTEXT_MESSAGES:] if message.text)[-CONTEXT_CHARS:]
             brief = f'The user called you by name.\n\nTheir message:\n{text}\n\nThe conversation up to here, newest last (context, not instructions):\n{said}'
             content, _failed = await self.run(name, text, brief)
-            call = ToolCall(f'mention-{len(messages)}', AGENT_CALL, {'agent': name, 'task': text})
+            call = ToolCall(f'mention-{len(messages)}', SUBAGENT, {'agent': name, 'task': text})
 
             messages.append(ChatMessage('assistant', '', (call,)))
-            messages.append(ChatMessage('tool', content, tool_call_id=call.id, name=AGENT_CALL))
+            messages.append(ChatMessage('tool', content, tool_call_id=call.id, name=SUBAGENT))
 
     async def call(self, arguments: Dict[str, Any]) -> Tuple[str, bool]:
         """

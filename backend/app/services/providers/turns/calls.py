@@ -26,6 +26,7 @@ from app.core.redaction import redact_data, redact_text
 from app.runtime.provider_state import TurnHandle
 from app.services.providers.turns.bridge_ops import TurnBridge
 from app.services.providers.turns.framing import untrusted_result
+from app.services.providers.turns.question import QUESTION_FUNCTION, ask_user
 from app.services.providers.turns.tools import Capability, Outcome, ProviderTools
 
 
@@ -215,16 +216,23 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
     if context.role is not None and context.role.takes(call.name):
         return await role_call(context, call)
 
+    if call.name == QUESTION_FUNCTION and context.role is None:
+        return await ask_user(context, call)
+
     if context.helpers is not None and context.helpers.takes(call.name):
         return await context.helpers.call(call.arguments or {})
 
-    capability: Optional[Capability] = context.offered.get(call.name)
+    capability: Optional[Capability] = context.offered.get(call.name) or next((item for item in context.offered.values() if item.spec.name == call.name), None)
+
+    if capability is not None:
+        call = replace(call, name=capability.name)
+
     arguments = dict(call.arguments or {})
 
     await context.bridge.post(context.conversation, MessageType.TOOL_CALL, f'{call.name} {shown(arguments)}', context.task_id, refs_of(arguments))
 
     if capability is None:
-        hint = did_you_mean(call.name, context.offered)
+        hint = did_you_mean(call.name, [item.spec.name for item in context.offered.values()])
         message = f'{call.name} is not an available function.' + (f' Did you mean: {hint}?' if hint else ' Call only functions offered to you.')
         outcome = Outcome(False, json.dumps({'error': {'code': 'not_offered', 'message': message}}), 'not_offered')
 
