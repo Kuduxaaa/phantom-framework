@@ -4,9 +4,10 @@
  * where, the proof, what it means and how to fix it (side by side where
  * there is room), references and notes. What is needed less often (where
  * it came from, CVSS, CVE) and its history are closed at the end; its
- * status, confidence and next step stay in sight under it. The inspector
- * and the scan page both show it; the `close` slot takes a button beside
- * the badges.
+ * tickets, with Create Linear issue while Linear is connected, come
+ * before the notes; its status, confidence and next step stay in sight
+ * under it. The inspector and the scan page both show it; the `close`
+ * slot takes a button beside the badges.
  */
 
 import { computed, ref, watch } from 'vue'
@@ -19,6 +20,7 @@ import PObjectNotes from '@/components/notes/PObjectNotes.vue'
 import PFindingActions from './PFindingActions.vue'
 import PFindingEvidence from './PFindingEvidence.vue'
 import PFindingMore from './PFindingMore.vue'
+import PFindingTickets from './PFindingTickets.vue'
 import PFindingTimeline from './PFindingTimeline.vue'
 import { useOpenObject } from '@/composables/useOpenObject'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
@@ -140,6 +142,8 @@ async function split(): Promise<void> {
           </li>
         </ul>
       </section>
+
+      <PFindingTickets :finding-id="finding.id" />
 
       <section class="p-fdetail__notes">
         <PObjectNotes compact kind="finding" :id="finding.id" :label="finding.title" />
