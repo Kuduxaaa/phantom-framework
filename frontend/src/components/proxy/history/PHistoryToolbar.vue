@@ -191,7 +191,7 @@ defineExpose({ focusSearch })
   font-variant-numeric: tabular-nums;
 }
 
-@container (max-width: 900px) {
+@container (max-width: 700px) {
   .p-history__noun {
     display: none;
   }

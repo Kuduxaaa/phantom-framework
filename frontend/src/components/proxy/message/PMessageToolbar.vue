@@ -123,13 +123,11 @@ const numbers = defineModel<boolean>('numbers', { required: true })
 }
 
 .p-message__label {
+  flex-shrink: 0;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--fg);
   margin-right: 4px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
