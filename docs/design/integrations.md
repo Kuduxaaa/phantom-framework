@@ -24,6 +24,14 @@ Phantom's own authenticated request.
 Both are owned by the background supervisor, which starts them again when they
 fail.
 
+## Setting it up
+
+Everything is entered in Settings, kept in the database and takes effect at once:
+a change wakes the listener, which reads its connection again. There is one way
+in per service and so no mode to choose. `GET /integrations/{kind}/setup` gives
+the page what the user has to create at the other side, built from the constants
+the listener uses.
+
 ## What answers
 
 The model provider the user picked for the integration answers, as one turn of
@@ -47,10 +55,13 @@ it says:
 
 - Nothing until the user connects a service, confirms the sharing, picks a model
   and names the channels or teams.
-- A question from anywhere else gets no content and is recorded as refused.
+- A question from anywhere else gets no content and is recorded as refused,
+  without its text.
   The same holds for people of another Slack organisation in a shared channel.
-- Answers go through the redaction that exports use, lose their images and link
-  targets, and cannot notify a whole channel. An image or a link could otherwise
+- Answers go through the redaction that exports use and a stricter one for
+  credentials quoted inside a sentence. They lose their images and link targets,
+  and cannot notify a whole channel. What the model reads is masked the same way,
+  since it could be asked to spell a credential backwards. An image or a link could otherwise
   carry data to an address an attacker chose.
 - Links to findings appear only when the user sets the address at which readers
   can open this Phantom.
@@ -81,6 +92,10 @@ medium, low and info are low.
 
 The Linear tracker of the issue trackers stays as it is; it needs no
 connection and answers nothing.
+
+`closed` of a Linear ticket is kept current by the poller: every five minutes one
+request reads the 100 issues made last, by number and allowed team. It covers
+tickets the Linear tracker made too, when they are in the same Linear workspace.
 
 With a personal API key Phantom writes as the owner of the key. To write as an
 app, the user creates a Linear OAuth app and gives its token.

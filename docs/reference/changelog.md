@@ -7,6 +7,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ## Unreleased (since `edfb9b9`, 28 November 2026)
 
+### Slack and Linear
+
+- **Ask Phantom in Slack and in Linear comments.** `@Phantom` in a channel you allow or `/phantom ask` for a private answer, and `@Phantom` in the comments of a team you allow. It only reads findings, targets and scans there, and is off until you connect it. See [Slack and Linear](../guides/integrations.md).
+- **Create a Linear issue from a finding** after reviewing its draft. Questions in its comments are answered from that finding.
+
 ### Reliability
 
 - **A stopped or broken part no longer goes unnoticed.** A background job that dies is started again, an attack whose results cannot be stored pauses and says so, and the scan of a remote worker that went silent ends on its own.

@@ -138,8 +138,17 @@ owner's own data, and as a clean no-finding when the endpoint is scoped — the
 top paid bug-bounty class, run inside the same gated, chained loop as every
 other objective. The dispatcher driving both real tools end to end is covered
 by `tests/test_plan_executors.py`. Further bindings — recon, the injection
-scanners — follow the same shape, and an LLM agent is itself just an executor
-that chooses its own tools.
+scanners — follow the same shape.
+
+An LLM agent is itself just an executor that chooses its own tools, and
+`agent_executor` is the seam for it: given an agent loop, it builds an
+`AgentBrief` for each objective — the objective and the won state it carries,
+naming none of the plan's own types — hands it to that loop, and folds the
+verdict back in, so the won state one objective proves is briefed into the
+next. The agent loop (an Autopilot turn, a provider harness) stays the
+caller's; this adapter only translates, keeping the plan free of any agent
+runtime. An agent that gets nowhere on an objective is a no-finding, so the
+loop moves on rather than stalling.
 
 ## From a static sink to a dynamic proof
 
@@ -156,6 +165,12 @@ the exact source line the scan flagged — the round trip between static and
 dynamic. A sink the scan could not route to an endpoint is skipped, since there
 is nothing to confirm it against, and the objectives it emits validate and
 drive like any other graph.
+
+`POST /operation-plans/from-sinks` and the `plan_from_sinks` MCP tool expose
+this: give them the sink descriptors a source-code scan produced and they
+commit the confirmation plan, ready to dispatch. Where the sinks come from —
+a live scan, an import, or stored findings — is the caller's concern, so the
+plan surface stays decoupled from the findings store.
 
 ## Parallel dispatch
 
@@ -212,6 +227,16 @@ exists, nothing proven yet), **planned** (only pending objectives) or
 tactic. It shows at a glance which phases of an engagement are done and which
 are gaps. Read it with `plan_coverage` or `GET /operation-plans/{id}/coverage`.
 
+Coverage reads the whole plan tactic by tactic; the attack-paths read answers
+the sharper question — does any single *proven chain* run the whole way? Its
+`reach` is the kill-chain reach of the deepest path: the distinct tactics that
+one path touches in order, its first and last, and whether it is `complete` —
+starting at the way in (reconnaissance, resource development or initial access)
+and reaching Impact. A complete reach is a demonstrated end-to-end attack
+rather than a set of fragments, which is the whole point of chaining findings
+into a plan. It travels on `plan_attack_paths` and `GET
+/operation-plans/{id}/attack-paths` beside the paths themselves.
+
 ## Surface
 
 Over REST, under `/operation-plans`:
@@ -226,6 +251,7 @@ Over REST, under `/operation-plans`:
 | `POST /operation-plans/{id}/dispatch` | Dispatch the next ready objective and return its brief. |
 | `GET /operation-plans/playbooks` | The methodology playbooks. |
 | `POST /operation-plans/from-playbook` | Commit a plan from a playbook. |
+| `POST /operation-plans/from-sinks` | Commit a plan that confirms static-analysis sinks dynamically. |
 | `GET /operation-plans/{id}/attack-paths` | The attack paths the plan composes. |
 | `GET /operation-plans/{id}/progress` | Where the plan stands — the finish gate. |
 | `GET /operation-plans/{id}/capacity` | What may be dispatched in parallel now, and each line's budget. |
@@ -235,7 +261,7 @@ Over REST, under `/operation-plans`:
 | `POST /operation-plans/{id}/facts/{key}/revoke` | Revoke a fact. |
 
 The same use cases are MCP tools for an agent: `plan_playbooks`,
-`plan_from_playbook`, `plan_commit`, `plan_replan`, `plan_list`, `plan_get`,
+`plan_from_playbook`, `plan_from_sinks`, `plan_commit`, `plan_replan`, `plan_list`, `plan_get`,
 `plan_frontier`, `plan_dispatch`, `plan_attack_paths`, `plan_capacity`,
 `plan_progress`, `plan_coverage`, `plan_advance`, `plan_record_fact` and
 `plan_revoke_fact`. Progress is

@@ -32,6 +32,7 @@ from app.core.plan import (
     invalidate_fact,
     assess,
     attack_paths,
+    best_reach,
     capacity,
     composite_severity,
     coverage,
@@ -43,6 +44,7 @@ from app.core.plan import (
     validate,
 )
 from app.core.plan import killchain, playbooks
+from app.core.plan.bridge import StaticSink, objectives_from_sinks
 from app.core.plan.playbooks import Playbook
 from app.models import OperationPlan, PlanFact, PlanObjective
 from app.repositories import OperationPlanRepository
@@ -52,6 +54,7 @@ from app.schemas.plan import (
     AttackPathsRead,
     BlockerRead,
     CapacityRead,
+    ChainReachRead,
     CoverageRead,
     ProgressRead,
     DispatchRead,
@@ -67,6 +70,7 @@ from app.schemas.plan import (
     PlaybookCommit,
     PlaybookRead,
     PlanRead,
+    SinkCommit,
 )
 from app.services.base import BaseService
 
@@ -147,6 +151,7 @@ class PlanService(BaseService):
         plan = await self._load(plan_id)
 
         chains = attack_paths(self._core(plan))
+        reached = best_reach(chains)
 
         return AttackPathsRead(
             plan_id = plan.id,
@@ -159,6 +164,10 @@ class PlanService(BaseService):
                 )
                 for chain in chains
             ],
+            reach = ChainReachRead(
+                tactics = reached.tactics, first = reached.first, last = reached.last, span = reached.span,
+                from_entry = reached.from_entry, reaches_impact = reached.reaches_impact, complete = reached.complete,
+            ) if reached else None,
         )
 
     async def coverage(self, plan_id: int) -> CoverageRead:
@@ -269,6 +278,34 @@ class PlanService(BaseService):
             raise NotFoundError('Playbook', data.playbook)
 
         specs = [ObjectiveSpec(**objective) for objective in playbook.objectives]
+
+        return await self.create(PlanCommit(objectives=specs, goal=data.goal, conversation_id=data.conversation_id, target_id=data.target_id))
+
+    async def from_sinks(self, data: SinkCommit) -> PlanRead:
+        """
+        Commit a new plan that confirms static-analysis sinks dynamically — the
+        SAST↔DAST bridge. Each sink that names an endpoint becomes an objective
+        to prove that weakness on the running application.
+
+        Raises:
+            InvalidValueError: If no sink names an endpoint to confirm against,
+                so there is nothing to commit.
+        """
+
+        sinks = [
+            StaticSink(
+                title=sink.title, cwe=sink.cwe, file=sink.file, line=sink.line,
+                affected_url=sink.affected_url, affected_parameter=sink.affected_parameter, severity=sink.severity,
+            )
+            for sink in data.sinks
+        ]
+
+        objectives = objectives_from_sinks(sinks)
+
+        if not objectives:
+            raise InvalidValueError('No sink names an endpoint to confirm against', details={'field': 'sinks'})
+
+        specs = [ObjectiveSpec(**objective) for objective in objectives]
 
         return await self.create(PlanCommit(objectives=specs, goal=data.goal, conversation_id=data.conversation_id, target_id=data.target_id))
 

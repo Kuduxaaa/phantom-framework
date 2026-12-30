@@ -10,7 +10,7 @@ in the chain are visible. It is pure: it derives coverage and never mutates.
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from app.core.plan.graph import Outcome, Plan, Status
 
@@ -35,6 +35,12 @@ TACTICS: Tuple[Tuple[str, str], ...] = (
 
 ORDER = [key for key, _title in TACTICS]
 TITLES = dict(TACTICS)
+
+ENTRY = frozenset({'reconnaissance', 'resource-development', 'initial-access'})
+"""The early tactics a chain must touch to count as starting from the way in."""
+
+IMPACT = 'impact'
+"""The terminal tactic a complete kill chain reaches — the objective itself."""
 
 PROVEN_OUTCOMES = frozenset({Outcome.FINDING, Outcome.OBJECTIVE_MET})
 
@@ -90,6 +96,61 @@ class TacticCoverage:
     attempted:  int = 0
     pending:    int = 0
     objectives: List[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ChainReach:
+    """
+    How far along the kill chain a single attack path reaches.
+
+    Attributes:
+        tactics: The distinct tactics the path touches, in kill-chain order
+            (titles).
+        first: The earliest tactic it touches, or None if it names no tactic.
+        last: The furthest tactic it touches, or None.
+        span: How many distinct tactics it touches.
+        from_entry: It touches an early tactic — reconnaissance, resource
+            development or initial access — so it starts at the way in.
+        reaches_impact: It reaches Impact, the objective itself.
+        complete: It runs all the way — from the entry to impact. A complete
+            chain is a demonstrated end-to-end attack, not a fragment.
+    """
+
+    tactics:        List[str]
+    first:          Optional[str]
+    last:           Optional[str]
+    span:           int
+    from_entry:     bool
+    reaches_impact: bool
+    complete:       bool
+
+
+def reach(tactic_keys: Iterable[Optional[str]]) -> ChainReach:
+    """
+    The kill-chain reach of one path, from the tactics its links name.
+
+    Args:
+        tactic_keys: The canonical tactic of each link, in path order; None
+            and unknown keys are ignored.
+
+    Returns:
+        Its reach — the span it covers and whether it runs from the entry all
+        the way to impact.
+    """
+
+    present = sorted({key for key in tactic_keys if key in TITLES}, key=ORDER.index)
+    from_entry = any(key in ENTRY for key in present)
+    reaches_impact = IMPACT in present
+
+    return ChainReach(
+        tactics = [TITLES[key] for key in present],
+        first = TITLES[present[0]] if present else None,
+        last = TITLES[present[-1]] if present else None,
+        span = len(present),
+        from_entry = from_entry,
+        reaches_impact = reaches_impact,
+        complete = from_entry and reaches_impact,
+    )
 
 
 def normalize(phase: Optional[str]) -> Optional[str]:

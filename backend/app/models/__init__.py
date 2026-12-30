@@ -58,6 +58,7 @@ from app.models.plugin import InstalledPlugin, PluginCatalog, PluginPublisher
 from app.models.execution_environment import ExecutionEnvironment
 from app.models.audit_seal import AuditSeal
 from app.models.testing_approval import TestingApproval
+from app.models.integration import Integration, IntegrationQuestion
 from app.models.tracker import FindingTicket, Tracker
 from app.models.webhook import Webhook, WebhookDelivery
 from app.models.program_picture import ProgramPicture

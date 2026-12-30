@@ -17,7 +17,11 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
 from app.core.plan.graph import Objective, Outcome, Plan, Status, by_id
-from app.core.plan.killchain import normalize
+from app.core.plan.killchain import ChainReach, ORDER, TITLES, normalize, reach
+
+
+_KEY = {title: key for key, title in TITLES.items()}
+"""Tactic title back to its canonical key, to order a reach by its last tactic."""
 
 
 PROVEN = frozenset({Outcome.FINDING, Outcome.OBJECTIVE_MET})
@@ -72,6 +76,34 @@ def composite_severity(links: List[Link]) -> Optional[str]:
         rank = min(len(SEVERITY_ORDER) - 1, rank + 1)
 
     return SEVERITY_ORDER[rank]
+
+
+def best_reach(chains: List[List[Link]]) -> Optional[ChainReach]:
+    """
+    The furthest a single attack path reaches along the kill chain.
+
+    Of the plan's paths, the one that reaches the latest tactic — and, among
+    those, spans the most — is the engagement's deepest demonstrated chain.
+    Its reach says whether the operation has shown an end-to-end attack (entry
+    to impact) or only fragments.
+
+    Args:
+        chains: The attack paths, as `attack_paths` returns them.
+
+    Returns:
+        The deepest path's reach, or None when there are no paths.
+    """
+
+    reaches = [reach(link.tactic for link in chain) for chain in chains]
+
+    if not reaches:
+        return None
+
+    def depth(item: ChainReach) -> Tuple[int, int]:
+        last = ORDER.index(_KEY[item.last]) if item.last in _KEY else -1
+        return (last, item.span)
+
+    return max(reaches, key=depth)
 
 
 def _proven(objective: Objective) -> bool:

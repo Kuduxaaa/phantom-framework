@@ -12,11 +12,12 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.core.plan import Outcome, Status
 from app.mcp.toolkit import Toolkit
-from app.schemas.plan import DispatchRequest, FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit, PlaybookCommit
+from app.schemas.plan import DispatchRequest, FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit, PlaybookCommit, SinkCommit, SinkSpec
 
 
 PlanId = Annotated[int, Field(description='The operation plan id.', ge=1)]
 ObjectivesArg = Annotated[List[ObjectiveSpec], Field(description='The complete set of objectives. Each has a stable "key", a "title", optional "prereqs" (blocked_by, any_of, required_fact_ids), "produces_fact_ids" and "parent_key". Prerequisites are real gates: an objective is dispatched only once they all hold.')]
+SinksArg = Annotated[List[SinkSpec], Field(description='The static-analysis sinks to confirm. Each has a "title", a "cwe" (e.g. "CWE-89"), the source "file" and "line", and, when the scan could follow the route, the "affected_url" and "affected_parameter" it is reached through, plus an optional "severity". A sink with no affected_url is skipped — there is no endpoint to confirm it against.')]
 Revision = Annotated[int, Field(description='The plan revision this change is built on, from the last plan you read; a stale revision is refused.', ge=1)]
 
 
@@ -62,6 +63,29 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return (await services.plan.from_playbook(PlaybookCommit(playbook=playbook, goal=goal, conversation_id=conversation_id, target_id=target_id))).model_dump(mode='json')
+
+    @toolkit.tool('plan_from_sinks', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_from_sinks(
+        sinks:           SinksArg,
+        goal:            Annotated[Optional[str], Field(description='What this operation is for, in your words.', max_length=4000)] = None,
+        conversation_id: Annotated[Optional[int], Field(description='The agent conversation the plan is driven from.', ge=1)] = None,
+        target_id:       Annotated[Optional[int], Field(description='The target the plan assesses.', ge=1)] = None,
+    ) -> Dict[str, Any]:
+        """
+        Commit a new operation plan that confirms static-analysis sinks
+        dynamically — the SAST→DAST bridge. Each sink that names an endpoint
+        becomes an objective to prove that weakness on the running
+        application, placed in the kill-chain phase its CWE class sits in, and
+        producing a fact named for the source line so the dynamic proof
+        returns to the code. A sink with no endpoint is skipped; it is refused
+        if that leaves nothing to confirm.
+
+        Returns:
+            The plan with its objectives, facts and ready frontier.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.from_sinks(SinkCommit(sinks=sinks, goal=goal, conversation_id=conversation_id, target_id=target_id))).model_dump(mode='json')
 
     @toolkit.tool('plan_commit', requires=(Resource.TESTING, Action.EXECUTE))
     async def plan_commit(

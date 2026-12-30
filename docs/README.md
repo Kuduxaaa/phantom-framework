@@ -61,6 +61,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Report Studio](guides/reports.md) | Reports built from findings and evidence by reference, review, snapshots, export |
 | [Executive summary](guides/executive-summary.md) | The state of the work in one page of figures |
 | [Issue trackers](guides/trackers.md) | Sending findings to GitHub, GitLab, Jira, Linear and DefectDojo |
+| [Slack and Linear](guides/integrations.md) | Asking Phantom in Slack and Linear, and Linear issues from findings |
 | [Webhooks](guides/webhooks.md) | Telling other systems when something changes |
 | [Notifications](guides/notifications.md) | What the bell shows, rules and quiet hours |
 | [Usage](guides/usage.md) | What this installation holds and did, per workspace and in total |
