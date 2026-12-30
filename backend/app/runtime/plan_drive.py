@@ -154,6 +154,24 @@ class ResultIn(BaseModel):
         return self
 
 
+@dataclass(frozen=True)
+class Repeated:
+    """
+    A proof that held when Phantom repeated it.
+
+    Attributes:
+        repeats: The answers to the request.
+        controls: The answers to the control.
+        checks: For each check, whether it held for each answer.
+        clean: It leaves no other explanation open.
+    """
+
+    repeats:  List[Any]
+    controls: List[Any]
+    checks:   List[Dict[str, Any]]
+    clean:    bool
+
+
 @dataclass(eq=False)
 class Run:
     """
@@ -356,14 +374,41 @@ class ObjectiveRole(Role):
             return {'recorded': 'no-finding'}
 
         self.claimed = True
-        flows, _steps, before = await self.prove(payload.proof)
-        matrix = await check_matrix(payload.proof.expect, flows, self.run.oob, before)
-        path = await self.run.runtime.keep(self.run, self.objective, payload, flows, matrix)
+        repeated = await self.repeat(payload.proof)
+
+        if not repeated.clean:
+            raise ValueError('The proof holds but leaves another explanation open, so it stays unconfirmed. Change the control so that it settles this, or end with inconclusive')
+
+        path = await self.run.runtime.keep(self.run, self.objective, payload, repeated)
 
         self.result = StepResult(Outcome(payload.outcome), path, payload.severity, tuple((fact, path) for fact in dict.fromkeys(payload.facts)))
         self.claimed, self.done = False, True
 
         return {'recorded': payload.outcome, 'note': 'Phantom repeated the proof and it holds.'}
+
+    async def repeat(self, proof: Proof) -> Repeated:
+        """
+        Have Phantom repeat a proof. The only place that knows what the
+        research's `prove` and `check_matrix` give back.
+
+        Here a proof that does not hold raises and one that does leaves
+        nothing open, so it is always clean. On `feat/research-evolution`
+        `prove` returns one `Proving` (`app.core.research.weighing`):
+        `repeats` and `controls` are exchanges with the answer in `.flow`,
+        there are several controls, `caveats` says what a proof that holds
+        leaves open, and up to three more requests may have been sent.
+        `check_matrix` takes the checks and `Proving.exchanges` alone.
+        When the two meet, change this function: `clean` is then `not
+        caveats`. Nobody takes a second look at a plan's proof as they do
+        in a scan, so one with caveats stays unconfirmed.
+
+        Raises:
+            ValueError: It does not hold.
+        """
+
+        flows, _steps, before = await self.prove(proof)
+
+        return Repeated(flows[:-1], flows[-1:], await check_matrix(proof.expect, flows, self.run.oob, before), True)
 
 
 def graph(read: PlanRead) -> Plan:
@@ -758,7 +803,7 @@ class PlanDriveRuntime:
         except (OSError, ValueError, AttributeError):
             return 'recorded, without details Phantom kept'
 
-    async def keep(self, run: Run, objective: Objective, payload: ResultIn, flows: List[Any], matrix: List[Dict[str, Any]]) -> str:
+    async def keep(self, run: Run, objective: Objective, payload: ResultIn, repeated: Repeated) -> str:
         """
         Write the evidence of a proof Phantom just repeated, masked.
 
@@ -775,9 +820,9 @@ class PlanDriveRuntime:
             'reason':    payload.reason,
             'facts':     payload.facts,
             'proof':     payload.proof.model_dump(exclude_none=True),
-            'repeats':   [{'flow_id': flow.id, 'status': flow.status_code} for flow in flows[:-1]],
-            'control':   {'flow_id': flows[-1].id, 'status': flows[-1].status_code},
-            'checks':    matrix,
+            'repeats':   [{'flow_id': flow.id, 'status': flow.status_code} for flow in repeated.repeats],
+            'controls':  [{'flow_id': flow.id, 'status': flow.status_code} for flow in repeated.controls],
+            'checks':    repeated.checks,
         }), ensure_ascii=False, indent=2, default=str).encode('utf-8')
 
         path = self.evidence_root / f'plan-{run.plan_id}' / f'{secrets.token_hex(12)}.json'
