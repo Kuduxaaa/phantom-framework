@@ -122,7 +122,7 @@ def test_checking_reaches_the_project_pipeline_with_the_right_ref_and_credential
 
     finding = client.get('/api/v1/findings').json()[0]
     assert finding['affected_url'] == 'app.py'
-    assert finding['evidence']['code'] == {'place': 'app.py', 'commit': COMMIT}
+    assert finding['evidence']['code'] == {'place': 'app.py', 'file': 'app.py', 'line': 1, 'commit': COMMIT}
     assert f'at commit `{COMMIT}`' in finding['description']
 
 

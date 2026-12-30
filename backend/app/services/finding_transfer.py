@@ -316,6 +316,15 @@ class FindingTransferService(FindingService):
         if row.get('code'):
             evidence_code: Dict[str, Any] = {'place': values['affected_url']}
 
+            for name in ('file', 'line'):
+                if row.get(name):
+                    evidence_code[name] = row[name]
+
+            if len(routes := row.get('routes') or []) == 1:
+                evidence_code['route'] = routes[0]
+            elif routes:
+                evidence_code['routes'] = routes
+
             if row.get('commit'):
                 evidence_code['commit'] = row['commit']
 

@@ -96,6 +96,7 @@ def test_a_row_names_both_lines_and_masks_secrets() -> None:
     row, = flow_rows('app/views.py', text, python_flows)
 
     assert (row['title'], row['affected_url'], row['affected_parameter'], row['confidence']) == ('SQL injection in source code', 'app/views.py', 'view()', 'tentative')
+    assert (row['file'], row['line']) == ('app/views.py', 4)
     assert 'line 4: `db.execute` receives the value read on line 3' in row['description'] and 'line 5' in row['description']
     assert row['poc'].startswith('3: q = request.args') and token not in str(row)
 

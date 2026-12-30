@@ -3,9 +3,12 @@ Comparing the routes a check found in the code against what a scan or
 the proxy has actually reached on a target (`route_check.py`).
 """
 
+from typing import Optional
+
 from fastapi.testclient import TestClient
 
-from app.services.route_check import endpoints_on, route_notes
+from app.models import FlowSource
+from app.services.route_check import endpoints_on, reached_at, route_notes
 from tests.annotations_support import seed_flows, target, workspace_url
 
 
@@ -62,3 +65,38 @@ def test_endpoints_on_is_empty_for_an_unknown_host(client: TestClient, workspace
             return await endpoints_on(session, 'nothing.test')
 
     assert client.portal.call(read) == frozenset()
+
+
+def reached(client: TestClient, method: str, path: str, host: str = '127.0.0.1') -> Optional[str]:
+    async def read() -> Optional[str]:
+        async with client.app.state.container.session_factory() as session:
+            return await reached_at(session, host, {'method': method, 'path': path})
+
+    return client.portal.call(read)
+
+
+def test_a_route_is_found_where_it_was_really_reached(client: TestClient, workspace: dict) -> None:
+    assert reached(client, 'GET', '/orders/{id}') is None
+
+    seed_flows(client, [
+        {'host': '127.0.0.1', 'scheme': 'http', 'port': 8081, 'path': '/orders/42', 'query': 'token=s3cret'},
+        {'host': '127.0.0.1', 'scheme': 'http', 'port': 8081, 'path': '/orders/43', 'status_code': 500},
+        {'host': '127.0.0.1', 'scheme': 'http', 'port': 8081, 'path': '/orders/44/items'},
+        {'host': 'elsewhere.test', 'path': '/orders/45'},
+    ])
+
+    assert reached(client, 'get', '/orders/{id}') == 'http://127.0.0.1:8081/orders/42'
+    assert reached(client, 'GET', '/orders/{id}', '*.test') == 'https://elsewhere.test/orders/45'
+    assert reached(client, 'POST', '/orders/{id}') is None
+    assert reached(client, 'GET', '/orders') is None
+
+
+def test_a_guess_or_an_attack_does_not_count_as_reached(client: TestClient, workspace: dict) -> None:
+    seed_flows(client, [
+        {'host': '127.0.0.1', 'path': '/missing', 'status_code': 404, 'source': FlowSource.SCAN},
+        {'host': '127.0.0.1', 'path': '/silent', 'status_code': None},
+        {'host': '127.0.0.1', 'path': '/tried', 'source': FlowSource.INTRUDER},
+        {'host': '127.0.0.1', 'path': '/api/orders'},
+    ])
+
+    assert [reached(client, 'GET', path) for path in ('/missing', '/silent', '/tried', '/orders')] == [None] * 4

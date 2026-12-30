@@ -14,7 +14,7 @@ its evidence; revoking a fact blocks, transitively, every objective that
 depended on it and kept no other route.
 """
 
-from typing import Awaitable, Callable, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Mapping, Optional, Tuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.exc import StaleDataError
@@ -44,7 +44,7 @@ from app.core.plan import (
     validate,
 )
 from app.core.plan import killchain, playbooks
-from app.core.plan.bridge import StaticSink, objectives_from_sinks, sinks_from_findings
+from app.core.plan.bridge import StaticSink, endpoint_of, objectives_from_sinks, sinks_from_findings
 from app.core.plan.playbooks import Playbook
 from app.models import OperationPlan, PlanFact, PlanObjective
 from app.repositories import FindingFilter, FindingRepository, OperationPlanRepository
@@ -74,6 +74,7 @@ from app.schemas.plan import (
     SinkCommit,
 )
 from app.services.base import BaseService
+from app.services.route_check import reached_at
 
 
 EVENT = 'plan.updated'
@@ -325,8 +326,10 @@ class PlanService(BaseService):
         SAST→DAST bridge driven from the findings store. The target's (or
         scan's) findings are read, each with a source line is projected into a
         static sink, and each sink that names an endpoint becomes an objective
-        to prove that weakness on the running application. The findings store
-        is only read, never changed.
+        to prove that weakness on the running application. A finding of a
+        source check has no address of its own; it gets the one at which a
+        scan or the proxy really reached the route its function serves, and
+        none when nothing did. The findings store is only read, never changed.
 
         Raises:
             InvalidValueError: If no stored finding yields a sink with an
@@ -347,6 +350,12 @@ class PlanService(BaseService):
             for row in rows
         ]
 
+        known: Dict[Tuple[str, str, str], Optional[str]] = {}
+
+        for row, record in zip(rows, records):
+            if endpoint_of(record) is None:
+                await self._reached(record, row.target.identifier, known)
+
         objectives = objectives_from_sinks(sinks_from_findings(records))
 
         if not objectives:
@@ -355,6 +364,32 @@ class PlanService(BaseService):
         specs = [ObjectiveSpec(**objective) for objective in objectives]
 
         return await self.create(PlanCommit(objectives=specs, goal=data.goal, conversation_id=data.conversation_id, target_id=data.target_id))
+
+    async def _reached(self, record: Dict[str, Any], identifier: str, known: Dict[Tuple[str, str, str], Optional[str]]) -> None:
+        """
+        Give a source finding the first address its route was reached at. The
+        parameter is dropped with it: there it names a function, not an input.
+
+        Args:
+            record: The finding; changed in place.
+            identifier: Its target's host.
+            known: Routes already looked up.
+        """
+
+        evidence = record['evidence'] if isinstance(record['evidence'], Mapping) else {}
+        code = evidence.get('code') if isinstance(evidence.get('code'), Mapping) else {}
+
+        for route in [code['route']] if code.get('route') else code.get('routes') or []:
+            key = (identifier, str(route.get('method')), str(route.get('path')))
+
+            if key not in known:
+                known[key] = await reached_at(self.session, identifier, route)
+
+            if known[key] is not None:
+                record['evidence'] = {**evidence, 'url': known[key]}
+                record['affected_parameter'] = None
+
+                return
 
     def _playbook_read(self, playbook: Playbook) -> PlaybookRead:
         seen: List[str] = []

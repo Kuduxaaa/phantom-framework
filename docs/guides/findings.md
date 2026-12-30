@@ -307,6 +307,21 @@ resolved to the one commit it names at the time of the check, and a finding
 read from that code cites it, since a branch can move later and a report
 should say exactly what was read.
 
+For scripts, the evidence of a finding from the code (`evidence.code`) holds
+its `file` and `line` as fields of their own, also when it came from a SARIF
+report. With several lines, `line` is the first. A vulnerable package has
+neither, and findings made before this have only `place`.
+
+When the weak function itself serves one route the check recognises,
+`evidence.code.route` holds its `method` and `path`; one that serves several
+has the list in `evidence.code.routes`. A helper, an inline handler and a
+name two functions of the file share get neither. The path is the one written
+next to the function: a prefix added where a blueprint or router is mounted
+is not in it, so such a route is not matched to the address it was reached
+at, and could match another route that really has the short path. A name in
+the address that does not look like an identifier (`/users/alice` for
+`/users/{id}`) is not matched either.
+
 A repository is reached over HTTPS or SSH. An HTTPS one takes a username and
 a token or password, for a private repository, sent as HTTP Basic. An SSH
 one — `ssh://user@host/path`, or the scp-style `user@host:path` — takes a

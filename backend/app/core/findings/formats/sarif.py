@@ -25,7 +25,7 @@ suppressed in the tool is left out.
 import hashlib
 import re
 
-from typing import Any, Dict, Iterable, List, Optional, Set
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from urllib.parse import unquote
 
 from app.core.findings.dedupe import normal_title, normal_url
@@ -213,16 +213,26 @@ def cwe_of(result: Dict[str, Any], rule: Optional[Dict[str, Any]]) -> Optional[s
     return None
 
 
-def place_of(location: Any) -> str:
+def file_line(location: Any) -> Tuple[str, Optional[int]]:
     """
-    The `file:line` a location names, or an empty text.
+    The file a location names, or an empty text, and its line.
     """
 
     physical = (location or {}).get('physicalLocation') or {}
     path = unquote(str((physical.get('artifactLocation') or {}).get('uri') or ''))
     line = (physical.get('region') or {}).get('startLine')
 
-    return f'{path.removeprefix("file://")}:{line}' if path and line else path
+    return path.removeprefix('file://'), line if isinstance(line, int) and line > 0 else None
+
+
+def place_of(location: Any) -> str:
+    """
+    The `file:line` a location names, or an empty text.
+    """
+
+    path, line = file_line(location)
+
+    return f'{path}:{line}' if path and line else path
 
 
 def snippet_of(location: Any) -> str:
@@ -237,6 +247,7 @@ def code_row(result: Dict[str, Any], rule: Optional[Dict[str, Any]], tool: str) 
     """
 
     location = result['locations'][0]
+    file, line = file_line(location)
     name = str(result.get('ruleId') or (rule or {}).get('id') or '')
     short = str(((rule or {}).get('shortDescription') or {}).get('text') or '')
     title = short if short and name not in short else re.sub(r'[-_]+', ' ', re.split(r'[./]', name)[-1]).strip().capitalize()
@@ -253,6 +264,8 @@ def code_row(result: Dict[str, Any], rule: Optional[Dict[str, Any]], tool: str) 
         'poc':          '\n\n'.join(part for part in proof if part),
         'confidence':   'tentative',
         'code':         True,
+        'file':         file,
+        'line':         line,
     }
 
 

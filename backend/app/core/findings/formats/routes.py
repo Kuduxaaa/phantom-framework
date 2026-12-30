@@ -22,10 +22,11 @@ either.
 import ast
 import re
 
+from collections import Counter
 from typing import Any, Dict, List, Optional, Set
 
 from app.core.assets.paths import openapi_template
-from app.core.findings.formats.jsflow import Token, tokenize
+from app.core.findings.formats.jsflow import Script, Token, tokenize
 
 
 ROUTES = {'route', 'get', 'post', 'put', 'patch', 'delete', 'api_route'}
@@ -301,3 +302,54 @@ def js_routes(text: str, path: str) -> List[Dict[str, Any]]:
         found.append({'method': method_token.value.upper(), 'path': template, 'handler': handler, 'file': path, 'line': token.line})
 
     return found
+
+
+def python_functions(text: str) -> Set[str]:
+    """
+    Names only one function of a Python file has.
+    """
+
+    names = Counter(node.name for node in ast.walk(ast.parse(text)) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)))
+
+    return {name for name, count in names.items() if count == 1}
+
+
+def js_functions(text: str) -> Set[str]:
+    """
+    Names only one function of a JavaScript file has, declared or
+    assigned by that name. A method is left out: a route that names the
+    same word means something else.
+    """
+
+    script = Script(text)
+    tokens = script.code
+    declared = {
+        token.value for i, token in enumerate(tokens)
+        if token.kind == 'name' and (_is(_token(tokens, i - 1), 'name', 'function') or (_is(_token(tokens, i + 1), 'punct', '=') and not _is(_token(tokens, i - 1), 'punct', '.')))
+    }
+
+    return declared & set(script.functions_by_name)
+
+
+def served_by(function: str, routes: List[Dict[str, Any]], own: Set[str]) -> List[Dict[str, str]]:
+    """
+    The routes one function of a file serves.
+
+    Args:
+        function: Its label in a finding, such as `show()`.
+        routes: Routes of the same file.
+        own: Names only one function of the file has.
+
+    Returns:
+        `{method, path}` of each, in order; empty for an inline function,
+        a helper, or a name that could mean two functions.
+    """
+
+    name = function.removesuffix('()')
+
+    if name not in own:
+        return []
+
+    pairs = sorted({(str(item['method']), str(item['path'])) for item in routes if item['handler'] == name})
+
+    return [{'method': method, 'path': path} for method, path in pairs]
