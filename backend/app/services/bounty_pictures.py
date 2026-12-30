@@ -17,6 +17,7 @@ import httpx
 
 from sqlalchemy.exc import IntegrityError
 
+from app.core.clock import aware
 from app.core.exceptions import InvalidValueError, NotFoundError, ServiceUnavailableError
 from app.models.bounty import BountyProgram
 from app.models.program_picture import ProgramPicture
@@ -26,14 +27,6 @@ from app.utils.logger import logger
 
 
 RETRY_AFTER = timedelta(days=7)
-
-
-def aware(moment: datetime) -> datetime:
-    """
-    The moment in UTC; SQLite gives it back without a zone.
-    """
-
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 def usable(row: Optional[ProgramPicture], url: str, now: datetime) -> bool:

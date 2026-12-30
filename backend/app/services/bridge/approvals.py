@@ -20,11 +20,11 @@ from app.core.agents.principal import Principal
 from app.core.bridge.protocol import EventType, MessageType
 from app.core.bridge.refs import stored_refs
 from app.core.bridge.tasks import TaskState
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
 from app.models import AgentApproval, AgentConversation
 from app.repositories.bridge_task import STANDING
 from app.schemas.bridge import ApprovalCreate, ApprovalRead, MessageCreate
-from app.services.agents.status import utc_now
 from app.services.bridge.access import BridgeAccess, is_user, sender_key
 from app.services.bridge.messages import MessageService
 from app.services.bridge.task_base import TaskBase

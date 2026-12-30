@@ -11,6 +11,7 @@ note.
 from typing import List, Optional
 
 from app.core.agents.permissions import Action
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidStateError
 from app.core.files import clean_name, extension, name_key
 from app.core.files.limits import MAX_SEARCH_TERMS
@@ -20,7 +21,6 @@ from app.schemas.files import FilePage, FileRead, FileUpdate
 from app.services.files.access import actor_identity
 from app.services.files.copy_service import FileCopies
 from app.services.notes.folder_service import TREE_LOCK, NoteFolderService
-from app.services.notes.views import utcnow
 
 
 def search_terms(search: Optional[str]) -> List[str]:
@@ -119,7 +119,7 @@ class FileService(FileCopies):
 
             target = note if note is not None else file
             actor, agent_id = actor_identity()
-            now = utcnow()
+            now = utc_now()
 
             file.name = name
             file.name_key = name_key(name)
@@ -171,7 +171,7 @@ class FileService(FileCopies):
             return await self.read(file)
 
         actor, agent_id = actor_identity()
-        now = utcnow()
+        now = utc_now()
 
         file.archived_at = now if archived else None
         file.version = file.version + 1

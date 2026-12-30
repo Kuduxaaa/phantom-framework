@@ -9,17 +9,17 @@ the version it was started with. A definition with problems is saved so
 it can be finished later, but it cannot run.
 """
 
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, select
 
-from app.core.agents.context import in_agent_call
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.workflows import problems
 from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
 from app.schemas.workflow import WorkflowPatch, WorkflowRead, WorkflowRunRead, WorkflowVersionRead, WorkflowWrite
 from app.services.base import BaseService
+from app.services.guards import user_only
 from app.services.workspace_service import WorkspaceService
 from app.services.workflows.templates import template
 
@@ -29,22 +29,6 @@ EVENT = 'workflow.updated'
 MAX_PER_WORKSPACE = 100
 
 BY_AGENT = 'agent'
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def user_only(action: str) -> None:
-    """
-    Refuse an agent call.
-
-    Raises:
-        PermissionDeniedError: The call comes from an agent.
-    """
-
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
 
 
 def checked(payload: WorkflowWrite) -> None:
@@ -150,7 +134,7 @@ class WorkflowService(BaseService):
         if count >= MAX_PER_WORKSPACE:
             raise InvalidValueError(f'A workspace holds at most {MAX_PER_WORKSPACE} workflows')
 
-        moment = now()
+        moment = utc_now()
         row = ResearchWorkflow(
             name = payload.name.strip(), description = payload.description, enabled = payload.enabled, version = 1,
             steps = plain(payload.steps), triggers = plain(payload.triggers), template = from_template, created_at = moment, updated_at = moment,
@@ -208,9 +192,9 @@ class WorkflowService(BaseService):
         if steps != row.steps or triggers != row.triggers:
             row.version += 1
             row.steps, row.triggers = steps, triggers
-            self.session.add(WorkflowVersion(workflow_id=row.id, version=row.version, steps=steps, triggers=triggers, created_at=now()))
+            self.session.add(WorkflowVersion(workflow_id=row.id, version=row.version, steps=steps, triggers=triggers, created_at=utc_now()))
 
-        row.updated_at = now()
+        row.updated_at = utc_now()
         await self.commit()
         await self.announce(EVENT, {'id': row.id, 'action': 'updated'})
 

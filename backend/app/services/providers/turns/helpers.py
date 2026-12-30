@@ -25,13 +25,13 @@ from app.agents.providers.types import ChatMessage, ToolCall, ToolSpec
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import MessageType
 from app.core.bridge.tasks import FINAL
+from app.core.clock import utc_now
 from app.core.redaction import redact_text
 from app.core.team.duties import TOOLKITS, called_text, ceiling
 from app.core.team.mentions import mentioned
 from app.models import AgentConversation, TeamAgent
 from app.runtime.provider_state import TurnHandle
 from app.services.agents import AgentServices
-from app.services.agents.status import utc_now
 from app.services.providers.policy import PROVIDER_BRIDGE
 from app.services.providers.turns.calls import CallContext, TurnStopped, record
 from app.services.providers.turns.tools import Outcome

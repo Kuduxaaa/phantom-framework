@@ -5,11 +5,10 @@ The scheduled refresh of session profiles' login recipes
 A failure pauses that recipe's refresh (`SessionLoginService.run`).
 """
 
-import asyncio
-
 from datetime import datetime, timezone
 from typing import Any
 
+from app.core.background import every
 from app.services.session_login import SessionLoginService
 from app.utils.logger import logger
 
@@ -43,14 +42,4 @@ async def follow_session_refresh(session_factory: Any, bus: Any, settings: Any) 
     Refresh due recipes every minute until cancelled.
     """
 
-    while True:
-        await asyncio.sleep(TICK_SECONDS)
-
-        try:
-            await refresh_due(session_factory, bus, settings)
-
-        except asyncio.CancelledError:
-            raise
-
-        except Exception:
-            logger.warning('Scheduled session refresh failed', exc_info=True)
+    await every(TICK_SECONDS, lambda: refresh_due(session_factory, bus, settings), 'Scheduled session refresh failed')

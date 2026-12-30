@@ -10,6 +10,7 @@ left still verifies from its anchor.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import AsyncIterator, Dict, List, Optional
 
 from sqlalchemy import delete, func, select
@@ -141,6 +142,41 @@ class AuditSeals:
             return Integrity(False, len(seals), sealed, unsealed, seals[-1].hash, seals[0].prev_hash, {'seal': seals[0].id, 'from_id': 0, 'to_id': seals[0].from_id, 'reason': f'{older} rows appeared before the oldest seal'})
 
         return Integrity(True, len(seals), sealed, unsealed, seals[-1].hash if seals else GENESIS, seals[0].prev_hash if seals else GENESIS)
+
+    async def prune(self, keep: int, older_than: datetime) -> int:
+        """
+        Delete rows beyond the newest `keep`, and rows older than a time,
+        in whole sealed blocks (`app.core.audit_chain`), so what is left
+        still verifies.
+
+        Returns:
+            Number of rows deleted.
+        """
+
+        newest = (await self.session.execute(
+            select(AgentAudit.id).order_by(AgentAudit.id.desc()).offset(keep).limit(1)
+        )).scalar_one_or_none()
+
+        condition = AgentAudit.created_at < older_than
+
+        if newest is not None:
+            condition = condition | (AgentAudit.id <= newest)
+
+        candidate = (await self.session.execute(select(func.max(AgentAudit.id)).where(condition))).scalar_one_or_none()
+
+        if candidate is None:
+            return 0
+
+        from app.services.agents.audit_seals import AuditSeals
+
+        end = await AuditSeals(self.session).boundary(int(candidate))
+
+        if end is None:
+            return 0
+
+        result = await self.session.execute(delete(AgentAudit).where(AgentAudit.id <= end))
+
+        return int(result.rowcount or 0)
 
     async def boundary(self, candidate: int) -> Optional[int]:
         """

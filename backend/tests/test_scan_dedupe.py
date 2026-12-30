@@ -215,3 +215,14 @@ def test_a_repeat_adds_the_proof_and_keeps_what_the_user_wrote(client: TestClien
 
     assert kept['evidence']['matches'][0]['reflection'] == 'x-policy: open'
     assert kept['severity'] == 'low'
+
+
+def test_spacing_in_a_title_does_not_make_a_new_finding(client: TestClient, workspace: dict) -> None:
+    """
+    Without a CWE the title decides, as it is stored.
+    """
+
+    host = target(client, '127.0.0.1')
+    outcomes = [record(client, host['id'], 12, 'Exposed  panel ', None, 'http://127.0.0.1:8097/panel') for _ in range(2)]
+
+    assert [outcome.created for outcome in outcomes] == [True, False]

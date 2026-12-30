@@ -20,13 +20,14 @@ from sqlalchemy import select
 from app.core.bounty.diff import scope_diff
 from app.core.bounty.scope_file import parse_scope
 from app.core.bounty.types import ProviderScope
+from app.core.clock import utc_now
 from app.core.exceptions import ConflictError
 from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot
 from app.schemas.bounty import ProgramDetail
 from app.schemas.bounty_manual import ManualEngagement, ManualEngagementUpdate
-from app.services.bounty_access import user_only
 from app.services.bounty_research import record_policy, record_scope
-from app.services.bounty_service import EVENT, BountyService, checksum, now
+from app.services.bounty_service import EVENT, BountyService, checksum
+from app.services.guards import user_only
 
 
 LOCAL_LABEL = 'Private engagements'
@@ -49,7 +50,7 @@ class ManualEngagementService(BountyService):
         account = (await self.session.execute(select(BountyAccount).where(BountyAccount.provider == 'manual').order_by(BountyAccount.id).limit(1))).scalar_one_or_none()
 
         if account is None:
-            account = BountyAccount(provider='manual', label=LOCAL_LABEL, username='local', secret=self.fernet().encrypt(b'').decode(), status='connected', checked_at=now())
+            account = BountyAccount(provider='manual', label=LOCAL_LABEL, username='local', secret=self.fernet().encrypt(b'').decode(), status='connected', checked_at=utc_now())
             self.session.add(account)
             await self.session.flush()
 
@@ -75,7 +76,7 @@ class ManualEngagementService(BountyService):
         previous = await self.latest(program.id)
 
         program.scope_count = len(records)
-        program.scope_fetched_at = now()
+        program.scope_fetched_at = utc_now()
 
         if previous is not None and previous.checksum == checksum(records):
             record_scope(program, records, changed=False)
@@ -85,7 +86,7 @@ class ManualEngagementService(BountyService):
         record_scope(program, records, changed=previous is not None)
 
         diff = scope_diff(previous.items, records) if previous is not None else None
-        snapshot = BountyScopeSnapshot(program_id=program.id, items=records, checksum=checksum(records), diff=diff, widened=bool(diff and diff['widened']), fetched_at=now())
+        snapshot = BountyScopeSnapshot(program_id=program.id, items=records, checksum=checksum(records), diff=diff, widened=bool(diff and diff['widened']), fetched_at=utc_now())
         self.session.add(snapshot)
         await self.session.flush()
 
@@ -121,7 +122,7 @@ class ManualEngagementService(BountyService):
             policy      = payload.policy or None,
             raw         = {'authorization': payload.authorization.model_dump(mode='json'), 'source': payload.url},
             listed      = True,
-            fetched_at  = now(),
+            fetched_at  = utc_now(),
         )
         self.session.add(program)
         await self.session.flush()
@@ -168,7 +169,7 @@ class ManualEngagementService(BountyService):
         if payload.scope is not None:
             await self.store_scope(program, parse_scope(payload.scope))
 
-        program.fetched_at = now()
+        program.fetched_at = utc_now()
 
         await self.commit()
         await self.announce(EVENT, {'action': 'engagement_updated', 'program_id': program.id})

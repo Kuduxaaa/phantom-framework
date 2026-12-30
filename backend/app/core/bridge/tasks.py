@@ -76,20 +76,6 @@ def can_move(current: str, target: TaskState) -> bool:
         return False
 
 
-def sources_of(target: TaskState) -> FrozenSet[TaskState]:
-    """
-    Every state a task may reach a target state from.
-
-    Args:
-        target: Requested state.
-
-    Returns:
-        The allowed source states.
-    """
-
-    return frozenset(state for state, targets in TRANSITIONS.items() if target in targets)
-
-
 def ensure_move(task_id: int, current: str, target: TaskState) -> None:
     """
     Refuse a transition the state machine does not allow.

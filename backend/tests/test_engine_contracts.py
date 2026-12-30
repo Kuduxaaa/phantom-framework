@@ -11,6 +11,9 @@ no form was ever tested for reflected input, SQL injection, open
 redirect, template injection or path traversal.
 """
 
+import pytest
+
+from app.core.scanners import phpi, redirect, reflection, ssti, traversal
 from app.core.scanners.forms import FormInventory
 from app.core.scanners.headers import assess_cookies
 from app.core.scanners.reflection import probe_points
@@ -69,3 +72,17 @@ def test_crawler_path_points_reach_the_sqli_plan() -> None:
     segment = next(item for item in items if item['parameter'] == 'path1')
 
     assert segment['value'] == '42'
+
+
+@pytest.mark.parametrize('plan', [ssti.plan, traversal.plan, redirect.plan, phpi.plan])
+def test_probes_press_the_button_a_form_needs(plan) -> None:
+    """
+    A server that acts only on its submit button's own value gets it with
+    every probe, not a filler.
+    """
+
+    forms = [{'method': 'POST', 'path': '/send', 'inputs': ['text', 'action']}]
+    defaults = reflection.defaults_map([{'method': 'post', 'path': '/send', 'defaults': {'action': 'Send now'}}])
+    probes = next(item for item in plan([], forms, 'http://x.test/', 10, defaults) if item['parameter'] == 'text')['requests']
+
+    assert probes and all('action=Send+now' in probe['body'] for probe in probes.values())

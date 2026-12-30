@@ -127,7 +127,7 @@ class H2TunnelMixin(CaptureMixin):
         authority = pseudo.get(':authority') or place
 
         if method == 'CONNECT':
-            await client.reset(stream.id, ErrorCodes.REFUSED_STREAM)
+            await client.reset(stream, ErrorCodes.REFUSED_STREAM)
 
             return
 
@@ -137,6 +137,7 @@ class H2TunnelMixin(CaptureMixin):
         if await self._refused_by_scope(upstream.host, upstream.port, exchange.url):
             exchange.release()
             await self._h2_answer(client, stream.id, SCOPE_REFUSAL.format(what=exchange.url.partition('?')[0]), status=403)
+            await client.reset(stream, ErrorCodes.NO_ERROR)
 
             return
 
@@ -165,23 +166,24 @@ class H2TunnelMixin(CaptureMixin):
 
         except StreamReset as reset:
             self._emit(exchange, f'The {"server" if upstream_stream is not None else "client"} reset the HTTP/2 stream: {reset}')
-            await client.reset(stream.id, reset.code)
+            await client.reset(stream, reset.code)
 
             if upstream_stream is not None:
-                await server.reset(upstream_stream.id, reset.code)
+                await server.reset(upstream_stream, reset.code)
 
         except STREAM_ERRORS as error:
             self._emit(exchange, f'HTTP/2 stream failed: {error}')
-            await client.reset(stream.id, ErrorCodes.INTERNAL_ERROR)
+            await client.reset(stream, ErrorCodes.INTERNAL_ERROR)
 
             if upstream_stream is not None:
-                await server.reset(upstream_stream.id)
+                await server.reset(upstream_stream)
 
-        except asyncio.CancelledError:
-            await client.reset(stream.id)
+        except asyncio.CancelledError as error:
+            self._fail(exchange, error)
+            await client.reset(stream)
 
             if upstream_stream is not None:
-                await server.reset(upstream_stream.id)
+                await server.reset(upstream_stream)
 
             raise
 
@@ -205,7 +207,7 @@ class H2TunnelMixin(CaptureMixin):
                 data, flow = value
                 parts.append(data)
                 size += len(data)
-                await endpoint.acknowledge(stream.id, flow)
+                await endpoint.acknowledge(stream, flow)
 
                 if size > limit:
                     raise ConnectionError('the body is larger than the proxy accepts')
@@ -317,7 +319,7 @@ class H2TunnelMixin(CaptureMixin):
                 data, flow = value
                 exchange.response.feed(data)
                 await client.send_data(stream.id, data)
-                await server.acknowledge(upstream.id, flow)
+                await server.acknowledge(upstream, flow)
 
             elif kind == 'trailers':
                 await client.send_headers(stream.id, outgoing(split(value)[1]), end=True)

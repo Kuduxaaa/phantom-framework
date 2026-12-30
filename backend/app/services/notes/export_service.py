@@ -12,19 +12,18 @@ keeps them, `ask` needs an explicit choice per export.
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
+from app.core.clock import as_utc
 from app.core.redaction.spans import find_secrets
 from app.schemas.finding_transfer import ExportReview, ExportReviewItem
-from app.core.exceptions import ConflictError, InvalidValueError
+from app.core.exceptions import InvalidValueError
 from app.core.notes.export import NoteDocument, bundle, file_path, render_note
 from app.core.notes.limits import MAX_EXPORT_BYTES, MAX_EXPORT_NOTES
 from app.core.notes.links import distinct_links
 from app.core.notes.text import slug
 from app.core.redaction import redact_text
-from app.core.redaction.policy import EXPORT_SETTING, export_decision
 from app.models import Note, NoteFolder
 from app.services.notes.folder_service import NoteFolderService
 from app.services.notes.link_service import NoteLinkService
-from app.services.notes.views import as_utc
 from app.services.setting_service import SettingService
 
 
@@ -63,16 +62,7 @@ class NoteExportService(NoteFolderService):
                 redacts.
         """
 
-        policy = await SettingService(self.session, self.bus).redaction()
-        decision = export_decision(policy.export.mode, reveal)
-
-        if decision == 'ask':
-            raise ConflictError(
-                'Choose whether this export includes secrets',
-                details = {'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'},
-            )
-
-        return decision == 'redact'
+        return await SettingService(self.session, self.bus).export_redacts(reveal)
 
     async def render(self, notes: Sequence[Note], tree: Dict[int, NoteFolder], portable: bool, redact: bool) -> List[Tuple[NoteDocument, str]]:
         """

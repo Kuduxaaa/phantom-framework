@@ -75,6 +75,22 @@ A test fails when an entry point is missing from the manifest or the
 matrix is stale, so a new feature cannot quietly exist in one interface
 only.
 
+## Background work
+
+Work that runs for as long as the application does (listeners on the
+event bus, schedules, retention, audit seals) is listed in one table,
+`backend/app/runtime/background.py`, and kept running by a supervisor
+(`backend/app/core/background.py`). A job that ends unexpectedly is
+logged by name and started again after a delay that doubles while it
+keeps failing, up to five minutes. Diagnostics and the metrics report
+every job. Periodic jobs share one loop, `every`, in which a failing
+turn is logged and the next one comes as usual.
+
+Stopping is bounded: background jobs first, then the runtime components
+in the order the traffic flows, each on its own, so one that hangs or
+fails cannot keep the proxy or the scan workers from stopping. A start
+that fails half way stops what it had already started.
+
 ## Proxy
 
 The intercepting proxy is an aiohttp server inside the backend. It

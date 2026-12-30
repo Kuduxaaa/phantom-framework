@@ -8,9 +8,15 @@ other rules. While the scope is off, an agent's request to a host that is
 not a target waits the same way, and approving it adds the target.
 """
 
+import asyncio
+
+from datetime import datetime, timezone
+
 from fastapi.testclient import TestClient
 
 from app.core.agents.presets import FULL_ACCESS
+from app.models.testing_approval import TestingApproval
+from app.services.agent_approvals import spend
 from tests.agent_support import bearer, issue_token
 from tests.annotations_support import target
 from tests.test_agent_permissions import call
@@ -92,3 +98,27 @@ def test_with_the_scope_off_an_agent_reaches_only_targets(client: TestClient, wo
     assert isinstance(allowed.get('error'), str), allowed
     assert client.get(BASE, params={'status': 'pending'}).json() == []
 
+
+def test_one_approval_lets_one_of_two_calls_through(client: TestClient, workspace: dict) -> None:
+    """
+    Calls that arrive together cannot share a single approval.
+    """
+
+    token, _issued = issue_token(client, 'Racer', grants=FULL_ACCESS.to_json())
+    target_id = target(client, '127.0.0.1')['id']
+    client.put(f'{BASE}/mode', json={'mode': 'ask'})
+
+    asked = call(client, token, 'scan_start', target_id=target_id)['error']['details']['approval_id']
+    client.post(f'{BASE}/{asked}/decision', json={'approve': True})
+    container = client.app.state.container
+
+    async def together() -> list:
+        moment = datetime.now(timezone.utc)
+
+        async def one() -> bool:
+            async with container.session_factory() as session:
+                return await spend(session, (TestingApproval.operation == 'scan',), moment)
+
+        return await asyncio.gather(*(one() for _ in range(5)))
+
+    assert sorted(client.portal.call(together)) == [False, False, False, False, True]

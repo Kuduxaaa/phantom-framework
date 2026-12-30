@@ -38,4 +38,6 @@ def test_directory_pages_filters_and_sorts(client: TestClient) -> None:
     assert handles(client, reported=True) == ['acme']
     assert handles(client, visibility='private') == ['beta']
     assert handles(client, sort='earned', order='desc') == ['acme', 'beta', 'core']
+    assert handles(client, search='CM') == ['acme']
+    assert handles(client, search='%') == handles(client, search='a_me') == []
     assert client.get(f'{BASE}/directory', params={'sort': 'nope'}).status_code == 422

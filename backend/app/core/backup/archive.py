@@ -9,6 +9,7 @@ An archive is a gzip tar holding:
     files/...            the workspace file storage, without uploads in progress
     keys/config.key      the configuration key (encrypted values need it)
     ca/...               the interception CA, unless left out
+    plugins/...          the installed plugin packages
 
 A snapshot is consistent while Phantom runs: the database is copied with
 SQLite's backup API and stored file contents never change once placed.
@@ -27,12 +28,14 @@ import sqlite3
 import tarfile
 import tempfile
 import time
+import zlib
 
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Dict, Iterator, List, Optional, Tuple
+from urllib.parse import quote
 
 from app.core.exceptions import InvalidStateError, InvalidValueError
 
@@ -58,12 +61,14 @@ class Locations:
         files: Workspace file storage root.
         config_key: Configuration key file.
         ca: Interception CA directory.
+        plugins: Installed plugin packages.
     """
 
     database:   Path
     files:      Path
     config_key: Path
     ca:         Path
+    plugins:    Path
 
 
 @dataclass
@@ -133,6 +138,14 @@ def walk(root: Path, prefix: str, skip: Tuple[str, ...] = ()) -> Iterator[Tuple[
             yield f'{prefix}/{relative.as_posix()}', path
 
 
+def read_only(database: Path) -> sqlite3.Connection:
+    """
+    Open a SQLite file without being able to change it.
+    """
+
+    return sqlite3.connect(f'file:{quote(database.as_posix())}?mode=ro', uri=True)
+
+
 def snapshot_database(source: Path, target: Path) -> None:
     """
     Copy a SQLite database consistently, even while it is in use.
@@ -141,7 +154,7 @@ def snapshot_database(source: Path, target: Path) -> None:
     if not source.is_file():
         raise InvalidStateError('The database file does not exist', details={'path': str(source)})
 
-    with closing(sqlite3.connect(f'file:{source.as_posix()}?mode=ro', uri=True)) as reader, closing(sqlite3.connect(target)) as writer:
+    with closing(read_only(source)) as reader, closing(sqlite3.connect(target)) as writer:
         reader.backup(writer)
 
 
@@ -174,6 +187,7 @@ def create_backup(locations: Locations, output: Path, version: str, revision: Op
 
         members: List[Tuple[str, Path]] = [(DATABASE_MEMBER, snapshot)]
         members += list(walk(locations.files, 'files', skip=('tmp',)))
+        members += list(walk(locations.plugins, 'plugins'))
 
         if locations.config_key.is_file():
             members.append((KEY_MEMBER, locations.config_key))
@@ -228,7 +242,7 @@ def safe_member(name: str) -> PurePosixPath:
     if path.is_absolute() or '..' in path.parts or '\\' in name or not path.parts:
         raise InvalidValueError('The archive holds an unsafe path', details={'member': name})
 
-    if name != MANIFEST and path.parts[0] not in ('database', 'files', 'keys', 'ca'):
+    if name != MANIFEST and path.parts[0] not in ('database', 'files', 'keys', 'ca', 'plugins'):
         raise InvalidValueError('The archive holds an unknown path', details={'member': name})
 
     return path
@@ -250,60 +264,92 @@ def read_manifest(archive: tarfile.TarFile) -> Manifest:
     except (KeyError, ValueError) as error:
         raise InvalidValueError('This is not a Phantom backup: the manifest is missing or unreadable') from error
 
+    if not isinstance(data, dict):
+        raise InvalidValueError('This is not a Phantom backup: the manifest is missing or unreadable')
+
     if data.get('format') != FORMAT:
         raise InvalidValueError('This backup was written by a different format version', details={'format': data.get('format')})
 
-    return Manifest(**data)
+    try:
+        manifest = Manifest(**data)
+        intact = all(isinstance(entry['sha256'], str) and isinstance(entry['size'], int) for entry in manifest.members.values())
+
+    except (TypeError, KeyError, AttributeError) as error:
+        raise InvalidValueError('The manifest of this backup is damaged') from error
+
+    if not intact:
+        raise InvalidValueError('The manifest of this backup is damaged')
+
+    return manifest
 
 
 def verify(path: Path) -> Manifest:
     """
-    Check an archive without writing anything: every member is a regular
-    file with a safe name, listed in the manifest with a matching SHA-256
-    and size, and every listed member is present.
+    Check an archive without writing anything (see `check_members`).
+
+    Raises:
+        InvalidValueError: The archive is missing, damaged, unsafe,
+            incomplete or altered.
+    """
+
+    try:
+        with tarfile.open(path, 'r:gz') as archive:
+            return check_members(archive)
+
+    except FileNotFoundError as error:
+        raise InvalidValueError('There is no such backup file', details={'path': str(path)}) from error
+
+    except (tarfile.TarError, zlib.error, EOFError, OSError) as error:
+        raise InvalidValueError('The backup file is damaged or cannot be read', details={'path': str(path)}) from error
+
+
+def check_members(archive: tarfile.TarFile) -> Manifest:
+    """
+    Check that every member is a regular file with a safe name, listed in
+    the manifest with a matching SHA-256 and size, and that every listed
+    member is present.
 
     Raises:
         InvalidValueError: The archive is unsafe, incomplete or altered.
     """
 
-    with tarfile.open(path, 'r:gz') as archive:
-        manifest = read_manifest(archive)
-        seen = set()
+    manifest = read_manifest(archive)
+    seen = set()
 
-        for member in archive.getmembers():
-            safe_member(member.name)
+    for member in archive.getmembers():
+        safe_member(member.name)
 
-            if member.name == MANIFEST:
-                continue
+        if member.name == MANIFEST:
+            continue
 
-            if not member.isreg():
-                raise InvalidValueError('The archive holds a link or a special file', details={'member': member.name})
+        if not member.isreg():
+            raise InvalidValueError('The archive holds a link or a special file', details={'member': member.name})
 
-            expected = manifest.members.get(member.name)
+        expected = manifest.members.get(member.name)
 
-            if expected is None:
-                raise InvalidValueError('The archive holds a file its manifest does not list', details={'member': member.name})
+        if expected is None:
+            raise InvalidValueError('The archive holds a file its manifest does not list', details={'member': member.name})
 
-            handle = archive.extractfile(member)
-            hasher = hashlib.sha256()
-            size = 0
+        handle = archive.extractfile(member)
+        hasher = hashlib.sha256()
+        size = 0
 
-            for chunk in iter(lambda: handle.read(CHUNK), b''):
-                hasher.update(chunk)
-                size += len(chunk)
+        for chunk in iter(lambda: handle.read(CHUNK), b''):
+            hasher.update(chunk)
+            size += len(chunk)
 
-            if hasher.hexdigest() != expected['sha256'] or size != expected['size']:
-                raise InvalidValueError('A file in the backup does not match its checksum', details={'member': member.name})
+        if hasher.hexdigest() != expected['sha256'] or size != expected['size']:
+            raise InvalidValueError('A file in the backup does not match its checksum', details={'member': member.name})
 
-            seen.add(member.name)
+        seen.add(member.name)
 
-        missing = sorted(set(manifest.members) - seen)
+    missing = sorted(set(manifest.members) - seen)
 
-        if missing:
-            raise InvalidValueError('Files listed in the backup are missing from it', details={'members': missing[:20]})
+    if missing:
+        raise InvalidValueError('Files listed in the backup are missing from it', details={'members': missing[:20]})
 
-        if DATABASE_MEMBER not in seen:
-            raise InvalidValueError('The backup holds no database')
+    if DATABASE_MEMBER not in seen:
+        raise InvalidValueError('The backup holds no database')
 
     return manifest
 
@@ -380,7 +426,7 @@ def restore_backup(path: Path, locations: Locations, replace: bool = False) -> T
 
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     moved: List[Path] = []
-    roots = {'database': None, 'files': locations.files, 'keys': None, 'ca': locations.ca}
+    roots = {'database': None, 'files': locations.files, 'keys': None, 'ca': locations.ca, 'plugins': locations.plugins}
 
     with tempfile.TemporaryDirectory(prefix='phantom-restore-', dir=locations.database.parent if locations.database.parent.exists() else None) as scratch:
         staging = Path(scratch)
@@ -396,7 +442,7 @@ def restore_backup(path: Path, locations: Locations, replace: bool = False) -> T
                 with archive.extractfile(member) as source, target.open('wb') as sink:
                     shutil.copyfileobj(source, sink, CHUNK)
 
-        for item in (locations.database, locations.files) + ((locations.config_key,) if (staging / KEY_MEMBER).exists() else ()) + ((locations.ca,) if manifest.with_ca and (staging / 'ca').exists() else ()):
+        for item in (locations.database, locations.files) + ((locations.config_key,) if (staging / KEY_MEMBER).exists() else ()) + ((locations.ca,) if manifest.with_ca and (staging / 'ca').exists() else ()) + ((locations.plugins,) if (staging / 'plugins').exists() else ()):
             aside = move_aside(item, stamp)
 
             if aside is not None:

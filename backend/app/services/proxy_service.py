@@ -79,7 +79,7 @@ class ProxyService(BaseService):
         await self.workspace.get()
 
         criteria = await self.resolve(criteria)
-        flows = await self.flows.page_all(criteria)
+        flows = await self.flows.page_all(criteria, bodies=False)
         marks = await AnnotationMarkRepository(self.session).marks(AnnotationKind.FLOW, [flow.id for flow in flows])
         sessions = await WsSessionRepository(self.session).for_flows([flow.id for flow in flows if flow.kind == FlowKind.WEBSOCKET.value])
 
@@ -312,6 +312,9 @@ class ProxyService(BaseService):
 
         body_limit = await CaptureService(self.session, self.bus).body_limit()
         policy = await UpstreamTLSService(self.session, self.bus).policy()
+
+        await self.commit()
+
         exchange = await perform(call, start_exchange(call, parsed, body_limit), policy)
 
         values = flow_values(exchange, workspace.scope, FlowSource.REPLAY)

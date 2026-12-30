@@ -12,7 +12,8 @@ are recorded through the same service as local scans. Requests count
 against the workspace's engagement rules through leases: the worker asks for
 a batch before sending, each request in it was admitted by the same gate
 as local scans, and unused ones are given back at the end. A worker that
-stops reporting for `STALE_SECONDS` has its scan failed.
+stops reporting for `STALE_SECONDS` has its scan ended by a background
+job, whether or not any worker ever asks again.
 """
 
 import time
@@ -34,9 +35,12 @@ from app.repositories.reach import scan_policy
 from app.runtime.scan_runner import STORED_LOG_LIMIT, RunState, ScanRunner
 from app.schemas.execution_environment import WorkerClaim, WorkerComplete, WorkerFinding, WorkerLeaseRead
 from app.services.scan_notices import notice_scan
+from app.utils.logger import logger
 
 
 STALE_SECONDS = 300.0
+
+SWEEP_SECONDS = 30.0
 
 
 @dataclass
@@ -79,21 +83,27 @@ class RemoteScans:
 
     async def sweep(self) -> None:
         """
-        Fail scans whose worker stopped reporting.
+        End scans whose worker stopped reporting: cancelled when the user
+        asked for that meanwhile, failed otherwise. One that cannot be
+        stored now is tried again on the next sweep.
         """
 
         now = time.monotonic()
 
         for scan_id, run in list(self._runs.items()):
             if now - run.seen > STALE_SECONDS:
-                await self.finish(run, WorkerComplete(status='failed', error='The execution environment stopped reporting'))
+                try:
+                    await self.finish(run, WorkerComplete(status='failed', error='The execution environment stopped reporting'))
+
+                except Exception:
+                    logger.exception('Could not end scan %d of a silent worker', scan_id)
+                    self._runs[scan_id] = run
+                    self._runner._states[scan_id] = run.state
 
     async def claim(self, environment: ExecutionEnvironment) -> Optional[WorkerClaim]:
         """
         The oldest queued scan of this environment, now running, or None.
         """
-
-        await self.sweep()
 
         async with self._session_factory() as session:
             queued = (await session.execute(

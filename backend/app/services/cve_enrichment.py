@@ -22,6 +22,7 @@ from typing import Any, Dict, Optional
 import httpx
 
 from app.core.agents.context import in_agent_call
+from app.core.clock import aware
 from app.core.exceptions import InvalidValueError, PermissionDeniedError
 from app.core.findings.cve import KEV_URL, epss_url, normal_cve, nvd_url, read_epss, read_kev, read_nvd
 from app.models.cve_record import CveRecord
@@ -34,10 +35,6 @@ FRESH = timedelta(days=1)
 TIMEOUT = 20.0
 
 KEV_CACHE: Dict[str, Any] = {'at': 0.0, 'catalog': None}
-
-
-def aware(moment: datetime) -> datetime:
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 class CveEnrichmentService(FindingService):

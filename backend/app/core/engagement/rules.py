@@ -215,7 +215,7 @@ def rules_from(data: Optional[Mapping[str, Any]]) -> EngagementRules:
     try:
         ZoneInfo(zone)
 
-    except (ZoneInfoNotFoundError, ValueError) as error:
+    except (ZoneInfoNotFoundError, ValueError, OSError) as error:
         raise InvalidValueError('Unknown time zone', details={'field': 'timezone', 'timezone': zone}) from error
 
     windows = data.get('windows') or []

@@ -25,7 +25,9 @@ Base = declarative_base()
 
 def build_engine(url: str, echo: bool = False) -> AsyncEngine:
     """
-    Create an async SQLAlchemy engine for the given URL.
+    Create an async SQLAlchemy engine for the given URL. Its errors never
+    quote the values of a statement: they reach the log, and the values
+    are captured traffic, credentials and notes.
 
     Args:
         url: SQLAlchemy async database URL.
@@ -37,7 +39,7 @@ def build_engine(url: str, echo: bool = False) -> AsyncEngine:
 
     sqlite  = url.startswith('sqlite')
     options = {'connect_args': {'timeout': BUSY_SECONDS}} if sqlite else {}
-    engine  = create_async_engine(url, echo=echo, future=True, **options)
+    engine  = create_async_engine(url, echo=echo, future=True, hide_parameters=True, **options)
 
     if sqlite:
         event.listen(engine.sync_engine, 'connect', _prepare_sqlite)

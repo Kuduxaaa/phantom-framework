@@ -17,7 +17,7 @@ import asyncio
 from typing import Any, Dict, List
 from urllib.parse import urlsplit
 
-from app.core.scanners.reflection import JSON_HEADERS, cookie_probe_points, json_probe_points, marker, path_probe_points, path_verdict, probe_points, verdict
+from app.core.scanners.reflection import JSON_HEADERS, cookie_probe_points, defaults_map, json_probe_points, marker, path_probe_points, path_verdict, probe_points, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
 
@@ -63,13 +63,6 @@ def header_pages(base_url: str, pages: Any) -> list:
 
     return out
 
-
-def defaults_map(rows: Any) -> Dict[tuple, Dict[str, str]]:
-    """
-    Form control defaults keyed by `(method, path)` for `probe_points`.
-    """
-
-    return {(str(row.get('method') or 'GET').upper(), str(row.get('path') or '')): row.get('defaults') or {} for row in rows or []}
 
 KINDS = {
     'runs': {

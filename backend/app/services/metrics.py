@@ -54,6 +54,8 @@ async def exposition(session: AsyncSession, container: Any) -> str:
     workers = container.runner.health() if getattr(container, 'runner', None) is not None else {}
     proxy = container.proxy.status() if getattr(container, 'proxy', None) is not None else None
 
+    jobs = container.background.status() if getattr(container, 'background', None) is not None else []
+
     scans = dict((await session.execute(select(Scan.status, func.count()).group_by(Scan.status))).all())
     open_findings = dict((await session.execute(
         select(Finding.severity, func.count()).where(Finding.status.not_in(CLOSED | {FindingStatus.SUSPECTED})).group_by(Finding.severity)
@@ -67,6 +69,8 @@ async def exposition(session: AsyncSession, container: Any) -> str:
     lines += family('phantom_uptime_seconds', 'Seconds since the process started.', [({}, round(time.time() - STARTED, 1))])
     lines += family('phantom_scan_workers', 'Scan workers configured and alive.', [({'state': 'configured'}, workers.get('workers', 0)), ({'state': 'alive'}, workers.get('alive', 0))])
     lines += family('phantom_scan_queue', 'Scans queued and running in the runner.', [({'state': 'queued'}, workers.get('queued', 0)), ({'state': 'running'}, workers.get('running', 0))])
+    lines += family('phantom_background_jobs', 'Background jobs by state.', [({'state': 'configured'}, len(jobs)), ({'state': 'alive'}, sum(job['alive'] for job in jobs))])
+    lines += family('phantom_background_job_restarts', 'Times each background job ended and was started again.', [({'job': job['name']}, job['restarts']) for job in jobs])
     lines += family('phantom_scans', 'Stored scans by status.', [({'status': getattr(status, 'value', str(status))}, count) for status, count in sorted(scans.items(), key=lambda item: str(item[0]))])
     lines += family('phantom_proxy_running', 'Whether the intercepting proxy listens.', [({}, 1 if proxy is not None and getattr(proxy, 'running', False) else 0)])
     lines += family('phantom_findings_open', 'Open findings by severity.', [({'severity': severity.value}, open_findings.get(severity, 0)) for severity in Severity])

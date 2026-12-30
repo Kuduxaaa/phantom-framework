@@ -71,6 +71,8 @@ MAX_NAME_PAGES = 20
 MAX_ENDPOINTS = 300
 MAX_BYTES = 20 * 1024 * 1024
 
+CHUNK = 64 * 1024
+
 ASK_TIMEOUT = 45.0
 PAGE_TIMEOUT = 15
 
@@ -86,6 +88,35 @@ class Skip(Exception):
     """
     A step that does not apply, with the reason shown for it.
     """
+
+
+async def record_text(response: httpx.Response) -> str:
+    """
+    The body of a public record, read no further than it may be long.
+
+    Raises:
+        Skip: There is no record.
+        ValueError: The service moved off TLS, failed or sent too much.
+    """
+
+    if response.url.scheme != 'https':
+        raise ValueError('the service moved to an address without TLS')
+
+    if response.status_code == 404:
+        raise Skip('No record is published')
+
+    if response.status_code != 200:
+        raise ValueError(f'{response.url.host} answered {response.status_code}')
+
+    body = bytearray()
+
+    async for chunk in response.aiter_bytes(CHUNK):
+        body += chunk
+
+        if len(body) > MAX_BYTES:
+            raise ValueError(f'{response.url.host} sent more than {MAX_BYTES // 1_048_576} MiB')
+
+    return body.decode(response.encoding or 'utf-8', 'replace')
 
 
 def web_url(scheme: str, host: str, port: int) -> str:
@@ -115,18 +146,18 @@ class Run:
         self.open: List[Tuple[int, str]] = []
 
     async def main(self) -> None:
-        async with self.runtime.sessions() as session:
-            run = await session.get(ReconRun, self.id)
-
-            if run is None or run.status != ReconStatus.RUNNING.value:
-                return
-
-            self.host, self.port, self.active, self.actor = run.host, run.port, run.active, run.actor
-
-        self.domain = registrable_domain(self.host) or self.host
-        self.public = is_public_name(self.host)
-
         try:
+            async with self.runtime.sessions() as session:
+                run = await session.get(ReconRun, self.id)
+
+                if run is None or run.status != ReconStatus.RUNNING.value:
+                    return
+
+                self.host, self.port, self.active, self.actor = run.host, run.port, run.active, run.actor
+
+            self.domain = registrable_domain(self.host) or self.host
+            self.public = is_public_name(self.host)
+
             await asyncio.gather(*(self.step(name) for name, active in STEPS if not active))
 
             if self.active:
@@ -234,21 +265,11 @@ class Run:
 
         async with httpx.AsyncClient(transport=self.runtime.transport, timeout=ASK_TIMEOUT, follow_redirects=True, max_redirects=4) as client:
             try:
-                response = await client.get(url, headers={'Accept': 'application/json, application/rdap+json'})
+                async with client.stream('GET', url, headers={'Accept': 'application/json, application/rdap+json'}) as response:
+                    return await record_text(response)
 
             except httpx.TimeoutException as error:
                 raise TimeoutError(f'{httpx.URL(url).host} did not answer in time') from error
-
-        if response.url.scheme != 'https':
-            raise ValueError('the service moved to an address without TLS')
-
-        if response.status_code == 404:
-            raise Skip('No record is published')
-
-        if response.status_code != 200 or len(response.content) > MAX_BYTES:
-            raise ValueError(f'{response.url.host} answered {response.status_code}')
-
-        return response.text
 
     def need_public(self) -> None:
         if not self.public:

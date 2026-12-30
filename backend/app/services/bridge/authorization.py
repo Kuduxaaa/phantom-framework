@@ -17,7 +17,7 @@ from typing import Iterable
 
 from app.core.bridge.protocol import Delivery, EventType
 from app.core.bridge.tasks import OPEN, TaskState
-from app.services.agents.status import utc_now
+from app.core.clock import utc_now
 from app.services.bridge.messages import MessageService
 from app.services.bridge.task_base import RELEASED
 from app.services.bridge.tasks import TaskService

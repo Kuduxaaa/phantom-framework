@@ -16,7 +16,7 @@ for the server doing it.
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from app.core.scanners.reflection import probe_points
+from app.core.scanners.reflection import place, probe_points
 
 
 SENTINEL = 'PHANTOMSSTI'
@@ -38,15 +38,10 @@ LITERAL = f'{LEFT}*{RIGHT}'
 
 
 def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
-    encoded = quote(value, safe='')
-
-    return {
-        'url':  point['url'].replace(SENTINEL, encoded),
-        'body': point['body'].replace(SENTINEL, encoded) if point.get('body') is not None else None,
-    }
+    return place(point, SENTINEL, quote(value, safe=''))
 
 
-def plan(endpoints: Any, forms: Any, base_url: str, limit: int) -> List[Dict[str, Any]]:
+def plan(endpoints: Any, forms: Any, base_url: str, limit: int, form_defaults: Any = None) -> List[Dict[str, Any]]:
     """
     One test per parameter the crawl found: a baseline with the expression
     as literal text, then the expression in each template syntax.
@@ -56,13 +51,14 @@ def plan(endpoints: Any, forms: Any, base_url: str, limit: int) -> List[Dict[str
         forms: Form inventory entries `{method, path, inputs}`.
         base_url: Address the scan starts from, for host and scheme.
         limit: Most parameters to test.
+        form_defaults: `(method, path)` to a form's fixed control values.
 
     Returns:
         `{method, parameter, affected_url, requests}`, where requests is
         `{label: {url, body}}` for the literal baseline and each syntax.
     """
 
-    points = probe_points(endpoints, forms, base_url, SENTINEL)[:limit]
+    points = probe_points(endpoints, forms, base_url, SENTINEL, form_defaults)[:limit]
     out: List[Dict[str, Any]] = []
 
     for point in points:

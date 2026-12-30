@@ -14,6 +14,7 @@ Stopping:
   written, and the attack resumes at the first request not issued;
 - cancel stops the issuer and abandons the requests in flight; results
   already finished are kept;
+- results that cannot be stored pause the attack at the first of them;
 - a stopping workstation does the same as cancel, then marks the attack
   paused at the lowest request not finished, never resuming it on its
   own.
@@ -29,12 +30,13 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.clock import utc_now
 from app.core.events import EventBus
 from app.core.intruder.limits import RATE_WINDOW
 from app.core.proxy.capture_budget import MemoryBudget
 from app.models import AttackStatus
 from app.runtime.intruder.checks import Destinations
-from app.runtime.intruder.outcome import now, record
+from app.runtime.intruder.outcome import record
 from app.runtime.intruder.payloads import PayloadResolver, Resolved
 from app.runtime.intruder.prepare import prepare
 from app.runtime.intruder.rate import RateMeter, TokenBucket
@@ -53,7 +55,14 @@ from app.services.session_profile_service import SessionProfileService
 
 SHUTDOWN_REASON = 'Phantom stopped while the attack was running; resume it to continue'
 
+STORAGE_REASON = 'Paused because results could not be stored; free the disk or the database, then resume'
+
 ACTIONS = {'pause': 'paused', 'cancel': 'cancelled'}
+
+RECORD_DELAYS = (1.0, 5.0, 15.0, 60.0, 300.0)
+"""
+Seconds between the attempts to record how a run ended.
+"""
 
 AUTH_STATUSES = frozenset({401, 407, 419, 440})
 """
@@ -112,6 +121,7 @@ class AttackRun:
         self._issuer: Optional[asyncio.Task] = None
         self._workers: Dict[int, asyncio.Task] = {}
         self._issued = 0
+        self._ending = asyncio.Event()
 
         self.attack_id = attack_id
         self.meter = RateMeter(RATE_WINDOW)
@@ -136,6 +146,9 @@ class AttackRun:
             return
 
         self.reason = reason
+
+        if reason in ('cancel', 'shutdown'):
+            self._ending.set()
 
         if self._issuer is not None:
             self._issuer.cancel()
@@ -165,7 +178,7 @@ class AttackRun:
 
         except Exception as error:
             logger.exception('Attack %d failed', self.attack_id)
-            await self._record(AttackStatus.FAILED, [AttackStatus.RUNNING], 'failed', error=f'{error.__class__.__name__}: {error}', finished_at=now())
+            await self._record(AttackStatus.FAILED, [AttackStatus.RUNNING], 'failed', error=f'{error.__class__.__name__}: {error}', finished_at=utc_now())
 
     async def _execute(self, setup: RunSetup) -> None:
         """
@@ -223,6 +236,9 @@ class AttackRun:
 
                 if writer.gone:
                     self.stop('cancel')
+
+                elif writer.lost is not None and self.reason is None:
+                    self.stop('storage')
 
             except asyncio.CancelledError:
                 if exchange is not None and exchange.body is not None:
@@ -333,11 +349,18 @@ class AttackRun:
         if writer.gone:
             return
 
+        if writer.lost is not None:
+            resume_at = min(resume_at, writer.lost)
+            self.reason = self.reason or 'storage'
+
         if self.reason is None:
-            await self._record(AttackStatus.COMPLETED, [AttackStatus.RUNNING], 'completed', finished_at=now(), next_index=setup.attack['total'])
+            await self._record(AttackStatus.COMPLETED, [AttackStatus.RUNNING], 'completed', finished_at=utc_now(), next_index=setup.attack['total'])
 
         elif self.reason == 'shutdown':
             await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=SHUTDOWN_REASON, next_index=resume_at)
+
+        elif self.reason == 'storage':
+            await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=STORAGE_REASON, next_index=resume_at)
 
         elif self.reason == 'auth':
             message = f'Paused after {self.auth_streak} answers in a row of {self.auth_status}: the session is not accepted. Renew it, then resume.'
@@ -402,7 +425,26 @@ class AttackRun:
 
     async def _record(self, status: Optional[AttackStatus], expected: List[AttackStatus], action: str, **values: Any) -> None:
         """
-        Store and announce how the run ended.
+        Store and announce how the run ended. What stopped the results
+        from being stored may stop this too, so it is tried again for a
+        while; an attack left as running would look alive until the next
+        start of Phantom.
         """
 
-        await record(self._session_factory, self._bus, self.attack_id, status, expected, action, **values)
+        for delay in (*RECORD_DELAYS, None):
+            try:
+                await record(self._session_factory, self._bus, self.attack_id, status, expected, action, **values)
+
+                return
+
+            except Exception:
+                logger.exception('Recording the end of attack %d failed', self.attack_id)
+
+            if delay is None or self._ending.is_set():
+                return
+
+            try:
+                await asyncio.wait_for(self._ending.wait(), delay)
+
+            except asyncio.TimeoutError:
+                pass

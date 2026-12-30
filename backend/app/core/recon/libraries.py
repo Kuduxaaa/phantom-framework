@@ -14,7 +14,7 @@ from app.core.assets.fingerprints import Technology
 from app.core.exceptions import InvalidStateError
 from app.core.findings.formats.lockfiles import Package
 from app.core.recon.checks import Check
-from app.services.dependency_check import package_rows
+from app.core.findings.osv import package_rows
 
 
 NPM_NAMES: Dict[str, str] = {

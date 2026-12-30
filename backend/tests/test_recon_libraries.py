@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from app.core.assets.fingerprints import Technology
 from app.core.recon.libraries import library_checks, packages_of
-from app.services import dependency_check
+from app.core.findings import osv
 from tests.annotations_support import workspace_url
 from tests.scan_lab import Lab, serving
 from tests.test_recon import finished, quiet
@@ -44,7 +44,7 @@ def test_no_known_library_asks_osv_dev_nothing(monkeypatch: pytest.MonkeyPatch) 
 
         return httpx.Response(200, json={'results': []})
 
-    monkeypatch.setattr(dependency_check, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    monkeypatch.setattr(osv, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
 
     found = asyncio.run(library_checks([Technology('React', '18.2.0', 0.7, 'page')]))
 
@@ -63,7 +63,7 @@ def test_a_vulnerable_version_is_a_suspected_lead(monkeypatch: pytest.MonkeyPatc
             'affected': [{'package': {'ecosystem': 'npm', 'name': 'jquery'}, 'ranges': [{'type': 'SEMVER', 'events': [{'introduced': '0'}, {'fixed': '3.5.0'}]}]}],
         })
 
-    monkeypatch.setattr(dependency_check, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    monkeypatch.setattr(osv, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
 
     found = asyncio.run(library_checks([Technology('jQuery', '1.2.3', 0.85, 'page'), Technology('Bootstrap', '3.3.0', 0.8, 'page')]))
 
@@ -83,7 +83,7 @@ def test_a_vulnerable_angular_version_is_also_a_suspected_lead(monkeypatch: pyte
             'affected': [{'package': {'ecosystem': 'npm', 'name': '@angular/core'}, 'ranges': [{'type': 'SEMVER', 'events': [{'introduced': '0'}, {'fixed': '15.1.0'}]}]}],
         })
 
-    monkeypatch.setattr(dependency_check, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    monkeypatch.setattr(osv, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
 
     found = asyncio.run(library_checks([Technology('Angular', '15.0.0', 0.95, 'page')]))
 
@@ -94,7 +94,7 @@ def test_osv_dev_unreachable_is_empty_not_an_error(monkeypatch: pytest.MonkeyPat
     def answer(request: httpx.Request) -> httpx.Response:
         return httpx.Response(503)
 
-    monkeypatch.setattr(dependency_check, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    monkeypatch.setattr(osv, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
 
     assert asyncio.run(library_checks([Technology('jQuery', '1.2.3', 0.85, 'page')])) == []
 
@@ -121,7 +121,7 @@ def test_a_recon_run_flags_a_vulnerable_library_it_finds_on_the_page(client: Tes
             'affected': [{'package': {'ecosystem': 'npm', 'name': 'jquery'}, 'ranges': [{'type': 'SEMVER', 'events': [{'introduced': '0'}, {'fixed': '3.5.0'}]}]}],
         })
 
-    monkeypatch.setattr(dependency_check, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    monkeypatch.setattr(osv, 'osv_client', lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))
     client.patch('/api/v1/workspace', json={'name': 'Local', 'target_domain': '127.0.0.1'})
     quiet(client)
 

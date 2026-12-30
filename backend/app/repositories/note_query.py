@@ -18,9 +18,6 @@ from sqlalchemy import and_, case, func, literal, or_, select
 from app.models import Note, note_tags
 
 
-ESCAPE = '\\'
-
-
 @dataclass(frozen=True)
 class NoteCursor:
     """
@@ -64,16 +61,6 @@ class NoteFilter:
     limit:      int = 50
 
 
-def like_pattern(term: str) -> str:
-    """
-    A `LIKE` pattern matching a term anywhere, wildcards escaped.
-    """
-
-    escaped = term.replace(ESCAPE, ESCAPE * 2).replace('%', f'{ESCAPE}%').replace('_', f'{ESCAPE}_')
-
-    return f'%{escaped}%'
-
-
 def rank_of(terms: Sequence[str]) -> Any:
     """
     How many of the terms the title holds, as a SQL expression.
@@ -84,7 +71,7 @@ def rank_of(terms: Sequence[str]) -> Any:
 
     title = func.lower(Note.title)
 
-    return sum((case((title.like(like_pattern(term), escape=ESCAPE), 1), else_=0) for term in terms), literal(0))
+    return sum((case((title.contains(term, autoescape=True), 1), else_=0) for term in terms), literal(0))
 
 
 def filter_conditions(criteria: NoteFilter) -> List[Any]:
@@ -118,11 +105,9 @@ def filter_conditions(criteria: NoteFilter) -> List[Any]:
         found.append(Note.actor == criteria.actor)
 
     for term in criteria.terms:
-        pattern = like_pattern(term)
-
         found.append(or_(
-            func.lower(Note.title).like(pattern, escape=ESCAPE),
-            func.lower(Note.body).like(pattern, escape=ESCAPE),
+            func.lower(Note.title).contains(term, autoescape=True),
+            func.lower(Note.body).contains(term, autoescape=True),
         ))
 
     return found

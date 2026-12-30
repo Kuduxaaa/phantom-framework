@@ -4,6 +4,8 @@ may read it and steer it through its own calls; answering a question and
 approving a request stay the user's.
 """
 
+import re
+
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, select
@@ -11,6 +13,8 @@ from sqlalchemy import func, select
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
 from app.core.redaction.text import redact_text
 from app.models import Agent, AgentApproval, AgentConversation, AiUsage, Finding, ProxyFlow, ScanHypothesis, ScanResearchStep
+from app.runtime.flows import body_content, present_body
+from app.schemas.proxy import BodyPart
 from app.schemas.scan import ScanConfig
 from app.schemas.scan_research import CheckResultRead, ExpectCheckRead, ExtractorRead, HypothesisRead, ProofRead, ProofRequestRead, ProofStepRead, ResearchStepRead, ScanResearch
 from app.services.agents.access import refuse_agents
@@ -20,9 +24,42 @@ from app.services.scan_service import ScanService
 
 STEPS_SHOWN = 500
 
+EXCERPT = 2_000
+"""
+Characters of a request or response body shown with its step.
+"""
+
+PARTIAL_WORD = re.compile(r'[^\s",;&<>]+$')
+
 UNFINISHED = 'The scan ended before this was settled.'
 
 STEPS_TOLD = 30
+
+
+def body_excerpt(flow: ProxyFlow, part: BodyPart) -> Optional[str]:
+    """
+    The start of a text body, credentials masked; None for an empty or a
+    binary one. The word the cut falls in is left out: half a token would
+    not be recognised as one.
+    """
+
+    body = body_content(flow, part, decoded=True)
+
+    if body is None:
+        return None
+
+    start = body.data[:EXCERPT * 4]
+    shown = present_body(start, len(start), True, [('content-type', body.media_type)])
+
+    if shown is None or shown.encoding != 'utf-8':
+        return None
+
+    text = shown.content
+
+    if len(text) > EXCERPT or len(start) < len(body.data):
+        text = PARTIAL_WORD.sub('', text[:EXCERPT])
+
+    return redact_text(text) or None
 
 
 class ScanResearchService(ScanService):
@@ -144,16 +181,13 @@ class ScanResearchService(ScanService):
         if flow is None:
             return read
 
-        request_body = getattr(flow, 'request_body', None)
-        response_body = getattr(flow, 'response_body', None)
-
         return read.model_copy(update={
             'request_method':       flow.method,
             'request_url':          redact_text(flow.path + (('?' + flow.query) if flow.query else '')),
-            'request_excerpt':      redact_text(str(request_body.content[:2000])) if request_body and getattr(request_body, 'encoding', '') == 'utf-8' and request_body.content else None,
+            'request_excerpt':      body_excerpt(flow, 'request'),
             'response_status':      flow.status_code,
             'response_duration_ms': flow.duration_ms,
-            'response_excerpt':     redact_text(str(response_body.content[:2000])) if response_body and getattr(response_body, 'encoding', '') == 'utf-8' and response_body.content else None,
+            'response_excerpt':     body_excerpt(flow, 'response'),
         })
 
     @staticmethod

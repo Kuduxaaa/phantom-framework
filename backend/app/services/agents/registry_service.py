@@ -13,10 +13,11 @@ from typing import List
 
 from sqlalchemy import func, select
 
+from app.core.clock import utc_now
 from app.models import AgentApproval, AgentAudit
 from app.schemas.connections import AgentRead, AgentRename, ConnectionsStatus
 from app.services.agents.access import AGENT_EVENT, AgentAccess, refuse_agents
-from app.services.agents.status import token_status, utc_now
+from app.services.agents.status import token_status
 from app.services.bridge.authorization import BridgeWithdrawal
 
 

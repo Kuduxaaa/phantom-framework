@@ -16,6 +16,7 @@ from typing import List, Optional
 
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
+from app.core.clock import utc_now
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.files import Received, classify
 from app.core.files.limits import SNIFF_BYTES
@@ -27,7 +28,6 @@ from app.services.files.ingest import FileIngest
 from app.services.files.records import revision_row
 from app.services.files.views import note_revision_read, revision_read
 from app.services.notes.revision_service import NoteRevisionService
-from app.services.notes.views import utcnow
 
 
 def check_version(file: ResearchFile, expected: Optional[int]) -> None:
@@ -61,7 +61,7 @@ class FileRevisionService(FileIngest):
         """
 
         actor, agent_id = actor_identity()
-        now = utcnow()
+        now = utc_now()
         sniffed = classify(file.name, head)
 
         file.storage_ref = ref

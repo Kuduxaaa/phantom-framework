@@ -14,6 +14,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.agents.context import current_principal
+from app.core.clock import utc_now
 from app.core.events import EventBus
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.redaction import in_agent_call
@@ -29,7 +30,7 @@ from app.repositories import (
 )
 from app.schemas.notes import NoteSummary
 from app.services.base import BaseService
-from app.services.notes.views import note_summary, utcnow
+from app.services.notes.views import note_summary
 from app.services.workspace_service import WorkspaceService
 
 
@@ -217,7 +218,7 @@ class NoteAccess(BaseService):
             checksum,
             'agent' if agent else 'user',
             principal.agent_id if agent else None,
-            utcnow(),
+            utc_now(),
         )
 
     async def backed_files(self, note_id: int) -> List[int]:

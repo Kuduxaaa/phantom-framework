@@ -15,6 +15,7 @@ import asyncio
 from typing import Any, Dict
 
 from app.core.scanners.phpi import EXPRESSIONS, plan, verdict
+from app.core.scanners.reflection import defaults_map
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
 
@@ -50,7 +51,7 @@ class PhpInjectionEngine(Engine):
             Parameters checked and PHP code injections found.
         """
 
-        form_defaults = {(str(row.get('method') or 'GET').upper(), str(row.get('path') or '')): row.get('defaults') or {} for row in context.consume('form_defaults')}
+        form_defaults = defaults_map(context.consume('form_defaults'))
         items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, form_defaults)
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
@@ -66,11 +67,18 @@ class PhpInjectionEngine(Engine):
 
                 return await context.http.request(method, request['url'], headers=headers, body=request.get('body'))
 
-        async def check(item: Dict[str, Any]) -> None:
+        async def sample(item: Dict[str, Any]) -> Any:
             requests = item['requests']
             baseline = await send(item['method'], requests['base'])
             answers = await asyncio.gather(*(send(item['method'], requests[label]) for label in LABELS))
-            hit = next((product for product in (verdict(baseline, answer) for answer in answers) if product), None)
+
+            return next((product for product in (verdict(baseline, answer) for answer in answers) if product), None)
+
+        async def check(item: Dict[str, Any]) -> None:
+            hit = await sample(item)
+
+            if hit is not None and await sample(item) is None:
+                hit = None
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(items))

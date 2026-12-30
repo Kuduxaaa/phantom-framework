@@ -10,8 +10,6 @@ Stopping is bounded by `SHUTDOWN_LIMIT`, so a part that does not stop in
 time cannot keep a reloading worker from exiting.
 """
 
-import asyncio
-
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Optional
 
@@ -30,22 +28,11 @@ from app.api.v1 import api_router
 from app.config import Settings, settings as default_settings
 from app.core.har.limits import MAX_HAR_BYTES
 from app.core.tracing import TraceMiddleware
-from app.database import SessionFactory
+from app.database import SessionFactory, engine
 from app.mcp.server import build_server as build_mcp_server, mount as mount_mcp
+from app.runtime.background import start_background_jobs
 from app.runtime.container import Container
-from app.services.revocation_service import follow_revocations
-from app.services.bounty_schedule import follow_bounty_refresh
-from app.services.scan_schedules import follow_scan_schedules
-from app.services.scan_retention import follow_scan_retention
-from app.services.data_policy import follow_workspace_policies
-from app.services.assets.schedule import follow_asset_sync
-from app.services.assets.recheck import follow_asset_recheck
-from app.services.session_refresh import follow_session_refresh
-from app.runtime.suspensions import follow_suspensions
-from app.runtime.audit_seals import follow_audit_seals
-from app.runtime.webhooks import follow_webhooks
-from app.runtime.workflows import follow_workflows
-from app.services.scope_service import apply_scope_dates, follow_scope_dates
+from app.services.scope_service import apply_scope_dates
 from app.utils.logger import logger
 
 
@@ -79,62 +66,27 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         """
-        Start and stop the runtime container, the MCP session manager, the
-        follower that stops a revoked token's work, and the one that applies
-        dated scope entries, scheduled scans, scan retention, the scheduled
-        asset sync, the scheduled refresh of watched programs, and login
-        recipes that refresh sessions.
+        Start and stop the runtime container, the background jobs and the
+        MCP session manager. What a failed start had already opened is
+        stopped too.
         """
 
         logger.info('Starting %s %s', settings.PROJECT_NAME, settings.VERSION)
-        await container.start()
-        await apply_scope_dates(container.session_factory, container.bus)
-
-        revocations = asyncio.get_running_loop().create_task(follow_revocations(container))
-        scope_dates = asyncio.get_running_loop().create_task(follow_scope_dates(container.session_factory, container.bus))
-        asset_sync = asyncio.get_running_loop().create_task(follow_asset_sync(container.session_factory, container.bus, container.settings))
-        asset_recheck = asyncio.get_running_loop().create_task(follow_asset_recheck(container))
-        workspace_policies = asyncio.get_running_loop().create_task(follow_workspace_policies(container.session_factory, container.bus))
-        scan_retention = asyncio.get_running_loop().create_task(follow_scan_retention(container.session_factory, container.bus))
-        scan_schedules = asyncio.get_running_loop().create_task(follow_scan_schedules(container.session_factory, container.bus, container.runner, container.registry))
-        suspensions = asyncio.get_running_loop().create_task(follow_suspensions(container))
-        session_refresh = asyncio.get_running_loop().create_task(follow_session_refresh(container.session_factory, container.bus, container.settings))
-        workflows = asyncio.get_running_loop().create_task(follow_workflows(container))
-        webhooks = asyncio.get_running_loop().create_task(follow_webhooks(container))
-        audit_seals = asyncio.get_running_loop().create_task(follow_audit_seals(container))
-        bounty_refresh = asyncio.get_running_loop().create_task(follow_bounty_refresh(container.session_factory, container.bus, container.settings, lambda: getattr(container, 'bounty_transport', None)))
 
         try:
+            await container.start()
+            await apply_scope_dates(container.session_factory, container.bus)
+            start_background_jobs(container)
+
             async with mcp_server.session_manager.run():
                 yield
 
         finally:
-            revocations.cancel()
-            scope_dates.cancel()
-            bounty_refresh.cancel()
-            scan_schedules.cancel()
-            asset_sync.cancel()
-            asset_recheck.cancel()
-            scan_retention.cancel()
-            workspace_policies.cancel()
-            session_refresh.cancel()
-            suspensions.cancel()
-            workflows.cancel()
-            webhooks.cancel()
-            audit_seals.cancel()
-            background = asyncio.gather(workflows, webhooks, audit_seals, revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, asset_recheck, scan_retention, workspace_policies, session_refresh, suspensions, return_exceptions=True)
+            await container.background.stop(SHUTDOWN_LIMIT)
+            await container.stop(SHUTDOWN_LIMIT)
 
-            try:
-                await asyncio.wait_for(background, timeout=SHUTDOWN_LIMIT)
-
-            except asyncio.TimeoutError:
-                logger.warning('Background tasks did not stop within %s s; continuing shutdown', SHUTDOWN_LIMIT)
-
-            try:
-                await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)
-
-            except asyncio.TimeoutError:
-                logger.warning('Runtime did not stop within %s s; exiting anyway', SHUTDOWN_LIMIT)
+            if session_factory is None:
+                await engine.dispose()
 
             logger.info('Stopped %s', settings.PROJECT_NAME)
 

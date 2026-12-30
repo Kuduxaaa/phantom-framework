@@ -199,3 +199,67 @@ def test_cancel_a_send_in_flight(client: TestClient, workspace: dict) -> None:
     assert send['error'] == 'Cancelled before the response was complete' and send['duration_ms'] < 3000
     assert outcome['result']['flow'] is None and flows(client) == []
     assert outcome['result']['tab']['sending'] is False
+
+
+def test_sends_started_together_reach_the_target_once(client: TestClient, workspace: dict) -> None:
+    """
+    Of several sends of one tab started at the same moment, one goes out;
+    the others are refused without a request leaving.
+    """
+
+    answers: List[int] = []
+    together = threading.Barrier(6)
+
+    with target_server() as target:
+        tab = target_tab(client, target, path='/slow?ms=1500')
+
+        def run() -> None:
+            """
+            Send at the same moment as the others.
+            """
+
+            together.wait(10)
+            answers.append(client.post(f'{tabs_url()}/{tab["id"]}/send', json={}).status_code)
+
+        workers = [threading.Thread(target=run) for _ in range(6)]
+
+        for worker in workers:
+            worker.start()
+
+        for worker in workers:
+            worker.join(30)
+
+        received = len(target.received)
+
+    assert received == answers.count(200)
+    assert sorted(set(answers)) == [200, 409]
+
+
+def test_no_database_connection_is_held_while_a_target_answers(client: TestClient, workspace: dict) -> None:
+    """
+    A handful of slow targets would otherwise use up the pool and stop
+    the whole interface.
+    """
+
+    pool = client.app.state.container.session_factory.kw['bind'].pool
+
+    with target_server() as target:
+        tab = target_tab(client, target, path='/slow?ms=1500')
+
+        for path, body in (
+            (f'{tabs_url()}/{tab["id"]}/send', {}),
+            (f'{API}/replay', {'method': 'GET', 'url': f'{target.origin}/slow?ms=1500'}),
+        ):
+            before = len(target.received)
+            worker = threading.Thread(target=client.post, args=(path,), kwargs={'json': body})
+            worker.start()
+            deadline = time.monotonic() + 1
+
+            while len(target.received) == before or pool.checkedout():
+                assert time.monotonic() < deadline, f'{path} keeps a connection'
+
+                time.sleep(0.02)
+
+            assert worker.is_alive()
+
+            worker.join(10)

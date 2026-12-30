@@ -45,6 +45,7 @@ class WsWriter:
         self._pending = 0
         self._wake = asyncio.Event()
         self._task: Optional[asyncio.Task] = None
+        self._closing = False
 
     def open(self, extensions: Optional[str], protocol: Optional[str]) -> WsHandle:
         """
@@ -96,15 +97,18 @@ class WsWriter:
         """
 
         if self._task is None:
+            self._closing = False
             self._task = asyncio.create_task(self._loop(), name='proxy-ws-writer')
 
     async def close(self) -> None:
         """
-        Write what is pending and stop.
+        Write what is pending and stop. The loop is asked to stop rather
+        than cancelled, so the frames of a write in progress are kept.
         """
 
         if self._task is not None:
-            self._task.cancel()
+            self._closing = True
+            self.wake()
 
             await asyncio.gather(self._task, return_exceptions=True)
 
@@ -126,7 +130,7 @@ class WsWriter:
         Write on every interval or wake-up.
         """
 
-        while True:
+        while not self._closing:
             try:
                 await asyncio.wait_for(self._wake.wait(), FLUSH_INTERVAL)
 
@@ -134,6 +138,9 @@ class WsWriter:
                 pass
 
             self._wake.clear()
+
+            if self._closing:
+                return
 
             try:
                 await self.flush()

@@ -8,10 +8,11 @@ from typing import Any, Dict, List, Optional
 
 from app.core.agents.permissions import GrantSet
 from app.core.agents.presets import DEFAULT_PRESET, preset
+from app.core.clock import aware, utc_now
 from app.core.exceptions import InvalidStateError, InvalidValueError
 from app.models import AgentAudit, AgentToken
 from app.services.agents.access import AgentAccess
-from app.services.agents.status import aware, token_status, utc_now
+from app.services.agents.status import token_status
 
 
 class TokenChecks(AgentAccess):

@@ -61,14 +61,6 @@ class ResultFilter:
     baseline_length: Optional[int] = None
 
 
-def like_pattern(text: str) -> str:
-    """
-    A LIKE pattern for a case-insensitive substring, wildcards escaped.
-    """
-
-    return '%' + text.lower().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
-
-
 class AttackResultRepository(BaseRepository[AttackResult]):
     """
     Data access for attack results.
@@ -96,7 +88,7 @@ class AttackResultRepository(BaseRepository[AttackResult]):
             found.append(AttackResult.error.is_(None))
 
         if criteria.search:
-            found.append(func.lower(AttackResult.payload_text).like(like_pattern(criteria.search), escape='\\'))
+            found.append(func.lower(AttackResult.payload_text).contains(criteria.search.lower(), autoescape=True))
 
         return found
 

@@ -6,6 +6,7 @@ file is copied into a new note, since a note is one document.
 
 from typing import Optional
 
+from app.core.clock import utc_now
 from app.core.files import clean_name, copy_name, extension, name_key
 from app.models import ResearchFile
 from app.schemas.files import FileDuplicate, FileRead
@@ -13,7 +14,6 @@ from app.services.files.access import actor_identity
 from app.services.files.ingest import FileIngest
 from app.services.files.records import revision_row
 from app.services.notes.folder_service import TREE_LOCK
-from app.services.notes.views import utcnow
 
 
 class FileCopies(FileIngest):
@@ -45,7 +45,7 @@ class FileCopies(FileIngest):
             return await self.create_note_file(folder_id, name, text, 'duplicate', origin)
 
         actor, agent_id = actor_identity()
-        now = utcnow()
+        now = utc_now()
 
         async with TREE_LOCK:
             await self.ensure_free(folder_id, name)

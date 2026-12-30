@@ -30,6 +30,7 @@ from app.core.sessions.profile import ProfileValues, apply_profile
 from app.engines.http import ScopedHTTPClient
 from app.engines.session_watch import SessionWatch
 from app.runtime.browser_drive import browser_socket, jar
+from app.runtime.side_listener import SideListener
 
 
 SETTLE = 4.0
@@ -107,11 +108,12 @@ class PageCrawlRuntime:
             return PageFindings()
 
         home = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix='phantom-crawl-'))
-        listener = await self.proxy.open_side(LABEL, record)
+        listener: Optional[SideListener] = None
         process: Optional[subprocess.Popen] = None
         connection: Optional[Connection] = None
 
         try:
+            listener = await self.proxy.open_side(LABEL, record)
             port = free_port()
             command = [executable, *arguments(home, f'127.0.0.1:{listener.port}', port, self.proxy.certs.leaf_pin, 'about:blank', headless=True)]
             process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -131,7 +133,9 @@ class PageCrawlRuntime:
             if process is not None:
                 await asyncio.to_thread(end, process)
 
-            await listener.close()
+            if listener is not None:
+                await listener.close()
+
             await asyncio.to_thread(shutil.rmtree, home, True)
 
     async def _walk(self, tab: Tab, start: str, policy: ScopePolicy, limit: int, extra: Dict[str, str], profile: Optional[ProfileValues], admission: Optional[Callable[[], Optional[str]]], gate: Optional[Callable[[], Awaitable[Any]]], watch: Optional[SessionWatch], refill: Callable[..., Awaitable[None]], client: Optional[ScopedHTTPClient] = None) -> PageFindings:

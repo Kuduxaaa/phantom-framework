@@ -15,13 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import Delivery, EventType, MessageType
 from app.core.bridge.refs import Ref
+from app.core.clock import utc_now
 from app.core.events import EventBus
 from app.core.exceptions import ScopeViolationError
 from app.models import AgentApproval, AgentMessage, AgentTask, Workspace
 from app.runtime.agents import AgentRuntime
 from app.runtime.bridge_state import BridgeState
 from app.schemas.bridge import ApprovalCreate, TaskCreate, TaskError
-from app.services.agents.status import utc_now
 from app.services.bridge import BridgeServices
 
 

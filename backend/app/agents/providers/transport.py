@@ -75,7 +75,12 @@ class GuardedBackend(httpcore.AsyncNetworkBackend):
         """
 
         name = host.decode() if isinstance(host, bytes) else host
-        addresses = await self.resolve(name.strip('[]'), port)
+
+        try:
+            addresses = await self.resolve(name.strip('[]'), port)
+
+        except (OSError, UnicodeError) as error:
+            raise httpcore.ConnectError(f'{name} did not resolve') from error
 
         if not addresses:
             raise httpcore.ConnectError(f'{name} did not resolve')

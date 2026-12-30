@@ -10,13 +10,14 @@ need a database constraint instead.
 import asyncio
 from typing import Dict, List, Optional
 
+from app.core.clock import utc_now
 from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.notes.limits import MAX_FOLDER_DEPTH, MAX_FOLDERS_PER_WORKSPACE
 from app.models import NoteFolder
 from app.repositories import ResearchFileRepository
 from app.schemas.notes import FolderCreate, FolderRead, FolderUpdate
 from app.services.notes.access import FOLDER_EVENT, NoteAccess
-from app.services.notes.views import folder_read, utcnow
+from app.services.notes.views import folder_read
 
 
 TREE_LOCK = asyncio.Lock()
@@ -129,7 +130,7 @@ class NoteFolderService(NoteAccess):
 
             await self.place(payload.name, payload.parent_id, 1)
 
-            now = utcnow()
+            now = utc_now()
             folder = await self.folders.add(NoteFolder(parent_id=payload.parent_id, name=payload.name, created_at=now, updated_at=now))
 
             await self.commit()
@@ -157,7 +158,7 @@ class NoteFolderService(NoteAccess):
 
             await self.place(name, parent_id, self.height(tree, folder.id), exclude_id=folder.id)
 
-            folder = await self.folders.update(folder, {'name': name, 'parent_id': parent_id, 'updated_at': utcnow()})
+            folder = await self.folders.update(folder, {'name': name, 'parent_id': parent_id, 'updated_at': utc_now()})
 
             await self.commit()
 
@@ -195,7 +196,7 @@ class NoteFolderService(NoteAccess):
                     details = {'field': 'name', 'files': sorted(taken & moving)},
                 )
 
-            now = utcnow()
+            now = utc_now()
 
             await self.notes.move_out_of(folder.id, folder.parent_id, now)
             await files.move_out_of(folder.id, folder.parent_id, now)

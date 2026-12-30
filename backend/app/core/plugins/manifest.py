@@ -19,12 +19,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 SDK_VERSION = 1
 
-PLUGIN_ID = re.compile(r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$')
-SEMVER = re.compile(r'^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$')
-HANDLER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}$')
-ENTRY = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}\.py$')
-EXTENSION = re.compile(r'^[a-z0-9]{1,10}$')
-MEDIA_TYPE = re.compile(r'^[a-z0-9.+-]+/[a-z0-9.+*-]+$')
+PLUGIN_ID = re.compile(r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z')
+SEMVER = re.compile(r'^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\Z')
+HANDLER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}\Z')
+ENTRY = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}\.py\Z')
+EXTENSION = re.compile(r'^[a-z0-9]{1,10}\Z')
+MEDIA_TYPE = re.compile(r'^[a-z0-9.+-]+/[a-z0-9.+*-]+\Z')
 
 
 class Permission(str, Enum):

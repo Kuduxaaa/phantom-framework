@@ -1,13 +1,11 @@
 """
-Agent audit trail queries: newest first, filtered, paged by id, and
-bounded by pruning the oldest rows.
+Agent audit trail queries: newest first, filtered and paged by id.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
 from typing import List, Optional
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import select
 
 from app.models import AgentAudit
 from app.repositories.base import BaseRepository
@@ -64,50 +62,3 @@ class AgentAuditRepository(BaseRepository[AgentAudit]):
             select(AgentAudit).where(*conditions).order_by(AgentAudit.id.desc()).limit(where.limit + 1)
         )
 
-    async def failures_since(self, agent_id: int, since: datetime) -> int:
-        """
-        Denied or failed operations of an agent since a time.
-        """
-
-        query = select(func.count()).select_from(AgentAudit).where(
-            AgentAudit.agent_id == agent_id,
-            AgentAudit.created_at >= since,
-            AgentAudit.outcome != 'ok',
-        )
-
-        return int((await self.session.execute(query)).scalar_one())
-
-    async def prune(self, keep: int, older_than: datetime) -> int:
-        """
-        Delete rows beyond the newest `keep`, and rows older than a time,
-        in whole sealed blocks (`app.core.audit_chain`), so what is left
-        still verifies.
-
-        Returns:
-            Number of rows deleted.
-        """
-
-        newest = (await self.session.execute(
-            select(AgentAudit.id).order_by(AgentAudit.id.desc()).offset(keep).limit(1)
-        )).scalar_one_or_none()
-
-        condition = AgentAudit.created_at < older_than
-
-        if newest is not None:
-            condition = condition | (AgentAudit.id <= newest)
-
-        candidate = (await self.session.execute(select(func.max(AgentAudit.id)).where(condition))).scalar_one_or_none()
-
-        if candidate is None:
-            return 0
-
-        from app.services.agents.audit_seals import AuditSeals
-
-        end = await AuditSeals(self.session).boundary(int(candidate))
-
-        if end is None:
-            return 0
-
-        result = await self.session.execute(delete(AgentAudit).where(AgentAudit.id <= end))
-
-        return int(result.rowcount or 0)

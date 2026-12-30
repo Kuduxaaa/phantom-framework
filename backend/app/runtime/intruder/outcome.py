@@ -7,7 +7,6 @@ the meantime; the resume point is written either way. Then one
 `attack.updated` event carries the final counts.
 """
 
-from datetime import datetime, timezone
 from typing import Any, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -15,14 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.events import EventBus
 from app.models import AttackStatus
 from app.repositories import AttackRepository
-
-
-def now() -> datetime:
-    """
-    The current time in UTC.
-    """
-
-    return datetime.now(timezone.utc)
 
 
 async def record(

@@ -3,7 +3,7 @@ Queries of the skill registry: skills by scope and id, their versions,
 per-workspace switches and usage records.
 """
 
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from sqlalchemy import func, or_, select
 
@@ -39,15 +39,6 @@ class SkillRepository(BaseRepository[Skill]):
         )
 
         return [(skill, version) for skill, version in (await self.session.execute(query)).all()]
-
-    async def by_slugs(self, slugs: Iterable[str]) -> List[Tuple[Skill, SkillVersion]]:
-        """
-        Visible skills with one of these ids, every scope.
-        """
-
-        wanted = set(slugs)
-
-        return [(skill, version) for skill, version in await self.visible() if skill.slug in wanted]
 
     async def builtin_slugs(self) -> Dict[str, Skill]:
         """

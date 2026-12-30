@@ -18,6 +18,7 @@ from app.core.exceptions import InvalidValueError, PermissionDeniedError
 from app.core.redaction import in_agent_call
 from app.models import AnnotationKind, AssetEvent, ResearchAsset
 from app.repositories import AnnotationRepository, AssetFilter
+from app.repositories.asset_query import sorted_by
 from app.schemas.annotations import AnnotationUpsert
 from app.schemas.assets import AssetCounts, AssetCreate, AssetDetail, AssetPage, AssetUpdate, BulkResult, BulkReview, ObservationPage
 from app.services.annotations import AnnotationServices
@@ -75,7 +76,7 @@ class AssetInventoryService(AssetDetailReader):
         await self.workspace()
 
         limit = max(1, min(limit, MAX_PAGE))
-        rows = await self.assets.page(criteria, sort, decode_cursor(cursor), limit + 1)
+        rows = await self.assets.page(criteria, sort, decode_cursor(cursor, sorted_by(sort)), limit + 1)
         more = len(rows) > limit
         rows = rows[:limit]
         annotations = by_object(await AnnotationRepository(self.session).for_objects(AnnotationKind.ASSET, [row.id for row in rows]))

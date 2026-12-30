@@ -12,7 +12,7 @@ generated here, encrypted with the configuration key, and shown once.
 import uuid
 
 from datetime import datetime, timezone
-from typing import FrozenSet, List, Optional, Tuple
+from typing import FrozenSet, List, Optional
 from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
@@ -25,7 +25,7 @@ from app.core.agents.egress import LOCAL_CLASSES, classify, literal_address
 from app.core.config_key import config_fernet
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.webhooks import EVENTS, new_secret
-from app.mcp.guards import is_loopback
+from app.core.workstation import is_loopback
 from app.models.webhook import Webhook, WebhookDelivery
 from app.schemas.webhook import DeliveryRead, WebhookCreate, WebhookRead, WebhookSecret, WebhookUpdate
 from app.services.providers.validation import Authorised, checked_endpoint
@@ -313,11 +313,3 @@ class WebhookService:
         await self.session.refresh(delivery)
 
         return DeliveryRead.model_validate(delivery, from_attributes=True)
-
-
-def keep_newest(rows: List[Tuple[int]], limit: int = KEPT_DELIVERIES) -> List[int]:
-    """
-    Ids of deliveries past the newest `limit`, to delete.
-    """
-
-    return [row[0] for row in rows[limit:]]

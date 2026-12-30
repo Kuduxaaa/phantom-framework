@@ -71,28 +71,6 @@ class SignatureScanner:
         self.variables = {}
         self.found: List[Dict[str, Any]] = []
     
-    async def scan_with_yaml(self, yaml_signature: str, target_url: str) -> Dict[str, Any]:
-        """
-		Parses a YAML signature string and executes the scan.
-
-        Args:
-            yaml_signature: The signature definition in YAML format.
-            target_url: The target URL to scan.
-
-        Returns:
-            A dictionary containing the scan results or error details.
-        """
-		
-        try:
-            signature = self.parser.parse_yaml(yaml_signature)
-        except ValueError as e:
-            return {
-                'success': False,
-                'error': f'Parse error: {str(e)}'
-            }
-        
-        return await self.scan_with_signature(signature, target_url)
-    
     async def scan_with_signature(self, signature: Dict[str, Any], target_url: str) -> Dict[str, Any]:
         """
 		Executes a parsed signature dictionary against a target URL.

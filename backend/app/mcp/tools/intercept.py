@@ -15,8 +15,8 @@ from pydantic import Field
 
 from app.core.agents.permissions import Action, Resource
 from app.mcp.disclosure import RevealSecrets
-from app.mcp.guards import refuse_workstation_control
-from app.mcp.restore import keeps_body, keeps_headers, refuse_moved_credentials, refuse_placeholders, restore_body, restore_headers, same_host
+from app.core.workstation import refuse_workstation_control
+from app.core.redaction.restore import keeps_body, keeps_headers, refuse_moved_credentials, refuse_placeholders, restore_body, restore_headers, same_host
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import ItemId, TextArgument
 from app.schemas.intercept import (

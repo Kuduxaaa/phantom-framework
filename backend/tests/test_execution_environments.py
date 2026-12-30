@@ -16,8 +16,10 @@ import httpx
 import pytest
 
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from app.core.environments import allows, parse_networks
+from app.runtime.remote_scans import STALE_SECONDS
 from scripts.scan_worker import work
 from tests.agent_support import bearer, issue_token
 
@@ -111,6 +113,41 @@ def test_a_cancel_reaches_the_worker(client: TestClient, workspace: dict, lab_se
     asyncio.run(work('http://testserver', made['token'], once=True, transport=httpx.MockTransport(handle)))
 
     assert scan_of(client, workspace, scan['id'])['status'] == 'cancelled'
+
+
+def test_a_silent_worker_does_not_keep_its_scan_running(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    A worker that claimed a scan and vanished has it ended by the
+    background check; a failure to store that is tried again.
+    """
+
+    made = environment(client, workspace)
+    scan = start(client, workspace, 'http://127.0.0.1:9/', made['environment']['id'])
+    claimed = client.post('/api/v1/workers/claim', headers=bearer(made['token'])).json()
+    remote = client.app.state.container.remote_scans
+
+    assert claimed['scan_id'] == scan['id']
+
+    client.portal.call(remote.sweep)
+
+    assert scan_of(client, workspace, scan['id'])['status'] == 'running'
+
+    remote._runs[scan['id']].seen -= STALE_SECONDS + 1
+    sessions = remote._session_factory
+
+    def unavailable():
+        raise OperationalError('SELECT', {}, Exception('database is locked'))
+
+    monkeypatch.setattr(remote, '_session_factory', unavailable)
+    client.portal.call(remote.sweep)
+    monkeypatch.setattr(remote, '_session_factory', sessions)
+
+    assert scan_of(client, workspace, scan['id'])['status'] == 'running'
+
+    client.portal.call(remote.sweep)
+
+    assert scan_of(client, workspace, scan['id'])['status'] == 'failed'
+    assert 'remote-scans' in {job['name'] for job in client.app.state.container.background.status()}
 
 
 def test_tokens_and_agents_are_checked(client: TestClient, workspace: dict) -> None:

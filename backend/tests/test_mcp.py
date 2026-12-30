@@ -14,10 +14,15 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
+import pytest
+
 from fastapi.testclient import TestClient
 from mcp import Client
+from sqlalchemy import select
 
 from app.config import Settings
+from app.models.agent import AgentAudit
+from app.services.finding_service import FindingService
 from tests.agent_support import bearer, default_token
 from tests.test_api import VALID_TEMPLATE
 from tests.test_proxy_intercept import EchoServer, browse, echo, pool, wait_until  # noqa: F401
@@ -586,3 +591,26 @@ def test_scan_started_through_mcp_runs_and_reports(client: TestClient, workspace
     assert tool_error(client, 'scan_cancel', scan_id=scan['id'])['code'] == 'invalid_state'
     assert tool(client, 'scan_delete', scan_id=scan['id']) == {'deleted': scan['id']}
     assert tool(client, 'scan_list') == []
+
+
+def test_a_call_that_fails_unexpectedly_is_still_audited(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    The audit trail holds every call, also the ones that hit a number the
+    database cannot hold or a fault in Phantom itself.
+    """
+
+    assert tool_error(client, 'finding_get', finding_id=10 ** 30)['code'] == 'invalid_value'
+
+    async def broken(*_args, **_kwargs):
+        raise RuntimeError('a fault')
+
+    monkeypatch.setattr(FindingService, 'get', broken)
+    answer = rpc(client, 'tools/call', {'name': 'finding_get', 'arguments': {'finding_id': 1}})
+
+    assert answer.json()['result']['isError'] and 'a fault' not in answer.text
+
+    async def codes() -> list:
+        async with client.app.state.container.session_factory() as session:
+            return list((await session.execute(select(AgentAudit.error_code).where(AgentAudit.operation == 'finding_get').order_by(AgentAudit.id))).scalars())
+
+    assert client.portal.call(codes) == ['invalid_value', 'internal_error']

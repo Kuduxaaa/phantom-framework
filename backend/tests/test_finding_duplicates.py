@@ -87,3 +87,26 @@ def test_candidates_merge_and_split(client: TestClient, workspace: dict) -> None
     assert [row['after'] for row in client.get(f'{base}/{second["id"]}/history').json() if row['field'] == 'duplicate'] == [f'#{third["id"]}', f'#{first["id"]}', None]
     assert client.post(f'{base}/{second["id"]}/split').status_code in (400, 422)
     assert client.post(f'{base}/{first["id"]}/merge', json={'into_id': first['id']}).status_code in (400, 422)
+
+
+def test_deleting_the_primary_keeps_the_group(client: TestClient, workspace: dict) -> None:
+    """
+    The oldest member takes the deleted finding's place with the status
+    it had before the merge; the others point at it.
+    """
+
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
+    primary, second, third = [record(client, host['id'], affected_url=f'http://127.0.0.1/search?q={mark}', affected_parameter='q')['id'] for mark in 'abc']
+
+    client.patch(f'{base}/{second}', json={'status': 'triaging'})
+
+    for member in (second, third):
+        client.post(f'{base}/{member}/merge', json={'into_id': primary})
+
+    assert client.delete(f'{base}/{primary}').status_code == 204
+
+    heir, other = (client.get(f'{base}/{member}').json() for member in (second, third))
+
+    assert (heir['status'], heir['is_duplicate'], heir['duplicate_of_id']) == ('triaging', False, None)
+    assert (other['status'], other['is_duplicate'], other['duplicate_of_id']) == ('duplicate', True, second)

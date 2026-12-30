@@ -21,6 +21,7 @@ from app.api.access import MAX_FAILURES, session_value
 from app.config import Settings
 from app.database import build_engine
 from app.main import create_app
+from tests.agent_support import bearer, issue_token
 from tests.conftest import _create_schema, free_port
 
 
@@ -92,3 +93,22 @@ def test_repeated_failures_are_throttled(guarded: TestClient) -> None:
         assert guarded.post(f'{API}/access/session', json={'token': 'nope'}).status_code == 401
 
     assert guarded.post(f'{API}/access/session', json={'token': TOKEN}).status_code == 429
+
+
+def test_an_agent_token_is_enough_where_agents_are_authenticated(guarded: TestClient) -> None:
+    """
+    An exposed workstation's agents cannot know the access token. Their
+    own token opens MCP and the Bridge, which check it, and nothing else.
+    """
+
+    guarded.headers['Authorization'] = f'Bearer {TOKEN}'
+    token, _ = issue_token(guarded, preset='full_access')
+    del guarded.headers['Authorization']
+
+    unknown = guarded.get(f'{API}/bridge/conversations', headers=bearer('phm_pat_unknown'))
+
+    assert guarded.post(f'{API}/bridge/hello', json={'protocol': '1', 'client': {'name': 'Scout', 'version': '1'}, 'capabilities': ['messages']}, headers=bearer(token)).status_code == 200
+    assert unknown.status_code == 401 and unknown.json()['error']['code'] == 'invalid_token'
+    assert guarded.get(f'{API}/bridge/conversations').json()['error']['code'] == 'login_required'
+    assert 'login_required' not in guarded.get(f'{API}/mcp', headers=bearer('phm_pat_unknown')).text
+    assert guarded.get(f'{API}/workspace', headers=bearer(token)).status_code == 403

@@ -90,14 +90,14 @@ class PruneMatch:
         Conditions on the flows a prune may delete at all.
 
         Returns:
-            Workspace and annotation conditions.
+            Conditions leaving out evidence always, and annotated flows
+            unless they may be deleted.
         """
 
-        conditions: List[ColumnElement] = []
+        conditions: List[ColumnElement] = [~evidence_flow()]
 
         if not self.include_annotated:
             conditions.append(~annotated_flow())
-            conditions.append(~evidence_flow())
 
         return conditions
 

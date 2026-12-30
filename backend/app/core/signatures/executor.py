@@ -1,8 +1,12 @@
+import logging
 import re
 import json
 
 from typing import Dict, Any, List, Optional
-from lxml import html as lxml_html
+from lxml import etree, html as lxml_html
+
+
+logger = logging.getLogger(__name__)
 
 
 class SignatureExecutor:
@@ -294,27 +298,29 @@ class SignatureExecutor:
             List[str]: A list of text content from matched elements.
         """
 		
-        xpath_queries = extractor.get('xpath', [])
-        
-        results = []
-        
         try:
-            tree = lxml_html.fromstring(content)
-            
-            for xpath in xpath_queries:
-                elements = tree.xpath(xpath)
-                
-                for element in elements:
-                    if isinstance(element, str):
-                        results.append(element)
-                    elif hasattr(element, 'text'):
-                        if element.text:
-                            results.append(element.text)
-                    else:
-                        results.append(str(element))
-        except:
-            pass
-        
+            tree = lxml_html.fromstring(content.encode('utf-8', 'replace'), parser=lxml_html.HTMLParser(encoding='utf-8'))
+        except etree.LxmlError:
+            return []
+
+        results = []
+
+        for xpath in extractor.get('xpath', []):
+            try:
+                found = tree.xpath(xpath)
+            except etree.LxmlError as error:
+                logger.warning('XPath extractor %r is not valid: %s', xpath, error)
+                continue
+
+            if isinstance(found, float) and found.is_integer():
+                found = int(found)
+
+            for element in found if isinstance(found, list) else [found]:
+                if isinstance(element, (str, int, float)):
+                    results.append(str(element))
+                elif element.text:
+                    results.append(element.text)
+
         return results
     
     @staticmethod
@@ -347,7 +353,7 @@ class SignatureExecutor:
                 value = dsl_engine.evaluate(expr)
                 if value:
                     results.append(str(value))
-            except:
-                continue
+            except Exception as error:
+                logger.debug('DSL extractor %r failed: %s', expr, error)
         
         return results

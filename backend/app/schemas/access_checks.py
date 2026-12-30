@@ -195,28 +195,3 @@ class AccessExpectationRead(ReadSchema):
     host:       str
     pattern:    str
     created_at: Optional[UTCDateTime] = None
-
-
-class SignInRead(ReadSchema):
-    """
-    A sign-in seen in recent history that is not a saved account yet: the
-    newest request that carries it, how many do, and the names (never the
-    values) of what it is made of. `hint` is its last four characters.
-    """
-
-    flow_id:   int
-    host:      str
-    names:     List[str]
-    hint:      str
-    requests:  int
-    last_seen: Optional[UTCDateTime] = None
-
-
-class AccountFromFlow(Schema):
-    """
-    Save the sign-in a captured request carries as a test account.
-    """
-
-    flow_id: int
-    name:    Annotated[str, StringConstraints(min_length=1, max_length=80)]
-    role:    Optional[Annotated[str, StringConstraints(max_length=64)]] = None

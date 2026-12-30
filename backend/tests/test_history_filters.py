@@ -7,6 +7,7 @@ filters, and keyset pagination that stays exact under every filter.
 from typing import Any, Dict, List
 
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
 from tests.annotations_support import annotate, flow_ids, seed_flows, tag, workspace_url
 
@@ -141,3 +142,28 @@ def test_keyset_pagination_is_exact_under_filters(client: TestClient, workspace:
             cursor = page[-1]
 
         assert found == sorted(expected, reverse=True), params
+
+
+def test_a_page_of_history_reads_no_bodies(client: TestClient, workspace: dict) -> None:
+    """
+    Bodies may be megabytes each and the list shows none of them.
+    """
+
+    seed_flows(client, [{**row, 'response_body': b'B' * 1000} for row in ROWS])
+    engine = client.app.state.container.session_factory.kw['bind'].sync_engine
+    statements: List[str] = []
+
+    def record(_connection, _cursor, statement, *_rest) -> None:
+        statements.append(statement)
+
+    event.listen(engine, 'before_cursor_execute', record)
+
+    try:
+        for query in ({}, {'sort': 'host'}):
+            assert len(flow_ids(client, query)) == len(ROWS)
+
+    finally:
+        event.remove(engine, 'before_cursor_execute', record)
+
+    assert any('proxy_flows' in statement for statement in statements)
+    assert not any('flow_blobs' in statement for statement in statements)

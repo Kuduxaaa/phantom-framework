@@ -6,25 +6,15 @@ A token's plaintext appears in exactly one schema, `TokenIssued`, which
 only the create and rotate endpoints return.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-
-def as_utc(value: Optional[datetime]) -> Optional[datetime]:
-    """
-    A stored time as UTC-aware: SQLite returns naive UTC values, which a
-    browser would otherwise read as local time.
-    """
-
-    if value is None or value.tzinfo is not None:
-        return value
-
-    return value.replace(tzinfo=timezone.utc)
+from app.core.clock import aware
 
 
-Instant = Annotated[Optional[datetime], AfterValidator(as_utc)]
+Instant = Annotated[Optional[datetime], AfterValidator(aware)]
 
 
 Grants = Dict[str, List[str]]

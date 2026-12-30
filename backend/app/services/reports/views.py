@@ -2,7 +2,6 @@
 API representations of reports, sections, comments and snapshots.
 """
 
-from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 from app.core.reports.guidance import written
@@ -18,14 +17,6 @@ from app.schemas.reports import (
     SnapshotRead,
     SnapshotSummary,
 )
-
-
-def utcnow() -> datetime:
-    """
-    The current time in UTC.
-    """
-
-    return datetime.now(timezone.utc)
 
 
 def report_summary(report: Report, sections: Dict[str, int], open_comments: int, snapshots: int) -> ReportSummary:

@@ -33,7 +33,7 @@ from app.core.repeater.limits import MAX_SENDS_PER_TAB
 from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.core.wire_url import wire_target
-from app.mcp.guards import refuse_workstation_control
+from app.core.workstation import refuse_workstation_control
 from app.models import FlowSource, ProxyFlow, RepeaterSend, RepeaterTab, SendStatus, Workspace
 from app.repositories import ProxyFlowRepository
 from app.runtime.flows import detail, flow_values, summary
@@ -105,8 +105,7 @@ class RepeaterSendService(RepeaterAccess):
         if tab.closed_at is not None:
             raise InvalidStateError('Reopen the tab to send it', details={'tab_id': tab.id})
 
-        if self.runtime.sending(tab.id):
-            raise InvalidStateError('This tab is already sending; wait for the response or cancel it', details={'tab_id': tab.id})
+        self.runtime.refuse_if_sending(tab.id)
 
         changes = draft_changes(payload, payload.model_fields_set) if payload is not None else {}
 
@@ -203,10 +202,10 @@ class RepeaterSendService(RepeaterAccess):
         exchange = start_exchange(call, parsed, body_limit)
         sending = (await self.summary(tab)).model_copy(update={'sending': True})
 
-        started = time.monotonic()
-        task = asyncio.ensure_future(perform(call, exchange, policy))
+        await self.commit()
 
-        self.runtime.claim(tab.id, task)
+        started = time.monotonic()
+        task = self.runtime.begin(tab.id, lambda: perform(call, exchange, policy))
 
         try:
             await self.announce(EVENT, {'action': 'sending', 'tab': sending.model_dump(mode='json')})

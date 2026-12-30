@@ -16,11 +16,9 @@ import json
 from dataclasses import dataclass, replace
 from typing import Any, AsyncIterator, Dict, List, Literal, Optional
 
-from app.core.exceptions import ConflictError
 from app.core.intruder.captured import captured_values, mask_captured
 from app.core.intruder.limits import EXPORT_PAGE
-from app.core.redaction import export_decision, placeholder, redact_text, redact_url
-from app.core.redaction.policy import EXPORT_SETTING
+from app.core.redaction import placeholder, redact_text, redact_url
 from app.models import AttackResult
 from app.repositories import ResultFilter
 from app.services.intruder.result_service import AttackResultService
@@ -118,15 +116,7 @@ class AttackResultExport(AttackResultService):
         """
 
         attack = await self.owned(attack_id)
-        decision = export_decision((await SettingService(self.session, self.bus).redaction()).export.mode, reveal)
-
-        if decision == 'ask':
-            raise ConflictError(
-                'Choose whether this export includes secrets',
-                details = {'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'},
-            )
-
-        redact = decision == 'redact'
+        redact = await SettingService(self.session, self.bus).export_redacts(reveal)
         positions = [position['name'] for position in attack.positions or []]
         baseline = await self.results.baseline(attack_id)
         length = baseline.response_size if baseline is not None else None

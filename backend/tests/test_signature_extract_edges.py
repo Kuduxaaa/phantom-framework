@@ -42,3 +42,25 @@ def test_kval_matches_a_header_by_underscore_or_dash() -> None:
     assert kval({'kval': ['content-type']}, response) == ['text/html']
     assert kval({'kval': ['set_cookie']}, response) == ['a=b']
     assert kval({'kval': ['x_absent']}, response) == []
+
+
+def xpath(content: str, *queries: str) -> list:
+    return SignatureExecutor._extract_xpath({'xpath': list(queries)}, content)
+
+
+def test_xpath_reads_xml_that_declares_its_encoding() -> None:
+    """
+    The parser refuses text with an encoding declaration, so every XML
+    answer that has one used to give nothing.
+    """
+
+    for encoding in ('UTF-8', 'ISO-8859-1'):
+        assert xpath(f'<?xml version="1.0" encoding="{encoding}"?><feed><title>café</title></feed>', '//title') == ['café']
+
+
+def test_a_wrong_xpath_does_not_lose_the_others() -> None:
+    page = '<html><title>Lab</title><a href="/x">x</a></html>'
+
+    assert xpath(page, '//title[', '//title', '//a/@href') == ['Lab', '/x']
+    assert xpath(page, 'count(//a)', 'string(//title)') == ['1', 'Lab']
+    assert xpath('', '//title') == []

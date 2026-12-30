@@ -12,7 +12,6 @@ removed ones; invalid templates and id conflicts are never installed.
 Signatures a repository manages are read-only except for activation.
 """
 
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
@@ -20,13 +19,14 @@ import httpx
 
 from sqlalchemy import select
 
-from app.core.agents.context import in_agent_call
-from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, PermissionDeniedError
+from app.core.clock import utc_now
+from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.core.signatures.compiler import compile_signature
 from app.core.signatures.repository import MAX_BYTES, BundleError, Bundle, parse_bundle, review
 from app.models import Signature, SignatureSource
 from app.models.template_repository import TemplateRepository
 from app.schemas.signature import RepositoryCreate, RepositoryRead
+from app.services.guards import user_only
 from app.services.signature_history import keep
 from app.services.signature_service import SignatureService, columns_from_definition
 
@@ -36,17 +36,8 @@ EVENT = 'template_repository.updated'
 TIMEOUT = 20.0
 
 
-def user_only(action: str) -> None:
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
-
-
 def prefix(repository_id: int) -> str:
     return f'repo:{repository_id}/'
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 class TemplateRepositoryService(SignatureService):
@@ -118,11 +109,11 @@ class TemplateRepositoryService(SignatureService):
         try:
             bundle: Bundle = parse_bundle(await self.fetch(row.url))
         except (BundleError, InvalidValueError) as error:
-            row.status, row.message, row.checked_at = 'failed', str(error)[:300], now()
+            row.status, row.message, row.checked_at = 'failed', str(error)[:300], utc_now()
             await self.commit()
             raise InvalidValueError(str(error), details={'repository_id': row.id}) from error
 
-        row.checked_at = now()
+        row.checked_at = utc_now()
 
         if bundle.sha256 == row.pinned_sha256:
             row.status, row.message, row.pending = 'current', None, None
@@ -232,7 +223,7 @@ class TemplateRepositoryService(SignatureService):
             if signature is not None:
                 signature.is_active = False
 
-        row.pinned_version, row.pinned_sha256, row.installed_at = pending['version'] or None, pending['sha256'], now()
+        row.pinned_version, row.pinned_sha256, row.installed_at = pending['version'] or None, pending['sha256'], utc_now()
         row.pending, row.status, row.message = None, 'current', None
         await self.commit()
         await self.announce(EVENT, {'action': 'approved', 'id': row.id})

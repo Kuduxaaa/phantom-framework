@@ -76,13 +76,16 @@ Every error has the same body, whatever its cause:
 
 | Status | Codes |
 |---|---|
+| 400 | `invalid_host` (the Host header names a host that is not allowed) |
 | 401 | `unauthenticated`, `invalid_token`, `token_expired`, `token_revoked` (MCP and Bridge) |
 | 403 | `permission_denied`, `forbidden_origin`, `engagement_refused`, `egress_refused` |
 | 404 | `not_found` |
+| 405 | `method_not_allowed` |
 | 409 | `conflict`, `invalid_state`, `engagement_halted` |
 | 413 | `too_large` |
 | 422 | `invalid_value`, `out_of_scope`, `signature_invalid` |
 | 426 | `unsupported_protocol` |
+| 500 | `internal_error` (the message says nothing of the cause; the log has it) |
 | 502 | `provider_error` |
 | 503 | `unavailable` |
 

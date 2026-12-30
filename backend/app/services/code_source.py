@@ -13,20 +13,15 @@ from cryptography.fernet import InvalidToken, MultiFernet
 from sqlalchemy import select
 
 from app.config import Settings
-from app.core.agents.context import in_agent_call
 from app.core.config_key import config_fernet
-from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, PermissionDeniedError
+from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.core.findings.formats.git_source import fetch_archive, fingerprint, transport
 from app.models.code_source import CodeSource
 from app.schemas.code_source import CodeSourceCreate, CodeSourceRead
 from app.schemas.finding_transfer import FindingImportResult
 from app.services.base import BaseService
 from app.services.finding_transfer import FindingTransferService
-
-
-def user_only(action: str) -> None:
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
+from app.services.guards import user_only
 
 
 @dataclass(frozen=True)

@@ -15,11 +15,11 @@ from app.core.agents.permissions import Action, GrantSet
 from app.core.agents.presets import matching_preset
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import MAX_PAGE, EventType
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidValueError
 from app.models import AgentConversation
 from app.repositories import AgentTokenRepository, AiProviderRepository, ConversationFilter
 from app.schemas.bridge import ConversationCreate, ConversationPage, ConversationRead, ConversationUpdate
-from app.services.agents.status import utc_now
 from app.services.bridge.access import BridgeAccess, is_user
 from app.services.bridge.views import conversation_read
 

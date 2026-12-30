@@ -195,8 +195,24 @@ def test_redirecting_a_missing_run_is_a_404(client: TestClient, workspace: dict)
     assert missing.status_code == 404, missing.text
 
 
+def wait_for_its_scan(client: TestClient, run: dict) -> None:
+    """
+    A new run's scan is queued for a moment, and only a running one can be
+    paused.
+    """
+
+    deadline = time.time() + 30
+
+    while client.get(f'/api/v1/scans/{run["scan_id"]}').json()['status'] != 'running':
+        assert time.time() < deadline, 'the scan did not start'
+
+        time.sleep(0.02)
+
+
 def test_pause_and_resume_guard_their_states(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
-    run_id = start(client, slow_server)['id']
+    run = start(client, slow_server)
+    run_id = run['id']
+    wait_for_its_scan(client, run)
 
     assert client.post(f'{RUNS}/{run_id}/pause').json()['status'] == 'paused'
     assert client.get(f'{RUNS}/{run_id}').json()['status'] == 'paused'

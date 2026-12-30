@@ -101,7 +101,7 @@ class Finding(BaseModel):
     poc = Column(Text, nullable=True)
     
     is_duplicate = Column(Boolean, default=False)
-    duplicate_of_id = Column(Integer, ForeignKey('findings.id', ondelete='SET NULL'), nullable=True)
+    duplicate_of_id = Column(Integer, ForeignKey('findings.id', ondelete='SET NULL'), nullable=True, index=True)
     
     reported_at = Column(DateTime(timezone=True), nullable=True)
 
