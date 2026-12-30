@@ -231,8 +231,8 @@ Those requests, up to three, follow a proof that holds. Each asks one thing:
 | is an answer for an account | whether somebody not signed in gets it too |
 
 They go to the same address with the same method, through the same scope and
-stop checks, and are never sent for `PUT`, `PATCH` or `DELETE`, or when a setup
-step changes data. For a `POST`, the approval you are asked for lists them. The
+stop checks, and are never sent for `PUT`, `PATCH` or `DELETE`, when a setup step
+changes data, or for a `POST` with setup steps. For any other `POST`, the approval you are asked for lists them. The
 Research tab shows each with its answer, and the second look reads them.
 
 It holds but **leaves something open** when:

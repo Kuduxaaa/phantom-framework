@@ -629,7 +629,7 @@ class Role:
             # just like a data-changing test request. Without this the
             # proof's setup steps sail through consent.
             if changes_data(proof.request, proof.control, *(step.request for step in steps)):
-                more = [] if any(changes_data(step.request) for step in steps) else listed(proof.request, proof.control, proof.expect)
+                more = listed(proof.request, proof.control, proof.expect, steps)
                 also = f'\n\nIf it holds, up to {MOST} of these may follow, to rule out other explanations:\n' + redact_text('\n'.join(more)) if more else ''
 
                 if step_whats:

@@ -25,7 +25,7 @@ from app.core.redaction.patterns import is_sensitive_header
 from app.core.redaction.text import MASK
 from app.core.research.functions import SAFE_METHODS, Request
 from app.core.research.proof import MAX_REGEX_BODY, Expect, failed_checks, passes
-from app.core.research.rivals import Tried, rivals
+from app.core.research.rivals import Tried, may_follow, rivals
 from app.core.research.weighing import REFUSED, Exchange, Proving, caveats, control_problem, idle_problem, sent_text, telling, timing_problem, unanswered
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
@@ -533,7 +533,10 @@ class Sender:
         checks = await telling(expect, controls)
         problem = timing_problem(checks, repeats, controls) or idle_problem(checks, first, controls)
 
-        if problem is None and (first.flow.status_code or 0) >= 500:
+        # The user allowed the control twice where it changes data.
+        repeatable = not changes_data(control, *(step.request for step in steps or []))
+
+        if problem is None and repeatable and (first.flow.status_code or 0) >= 500:
             for _ in range(FAILING_CONTROLS):
                 if self.sent + len(steps or []) >= self.limit:
                     break
@@ -553,14 +556,14 @@ class Sender:
     async def _rivals(self, repeats: Sequence[Exchange], control: Exchange, expect: List[Expect], steps: Optional[List[Any]], tokens: Set[str]) -> Tuple[Tried, ...]:
         """
         Put the ordinary explanations of a proof to the test, one request
-        each, until one of them ends it. A proof whose steps change data is
-        left alone: its state may allow one request only.
+        each, until one of them ends it.
         """
 
-        if any(step.request.method not in SAFE_METHODS for step in steps or []):
+        first = repeats[0]
+
+        if not may_follow(first.request, steps or []):
             return ()
 
-        first = repeats[0]
         tried: Tuple[Tried, ...] = ()
 
         for rival in rivals(first.request, control.request, expect, first.flow.status_code):

@@ -428,10 +428,24 @@ def showed(item: Tried) -> str:
     return 'yes' if item.passed else 'no'
 
 
-def listed(request: Request, control: Request, expect: Sequence[Expect]) -> List[str]:
+def may_follow(request: Request, steps: Sequence[Any]) -> bool:
+    """
+    Whether requests of Phantom's own may follow a proof. Not when a step
+    changes data, whose state may allow one request only, and not when the
+    proof changes data with values its steps capture: those are unknown
+    when the user is asked, and what was allowed has to be what is sent.
+    """
+
+    return not steps or all(item.method in SAFE_METHODS for item in (request, *(step.request for step in steps)))
+
+
+def listed(request: Request, control: Request, expect: Sequence[Expect], steps: Sequence[Any] = ()) -> List[str]:
     """
     What may be sent besides a proof that changes data, for the user who
     is asked to allow it.
     """
 
-    return [f'{rival.request.method} {rival.request.url}' + (f' with {json.dumps(sent, ensure_ascii=False)[:300]}' if (sent := rival.request.body or rival.request.body_json or rival.request.body_form) else '') for rival in rivals(request, control, expect, most=100)]
+    if not may_follow(request, steps):
+        return []
+
+    return [f'{rival.request.method} {rival.request.url}' + (f' with {json.dumps(sent, ensure_ascii=False)[:1200]}' if (sent := rival.request.body or rival.request.body_json or rival.request.body_form) else '') for rival in rivals(request, control, expect, most=100)]
