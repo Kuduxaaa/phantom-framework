@@ -6,8 +6,8 @@
  * Appearance (theme and language, kept on this device), Programs (the
  * bug bounty accounts), Diagnostics
  * (the state of every component of the running workstation), Plugins
- * (install, consent, disable, pin, uninstall), Webhooks (signed event
- * deliveries with their log) and AI & Agents (every model provider and external agent, their access
+ * (install, consent, disable, pin, uninstall), Integrations (Slack and
+ * Linear, then webhooks: signed event deliveries with their log) and AI & Agents (every model provider and external agent, their access
  * and activity, in one module with its own tabs). Proxy listener and
  * TLS settings stay in the Proxy module; the sidebar links there.
  *
@@ -30,6 +30,7 @@ import PSettingsPlugins from '@/components/settings/PSettingsPlugins.vue'
 import PPluginPublishers from '@/components/settings/PPluginPublishers.vue'
 import PPluginCatalogs from '@/components/settings/PPluginCatalogs.vue'
 import PSettingsWebhooks from '@/components/settings/webhooks/PSettingsWebhooks.vue'
+import PSettingsIntegrations from '@/components/settings/integrations/PSettingsIntegrations.vue'
 import PSettingsPrivacy from '@/components/settings/PSettingsPrivacy.vue'
 import PAiModule from '@/components/settings/ai/PAiModule.vue'
 import { t } from '@/i18n'
@@ -145,6 +146,7 @@ watch(() => route.query, (query) => {
       </header>
 
       <div class="p-page__body">
+        <PSettingsIntegrations />
         <PSettingsWebhooks />
       </div>
     </div>
