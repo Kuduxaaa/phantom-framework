@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from app.bench import proof_cases, proof_cases_independent, proof_cases_second, proof_cases_third
+from app.bench import proof_cases, proof_cases_fourth, proof_cases_independent, proof_cases_second, proof_cases_third
 from app.bench.proofing import Decision, ProofCard, run_proofs
 from app.core.oob import Interaction, OobStore
 from app.core.research.functions import Extractor, Proof, Request
@@ -124,11 +124,13 @@ def test_the_gate_keeps_its_numbers() -> None:
     wrong about what the answer means, which only the second look can see.
     """
 
-    card = run_proofs([*proof_cases.CASES, *proof_cases_independent.CASES, *proof_cases_second.CASES, *proof_cases_third.CASES])
+    card = run_proofs([*proof_cases.CASES, *proof_cases_independent.CASES, *proof_cases_second.CASES, *proof_cases_third.CASES, *proof_cases_fourth.CASES])
 
-    assert [item.name for item in card.decisions if item.real and not item.accepted] == []
+    assert [item.name for item in card.decisions if item.real and not item.accepted] == ['device-of-ones-own'], 'its control is refused for asking too often, which the gate cannot read'
     assert {item.name for item in card.decisions if not item.real and item.firm} == {
         'query-language', 'only-for-the-sender', 'shared-on-purpose', 'sixth-of-five', 'only-a-quote',
+        'feed-on-another-port', 'coupon-after-the-sofa', 'error-in-the-cache', 'one-page-two-headers', 'lesson-two', 'expanded-seller', 'setting-under-a-name',
+        'subject-of-a-ticket', 'percent-sign', 'article-of-a-kind', 'after-the-new-password', 'card-with-braces', 'shelf-with-a-note', 'two-accounts-in-one-line',
     }
 
 

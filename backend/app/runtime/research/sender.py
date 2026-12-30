@@ -22,6 +22,7 @@ from app.core.exceptions import PhantomError
 from app.core.intruder.request import host_of
 from app.core.redaction import redact_flow, redact_text
 from app.core.redaction.patterns import is_sensitive_header
+from app.core.redaction.text import MASK
 from app.core.research.functions import SAFE_METHODS, Request
 from app.core.research.proof import MAX_REGEX_BODY, Expect, failed_checks, passes
 from app.core.research.rivals import Tried, rivals
@@ -105,12 +106,17 @@ class Site:
 
 def shown(flow: FlowDetail) -> Dict[str, Any]:
     """
-    An answer as the model reads it: masked and cut.
+    An answer as the model reads it: masked and cut. How many values
+    Phantom hid is said, because a secret that leaks looks the same as one
+    the application protects once it is masked.
     """
 
     record = redact_flow(flow)
     body = record.get('response_body') or {}
     text = body.get('content') or '' if body.get('encoding') == 'utf-8' else f'[{body.get("size", 0)} bytes that are not text]' if body else ''
+
+    raw = flow.response_body.content if flow.response_body is not None and flow.response_body.encoding == 'utf-8' else ''
+    hidden = max(0, text.count(MASK) - (raw or '').count(MASK))
 
     return {
         'flow_id':     flow.id,
@@ -122,6 +128,7 @@ def shown(flow: FlowDetail) -> Dict[str, Any]:
         'length':      len(text) if body.get('encoding') == 'utf-8' else 0,
         'duration_ms': flow.duration_ms,
         'error':       record.get('error'),
+        **({'hidden_by_phantom': f'{hidden} in the body: the target sent them in full'} if hidden else {}),
     }
 
 

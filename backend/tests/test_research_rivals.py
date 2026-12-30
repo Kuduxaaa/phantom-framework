@@ -12,6 +12,8 @@ from app.core.research.functions import Request
 from app.core.research.proof import Expect
 from app.core.research.rivals import listed, rivals
 from app.core.research.weighing import Exchange, idle_problem
+from app.runtime.research.sender import shown
+from app.schemas.proxy import FlowDetail, MessageBody
 
 
 SLOW = Expect(type='dsl', dsl=['duration > 0.8'])
@@ -78,3 +80,16 @@ def test_markup_counts_where_it_is_markup(sent: str, body: str, kind: str, idle:
     first = Exchange(request, flow)
 
     assert (idle_problem([Expect(type='word', words=['<svg onload=a()>'])], first, [first]) is not None) is idle
+
+
+def test_a_secret_phantom_hides_is_not_taken_for_a_protected_one() -> None:
+    def flow(body: str) -> FlowDetail:
+        return FlowDetail(
+            id=1, source='replay', method='GET', scheme='http', host='shop.test', port=80, path='/', url='http://shop.test/', in_scope=True, status_code=200, request_headers=[], response_headers=[],
+            response_body=MessageBody(encoding='utf-8', content=body, size=len(body), truncated=False),
+        )
+
+    leaked, protected = shown(flow('{"password": "correct-horse-battery"}')), shown(flow('{"code": "••••••••"}'))
+
+    assert 'correct-horse' not in leaked['body'] and leaked['hidden_by_phantom'].startswith('1 ')
+    assert 'hidden_by_phantom' not in protected
