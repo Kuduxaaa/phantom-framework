@@ -31,6 +31,7 @@ from app.services.agents import AgentServices
 from app.services.integrations.clients import LinearClient, SlackClient
 from app.services.integrations.reading import Asked, cards
 from app.services.integrations.service import EVENT, allows, secrets_of, waits_for
+from app.utils.logger import logger
 
 
 LONGEST_AGE = 300.0
@@ -38,6 +39,8 @@ LONGEST_AGE = 300.0
 ANSWER_SECONDS = 180.0
 
 HOURLY = 30
+
+HOUR = timedelta(hours=1)
 
 EARLIER = 3
 
@@ -72,6 +75,12 @@ class Taken:
     refused:  Optional[str] = None
 
 
+class UnknownDelivery(ProviderFailedError):
+    """
+    Raised when the service did not say whether it took an answer.
+    """
+
+
 class Answers:
     """
     Taking questions and answering them.
@@ -80,6 +89,7 @@ class Answers:
         sessions, bus, settings, providers, agents, safety: The parts of the
             running workstation it uses.
         endpoint: Where a service is reached.
+        since: When this run of Phantom began.
     """
 
     def __init__(self, sessions: async_sessionmaker[AsyncSession], bus: EventBus, settings: Settings, providers: Any, agents: Any, safety: Any, endpoint: Any):
@@ -90,6 +100,7 @@ class Answers:
         self.agents = agents
         self.safety = safety
         self.endpoint = endpoint
+        self.since = utc_now()
 
     async def take(self, question: Question, room: bool) -> Optional[Taken]:
         """
@@ -140,7 +151,7 @@ class Answers:
             except IntegrityError:
                 return None
 
-            await asked.prune(question.kind, KEPT)
+            await asked.prune(question.kind, KEPT, now - HOUR)
             await session.commit()
             taken = Taken(stored.id, question, refused)
 
@@ -168,7 +179,7 @@ class Answers:
         if not room:
             return 'busy'
 
-        return 'hourly_limit' if await asked.taken_since(question.kind, now - timedelta(hours=1)) >= HOURLY else None
+        return 'hourly_limit' if await asked.taken_since(question.kind, now - HOUR) >= HOURLY else None
 
     async def unseen(self, questions: Sequence[Question]) -> List[Question]:
         """
@@ -189,7 +200,7 @@ class Answers:
         """
 
         async with self.sessions() as session:
-            for row in await IntegrationQuestionRepository(session).unfinished():
+            for row in await IntegrationQuestionRepository(session).unfinished(self.since):
                 row.state, row.reason, row.answered_at = 'failed', 'restart', utc_now()
 
             await session.commit()
@@ -200,8 +211,14 @@ class Answers:
         did. The reason stays in Phantom.
         """
 
+        sorry = True
+
         try:
             reason = await self.attempt(taken)
+            sorry = reason != 'emergency_stop'
+
+        except UnknownDelivery as error:
+            reason, sorry = f'{error.message}. The answer may have arrived', False
 
         except ProviderFailedError as error:
             reason = error.message
@@ -211,11 +228,17 @@ class Answers:
 
             raise
 
+        except Exception as error:
+            logger.warning('Question %d from %s could not be answered: %s', taken.id, taken.question.kind, type(error).__name__, exc_info=True)
+            reason = f'Phantom failed ({type(error).__name__})'
+
         if reason is None:
             return
 
         await self.close(taken, 'failed', reason)
-        await self.tell(taken.question, SORRY)
+
+        if sorry:
+            await self.tell(taken.question, SORRY)
 
     async def attempt(self, taken: Taken) -> Optional[str]:
         """
@@ -224,6 +247,9 @@ class Answers:
         Returns:
             Why it was not answered, None when it was.
         """
+
+        if self.safety.halted:
+            return 'emergency_stop'
 
         async with self.sessions() as session:
             row = await self.allowed(session, taken.question)
@@ -305,10 +331,33 @@ class Answers:
 
             named = await cards(session, finding_ids, row.link_base_url)
 
-        await self.send(row, taken.question, text, named)
-        await self.close(taken, 'answered', None, text, [card.finding_id for card in named])
+            stored = await session.get(IntegrationQuestion, taken.id)
+            stored.answer, stored.finding_ids = text, [card.finding_id for card in named]
+            await session.commit()
+
+        await asyncio.shield(self.send_and_close(row, taken, text, named))
 
         return None
+
+    async def send_and_close(self, row: Integration, taken: Taken, text: str, named: Sequence[Card]) -> None:
+        """
+        Send an answer that is stored already, and note that it went out.
+        """
+
+        try:
+            await self.send(row, taken.question, text, named)
+
+        except ProviderFailedError as error:
+            if error.code == 'unavailable':
+                raise UnknownDelivery(error.message, code=error.code) from error
+
+            raise
+
+        try:
+            await self.close(taken, 'answered')
+
+        except Exception:
+            logger.exception('The answer to question %d was sent, but that could not be stored', taken.id)
 
     async def allowed(self, session: AsyncSession, question: Question) -> Optional[Integration]:
         """
@@ -366,19 +415,17 @@ class Answers:
         except ProviderFailedError:
             return
 
-    async def close(self, taken: Taken, state: str, reason: Optional[str], text: Optional[str] = None, finding_ids: Sequence[int] = ()) -> None:
+    async def close(self, taken: Taken, state: str, reason: Optional[str] = None) -> None:
         """
-        Store how a question ended.
+        Store how a question ended. One that was answered stays answered.
         """
 
         async with self.sessions() as session:
             row = await session.get(IntegrationQuestion, taken.id)
 
-            if row is not None:
+            if row is not None and row.state != 'answered':
                 row.state = state
                 row.reason = masked(reason)[:200] if reason else None
-                row.answer = text
-                row.finding_ids = list(finding_ids)
                 row.answered_at = datetime.now(timezone.utc)
                 await session.commit()
 

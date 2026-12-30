@@ -139,27 +139,33 @@ class IntegrationRuntime:
 
         while True:
             link.changed.clear()
-            secrets, account_id, places = await self.setup(kind)
+            error = None
 
-            if secrets is None:
-                await link.changed.wait()
-                wait = FIRST_WAIT
+            try:
+                secrets, account_id, places = await self.setup(kind)
 
-                continue
+                if secrets is None:
+                    await link.changed.wait()
 
-            error = await self.until_changed(link, listen(secrets, account_id, places))
+                else:
+                    await self.until_changed(link, listen(secrets, account_id, places))
+
+            except ProviderFailedError as failed:
+                error = failed
+
+            except Exception as failed:
+                logger.exception('Listening to %s failed', kind)
+                error = ProviderFailedError(f'Phantom failed ({type(failed).__name__})', code='internal')
 
             if link.changed.is_set():
                 wait = FIRST_WAIT
 
                 continue
 
-            if error is None:
+            if error is None or link.state == 'listening':
                 wait = FIRST_WAIT
-                await self.mark(kind, 'connecting')
 
-            else:
-                await self.mark(kind, 'error', error)
+            await self.mark(kind, 'connecting' if error is None else 'error', error)
 
             try:
                 await asyncio.wait_for(link.changed.wait(), wait)
@@ -182,12 +188,9 @@ class IntegrationRuntime:
             return secrets_of(row, self._settings), row.account_id, tuple(place['id'] for place in row.places)
 
     @staticmethod
-    async def until_changed(link: Link, listening: Awaitable[None]) -> Optional[ProviderFailedError]:
+    async def until_changed(link: Link, listening: Awaitable[None]) -> None:
         """
         Listen until it ends or the user changes the connection.
-
-        Returns:
-            What went wrong, None when nothing did.
         """
 
         job = asyncio.ensure_future(listening)
@@ -199,16 +202,11 @@ class IntegrationRuntime:
             if job.done():
                 job.result()
 
-        except ProviderFailedError as error:
-            return error
-
         finally:
             for task in (job, change):
                 task.cancel()
 
             await asyncio.gather(job, change, return_exceptions=True)
-
-        return None
 
     async def hear_slack(self, secrets: Dict[str, str], team_id: str, _places: Tuple[str, ...]) -> None:
         """
@@ -307,9 +305,13 @@ class IntegrationRuntime:
             if time.monotonic() - synced >= self.sync_seconds:
                 synced = time.monotonic()
 
-                async with self._sessions() as session:
-                    if await sync_closed(session, client, secrets['key'], places):
-                        await self._bus.emit(EVENT, {'kind': 'linear'})
+                try:
+                    async with self._sessions() as session:
+                        if await sync_closed(session, client, secrets['key'], places):
+                            await self._bus.emit(EVENT, {'kind': 'linear'})
+
+                except ProviderFailedError as error:
+                    logger.warning('The state of the Linear issues could not be read: %s', error.message)
 
             await asyncio.sleep(self.poll_seconds)
 
@@ -359,9 +361,8 @@ class IntegrationRuntime:
             try:
                 await self.answers.answer(taken)
 
-            except Exception as error:
-                logger.warning('Question %d from %s could not be answered: %s', taken.id, taken.question.kind, type(error).__name__, exc_info=True)
-                await self.answers.close(taken, 'failed', f'Phantom failed ({type(error).__name__})')
+            except Exception:
+                logger.exception('How question %d ended could not be stored', taken.id)
 
 
 def listeners(runtime: IntegrationRuntime) -> Dict[str, Callable[[], Awaitable[None]]]:

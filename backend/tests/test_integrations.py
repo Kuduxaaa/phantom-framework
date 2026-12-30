@@ -123,6 +123,20 @@ def test_disconnecting_forgets_the_tokens_and_stops_listening(client: TestClient
     assert len(services.linear) <= asked + 1
 
 
+def test_tokens_of_a_lost_key_are_asked_for_again(client: TestClient, workspace: dict, services: FakeServices) -> None:
+    client.put(f'{ROOT}/linear', json=LINEAR)
+
+    async def lose() -> None:
+        async with client.app.state.container.session_factory() as session:
+            await session.execute(text("update integrations set secrets = 'gAAAAABlost'"))
+            await session.commit()
+
+    client.portal.call(lose)
+
+    assert client.post(f'{ROOT}/linear/test').json()['error_code'] == 'token_rejected'
+    assert client.get(f'{ROOT}/linear/places').json()['error']['code'] == 'auth'
+
+
 def test_the_setup_names_what_the_listener_needs(client: TestClient, workspace: dict) -> None:
     slack, linear = (client.get(f'{ROOT}/{kind}/setup').json() for kind in ('slack', 'linear'))
     manifest = json.loads(slack['manifest'])

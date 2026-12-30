@@ -47,6 +47,16 @@ def test_words_and_code_stay() -> None:
     assert findings == [7]
 
 
+@pytest.mark.parametrize('text', ['@@phantom again', '@phantom', '@channel', '@here look', '@@everyone'])
+def test_nobody_is_called(text: str) -> None:
+    assert '@' not in outgoing(text)[0]
+
+
+@pytest.mark.parametrize('text', ['www.evil.test/?d=1', 'see evil.com/x?d=1', 'evil.co.uk:8080/x'])
+def test_an_address_without_a_scheme_is_code(text: str) -> None:
+    assert 'evil' not in re.sub(r'`[^`]*`', '', outgoing(text)[0])
+
+
 def test_taking_an_image_out_does_not_join_a_credential() -> None:
     sent, _ = outgoing('Authorization: Bearer abcdefghijkl![](https://a.test)mnop1234567890')
 

@@ -80,7 +80,15 @@ every function the model called for it.
   answered per service. The model costs money, and a channel has many people.
 - An answer has three minutes. After that, or when the model fails, the asker
   reads that Phantom could not answer; the reason stays in Phantom.
-- While the emergency stop is on nothing is answered.
+- While the emergency stop is on nothing is answered, also not what was waiting.
+- An answer is stored before it is sent. When the service does not say whether it
+  took it, the question is marked as failed with its answer kept, and no apology
+  follows it.
+- The newest 1,000 answered or failed questions and 1,000 refused ones are kept
+  for each service, apart, so that nobody can push the log out with questions
+  that are refused.
+- A failed connection is tried again after 2 seconds, then after twice as long
+  each time up to 5 minutes, and at once when the user changes something.
 
 ## Linear issues
 

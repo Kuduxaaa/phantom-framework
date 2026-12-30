@@ -14,8 +14,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agents.providers.types import DoneEvent, ErrorEvent, TextDelta, ToolCall, ToolCallEvent, UsageEvent
+from app.core.exceptions import ProviderFailedError
 from app.models import Finding
 from app.services.integrations import answers as answering
+from app.services.integrations.clients import SlackClient
 from tests.integration_support import ROOT, FakeServices, connect, questions, running_services, settled, state  # noqa: F401
 from tests.provider_support import install, wait_for
 from tests.reports_support import finding, target
@@ -42,6 +44,24 @@ def mention(number: int = 1, text: str = 'which projects are affected?', channel
         said['thread_ts'] = thread
 
     return {'envelope_id': f'env-{number}', 'type': 'events_api', 'payload': {'team_id': team, 'event_id': f'Ev{number}', 'event_time': int(time.time() - age), 'event': said}}
+
+
+def asked_by(team: str) -> dict:
+    envelope = mention()
+    envelope['payload']['event']['team'] = team
+
+    return envelope
+
+
+def shared(envelope: dict) -> dict:
+    """
+    A mention in a channel shared with another organisation that does not
+    say which one the asker is from.
+    """
+
+    envelope['payload']['is_ext_shared_channel'] = True
+
+    return envelope
 
 
 def command(number: int = 1, text: str = 'ask which projects are affected?', channel: str = 'C1') -> dict:
@@ -102,6 +122,8 @@ def test_a_command_that_asks_nothing_explains_itself(client: TestClient, workspa
     (mention(channel='C2'), 'place_not_allowed'),
     (mention(user_team='T9'), 'other_organisation'),
     (mention(team='T9'), 'other_organisation'),
+    (asked_by('T9'), 'other_organisation'),
+    (shared(mention()), 'other_organisation'),
     (command(channel='C2'), 'place_not_allowed'),
 ])
 def test_other_channels_and_organisations_get_nothing(client: TestClient, workspace: dict, services: FakeServices, envelope: dict, reason: str) -> None:
@@ -239,3 +261,97 @@ def test_every_question_is_audited_and_its_conversation_closed(client: TestClien
     assert (trail['integration_question']['outcome'], trail['integration_question']['transport']) == ('ok', 'slack')
     assert trail['targets_search']['outcome'] == 'ok'
     assert chat['archived_at'] is not None
+
+
+def test_the_emergency_stop_also_holds_what_waits(client: TestClient, workspace: dict, services: FakeServices, monkeypatch: pytest.MonkeyPatch) -> None:
+    model = install(client, [])
+    connect(client, 'slack')
+    answers = client.app.state.container.integrations.answers
+    attempt = answers.attempt
+
+    async def stopped_meanwhile(taken: Any) -> Any:
+        await client.app.state.container.safety.halt('test', {})
+
+        return await attempt(taken)
+
+    monkeypatch.setattr(answers, 'attempt', stopped_meanwhile)
+    services.push(mention())
+    row = settled(client, 'slack')[0]
+    client.portal.call(asyncio.sleep, 0.2)
+
+    assert (row['reason'], model.requests, services.said()) == ('emergency_stop', [], [])
+
+
+def test_refusals_push_out_no_answer_and_no_limit(client: TestClient, workspace: dict, services: FakeServices, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(answering, 'KEPT', 2)
+    monkeypatch.setattr(answering, 'HOURLY', 1)
+    install(client, [says('Kept.')])
+    connect(client, 'slack')
+    services.push(mention(1))
+    settled(client, 'slack')
+
+    for number in range(2, 8):
+        services.push(mention(number, channel='C2'))
+
+    wait_for(lambda: 'env-7' in services.acks)
+    services.push(mention(8))
+    wait_for(lambda: 'env-8' in services.acks)
+    rows = questions(client, 'slack')
+
+    assert [row['reason'] for row in rows] == ['hourly_limit', 'place_not_allowed', None]
+    assert rows[-1]['answer'] == 'Kept.'
+
+
+def test_an_answer_that_may_have_arrived_is_kept_and_not_followed_by_an_apology(client: TestClient, workspace: dict, services: FakeServices, monkeypatch: pytest.MonkeyPatch) -> None:
+    install(client, [says('Perhaps there.')])
+    connect(client, 'slack')
+    call = SlackClient.call
+
+    async def cut(self: SlackClient, method: str, token: str, **arguments: Any) -> dict:
+        answer = await call(self, method, token, **arguments)
+
+        if method == 'chat.postMessage':
+            raise ProviderFailedError('Slack could not be reached: ReadTimeout')
+
+        return answer
+
+    monkeypatch.setattr(SlackClient, 'call', cut)
+    services.push(mention())
+    row = settled(client, 'slack')[0]
+    client.portal.call(asyncio.sleep, 0.2)
+
+    assert (row['state'], row['answer']) == ('failed', 'Perhaps there.')
+    assert 'may have arrived' in row['reason']
+    assert len(services.said()) == 1
+
+
+def test_a_finding_with_a_broken_address_is_still_found_and_named(client: TestClient, workspace: dict, services: FakeServices) -> None:
+    found = finding(client, target(client, '127.0.0.1')['id'], title='Odd port', affected_url='https://127.0.0.1:99999/x')
+    model = install(client, [calls('findings_search'), says(f'It is [[finding:{found["id"]}]], not [[finding:99999999999]].')])
+    connect(client, 'slack')
+    services.push(mention())
+    row = settled(client, 'slack')[0]
+
+    assert 'Odd port' in model.requests[-1].messages[-1].text
+    assert (row['state'], row['finding_ids']) == ('answered', [found['id']])
+
+
+def test_waits_between_failures_start_over_after_listening(client: TestClient, workspace: dict, services: FakeServices, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr('app.runtime.integrations.FIRST_WAIT', 0.4)
+    connect(client, 'slack')
+    runtime = client.app.state.container.integrations
+    heard = []
+
+    async def greeted_then_broken(*_arguments: Any) -> None:
+        heard.append(time.monotonic())
+        await runtime.mark('slack', 'listening')
+        raise RuntimeError('secret detail')
+
+    monkeypatch.setattr(runtime, 'hear_slack', greeted_then_broken)
+    following = client.portal.start_task_soon(runtime.follow, 'slack')
+    wait_for(lambda: len(heard) >= 5)
+    error = wait_for(lambda: state(client, 'slack')['error'])
+    following.cancel()
+
+    assert max(later - earlier for earlier, later in zip(heard, heard[1:])) < 1.2
+    assert error == 'Phantom failed (RuntimeError)'

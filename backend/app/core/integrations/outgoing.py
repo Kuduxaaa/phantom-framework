@@ -23,6 +23,8 @@ MAX_ANSWER = 4_000
 
 MAX_CARDS = 5
 
+LARGEST_ID = 2**31 - 1
+
 IMAGE = re.compile(r'!\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])')
 
 LINK = re.compile(r'\[([^\]]+)\]\([^)]*\)')
@@ -33,11 +35,14 @@ DEFINITION = re.compile(r'^[ \t]*\[[^\]]+\]:.*$', re.MULTILINE)
 
 LOADS = re.compile(r'</?(?:img|a|iframe|video|audio|source|object|embed|link|svg|picture)\b[^>]*>?', re.IGNORECASE)
 
-ADDRESS = re.compile(r'<?\b(?:[a-z][a-z0-9+.-]*://|mailto:)[^\s<>`|]+>?', re.IGNORECASE)
+ADDRESS = re.compile(r'<?\b(?:[a-z][a-z0-9+.-]{0,30}://|mailto:|www\.|(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}(?=[/?#:]))[^\s<>`|]+>?', re.IGNORECASE)
 
-REFERENCE = re.compile(r'\[\[(\w+):(\d+)\]\]')
+REFERENCE = re.compile(r'\[\[(\w+):(\d{1,18})\]\]')
 
-MENTION = re.compile(r'@(?=phantom\b)', re.IGNORECASE)
+MENTION = re.compile(r'@+(?=(?:phantom|channel|here|everyone)\b)', re.IGNORECASE)
+"""
+Names that would call Phantom itself, or everybody.
+"""
 
 SECRET_LIKE = r'(?=[^\s]*(?:\d|=|(?-i:[a-z][A-Z])))'
 
@@ -146,7 +151,7 @@ def outgoing(text: str) -> Tuple[str, List[int]]:
     """
 
     text = masked(text)[:MAX_ANSWER * 2]
-    findings = list(dict.fromkeys(int(number) for kind, number in REFERENCE.findall(text) if kind == 'finding'))
+    findings = list(dict.fromkeys(int(number) for kind, number in REFERENCE.findall(text) if kind == 'finding' and int(number) <= LARGEST_ID))
     text = REFERENCE.sub(lambda found: f'{found.group(1)} #{found.group(2)}', text)
     text = masked(outside_code(text, without_addresses)).replace('![', '! [').replace('](', '] (')
     text = MENTION.sub('', text).strip()

@@ -7,6 +7,7 @@ import json
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
+from cryptography.fernet import InvalidToken
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -53,9 +54,17 @@ def not_connected(kind: str) -> NotConnectedError:
 def secrets_of(row: Integration, settings: Settings) -> Dict[str, str]:
     """
     The tokens of a connection.
+
+    Raises:
+        ProviderFailedError: They were encrypted with a key Phantom no
+            longer has.
     """
 
-    return json.loads(cipher(settings).decrypt(row.secrets.encode('ascii')))
+    try:
+        return json.loads(cipher(settings).decrypt(row.secrets.encode('ascii')))
+
+    except InvalidToken as error:
+        raise ProviderFailedError('The stored tokens cannot be read with the current configuration key; enter them again', code='auth') from error
 
 
 def waits_for(row: Integration) -> Optional[str]:
@@ -312,9 +321,11 @@ class IntegrationService(BaseService):
         Ask the service who the stored credentials belong to.
         """
 
-        secrets = secrets_of(await self.row(kind), self.settings)
+        row = await self.row(kind)
 
         try:
+            secrets = secrets_of(row, self.settings)
+
             if kind == 'slack':
                 client = self.slack()
                 who = await client.call('auth.test', secrets['bot'])

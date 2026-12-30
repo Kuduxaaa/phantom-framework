@@ -111,21 +111,28 @@ class IntegrationQuestionRepository(BaseRepository[IntegrationQuestion]):
 
         return found[::-1]
 
-    async def unfinished(self) -> List[IntegrationQuestion]:
+    async def unfinished(self, before: datetime) -> List[IntegrationQuestion]:
         """
-        Questions whose answer never came.
-        """
-
-        return await self.all(select(IntegrationQuestion).where(IntegrationQuestion.state == 'answering'))
-
-    async def prune(self, kind: str, keep: int) -> None:
-        """
-        Forget all but the newest questions of a service.
+        Questions asked before a moment whose answer never came.
         """
 
-        oldest = select(IntegrationQuestion.id).where(IntegrationQuestion.kind == kind).order_by(IntegrationQuestion.id.desc()).offset(keep).limit(1).scalar_subquery()
+        return await self.all(select(IntegrationQuestion).where(IntegrationQuestion.state == 'answering', IntegrationQuestion.asked_at < before))
 
-        await self.session.execute(delete(IntegrationQuestion).where(IntegrationQuestion.kind == kind, IntegrationQuestion.id <= oldest).execution_options(synchronize_session=False))
+    async def prune(self, kind: str, keep: int, before: datetime) -> None:
+        """
+        Forget old questions of a service: refused ones and others apart,
+        so that many refusals push out nothing that was answered. What was
+        taken since `before` stays, since limits are counted from it, and
+        so does what is being answered.
+        """
+
+        refused = (IntegrationQuestion.kind == kind, IntegrationQuestion.state == 'refused')
+        ended = (IntegrationQuestion.kind == kind, IntegrationQuestion.state.in_(('answered', 'failed')), IntegrationQuestion.asked_at < before)
+
+        for group in (refused, ended):
+            oldest = select(IntegrationQuestion.id).where(*group).order_by(IntegrationQuestion.id.desc()).offset(keep).limit(1).scalar_subquery()
+
+            await self.session.execute(delete(IntegrationQuestion).where(*group, IntegrationQuestion.id <= oldest).execution_options(synchronize_session=False))
 
     async def finding_of_issue(self, keys: Sequence[str], url: str) -> Optional[int]:
         """

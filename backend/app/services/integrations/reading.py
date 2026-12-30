@@ -20,7 +20,7 @@ from app.core.agents.permissions import Action, Resource
 from app.core.agents.presets import grants
 from app.core.agents.principal import Principal
 from app.core.exceptions import PermissionDeniedError
-from app.core.integrations.outgoing import Card, masked_data, plain
+from app.core.integrations.outgoing import LARGEST_ID, Card, masked_data, plain
 from app.core.integrations.questions import instructions
 from app.models import Finding, FindingStatus, Scan, Severity, Target
 from app.schemas.common import Schema
@@ -46,11 +46,11 @@ class FindingsSearch(Schema):
     search:    Optional[str] = Field(default=None, max_length=200, description='Words in the title, description, address or CVE id, for example a package name.')
     severity:  Optional[Severity] = None
     status:    Optional[FindingStatus] = None
-    target_id: Optional[int] = None
+    target_id: Optional[int] = Field(default=None, ge=1, le=LARGEST_ID)
 
 
 class FindingRead(Schema):
-    finding_id: int
+    finding_id: int = Field(ge=1, le=LARGEST_ID)
 
 
 class TargetsSearch(Schema):
@@ -58,7 +58,7 @@ class TargetsSearch(Schema):
 
 
 class ScansSearch(Schema):
-    target_id: Optional[int] = None
+    target_id: Optional[int] = Field(default=None, ge=1, le=LARGEST_ID)
 
 
 FUNCTIONS: Mapping[str, Tuple[type, Resource, str]] = {
@@ -81,12 +81,17 @@ def place_of(finding: Finding) -> str:
 
     target = finding.target.identifier if finding.target is not None else ''
     address = finding.affected_url or ''
-    parts = urlsplit(address) if '://' in address else None
 
-    if parts is not None:
-        address = f'{parts.hostname or ""}{f":{parts.port}" if parts.port else ""}{parts.path}'
+    if '://' not in address:
+        return plain(address.partition('?')[0] or target)
 
-    return plain(address or target)
+    try:
+        parts = urlsplit(address)
+
+        return plain(f'{parts.hostname or ""}{f":{parts.port}" if parts.port else ""}{parts.path}' or target)
+
+    except ValueError:
+        return plain(target)
 
 
 def finding_row(finding: Finding) -> Dict[str, Any]:

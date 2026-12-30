@@ -72,6 +72,7 @@ def test_apps_old_comments_and_other_teams_are_left_alone(client: TestClient, wo
         comment('c3', age=900),
         comment('c4', team='team-2'),
         comment('c5', body='mail me@phantom.test'),
+        comment('c6', body='**Phantom:** ask @phantom again'),
     ]
     client.portal.call(asyncio.sleep, 0.6)
 

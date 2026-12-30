@@ -73,7 +73,8 @@ def mention(payload: Dict[str, Any], team_id: str) -> Optional[Question]:
     if not (asker and channel and stamp and event_id and text):
         return None
 
-    teams = {words(value) for value in (payload.get('team_id'), event.get('user_team'), event.get('source_team')) if value}
+    theirs = {words(event.get(field)) for field in ('team', 'user_team', 'source_team') if event.get(field)}
+    shared = bool(payload.get('is_ext_shared_channel'))
 
     return Question(
         kind     = 'slack',
@@ -84,7 +85,7 @@ def mention(payload: Dict[str, Any], team_id: str) -> Optional[Question]:
         text     = text[:MAX_QUESTION],
         thread   = words(event.get('thread_ts')) or stamp,
         asked_at = number(payload.get('event_time')),
-        outsider = teams != {team_id},
+        outsider = words(payload.get('team_id')) != team_id or bool(theirs - {team_id}) or (shared and not theirs),
     )
 
 
@@ -135,7 +136,7 @@ def card_text(card: Card) -> str:
 
 
 def section(text: str) -> Dict[str, Any]:
-    return {'type': 'section', 'text': {'type': 'mrkdwn', 'text': text}}
+    return {'type': 'section', 'text': {'type': 'mrkdwn', 'text': text, 'verbatim': True}}
 
 
 def pieces(text: str, limit: int = SECTION_LIMIT) -> List[str]:

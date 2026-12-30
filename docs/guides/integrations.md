@@ -75,8 +75,10 @@ remove what the team should not see.
 | Never offered to the model there | Proofs of concept, evidence, captured requests and responses, scan settings, session accounts |
 | Removed from answers | Credentials, images, link targets, mentions of a whole channel |
 
-Masking finds credentials by their form and their name. A password written as an
-ordinary word in a finding's description is not recognised.
+Masking finds credentials by their form and their name. It does not recognise a
+password written as an ordinary word, a key without a colon or an equals sign
+before it, or a token in the path of an address. Do not write credentials into
+the title or description of a finding.
 
 Links to findings appear when you set the address people can open this Phantom
 at. Leave it empty when nobody else can.

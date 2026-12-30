@@ -43,6 +43,8 @@ CREATE = 'mutation($input: IssueCreateInput!) { issueCreate(input: $input) { suc
 
 PRIORITIES = {'critical': 1, 'high': 2, 'medium': 3, 'low': 4, 'info': 4}
 
+SIGNATURE = '**Phantom:** '
+
 MENTION = re.compile(r'(?<![\w.+-])@phantom\b[:,]?', re.IGNORECASE)
 
 SPECIAL = re.compile(r'([\\`*_\[\]<>#|~])')
@@ -107,7 +109,7 @@ def question(comment: Dict[str, Any]) -> Optional[Question]:
     body = str(comment.get('body') or '')
     text = ' '.join(MENTION.sub(' ', body).split())
 
-    if user.get('app') or MENTION.search(body) is None or not all((comment.get('id'), user.get('id'), issue.get('id'), issue.get('identifier'), team.get('id'), text)):
+    if user.get('app') or body.startswith(SIGNATURE.strip()) or MENTION.search(body) is None or not all((comment.get('id'), user.get('id'), issue.get('id'), issue.get('identifier'), team.get('id'), text)):
         return None
 
     return Question(
@@ -141,7 +143,7 @@ def reply(answer: str, cards: Sequence[Card], signed: bool) -> str:
             owner of the key.
     """
 
-    parts: List[str] = [f'**Phantom:** {answer}' if signed else answer]
+    parts: List[str] = [f'{SIGNATURE}{answer}' if signed else answer]
 
     for card in cards[:MAX_CARDS]:
         title = f'[{escape(card.title)}]({card.url})' if card.url else escape(card.title)
