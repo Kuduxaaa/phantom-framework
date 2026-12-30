@@ -19,11 +19,11 @@ service layer anchors a run's block to the live chain head and stores it.
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from app.core import audit_chain
-from app.core.plan.actions import Clearance
-from app.core.plan.graph import Objective
+from app.core.plan.actions import Clearance, Tier, clearance, for_phase
+from app.core.plan.graph import Objective, Plan
 from app.core.plan.killchain import normalize
 
 
@@ -141,6 +141,119 @@ def action_record(
         error_code  = None if clearance.allowed else clearance.code,
         object_refs = tuple(refs),
     )
+
+
+def post_exploitation_objectives(plan: Plan) -> List[Objective]:
+    """
+    The plan's post-exploitation objectives, in the plan's declared order.
+
+    Post-exploitation is the reach past proof — a foothold, a C2 session, a
+    privilege escalation, a lateral hop, persistence, exfiltration — so this is
+    every objective whose action class needs authority above the autonomous
+    tier. Read-only recon and discovery, which the loop runs at the autonomous
+    tier and already evidences as findings, are not post-exploitation actions
+    and are left out; an objective that maps to no action class is left out too.
+
+    Args:
+        plan: The plan to read.
+
+    Returns:
+        The post-exploitation objectives, in plan order — the actions a run's
+        audit trail must account for.
+    """
+
+    return [
+        objective
+        for objective in plan.objectives
+        if (action := for_phase(objective.phase)) is not None and action.tier is not Tier.AUTONOMOUS
+    ]
+
+
+def trail(
+    plan:             Plan,
+    *,
+    actor:            str,
+    at:               datetime,
+    granted:          Iterable[str] = (),
+    approved:         Iterable[str] = (),
+    evidence_digests: Optional[Dict[str, str]] = None,
+) -> List[ActionRecord]:
+    """
+    Reconstruct the ordered audit records for a finished run's post-exploitation
+    actions, so the engagement can be accounted for after the fact.
+
+    For every post-exploitation objective the plan carries, this re-derives the
+    gate's decision from the engagement's own grants — `clearance` is pure, so
+    the tier, action class and clearance (or refusal) code are reproduced
+    deterministically — and records the objective's result and evidence in the
+    shape the audit chain seals. The records are returned in plan order, ready
+    for `seal`; `sealed_trail` does both in one call.
+
+    What is reconstructed is *what each action was and how it resolved* — its
+    class, its clearance outcome, and the evidence it left — which is fixed by
+    the finished plan and the engagement's grants. The wall-clock ``at`` and the
+    ``actor`` are the run's, supplied by the caller (the service that holds the
+    engagement), not invented here; each record's id is prefixed with its order
+    so the sequence is preserved under a single reconstruction time.
+
+    Args:
+        plan: The finished (or in-progress) plan to account for.
+        actor: The run or principal the actions are attributable to.
+        at: The reconstruction timestamp carried by every record (timezone-aware).
+        granted: The action-class keys the engagement granted for the run.
+        approved: The ids of the objectives a human approved individually.
+        evidence_digests: Optional objective-id to evidence-content digest, so a
+            record's evidence reference is itself tamper-evident where a digest
+            was computed.
+
+    Returns:
+        One `ActionRecord` per post-exploitation objective, in plan order.
+    """
+
+    approved_set = set(approved)
+    digests      = evidence_digests or {}
+    records: List[ActionRecord] = []
+
+    for index, objective in enumerate(post_exploitation_objectives(plan)):
+        decision = clearance(objective.phase, granted=granted, approved=objective.id in approved_set)
+
+        records.append(action_record(
+            objective,
+            decision,
+            actor           = actor,
+            created_at      = at,
+            record_id       = f'{index:04d}:{objective.id}',
+            evidence_path   = objective.evidence_path,
+            evidence_digest = digests.get(objective.id),
+        ))
+
+    return records
+
+
+def sealed_trail(
+    plan:      Plan,
+    *,
+    prev_hash: str = GENESIS,
+    **kwargs,
+) -> Tuple[List[ActionRecord], Seal]:
+    """
+    Build a run's post-exploitation records and seal them in one call.
+
+    Args:
+        plan: The plan to account for.
+        prev_hash: The chain head to anchor the block to — `GENESIS` for the
+            first block, otherwise the previous seal's `chain_hash`.
+        **kwargs: The remaining arguments of `trail` (``actor``, ``at``,
+            ``granted``, ``approved``, ``evidence_digests``).
+
+    Returns:
+        The records (in plan order) and the seal over them, which `verify`
+        checks against the same records.
+    """
+
+    records = trail(plan, **kwargs)
+
+    return records, seal(records, prev_hash)
 
 
 def digest(record: ActionRecord) -> str:

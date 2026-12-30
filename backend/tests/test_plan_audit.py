@@ -8,8 +8,17 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 from app.core.plan.actions import Tier, clearance
-from app.core.plan.audit import GENESIS, action_record, digest, seal, verify
-from app.core.plan.graph import Objective, Outcome, Status
+from app.core.plan.audit import (
+    GENESIS,
+    action_record,
+    digest,
+    post_exploitation_objectives,
+    seal,
+    sealed_trail,
+    trail,
+    verify,
+)
+from app.core.plan.graph import Objective, Outcome, Plan, Status
 
 
 NOW = datetime(2026, 12, 30, 9, 0, 0, tzinfo=timezone.utc)
@@ -103,3 +112,62 @@ def test_the_evidence_reference_is_inside_the_seal() -> None:
     # A different evidence digest yields a different record digest: the evidence
     # reference is sealed, so swapping the evidence out is detectable.
     assert digest(base) != digest(other)
+
+
+# --- trail: reconstructing a run's post-exploitation records ----------------
+
+def _driven_plan() -> Plan:
+    # recon + discovery (autonomous, not post-exploitation), a foothold, a lateral
+    # hop, and an exfiltration attempt — a plan carried past proof.
+    return Plan([
+        obj('recon', 'reconnaissance', Outcome.FINDING),
+        obj('enum', 'discovery', Outcome.NO_FINDING),
+        obj('foothold', 'initial-access', Outcome.OBJECTIVE_MET),
+        obj('hop', 'lateral-movement', Outcome.OBJECTIVE_MET),
+        obj('exfil', 'exfiltration'),
+    ])
+
+
+def test_post_exploitation_objectives_skips_autonomous_recon_and_discovery() -> None:
+    picked = [o.id for o in post_exploitation_objectives(_driven_plan())]
+
+    assert picked == ['foothold', 'hop', 'exfil']          # recon/enum are autonomous, left out; plan order kept
+
+
+def test_trail_reconstructs_a_record_per_post_exploitation_objective_in_order() -> None:
+    recs = trail(_driven_plan(), actor='run-7', at=NOW, granted=['initial-access', 'lateral-movement'])
+
+    assert [r.resource for r in recs] == ['foothold', 'hop', 'exfil']
+    assert [r.id for r in recs] == ['0000:foothold', '0001:hop', '0002:exfil']   # order-prefixed ids
+
+    by_res = {r.resource: r for r in recs}
+    assert by_res['foothold'].outcome == 'objective-met/granted'                 # granted class ran
+    assert by_res['hop'].outcome == 'objective-met/granted'
+    # exfiltration is destructive and was not approved: recorded as blocked.
+    assert by_res['exfil'].outcome == 'blocked/needs_human_approval'
+    assert by_res['exfil'].error_code == 'needs_human_approval'
+
+
+def test_trail_folds_in_evidence_digests_by_objective_id() -> None:
+    recs = trail(_driven_plan(), actor='run-7', at=NOW, granted=['initial-access'],
+                 evidence_digests={'foothold': 'sha-foothold'})
+
+    foothold = next(r for r in recs if r.resource == 'foothold')
+    assert 'digest:sha-foothold' in foothold.object_refs
+
+
+def test_sealed_trail_verifies_and_detects_a_dropped_action() -> None:
+    plan = _driven_plan()
+    records, sealed = sealed_trail(plan, actor='run-7', at=NOW, granted=['initial-access', 'lateral-movement'])
+
+    assert sealed.prev_hash == GENESIS
+    assert verify(records, sealed)
+    assert not verify(records[:-1], sealed)                 # hiding the exfil attempt breaks the seal
+
+    # Reconstructing the trail under different grants than the sealed run used
+    # changes an operator-granted record's outcome (the lateral hop goes from
+    # cleared to blocked), so it no longer matches the seal: the grants a run
+    # acted under are themselves pinned by the seal.
+    forged = trail(plan, actor='run-7', at=NOW, granted=['initial-access'])
+    assert forged[1].outcome == 'blocked/not_granted'       # 'hop' now reads as not granted
+    assert not verify(forged, sealed)
