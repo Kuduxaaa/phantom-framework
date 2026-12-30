@@ -33,4 +33,15 @@ removed: it repeated the conversation with a second set of controls.
 - [x] Visible budget, model, task status, cancellation and review-required indicators. — The Agent page head shows a provider conversation's tokens today and in the conversation against its budgets (warning near and past them), the model choice, task status with pause, resume and cancel, and pending approvals in Open work (`PAgentBudget.vue`, `budget.spec.ts`).
 - [x] Persist reviewed findings and notes through shared services instead of hidden agent-only state. — Agents create and change findings, notes, reports and files through the same services as the interface (MCP tools and provider functions), stamped `actor: agent` and visible in the same pages and histories (`test_mcp.py`, `test_provider_functions.py`).
 
+### KNOWLEDGE — What the team already knows [P2]
+
+Phantom serves its own tools over MCP. Here it would be the client: the agent
+and the research read systems the user connects.
+
+- [ ] Connect MCP servers in Settings with the user's own credentials, encrypted and off by default, with the tools of each server listed and allowed one by one. One general client; a short catalogue of known servers for documents, tickets, code, errors and analytics only fills in the address.
+- [ ] Read-only by default. What a server returns is untrusted text: marked as such for the model, masked, bounded and audited, and it can never widen the scope or approve an action.
+- [ ] Read-only access to infrastructure (AWS, Azure, Google Cloud, Cloudflare, Vercel and similar) to learn what is deployed: names, addresses and exposure go to the asset inventory as suggestions, and testing them still needs the scope. Testing cloud permissions themselves belongs to [M12](m12-kill-chain-post-exploitation.md).
+- [ ] Share one connection per service: a connected Linear serves questions, issues and knowledge.
+- [ ] Cite the source: a claim that rests on a connected document or ticket names it, as claims about requests and findings do.
+
 **Exit gate:** The copilot can help researchers interpret authorized data and produce reviewable evidence-linked outputs. Tests demonstrate that untrusted content cannot grant permissions, access unrelated workspaces or trigger unauthorized external actions.

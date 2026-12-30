@@ -61,6 +61,7 @@
 | [Report Studio](guides/reports.md) | Отчёты из находок и доказательств по ссылке, ревью, снимки, экспорт |
 | [Сводка для руководства](guides/executive-summary.md) | Состояние работы на одной странице цифр |
 | [Трекеры задач](guides/trackers.md) | Отправка находок в GitHub, GitLab, Jira, Linear и DefectDojo |
+| [Slack и Linear](guides/integrations.md) | Вопросы к Phantom в Slack и Linear и задачи Linear из находок |
 | [Вебхуки](guides/webhooks.md) | Как сообщать другим системам об изменениях |
 | [Уведомления](guides/notifications.md) | Что показывает колокольчик, правила и тихие часы |
 | [Использование](guides/usage.md) | Что хранит и сделала эта установка, по рабочим пространствам и всего |
@@ -146,4 +147,4 @@
 [Дорожная карта](roadmap/index.md) разбита по областям:
 [статус](../en/roadmap/status.md), [журнал проверок](../en/roadmap/verification-log.md),
 генерируемая [матрица соответствия](../en/roadmap/parity-matrix.md) и этапы с M0
-по M10. Её оглавление в репозитории — [ROADMAP.md](../../ROADMAP.md).
+по M13. Её оглавление в репозитории — [ROADMAP.md](../../ROADMAP.md).

@@ -7,7 +7,7 @@ import type { TaskStatus } from '../roadmap/types'
 type StateCore = Parameters<Parameters<MarkdownRenderer['core']['ruler']['push']>[1]>[0]
 type Token     = StateCore['tokens'][number]
 
-const milestonePage = /^roadmap\/m\d+-[^/]+\.md$/
+const milestonePage = /^roadmap\/m\d+-(?!status\.md$)[^/]+\.md$/
 const taskPrefix    = /^\[( |x|X)\]\s+/
 
 const statusLabel: Record<TaskStatus, string> = {

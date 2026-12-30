@@ -45,6 +45,8 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Out-of-band callbacks](guides/oob.md) | Callback URLs that catch blind issues |
 | [Scans](guides/scans.md) | The crawler and signature engines, scan options, lifecycle, the signature library |
 | [Scan research](guides/scan-research.md) | How a scan forms hypotheses, tests and proves them, its limits and your say in it |
+| [Autopilot](guides/autopilot.md) | A whole assessment from a goal: scan, research, independent check, report |
+| [Operation plans](guides/operation-plans.md) | An engagement as a graph of objectives: prerequisites, facts with evidence, attack paths, progress |
 | [Workflows](guides/workflows.md) | Steps that run by themselves when something happens |
 | [Bug bounty programs](guides/programs.md) | Reading a platform's programs through the API |
 | [Pipelines (CI/CD)](guides/ci.md) | Sending a pipeline's results to Phantom and asking whether a build may ship |
@@ -146,4 +148,4 @@ Decisions and designs behind modules that are built or being built:
 [The roadmap](roadmap/index.md) is split by area:
 [status](roadmap/status.md), the [verification log](roadmap/verification-log.md),
 the generated [parity matrix](roadmap/parity-matrix.md), and milestones M0
-to M10. The repository's [ROADMAP.md](../ROADMAP.md) is its index.
+to M13. The repository's [ROADMAP.md](../ROADMAP.md) is its index.
