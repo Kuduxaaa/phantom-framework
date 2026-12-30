@@ -9,6 +9,7 @@ import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecre
 import type { ExecutiveSummary } from './executiveTypes'
 import type { FindingTicket, TicketDraft, Tracker, TrackerInput } from './trackerTypes'
 import type { Integration, IntegrationKind, IntegrationPlace, IntegrationQuestion, IntegrationSetup, IntegrationTest, IntegrationUpdate, LinearConnect, LinearIssueCreate, LinearIssueDraft, SlackConnect } from './integrationTypes'
+import type { RecentCves } from './cveTypes'
 import type { AttackPaths, Plan, PlanFrontier, PlanProgress } from './planTypes'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
@@ -291,6 +292,7 @@ export const cvesApi = {
   search: (q: string) => http.get<CveEntry[]>('/cves', q ? { q } : {}),
   status: () => http.get<CveLibrary>('/cves/library'),
   update: () => http.post<CveLibrary>('/cves/library'),
+  recent: (limit = 20) => http.get<RecentCves>('/cves/recent', { limit }),
 }
 
 export const findingsApi = {

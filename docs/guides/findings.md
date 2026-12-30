@@ -121,6 +121,21 @@ it. Fetching is
 for you only; agents see what was already read
 (`GET /findings/{id}/cve?refresh=`).
 
+### What is new
+
+An update of the CVE library (**Settings › CVE library**) also reads the
+CVEs NVD published in the last 30 days, with severity and CVSS score.
+NVD answers slowly to everyone without a key, so an update takes a few
+minutes. `GET /cves/recent` and the agent tool `cve_recent` say how many
+there were in the 7 and 30 days before that reading, and list the latest,
+those of a technology in your inventory first.
+
+A technology is matched by the product the CVE's publisher or NVD names,
+not by its version: use **Check versions…** on a target to compare
+versions. NVD is told only the dates; the inventory is compared on this
+machine. When NVD cannot be read, the exploited and scored CVEs are still
+updated and the new ones stay as they were, with the date they are from.
+
 ## Remediation
 
 When a finding is validated or reported, it gets a **remediation due

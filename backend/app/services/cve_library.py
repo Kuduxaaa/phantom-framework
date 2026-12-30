@@ -1,11 +1,13 @@
 """
 The local CVE library (`docs/guides/findings.md`, "CVE enrichment"): CISA's catalog of
-exploited vulnerabilities and FIRST's EPSS score of every CVE, kept in
-one SQLite file so they can be searched and read offline.
+exploited vulnerabilities, FIRST's EPSS score of every CVE and the CVEs
+NVD published lately, kept in one SQLite file so they can be searched and
+read offline.
 
 An update downloads both feeds and builds a new file beside the old one,
 which it replaces only when both were read, so a failed update leaves
-the library as it was.
+the library as it was. NVD fails more often than the feeds: then the new
+CVEs of the last good reading are kept, with their own date.
 """
 
 import asyncio
@@ -27,6 +29,8 @@ import httpx
 
 from app.core.exceptions import ConflictError, InvalidStateError
 from app.core.findings.cve import KEV_URL, normal_cve
+from app.services.cve_recent import FIELDS as RECENT, read_recent, recent_view, store_recent
+from app.utils.logger import logger
 
 
 EPSS_FEED_URL = 'https://epss.empiricalsecurity.com/epss_scores-current.csv.gz'
@@ -91,7 +95,7 @@ def read_feeds(kev: bytes, epss: bytes) -> Dict[str, Any]:
     return {'kev': exploited, 'epss': scores, 'kev_date': str(catalog.get('dateReleased') or '')[:10] or None, 'epss_date': dated.group(1) if dated else None}
 
 
-def build(path: Path, feeds: Dict[str, Any]) -> None:
+def build(path: Path, feeds: Dict[str, Any], recent: Optional[Dict[str, Any]], failed: bool) -> None:
     """
     Write a new library and put it in the place of the old one.
     """
@@ -110,7 +114,10 @@ def build(path: Path, feeds: Dict[str, Any]) -> None:
             ('updated_at', datetime.now(timezone.utc).isoformat()),
             ('kev_date', feeds['kev_date']),
             ('epss_date', feeds['epss_date']),
+            ('recent_at', recent['at'] if recent else None),
+            ('recent_failed', '1' if failed else None),
         ])
+        store_recent(store, recent or {'rows': [], 'products': []})
         store.commit()
 
     os.replace(fresh, path)
@@ -136,8 +143,30 @@ class CveLibrary:
         with closing(sqlite3.connect(f'{self.path.resolve().as_uri()}?mode=ro', uri=True)) as store:
             return store.execute(sql, values).fetchall()
 
+    def facts(self) -> Dict[str, Optional[str]]:
+        return dict(self.query('SELECT name, value FROM facts'))
+
+    def kept_recent(self) -> Optional[Dict[str, Any]]:
+        """
+        The new CVEs of the last good reading, None when there was none.
+        """
+
+        at = self.facts().get('recent_at')
+
+        if at is None:
+            return None
+
+        return {'at': at, 'rows': self.query(f'SELECT {", ".join(RECENT)} FROM recent'), 'products': self.query('SELECT cve_id, product FROM recent_products')}
+
+    def recent(self, inventory: Dict[str, List[str]], limit: int) -> Dict[str, Any]:
+        """
+        The CVEs published lately, those of the inventory's products first.
+        """
+
+        return recent_view(self.query, self.facts().get('recent_at'), inventory, limit)
+
     def status(self) -> Dict[str, Any]:
-        facts = dict(self.query('SELECT name, value FROM facts'))
+        facts = self.facts()
         counts = self.query('SELECT (SELECT COUNT(*) FROM kev), (SELECT COUNT(*) FROM epss)') or [(0, 0)]
 
         return {
@@ -146,6 +175,8 @@ class CveLibrary:
             'scored':     counts[0][1],
             'kev_date':   facts.get('kev_date'),
             'epss_date':  facts.get('epss_date'),
+            'recent_at':     facts.get('recent_at'),
+            'recent_failed': facts.get('recent_failed') is not None,
         }
 
     def search(self, text: str, limit: int) -> List[Dict[str, Any]]:
@@ -208,9 +239,23 @@ class CveLibrary:
 
         return b''.join(parts)
 
+    async def new_cves(self, client: httpx.AsyncClient) -> Optional[Dict[str, Any]]:
+        """
+        What NVD published lately, None when it could not be read.
+        """
+
+        try:
+            return await read_recent(lambda url: self.download(client, url), json.loads)
+
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as error:
+            logger.warning('NVD did not give the new CVEs: %s', error.__class__.__name__)
+
+            return None
+
     async def update(self) -> Dict[str, Any]:
         """
-        Download both feeds and replace the library.
+        Download both feeds and the new CVEs, and replace the library.
+        When only NVD fails, its last good reading is kept.
 
         Raises:
             ConflictError: An update is already running.
@@ -226,7 +271,10 @@ class CveLibrary:
                 async with httpx.AsyncClient(transport=self.transport, timeout=TIMEOUT, follow_redirects=True) as client:
                     kev, epss = await asyncio.gather(self.download(client, KEV_URL), self.download(client, EPSS_FEED_URL))
 
-                await asyncio.to_thread(build, self.path, await asyncio.to_thread(read_feeds, kev, epss))
+                    feeds = await asyncio.to_thread(read_feeds, kev, epss)
+                    recent = await self.new_cves(client)
+
+                await asyncio.to_thread(build, self.path, feeds, recent or await asyncio.to_thread(self.kept_recent), recent is None)
             except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
                 raise InvalidStateError(f'Could not update the CVE library: {error or error.__class__.__name__}. The copy here is unchanged') from error
 

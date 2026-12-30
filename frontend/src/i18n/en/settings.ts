@@ -282,7 +282,7 @@ const settings = {
 
   cves: {
     title:    'CVE library',
-    lead:     'Known exploited vulnerabilities from CISA with EPSS scores, kept here for offline use.',
+    lead:     'Known exploited vulnerabilities from CISA with EPSS scores, and the CVEs NVD published lately, kept here for offline use.',
     empty:    'Nothing here yet. The download is a few megabytes.',
     download: 'Download',
     update:   'Update',
@@ -293,6 +293,23 @@ const settings = {
     none:     'Nothing matches',
     unlisted: 'Not known to be exploited',
     epss:     'Chance of exploitation in the next 30 days',
+    slow:     'Reading the month\u2019s new CVEs takes a few minutes.',
+    exploited: 'Known to be exploited',
+    recent: {
+      title:    'New CVEs',
+      asOf:     'As read {when}. Counted back from then.',
+      failed:   'The last update could not read the new CVEs. These are from {when}.',
+      never:    'Not read yet. Update the library to read them; it takes a few minutes.',
+      neverFailed: 'The last update could not read the new CVEs. Update again to retry.',
+      week:     'Last 7 days',
+      month:    'Last 30 days',
+      matching: 'Name a technology you have',
+      unnamed:  '{count} names no product yet | {count} name no product yet',
+      names:    'Names {list}',
+      exploited: 'Known to be exploited',
+      unrated:  'Not rated yet',
+      none:     'No CVE was published in that time.',
+    },
   },
   environments: {
     title:    'Execution environments',
