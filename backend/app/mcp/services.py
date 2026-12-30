@@ -37,6 +37,7 @@ from app.services.proxy_service import ProxyService
 from app.services.repeater import RepeaterServices
 from app.services.reports import ReportServices
 from app.services.sandbox_service import SandboxService
+from app.services.web_service import WebService
 from app.services.scan_service import ScanService
 from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
@@ -173,6 +174,14 @@ class Services:
         """
 
         return SandboxService(self.session, self.container.bus, self.container.sandbox, self.container.engagement, self.container.providers.state.own_service_ports())
+
+    @property
+    def web(self) -> WebService:
+        """
+        Public pages and web search.
+        """
+
+        return WebService(self.session, self.container.bus, self.container.settings, self.container.safety, self.container.providers.state.own_service_ports())
 
     @property
     def proxy(self) -> ProxyService:

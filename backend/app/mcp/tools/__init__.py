@@ -58,6 +58,7 @@ from app.mcp.tools import (
     ui,
     workspace,
     views,
+    web,
     websocket,
     workflows,
 )
@@ -76,6 +77,7 @@ GROUPS = (
     autopilot,
     plan,
     sandbox,
+    web,
     browser,
     observations,
     recon,

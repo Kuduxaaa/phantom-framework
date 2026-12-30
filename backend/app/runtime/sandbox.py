@@ -43,6 +43,18 @@ SHOWN = 60_000
 
 KEPT = 5_000_000
 
+EDITED = 2_000_000
+"""
+Largest file the agent may edit in place, in bytes.
+"""
+
+IS_FOLDER, IS_MISSING, IS_LARGE = 21, 22, 23
+"""
+Exit codes of `EXISTING` for a path that cannot be read as one file.
+"""
+
+EXISTING = f'[ -d "$1" ] && exit {IS_FOLDER}; [ -f "$1" ] || exit {IS_MISSING};'
+
 INSTALL_SECONDS = 600
 
 GRACE_SECONDS = 5
@@ -327,25 +339,50 @@ class SandboxRuntime:
         async with self._locks[FILES_CONTAINER]:
             return await self._run(FILES_CONTAINER, ['sh', '-c', command], timeout, WORKDIR)
 
+    async def run_files(self, argv: Sequence[str], timeout: float) -> ExecResult:
+        """
+        Run an argument list, not shell text, in the files container.
+        """
+
+        async with self._locks[FILES_CONTAINER]:
+            return await self._run(FILES_CONTAINER, argv, timeout, WORKDIR)
+
+    def _put(self, name: str, text: str) -> None:
+        data = text.encode('utf-8')
+        packed = io.BytesIO()
+
+        with tarfile.open(fileobj=packed, mode='w') as archive:
+            entry = tarfile.TarInfo(name)
+            entry.size, entry.mtime = len(data), int(time.time())
+            archive.addfile(entry, io.BytesIO(data))
+
+        self._container(FILES_CONTAINER).put_archive(WORKDIR, packed.getvalue())
+
     async def save(self, name: str, text: str) -> None:
         """
         Put a text file into the workspace.
         """
 
-        def write() -> None:
-            data = text.encode('utf-8')
-            packed = io.BytesIO()
+        async with self._locks[FILES_CONTAINER]:
+            await asyncio.to_thread(self._put, name, text)
+            self._rest(FILES_CONTAINER)
 
-            with tarfile.open(fileobj=packed, mode='w') as archive:
-                entry = tarfile.TarInfo(name)
-                entry.size, entry.mtime = len(data), int(time.time())
-                archive.addfile(entry, io.BytesIO(data))
+    async def rewrite(self, name: str, change: Callable[[ExecResult], str]) -> None:
+        """
+        Replace a workspace file with what `change` makes of it. Nothing
+        else runs in between, so no other change is lost.
 
-            self._container(FILES_CONTAINER).put_archive(WORKDIR, packed.getvalue())
+        Args:
+            name: Its path from the workspace.
+            change: Gets the file as it is, or an exit code of `EXISTING`,
+                and returns the new text, or raises to leave it alone.
+        """
+
+        script = f'{EXISTING} [ "$(wc -c < "$1")" -le {EDITED} ] || exit {IS_LARGE}; cat -- "$1"'
 
         async with self._locks[FILES_CONTAINER]:
-            await asyncio.to_thread(write)
-            self._rest(FILES_CONTAINER)
+            text = change(await self._run(FILES_CONTAINER, ['sh', '-c', script, 'sh', f'{WORKDIR}/{name}'], 30, WORKDIR))
+            await asyncio.to_thread(self._put, name, text)
 
     async def reset(self) -> None:
         """
