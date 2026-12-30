@@ -90,7 +90,7 @@ Autopilot starts from an address and a goal. The pieces a fuller start needs
 mostly exist, in different places; this brings them into one guided start.
 
 - [ ] One guided start: targets, source code, sign-in, context, then a review of everything before the run begins. Every step but the target can be skipped.
-- [ ] Choose saved test accounts and extra request headers for an Autopilot run, as a scan already can.
+- [ ] Choose saved test accounts and extra request headers for an Autopilot run, as a scan already can. — REST and MCP take them (`session_profile_id`, `headers`; see `test_autopilot.py`); the form is still open.
 - [ ] Attach saved code sources to a run, and pick repositories from a list after connecting a GitHub, GitLab, Bitbucket or Azure Repos account. A Git source by HTTPS or SSH address works with any host today.
 - [ ] Say what matters: the threats the user worries about most and the areas to focus on, kept apart from the free-text goal and shown in the report beside what was tested for each.
 - [ ] Give a run documents to read: API descriptions, Postman collections, architecture notes. OpenAPI, Postman and GraphQL imports into Collections exist; the research does not read them yet. A document is untrusted reference material and never widens the scope.

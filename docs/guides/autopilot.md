@@ -42,6 +42,11 @@ still active cannot be deleted.
    off, each one waits for a yes in the scan's Research tab, the same choice
    a hand-started scan has. If the model needed for research is not
    connected, the run scans without it rather than fail outright.
+   `session_profile_id` signs the scan in as a
+   [saved test account](./session-profiles.md), and `headers` replaces the
+   extra headers of the scan defaults. Both are checked and
+   used exactly as for a scan; the timeline names the account and the
+   headers, never their values.
 2. **Verify.** When the scan ends, every finding it produced is checked
    against its own status and confidence, the same bar a human reviewer
    would use: a finding dropped, marked a false positive or still merely
@@ -76,7 +81,7 @@ tests the live application in front of it, not a source tree.
 | Route | Does |
 |---|---|
 | `GET /api/v1/autopilot-runs` | List runs, optionally `?target_id=` |
-| `POST /api/v1/autopilot-runs` | Start one: `{ "target_id", "url"?, "goal"?, "unattended"? }` (`unattended` defaults to `true`) |
+| `POST /api/v1/autopilot-runs` | Start one: `{ "target_id", "url"?, "goal"?, "unattended"?, "session_profile_id"?, "headers"? }` (`unattended` defaults to `true`) |
 | `GET /api/v1/autopilot-runs/{id}` | One run |
 | `POST .../{id}/goal` | Redirect it: `{ "goal"? }`; only while running or paused |
 | `POST .../{id}/pause`, `.../resume`, `.../stop` | Change its state |

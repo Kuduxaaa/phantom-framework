@@ -8,6 +8,7 @@ from pydantic import Field, StringConstraints
 
 from app.models import AutopilotStage, AutopilotStatus
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
+from app.schemas.scan import HeaderName, HeaderValue
 
 
 Goal = Annotated[str, StringConstraints(max_length=4000, strip_whitespace=True)]
@@ -24,6 +25,8 @@ class AutopilotCreate(Schema):
     url: Optional[str] = Field(default=None, max_length=2048, description='Start URL; defaults to https://<target>, as scan_start does. Must be in scope.')
     goal: Optional[Goal] = Field(default=None, description='What to focus on, in your own words; told to the research as soon as it starts. Left out, it maps, tests and reports without direction.')
     unattended: bool = Field(default=True, description="Let the research approve its own data-changing test requests. Off, it waits for a yes in the scan's Research tab instead, same as a hand-started scan; the run itself still needs no attention.")
+    session_profile_id: Optional[int] = Field(default=None, ge=1, description='Saved test account the scan signs in as.')
+    headers: Optional[Dict[HeaderName, HeaderValue]] = Field(default=None, max_length=50, description="Extra headers the scan sends, instead of those in the scan defaults. Left out, the defaults' own are sent.")
 
 
 class AutopilotRedirect(Schema):

@@ -21,7 +21,9 @@ import pytest
 
 from fastapi.testclient import TestClient
 
+from tests.agent_support import issue_token
 from tests.payloads_support import events
+from tests.test_agent_permissions import call
 
 
 RUNS = '/api/v1/autopilot-runs'
@@ -72,8 +74,8 @@ def target(client: TestClient, identifier: str = '127.0.0.1') -> int:
     return created.json()['id']
 
 
-def start(client: TestClient, server: ThreadingHTTPServer, **fields: object) -> dict:
-    started = client.post(RUNS, json={'target_id': target(client), 'url': f'http://127.0.0.1:{server.server_address[1]}/', **fields})
+def start(client: TestClient, server: ThreadingHTTPServer, target_id: int = 0, **fields: object) -> dict:
+    started = client.post(RUNS, json={'target_id': target_id or target(client), 'url': f'http://127.0.0.1:{server.server_address[1]}/', **fields})
 
     assert started.status_code == 202, started.text
 
@@ -259,3 +261,74 @@ def test_list_filters_by_target(client: TestClient, workspace: dict, slow_server
 
     assert [run['id'] for run in client.get(RUNS).json()] == [mine]
     assert [run['id'] for run in client.get(RUNS, params={'target_id': other}).json()] == []
+
+
+def test_a_run_signs_in_and_sends_its_headers_without_telling_their_values(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
+    sent: list = []
+
+    class Recording(Slow):
+        def do_GET(self) -> None:
+            sent.append(dict(self.headers))
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html')
+            self.send_header('Content-Length', '2')
+            self.end_headers()
+            self.wfile.write(b'ok')
+
+    slow_server.RequestHandlerClass = Recording
+    defaults = client.get('/api/v1/scan-defaults').json()
+    client.put('/api/v1/scan-defaults', json={**defaults, 'engines': ['crawler', 'headers']})
+    account = client.post('/api/v1/session-profiles', json={'name': 'bee', 'cookies': [{'name': 'sid', 'value': 'account-c00kie', 'domain': '127.0.0.1', 'path': '/', 'host_only': True}]}).json()['id']
+
+    subscription = client.app.state.container.bus.subscribe()
+    run = start(client, slow_server, session_profile_id=account, headers={'X-Team-Token': 'header-s3cret'})
+    scan = client.get(f'/api/v1/scans/{run["scan_id"]}').json()
+
+    assert scan['config']['http']['session_profile_id'] == account and scan['config']['http']['headers'] == {'X-Team-Token': 'header-s3cret'}
+
+    finished = wait(client, run['id'])
+
+    signed_in = [headers for headers in sent if 'account-c00kie' in headers.get('Cookie', '')]
+
+    assert signed_in and all(headers.get('X-Team-Token') == 'header-s3cret' for headers in signed_in)
+
+    messages = [entry['message'] for entry in finished['timeline']]
+
+    assert any('"bee"' in message for message in messages) and any('X-Team-Token' in message for message in messages)
+
+    reader, _token = issue_token(client, preset='full_access')
+    told = [event for event in events(client, subscription) if event['type'].startswith(('autopilot', 'report'))]
+    seen = [run, told, finished, client.get(RUNS).json(), call(client, reader, 'autopilot_get', run_id=run['id']), call(client, reader, 'scan_get', scan_id=run['scan_id'])]
+    seen += [client.get(f'/api/v1/reports/{finished["report_id"]}').json(), client.get('/api/v1/connections/activity').json()]
+
+    assert told
+    assert [place for place, value in enumerate(seen) if 'header-s3cret' in str(value) or 'account-c00kie' in str(value)] == []
+
+
+def test_a_run_refuses_what_a_scan_refuses(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
+    payload = {'target_id': target(client), 'url': f'http://127.0.0.1:{slow_server.server_address[1]}/'}
+
+    assert client.post(RUNS, json={**payload, 'session_profile_id': 999}).status_code == 422
+    assert client.post(RUNS, json={**payload, 'headers': {'Bad Name': 'x'}}).status_code == 422
+    assert client.get(RUNS).json() == [] and client.get('/api/v1/scans').json() == []
+
+
+def test_a_run_without_headers_sends_those_of_the_scan_defaults(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
+    defaults = client.get('/api/v1/scan-defaults').json()
+    client.put('/api/v1/scan-defaults', json={**defaults, 'http': {**defaults['http'], 'headers': {'X-Default': '1'}}})
+
+    host = target(client)
+
+    def headers(**fields: object) -> dict:
+        run = start(client, slow_server, host, **fields)
+        client.post(f'{RUNS}/{run["id"]}/stop')
+
+        return client.get(f'/api/v1/scans/{run["scan_id"]}').json()['config']['http']['headers']
+
+    assert headers() == {'X-Default': '1'} and headers(headers={}) == {}
+
+    agent, _token = issue_token(client, preset='full_access')
+    run = call(client, agent, 'autopilot_start', target_id=host, url=f'http://127.0.0.1:{slow_server.server_address[1]}/', headers={'X-Agent': 'agent-s3cret'})
+    client.post(f'{RUNS}/{run["id"]}/stop')
+
+    assert client.get(f'/api/v1/scans/{run["scan_id"]}').json()['config']['http']['headers'] == {'X-Agent': 'agent-s3cret'} and 'agent-s3cret' not in str(run)

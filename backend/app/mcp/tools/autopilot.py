@@ -12,6 +12,7 @@ from app.core.agents.permissions import Action, Resource
 from app.mcp.tools.params import AutopilotRunId, TargetId
 from app.mcp.toolkit import Toolkit
 from app.schemas.autopilot import AutopilotCreate
+from app.schemas.scan import HeaderName, HeaderValue
 
 
 def register(toolkit: Toolkit) -> None:
@@ -28,6 +29,8 @@ def register(toolkit: Toolkit) -> None:
         url:         Annotated[Optional[str], Field(description='Start URL; defaults to https://<target>, as scan_start does. Must be in scope.', max_length=2048)] = None,
         goal:        Annotated[Optional[str], Field(description='What to look for, in plain words, e.g. "Focus on auth and IDOR". Omit to let it decide.', max_length=4000)] = None,
         unattended:  Annotated[bool, Field(description="On (the default), the research approves its own data-changing test requests. Off, each one waits for a yes in the scan's Research tab instead; the run itself still needs no attention.")] = True,
+        session_profile_id: Annotated[Optional[int], Field(ge=1, description='Saved test account the scan signs in as (from session_profile_list).')] = None,
+        headers:     Annotated[Optional[Dict[HeaderName, HeaderValue]], Field(max_length=50, description="Extra headers the scan sends, by name. Omit to send those of the user's scan defaults.")] = None,
     ) -> Dict[str, Any]:
         """
         Run a whole assessment of a target: scan it with the research
@@ -47,7 +50,7 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.autopilot.create(AutopilotCreate(target_id=target_id, url=url, goal=goal, unattended=unattended))).model_dump(mode='json')
+            return (await services.autopilot.create(AutopilotCreate(target_id=target_id, url=url, goal=goal, unattended=unattended, session_profile_id=session_profile_id, headers=headers))).model_dump(mode='json')
 
     @toolkit.tool('autopilot_list', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def autopilot_list(

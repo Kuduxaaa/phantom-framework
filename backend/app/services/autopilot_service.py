@@ -17,6 +17,7 @@ from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, NotFoundError
 from app.engines.registry import EngineRegistry
 from app.models import AutopilotRun, AutopilotStage, AutopilotStatus, Scan
+from app.models.session_profile import SessionProfile
 from app.repositories import AutopilotRunRepository
 from app.schemas.autopilot import AutopilotCreate, AutopilotRead
 from app.schemas.scan import ScanCreate
@@ -110,6 +111,7 @@ class AutopilotService(BaseService):
         Raises:
             NotFoundError: The target does not exist.
             InvalidStateError: For wildcard targets.
+            InvalidValueError: The saved account does not exist.
             ScopeViolationError: If the target's address is out of scope.
             EngagementHaltedError: The emergency stop is on.
             EngagementRefusedError: The workspace's engagement rules refuse it.
@@ -126,6 +128,10 @@ class AutopilotService(BaseService):
         config = config.model_copy(update={
             'engines':  engines,
             'research': config.research.model_copy(update={'unattended': payload.unattended}),
+            'http':     config.http.model_copy(update={
+                'session_profile_id': payload.session_profile_id,
+                **({'headers': payload.headers} if payload.headers is not None else {}),
+            }),
         })
 
         try:
@@ -141,6 +147,17 @@ class AutopilotService(BaseService):
         principal = current_principal()
         agent = principal is not None and principal.is_agent
         now = datetime.now(timezone.utc)
+        began = [f'Started a scan of {target.identifier} (#{scan.id})']
+
+        if payload.session_profile_id is not None:
+            account = await self.session.get(SessionProfile, payload.session_profile_id)
+            began.append(f'The scan signs in as the saved account "{account.name}"')
+
+        if config.http.headers:
+            began.append(f'The scan sends extra headers: {", ".join(config.http.headers)}')
+
+        if not payload.unattended and 'research' in config.engines:
+            began.append("Waiting for your approval on each data-changing test request, in the scan's Research tab")
 
         run = await self.runs.create({
             'target_id':  target.id,
@@ -151,10 +168,7 @@ class AutopilotService(BaseService):
             'actor':      'agent' if agent else 'user',
             'agent_id':   principal.agent_id if agent else None,
             'unattended': payload.unattended,
-            'timeline':   [
-                {'ts': now.isoformat(), 'stage': AutopilotStage.SCAN.value, 'message': f'Started a scan of {target.identifier} (#{scan.id})'},
-                *([{'ts': now.isoformat(), 'stage': AutopilotStage.SCAN.value, 'message': 'Waiting for your approval on each data-changing test request, in the scan\'s Research tab'}] if not payload.unattended and 'research' in config.engines else []),
-            ],
+            'timeline':   [{'ts': now.isoformat(), 'stage': AutopilotStage.SCAN.value, 'message': message} for message in began],
             'summary':    {},
             'started_at': now,
         })
