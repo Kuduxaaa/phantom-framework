@@ -24,7 +24,7 @@ dictionaries, and touches neither the scanners nor the findings store.
 import re
 
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from app.core.plan.paths import SEVERITY_ORDER
 
@@ -163,3 +163,126 @@ def objectives_from_sinks(sinks: Iterable[StaticSink]) -> List[Dict[str, Any]]:
         })
 
     return objectives
+
+
+_FILE_LINE = re.compile(r'^(?P<file>.+):(?P<line>\d+)$')
+_ABSOLUTE_URL = re.compile(r'^[a-z][a-z0-9+.\-]*://', re.IGNORECASE)
+
+
+def _as_line(value: Any) -> Optional[int]:
+    """
+    A positive source line, or None when the value is not one.
+    """
+
+    try:
+        line = int(value)
+    except (TypeError, ValueError):
+        return None
+
+    return line if line >= 1 else None
+
+
+def _evidence(record: Mapping[str, Any]) -> Mapping[str, Any]:
+    block = record.get('evidence')
+
+    return block if isinstance(block, Mapping) else {}
+
+
+def _source_location(record: Mapping[str, Any]) -> Optional[Tuple[str, int]]:
+    """
+    The source ``(file, line)`` a stored finding points back to, or None when
+    it carries none to anchor a dynamic proof to.
+
+    A structured ``evidence`` block wins (``file``/``path`` and ``line``);
+    otherwise an ``affected_url`` written as ``<path>:<line>`` — the location
+    shape `app.core.findings.formats.sarif` records — is read, but never an
+    absolute URL (that is the live endpoint, not a source line).
+    """
+
+    evidence = _evidence(record)
+    file = evidence.get('file') or evidence.get('path')
+    line = _as_line(evidence.get('line'))
+
+    if file and line:
+        return str(file), line
+
+    url = (record.get('affected_url') or '').strip()
+
+    if url and not _ABSOLUTE_URL.match(url):
+        match = _FILE_LINE.match(url)
+
+        if match:
+            return match.group('file'), int(match.group('line'))
+
+    return None
+
+
+def _endpoint(record: Mapping[str, Any]) -> Optional[str]:
+    """
+    The live URL a stored finding was reached through, or None. A structured
+    ``evidence`` endpoint wins; otherwise an ``affected_url`` that is an
+    absolute http(s)-style URL, never the ``file:line`` source form.
+    """
+
+    evidence = _evidence(record)
+
+    for key in ('url', 'endpoint', 'request_url'):
+        value = evidence.get(key)
+
+        if value:
+            return str(value)
+
+    url = (record.get('affected_url') or '').strip()
+
+    return url if _ABSOLUTE_URL.match(url) else None
+
+
+def sinks_from_findings(records: Iterable[Mapping[str, Any]]) -> List[StaticSink]:
+    """
+    Project stored static findings into the static sinks the bridge confirms.
+
+    Reads finding-shaped records read-only — the findings store is never
+    touched — and keeps only those that carry a source ``(file, line)`` to tie
+    a dynamic proof back to and a CWE to place the confirmation in a phase. A
+    finding with no live endpoint still becomes a sink; `objectives_from_sinks`
+    then skips it, so the one "no endpoint, nothing to confirm" rule stays in a
+    single place and this projection stays thin. A finding with no source line
+    is dropped rather than anchored to a fabricated one.
+
+    Args:
+        records: Finding-shaped mappings — ``title``, ``cwe_id`` (or ``cwe``),
+            ``severity``, ``affected_url``, ``affected_parameter`` and an
+            ``evidence`` block, as `app.core.findings` reports a stored
+            finding. Severity is the lower-case name (``info`` … ``critical``).
+
+    Returns:
+        Static sinks, each tied to a source line, for `objectives_from_sinks`.
+    """
+
+    sinks: List[StaticSink] = []
+
+    for record in records:
+        cwe = (record.get('cwe_id') or record.get('cwe') or '').strip()
+
+        if not cwe:
+            continue
+
+        location = _source_location(record)
+
+        if location is None:
+            continue
+
+        file, line = location
+        evidence = _evidence(record)
+
+        sinks.append(StaticSink(
+            title              = record.get('title') or f'{cwe} at {file}:{line}',
+            cwe                = cwe,
+            file               = file,
+            line               = line,
+            affected_url       = _endpoint(record),
+            affected_parameter = evidence.get('parameter') or record.get('affected_parameter'),
+            severity           = record.get('severity') or 'medium',
+        ))
+
+    return sinks

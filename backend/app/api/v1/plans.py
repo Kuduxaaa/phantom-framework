@@ -15,7 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import Plans
-from app.schemas.plan import AttackPathsRead, CapacityRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead, ProgressRead, SinkCommit
+from app.schemas.plan import AttackPathsRead, CapacityRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FindingCommit, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead, ProgressRead, SinkCommit
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -70,6 +70,19 @@ async def create_from_sinks(payload: SinkCommit, plans: Plans) -> PlanRead:
     """
 
     return await plans.from_sinks(payload)
+
+
+@router.post('/from-findings', response_model=PlanRead, status_code=status.HTTP_201_CREATED)
+async def create_from_findings(payload: FindingCommit, plans: Plans) -> PlanRead:
+    """
+    Commit a new plan that confirms stored static findings dynamically — the
+    SAST↔DAST bridge driven from the findings store. The named target's (or
+    scan's) findings are read; each with a source line and an endpoint becomes
+    an objective to prove that weakness on the running application. The
+    findings store is only read.
+    """
+
+    return await plans.from_findings(payload)
 
 
 @router.get('/{plan_id}', response_model=PlanRead)

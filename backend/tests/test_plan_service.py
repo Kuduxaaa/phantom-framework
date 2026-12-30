@@ -13,10 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.events import InMemoryEventBus
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, NotFoundError
 from app.database import Base, build_engine
+from app.models import Finding, Severity, Target
+from app.repositories import FindingFilter
 from app.schemas.plan import (
     DispatchRequest,
     FactRecord,
     FactRevoke,
+    FindingCommit,
     ObjectiveSpec,
     ObjectiveUpdate,
     PlanCommit,
@@ -88,6 +91,48 @@ async def test_an_objective_is_not_dispatched_before_it_is_ready(service: PlanSe
 
     with pytest.raises(InvalidStateError):
         await service.update_objective(plan.id, 'exploit', ObjectiveUpdate(status='active', expected_revision=plan.revision))
+
+
+async def test_a_plan_is_committed_from_stored_findings(service: PlanService) -> None:
+    # The SAST→DAST bridge driven from the findings store: read-only.
+    target = Target(identifier='shop.test')
+    confirmable = Finding(
+        title='SQL injection', target=target, cwe_id='CWE-89', severity=Severity.HIGH, source='scan',
+        affected_url='app/views/orders.py', affected_parameter='order_view',
+        evidence={'file': 'app/views/orders.py', 'line': 42, 'url': 'https://shop.test/orders', 'parameter': 'id'},
+    )
+    no_endpoint = Finding(
+        title='Path traversal', target=target, cwe_id='CWE-22', severity=Severity.MEDIUM, source='scan',
+        affected_url='app/files.py:88', evidence={},
+    )
+
+    service.session.add_all([target, confirmable, no_endpoint])
+    await service.session.commit()
+
+    plan = await service.from_findings(FindingCommit(target_id=target.id, goal='Confirm stored SAST hits'))
+
+    assert plan.goal == 'Confirm stored SAST hits'
+    # Only the finding with a live endpoint becomes an objective; the one with
+    # a source line but no endpoint is left out, and the store is untouched.
+    assert len(plan.objectives) == 1
+    assert plan.objectives[0].produces_fact_ids == ['sink:app/views/orders.py:42']
+    assert plan.ready == [plan.objectives[0].key]
+    assert (await service.findings.list_all(FindingFilter(target_id=target.id))).__len__() == 2
+
+
+async def test_findings_with_no_confirmable_sink_are_refused(service: PlanService) -> None:
+    target = Target(identifier='empty.test')
+    # A source finding with no endpoint and no structured line: nothing to confirm.
+    service.session.add_all([target, Finding(title='x', target=target, cwe_id='CWE-78', affected_url='app/jobs/run.py', evidence={})])
+    await service.session.commit()
+
+    with pytest.raises(InvalidValueError):
+        await service.from_findings(FindingCommit(target_id=target.id))
+
+
+async def test_a_finding_commit_needs_a_target_or_scan() -> None:
+    with pytest.raises(ValueError):
+        FindingCommit()
 
 
 async def test_completing_with_a_finding_needs_evidence(service: PlanService) -> None:

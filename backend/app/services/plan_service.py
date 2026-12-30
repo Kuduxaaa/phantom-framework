@@ -44,10 +44,10 @@ from app.core.plan import (
     validate,
 )
 from app.core.plan import killchain, playbooks
-from app.core.plan.bridge import StaticSink, objectives_from_sinks
+from app.core.plan.bridge import StaticSink, objectives_from_sinks, sinks_from_findings
 from app.core.plan.playbooks import Playbook
 from app.models import OperationPlan, PlanFact, PlanObjective
-from app.repositories import OperationPlanRepository
+from app.repositories import FindingFilter, FindingRepository, OperationPlanRepository
 from app.schemas.plan import (
     AttackPath,
     AttackPathLink,
@@ -66,6 +66,7 @@ from app.schemas.plan import (
     ObjectiveBrief,
     ObjectiveSpec,
     ObjectiveUpdate,
+    FindingCommit,
     PlanCommit,
     PlaybookCommit,
     PlaybookRead,
@@ -98,6 +99,15 @@ class PlanService(BaseService):
         """
 
         return OperationPlanRepository(self.session)
+
+    @property
+    def findings(self) -> FindingRepository:
+        """
+        Findings repository bound to this unit of work, for reading stored
+        findings into the SAST→DAST bridge. The bridge only reads.
+        """
+
+        return FindingRepository(self.session)
 
     # -- reads ---------------------------------------------------------------
 
@@ -304,6 +314,43 @@ class PlanService(BaseService):
 
         if not objectives:
             raise InvalidValueError('No sink names an endpoint to confirm against', details={'field': 'sinks'})
+
+        specs = [ObjectiveSpec(**objective) for objective in objectives]
+
+        return await self.create(PlanCommit(objectives=specs, goal=data.goal, conversation_id=data.conversation_id, target_id=data.target_id))
+
+    async def from_findings(self, data: FindingCommit) -> PlanRead:
+        """
+        Commit a plan that confirms stored static findings dynamically — the
+        SAST→DAST bridge driven from the findings store. The target's (or
+        scan's) findings are read, each with a source line is projected into a
+        static sink, and each sink that names an endpoint becomes an objective
+        to prove that weakness on the running application. The findings store
+        is only read, never changed.
+
+        Raises:
+            InvalidValueError: If no stored finding yields a sink with an
+                endpoint to confirm against, so there is nothing to commit.
+        """
+
+        rows = await self.findings.list_all(FindingFilter(target_id=data.target_id, scan_id=data.scan_id))
+
+        records = [
+            {
+                'title':              row.title,
+                'cwe_id':             row.cwe_id,
+                'severity':           row.severity.value if row.severity is not None else 'medium',
+                'affected_url':       row.affected_url,
+                'affected_parameter': row.affected_parameter,
+                'evidence':           row.evidence,
+            }
+            for row in rows
+        ]
+
+        objectives = objectives_from_sinks(sinks_from_findings(records))
+
+        if not objectives:
+            raise InvalidValueError('No stored finding names a source sink with an endpoint to confirm against', details={'field': 'findings'})
 
         specs = [ObjectiveSpec(**objective) for objective in objectives]
 

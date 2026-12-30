@@ -8,7 +8,7 @@ may dispatch now.
 
 from typing import Annotated, Dict, List, Literal, Optional
 
-from pydantic import Field, StringConstraints, field_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from app.core.plan import Outcome, Status
 from app.schemas.common import ReadSchema, Schema
@@ -349,6 +349,28 @@ class SinkCommit(Schema):
     goal: Optional[Annotated[str, StringConstraints(max_length=4000, strip_whitespace=True)]] = Field(default=None, description='What this operation is for, in your words.')
     conversation_id: Optional[int] = Field(default=None, ge=1)
     target_id: Optional[int] = Field(default=None, ge=1)
+
+
+class FindingCommit(Schema):
+    """
+    Commit a plan that confirms stored static findings dynamically — the
+    SAST→DAST bridge driven from findings already in the store rather than from
+    sinks passed in. The matching findings are read; the findings store is not
+    changed. A target or a scan must be named, so the bridge works from a
+    bounded set rather than every finding in the workspace.
+    """
+
+    target_id: Optional[int] = Field(default=None, ge=1, description="Confirm this target's stored findings.")
+    scan_id: Optional[int] = Field(default=None, ge=1, description="Confirm the findings of this scan.")
+    goal: Optional[Annotated[str, StringConstraints(max_length=4000, strip_whitespace=True)]] = Field(default=None, description='What this operation is for, in your words.')
+    conversation_id: Optional[int] = Field(default=None, ge=1)
+
+    @model_validator(mode='after')
+    def _needs_a_scope(self) -> 'FindingCommit':
+        if self.target_id is None and self.scan_id is None:
+            raise ValueError('name a target_id or a scan_id to read findings from')
+
+        return self
 
 
 class TacticCoverageRead(Schema):

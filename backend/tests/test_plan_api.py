@@ -281,6 +281,12 @@ def test_sinks_with_no_endpoint_are_refused(client: TestClient, workspace: dict)
     assert refused.status_code == 422
 
 
+def test_from_findings_needs_a_target_or_scan(client: TestClient, workspace: dict) -> None:
+    # The route is wired, and reading every finding in the workspace is refused:
+    # name a target or a scan → 422 without one.
+    assert client.post(f'{BASE}/from-findings', json={'goal': 'Confirm stored hits'}).status_code == 422
+
+
 def test_kill_chain_coverage(client: TestClient, workspace: dict) -> None:
     plan_id = client.post(BASE, json={'objectives': [
         {'key': 'recon', 'title': 'Recon', 'phase': 'reconnaissance'},

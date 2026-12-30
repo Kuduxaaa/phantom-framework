@@ -12,7 +12,7 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.core.plan import Outcome, Status
 from app.mcp.toolkit import Toolkit
-from app.schemas.plan import DispatchRequest, FactRecord, FactRevoke, ObjectiveSpec, ObjectiveUpdate, PlanCommit, PlaybookCommit, SinkCommit, SinkSpec
+from app.schemas.plan import DispatchRequest, FactRecord, FactRevoke, FindingCommit, ObjectiveSpec, ObjectiveUpdate, PlanCommit, PlaybookCommit, SinkCommit, SinkSpec
 
 
 PlanId = Annotated[int, Field(description='The operation plan id.', ge=1)]
@@ -86,6 +86,30 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return (await services.plan.from_sinks(SinkCommit(sinks=sinks, goal=goal, conversation_id=conversation_id, target_id=target_id))).model_dump(mode='json')
+
+    @toolkit.tool('plan_from_findings', requires=(Resource.TESTING, Action.EXECUTE))
+    async def plan_from_findings(
+        target_id:       Annotated[Optional[int], Field(description="Confirm this target's stored findings.", ge=1)] = None,
+        scan_id:         Annotated[Optional[int], Field(description="Confirm the findings of this scan.", ge=1)] = None,
+        goal:            Annotated[Optional[str], Field(description='What this operation is for, in your words.', max_length=4000)] = None,
+        conversation_id: Annotated[Optional[int], Field(description='The agent conversation the plan is driven from.', ge=1)] = None,
+    ) -> Dict[str, Any]:
+        """
+        Commit a new operation plan that confirms stored static findings
+        dynamically — the SAST→DAST bridge driven from the findings store
+        rather than from sinks passed in. The named target's (or scan's)
+        findings are read; each that carries a source line and an endpoint
+        becomes an objective to prove that weakness on the running application,
+        producing a fact named for the source line so the dynamic proof returns
+        to the code. The findings store is only read. Name a target_id or a
+        scan_id; it is refused if nothing confirmable is found.
+
+        Returns:
+            The plan with its objectives, facts and ready frontier.
+        """
+
+        async with toolkit.services() as services:
+            return (await services.plan.from_findings(FindingCommit(target_id=target_id, scan_id=scan_id, goal=goal, conversation_id=conversation_id))).model_dump(mode='json')
 
     @toolkit.tool('plan_commit', requires=(Resource.TESTING, Action.EXECUTE))
     async def plan_commit(

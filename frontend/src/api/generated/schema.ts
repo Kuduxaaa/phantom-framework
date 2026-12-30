@@ -1788,6 +1788,13 @@ export interface FindingBatchResult {
   updated: number
 }
 
+export interface FindingCommit {
+  target_id?: number | null
+  scan_id?: number | null
+  goal?: string | null
+  conversation_id?: number | null
+}
+
 export interface FindingCreate {
   target_id: number
   title: string
