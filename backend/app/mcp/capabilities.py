@@ -1193,6 +1193,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'New CVEs',
         rest   = ('GET /cves/recent',),
         mcp    = ('cve_recent',),
+        gui    = ('cvesApi.recent',),
         tests  = ('test_cve_recent.py',),
         policy = 'Read from the CVE library, which only the user updates; NVD is asked for dates only and the inventory is compared on this machine',
     ),

@@ -732,6 +732,8 @@ export interface CveLibrary {
   scored:     number
   kev_date:   string | null
   epss_date:  string | null
+  recent_at?: string | null
+  recent_failed?: boolean
 }
 
 export interface CveEntry {

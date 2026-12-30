@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /**
- * The local CVE library: how old it is, an update, and a search over the
+ * The local CVE library: how old it is, an update, the CVEs published
+ * lately (`PCveRecent`, hidden while searching), and a search over the
  * vulnerabilities CISA lists as exploited, each with its EPSS score.
  */
 
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PInput from '@/components/atoms/PInput.vue'
+import PCveRecent from './PCveRecent.vue'
 import { cvesApi } from '@/api/resources'
+import type { RecentCves } from '@/api/cveTypes'
 import type { CveEntry, CveLibrary } from '@/api/types'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
@@ -17,6 +20,7 @@ const ui = useUiStore()
 
 const library = ref<CveLibrary | null>(null)
 const found = ref<CveEntry[]>([])
+const recent = ref<RecentCves | null>(null)
 const query = ref<string>('')
 const busy = ref<boolean>(false)
 
@@ -40,13 +44,24 @@ async function search(): Promise<void> {
   }
 }
 
+/**
+ * Read the new CVEs; the page stands without them when that fails.
+ */
+async function readRecent(): Promise<void> {
+  try {
+    recent.value = await cvesApi.recent()
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
 async function update(): Promise<void> {
   busy.value = true
 
   try {
     library.value = await cvesApi.update()
     ui.notify(t('settings.cves.updated'))
-    await search()
+    await Promise.all([search(), readRecent()])
   } catch (error) {
     ui.fail(error)
   } finally {
@@ -70,7 +85,7 @@ onMounted(async () => {
     ui.fail(error)
   }
 
-  await search()
+  await Promise.all([search(), readRecent()])
 })
 
 onBeforeUnmount(() => window.clearTimeout(timer))
@@ -84,8 +99,14 @@ onBeforeUnmount(() => window.clearTimeout(timer))
       <PButton :variant="library.updated_at ? 'secondary' : 'accent'" :disabled="busy" @click="update">{{ busy ? t('settings.cves.updating') : t(library.updated_at ? 'settings.cves.update' : 'settings.cves.download') }}</PButton>
     </div>
 
+    <p v-if="busy" class="p-cves__state">{{ t('settings.cves.slow') }}</p>
+
     <template v-if="library.updated_at">
       <p class="p-cves__state">{{ t('settings.cves.state', { when: fmtRel(new Date(library.updated_at)), exploited: library.exploited.toLocaleString(), scored: library.scored.toLocaleString() }) }}</p>
+
+      <PCveRecent v-if="recent && !query.trim()" :recent="recent" :failed="library.recent_failed === true" />
+
+      <h2 v-if="recent && !query.trim()">{{ t('settings.cves.exploited') }}</h2>
 
       <ul v-if="found.length" class="p-cves__list">
         <li v-for="entry in found" :key="entry.cve_id">
@@ -121,6 +142,13 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   font-size: 13px;
   line-height: 1.5;
   color: var(--fg-muted);
+}
+
+.p-cves h2 {
+  margin: 14px 0 -4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-cves .p-cves__state {
