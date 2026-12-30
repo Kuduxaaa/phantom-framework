@@ -26,7 +26,7 @@ from app.core.access.judge import judge
 from app.core.plan.dispatcher import Executor, StepResult
 from app.core.plan.graph import Objective, Outcome
 from app.core.plan.paths import SEVERITY_ORDER
-from app.core.scanners import headers
+from app.core.scanners import headers, sqli
 
 
 def _worst(issues: List[Dict]) -> str:
@@ -159,6 +159,58 @@ def access_probe(
             'verdict':    verdict.verdict,
             'reason':     verdict.reason,
             'similarity': verdict.similarity,
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+
+    return execute
+
+
+def sqli_error_probe(
+    responses:    Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms error-based SQL injection.
+
+    For each objective it reads the response a database-breaking probe drew
+    (a value that closes a quote) and asks Phantom's real SQL-error oracle
+    (`app.core.scanners.sqli.error_engine`) whether a database error surfaced.
+    When one does — the body names MySQL, PostgreSQL, SQLite, Oracle or the
+    like — the input is reaching the query and the objective is a high
+    finding, with the engine and the matched response written to the
+    workspace as its evidence. A response with no error is a clean
+    no-finding, and an objective with no response in the map is a no-finding
+    so the dispatcher does not stall.
+
+    Args:
+        responses: Each objective id mapped to the probe's response —
+            ``{'url', 'body'}`` — captured inside scope.
+        evidence_dir: The workspace directory the verdicts are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        response = responses.get(objective.id)
+
+        if response is None:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        engine = sqli.error_engine(response.get('body', ''))
+
+        if not engine:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'url':    response.get('url', objective.id),
+            'engine': engine,
+            'oracle': 'error-based',
         }, indent=2), encoding='utf-8')
 
         return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')

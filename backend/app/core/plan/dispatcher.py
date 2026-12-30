@@ -65,6 +65,32 @@ Executor = Callable[[Objective, Dict[str, str]], StepResult]
 AsyncExecutor = Callable[[Objective, Dict[str, str]], Awaitable[StepResult]]
 
 
+def threaded(execute: Executor) -> AsyncExecutor:
+    """
+    Run a synchronous executor off the event loop, so `drive_async` gives it
+    real parallelism.
+
+    The real tools are blocking: a scanner waits on the network, the access
+    judge on captured responses, an agent loop on a model. Awaited directly
+    they would each hold the event loop and run one after another despite the
+    concurrency ceiling. Wrapped here, each runs in a worker thread, so while
+    one waits the others make progress — genuine overlap for the I/O-bound and
+    blocking work that fills an engagement, up to `max_active` at once.
+
+    Args:
+        execute: The synchronous executor to adapt — a real-tool binding such
+            as `header_scan`, `access_probe` or `agent_executor`.
+
+    Returns:
+        An async executor for `drive_async` that runs ``execute`` in a thread.
+    """
+
+    async def run(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        return await asyncio.to_thread(execute, objective, inputs)
+
+    return run
+
+
 @dataclass
 class DriveResult:
     """

@@ -9,7 +9,9 @@ import json
 
 from pathlib import Path
 
-from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, drive, header_scan
+import pytest
+
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, drive, drive_async, header_scan, sqli_error_probe, threaded
 
 
 def obj(key: str, **prereqs) -> Objective:
@@ -139,3 +141,52 @@ def test_an_agent_that_gets_nowhere_is_a_no_finding_not_a_stall() -> None:
     assert set(result.dispatched) == {'a', 'b'}
     assert result.progress.state == 'done'  # completed, nothing proven
     assert all(o.outcome.value == 'no-finding' for o in plan.objectives)
+
+
+@pytest.mark.asyncio
+async def test_the_concurrent_dispatcher_drives_the_real_scanner_in_parallel(tmp_path: Path) -> None:
+    # The concurrent path end to end with a REAL tool, not a stand-in: four weak
+    # targets, the real header detector, run through drive_async + threaded so
+    # the blocking scans overlap up to the ceiling and each proves a finding.
+    targets = {
+        f't{i}': {
+            'url': 'http://shop.test/',
+            'headers': {'Content-Type': 'text/html'},
+            'set_cookies': [f'sid=v{i}; Path=/'],
+        }
+        for i in range(4)
+    }
+
+    plan = Plan([obj(key) for key in targets])
+    result = await drive_async(plan, threaded(header_scan(targets, evidence_dir=tmp_path)), max_active=3)
+
+    assert set(result.dispatched) == set(targets)
+    assert result.progress.state == 'won'
+    # Every objective is a real finding the detector decided, with a real evidence file.
+    assert all(o.outcome.value == 'finding' and o.severity == 'medium' for o in plan.objectives)
+    assert all((tmp_path / f'{key}.json').exists() for key in targets)
+    issues = json.loads((tmp_path / 't0.json').read_text(encoding='utf-8'))
+    assert any(issue['key'].startswith('cookie:') for issue in issues)
+
+
+def test_the_dispatcher_confirms_error_based_sqli_with_the_real_oracle(tmp_path: Path) -> None:
+    responses = {
+        # A quote-closing probe drew a real MySQL error into the page.
+        'login': {'url': 'https://shop.test/login',
+                  'body': "<p>You have an error in your SQL syntax; check the manual near ''1</p>"},
+        # A parameter that stayed well-behaved: no error surfaces.
+        'search': {'url': 'https://shop.test/search', 'body': '<html><body>No results for your query.</body></html>'},
+    }
+
+    plan = Plan([obj('login'), obj('search')])
+    result = drive(plan, sqli_error_probe(responses, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    # The database error is a proven high SQLi finding.
+    assert by_id['login'].outcome.value == 'finding' and by_id['login'].severity == 'high'
+    verdict = json.loads(Path(by_id['login'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['engine'] == 'MySQL' and verdict['oracle'] == 'error-based'
+    # The clean response is no finding, with nothing written.
+    assert by_id['search'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'search.json').exists()

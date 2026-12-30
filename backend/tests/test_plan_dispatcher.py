@@ -25,7 +25,11 @@ from app.core.plan import (
     composite_severity,
     drive,
     drive_async,
+    threaded,
 )
+
+import threading
+import time
 
 
 def obj(key, phase=None, blocked_by=(), required=(), produces=(), priority=0):
@@ -151,3 +155,29 @@ async def test_the_concurrent_dispatcher_respects_the_chain_and_frees_slots() ->
     assert set(result.dispatched) == {'a', 'b', 'c'}
     assert order.index('b') > order.index('a')  # b waited for a's fact
     assert result.progress.done
+
+
+@pytest.mark.asyncio
+async def test_threaded_lets_blocking_executors_overlap() -> None:
+    # Four independent objectives, each run by a BLOCKING (synchronous)
+    # executor that holds for a moment. Wrapped with threaded(), drive_async
+    # runs them in worker threads, so up to the ceiling actually overlap
+    # instead of serializing on the event loop.
+    plan = Plan([obj('a'), obj('b'), obj('c'), obj('d')])
+    live = {'now': 0, 'peak': 0}
+    lock = threading.Lock()
+
+    def blocking(objective, inputs):
+        with lock:
+            live['now'] += 1
+            live['peak'] = max(live['peak'], live['now'])
+        time.sleep(0.05)  # a blocking call, not an await
+        with lock:
+            live['now'] -= 1
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    result = await drive_async(plan, threaded(blocking), max_active=3)
+
+    assert set(result.dispatched) == {'a', 'b', 'c', 'd'}
+    assert result.progress.state == 'done'
+    assert live['peak'] == 3  # blocking work really overlapped, held to the ceiling
