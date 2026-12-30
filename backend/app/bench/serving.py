@@ -43,23 +43,25 @@ class Served:
         mode: `vulnerable` or `hardened`.
         port: The loopback port it listens on (0 until it is up).
         requests: Every request line it has answered, `METHOD path?query`.
+        host: The loopback address it listens on.
     """
 
     name:     str
     mode:     str
     port:     int = 0
     requests: List[str] = field(default_factory=list)
+    host:     str = '127.0.0.1'
 
     @property
     def url(self) -> str:
-        return f'http://127.0.0.1:{self.port}'
+        return f'http://{self.host}:{self.port}'
 
     def count(self) -> int:
         return len(self.requests)
 
 
 @contextmanager
-def serving(name: str, mode: str, handler: Handler) -> Iterator[Served]:
+def serving(name: str, mode: str, handler: Handler, host: str = '127.0.0.1') -> Iterator[Served]:
     """
     Serve one target on its own event loop in its own thread, yielding it
     once it is listening and tearing it down on exit.
@@ -70,9 +72,10 @@ def serving(name: str, mode: str, handler: Handler) -> Iterator[Served]:
         handler: Answers a request given the running target. It may be a
             plain function or a coroutine function; the request body, when
             there is one, is already read into `request[BODY_TEXT]`.
+        host: The loopback address to listen on.
     """
 
-    served = Served(name=name, mode=mode)
+    served = Served(name=name, mode=mode, host=host)
     loop = asyncio.new_event_loop()
     ready = threading.Event()
     state: Dict[str, Any] = {}
@@ -92,7 +95,7 @@ def serving(name: str, mode: str, handler: Handler) -> Iterator[Served]:
         app.router.add_route('*', '/{tail:.*}', route)
         runner = web.AppRunner(app)
         await runner.setup()
-        site = web.TCPSite(runner, '127.0.0.1', 0)
+        site = web.TCPSite(runner, host, 0)
         await site.start()
         state['runner'] = runner
         served.port = site._server.sockets[0].getsockname()[1]

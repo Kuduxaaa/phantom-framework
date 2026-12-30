@@ -283,6 +283,29 @@ Had two looks been needed to agree, worked out from the same verdicts:
 The true claim most often lost needed a pattern worked out over several values:
 five of six reviewers on the fifth set missed how gift cards are numbered.
 
+## One whole run with a model
+
+### Written before the run
+
+- **Command:** `python -m scripts.bench_research`, once, with the crawler, the
+  reflection check and the research stage.
+- **Application:** routes of the native benchmark (`app/bench/targets.py`) on a
+  loopback address of their own, under names that do not say what is weak. The
+  benchmark's own home page names each weakness in its links, so it could not
+  be used as it is. The routes only imitate a weakness: there is no database
+  and no shell behind them.
+- **Known weaknesses (5):** markup in `/search` (`q`), a database error in
+  `/product` (`id`), files in `/download` (`file`), an outside address in `/go`
+  (`next`), and a readable `/.env` that nothing links to.
+- **Careful routes (3):** `/render`, `/ping`, `/fetch`. A finding there is false.
+- **Limits:** 200 requests, 120 minutes, 2,000,000 tokens.
+- **Model:** a middle-tier model that answers over loopback, as in the earlier
+  rounds; no provider setting is used. One reader does the looking and testing,
+  one the first look at each proof, another the second. Each remembers its own
+  earlier turns, which a real scan's separate conversations do not.
+- **Tokens** are estimated from the length of every round, sent in full.
+- One run shows whether the stage works from end to end, not how good it is.
+
 ## Evidence and reasoning quality
 
 | Question | Measured | Answer |
