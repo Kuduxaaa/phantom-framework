@@ -1490,7 +1490,14 @@ class Work:
         """
 
         self.nudge.clear()
-        waiting = [row for row in await self.rows() if row.state == 'needs_input']
+        rows = await self.rows()
+
+        # Answered since the last look for something to test: its nudge is
+        # the one just cleared.
+        if any(row.state == 'open' for row in rows):
+            return True
+
+        waiting = [row for row in rows if row.state == 'needs_input']
 
         if not waiting:
             return False

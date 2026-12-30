@@ -23,7 +23,7 @@ from app.core.exceptions import PermissionDeniedError
 from app.core.oob import Interaction
 from app.core.research.functions import parsed, specs
 from app.models import ProxyFlow
-from app.runtime.research.work import lower_of
+from app.runtime.research.work import Work, lower_of
 from app.schemas.scan_research import ResearchModelIn
 from app.services.scan_research import EXCERPT, body_excerpt
 from app.services.scan_research_model import choose
@@ -486,6 +486,30 @@ def test_the_user_steers(client: TestClient, lab: Lab) -> None:
     assert 'Third thing' in site.mind.text('test', 1) and 'Leave the shop front alone' in site.mind.text('test', 1)
     assert 'Their answer: Only the owner' in site.mind.text('test', 3)
     assert client.post(f'{base}/messages', json={'text': 'Too late'}).status_code == 409
+
+
+def test_an_answer_that_comes_as_the_research_would_end_is_tested(client: TestClient, lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Answered after the research saw nothing left to test, and before it
+    looked for open questions.
+    """
+
+    runtime, after = client.app.state.container.runner.research, Work.next
+
+    async def next_then_answer(work: Work) -> Any:
+        found = await after(work)
+
+        for row in await work.rows() if found is None else []:
+            if row.state == 'needs_input':
+                assert await runtime.answer(work, row, 'Only the owner')
+
+        return found
+
+    monkeypatch.setattr(Work, 'next', next_then_answer)
+    site = bench(client, lab, look=[idea(), say()], test=[call('input_request', question='Which account may refund?'), call('hypothesis_verdict', verdict='inconclusive', reason='Enough.')])
+    [row] = site.research(site.ended(site.start())['id'])['hypotheses']
+
+    assert (row['state'], row['reason']) == ('inconclusive', 'Enough.')
 
 
 def test_an_agent_steers(client: TestClient, lab: Lab) -> None:
