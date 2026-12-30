@@ -26,7 +26,7 @@ from app.core.access.judge import judge
 from app.core.plan.dispatcher import Executor, StepResult
 from app.core.plan.graph import Objective, Outcome
 from app.core.plan.paths import SEVERITY_ORDER
-from app.core.scanners import headers, nosqli, phpi, sqli, ssrf, ssti, traversal, xpathi
+from app.core.scanners import cmdi, headers, nosqli, phpi, redirect, sqli, ssrf, ssti, traversal, xpathi, xxe
 
 
 class MissingInput(LookupError):
@@ -591,6 +591,172 @@ def ssrf_probe(
     """
 
     return baseline_verdict_probe(ssrf.metadata_verdict, captures, family='ssrf', severity='high', evidence_dir=evidence_dir)
+
+
+# The oracles below confirm the same way — a marker shows (or a redirect lands)
+# — but each takes its own extra input (the per-objective marker an injection
+# probe planted, the request's own base url), so each binds concretely rather
+# than through a shared seam.
+
+
+def xxe_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms XML external-entity processing (XXE).
+
+    An entity declared in the probe body names a marker; when the probe
+    response carries the *expanded* marker the baseline did not, the parser
+    resolved the external entity — the door to local-file read and SSRF. This
+    runs Phantom's real XXE oracle (`app.core.scanners.xxe.verdict`) over each
+    objective's baseline/probe pair and the marker the probe planted, writing a
+    high finding with the marker as evidence on a hit. A clean pair is a
+    no-finding, and an objective with no capture raises `MissingInput`, so the
+    dispatcher blocks it as untested.
+
+    Args:
+        captures: Each objective id mapped to ``{'url', 'marker', 'baseline',
+            'response'}`` — the expanded-entity marker the probe declared, and
+            the captured responses (``{'status_code', 'body'}``) to the inert
+            and probe bodies.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        capture = captures.get(objective.id)
+
+        if capture is None:
+            raise MissingInput(f'no capture for objective {objective.id!r}')
+
+        marker = xxe.verdict(capture.get('baseline', {}), capture.get('response', {}), capture.get('marker', ''))
+
+        if not marker:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'url':     capture.get('url', objective.id),
+            'marker':  marker,
+            'family':  'xxe',
+            'oracle':  'entity-expansion',
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+
+    return execute
+
+
+def cmdi_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms OS command injection (RCE).
+
+    A command-injection probe plants a value whose shell evaluation collapses
+    to a known marker (an arithmetic echo, a concatenation); when the response
+    carries that marker, a shell ran the value. This runs Phantom's real
+    command-injection oracle (`app.core.scanners.cmdi.verdict`) over each
+    objective's response and the marker the probe planted, writing a critical
+    finding with the marker as evidence on a hit. A response without the marker
+    is a no-finding, and an objective with no capture raises `MissingInput`, so
+    the dispatcher blocks it as untested.
+
+    Args:
+        captures: Each objective id mapped to ``{'url', 'marker', 'response'}``
+            — the collapsed marker the probe expects and the captured response
+            (``{'status_code', 'body'}``) to it.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        capture = captures.get(objective.id)
+
+        if capture is None:
+            raise MissingInput(f'no capture for objective {objective.id!r}')
+
+        marker = cmdi.verdict(capture.get('response', {}), capture.get('marker', ''))
+
+        if not marker:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'url':     capture.get('url', objective.id),
+            'marker':  marker,
+            'family':  'command',
+            'oracle':  'marker-echo',
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='critical')
+
+    return execute
+
+
+def redirect_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms an open redirect.
+
+    A redirect probe points a parameter at a canary host; when the response is
+    a redirect whose resolved location lands on that host, the parameter
+    controls the redirect target. This runs Phantom's real open-redirect oracle
+    (`app.core.scanners.redirect.verdict`) over each objective's response and
+    the request's own address (to resolve a relative ``Location``), writing a
+    medium finding with the canary host as evidence on a hit. A response that
+    does not land on the canary is a no-finding, and an objective with no
+    capture raises `MissingInput`, so the dispatcher blocks it as untested.
+
+    Args:
+        captures: Each objective id mapped to ``{'base_url', 'response'}`` —
+            the request's own address and the captured response
+            (``{'status_code', 'headers', 'url'}``) to the canary value.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        capture = captures.get(objective.id)
+
+        if capture is None:
+            raise MissingInput(f'no capture for objective {objective.id!r}')
+
+        base_url = capture.get('base_url', objective.id)
+
+        if not redirect.verdict(base_url, capture.get('response', {})):
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'url':     base_url,
+            'canary':  redirect.CANARY_HOST,
+            'family':  'open-redirect',
+            'oracle':  'canary-host',
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='medium')
+
+    return execute
 
 
 @dataclass(frozen=True)

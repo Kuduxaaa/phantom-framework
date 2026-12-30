@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, phpi_probe, sqli_error_probe, ssrf_probe, ssti_probe, threaded, traversal_probe, xpathi_error_probe
-from app.core.scanners import phpi, ssti
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, cmdi_probe, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, phpi_probe, redirect_probe, sqli_error_probe, ssrf_probe, ssti_probe, threaded, traversal_probe, xpathi_error_probe, xxe_probe
+from app.core.scanners import phpi, redirect, ssti
 
 
 def obj(key: str, **prereqs) -> Objective:
@@ -393,6 +393,74 @@ def test_ssrf_probe_confirms_metadata_fetch_with_the_real_oracle(tmp_path: Path)
     verdict = json.loads(Path(by_id['fetch'].evidence_path).read_text(encoding='utf-8'))
     assert verdict['family'] == 'ssrf' and verdict['oracle'] == 'baseline-diff' and verdict['verdict'] in ('ami-id', 'instance-id', 'local-ipv4')
     assert by_id['benign'].outcome.value == 'no-finding'
+
+
+def test_xxe_probe_confirms_entity_expansion_with_the_real_oracle(tmp_path: Path) -> None:
+    # The real XXE oracle: the declared entity's marker is expanded into the
+    # probe response, absent from the baseline -> high finding.
+    captures = {
+        'import': {'url': 'https://app.test/import', 'marker': 'pxoob-7f3a2b',
+                   'baseline': {'status_code': 200, 'body': '<ok/>'},
+                   'response': {'status_code': 200, 'body': '<ok>pxoob-7f3a2b</ok>'}},
+        'hardened': {'url': 'https://app.test/import2', 'marker': 'pxoob-9c1d',
+                     'baseline': {'status_code': 200, 'body': '<ok/>'},
+                     'response': {'status_code': 200, 'body': '<ok>&amp;ent;</ok>'}},
+    }
+
+    plan = Plan([obj('import'), obj('hardened')])
+    result = drive(plan, xxe_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['import'].outcome.value == 'finding' and by_id['import'].severity == 'high'
+    verdict = json.loads(Path(by_id['import'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['marker'] == 'pxoob-7f3a2b' and verdict['family'] == 'xxe'
+    assert by_id['hardened'].outcome.value == 'no-finding'
+
+
+def test_cmdi_probe_confirms_command_injection_with_the_real_oracle(tmp_path: Path) -> None:
+    # The real command-injection oracle: a shell evaluated the payload and the
+    # collapsed marker echoes back -> critical RCE.
+    captures = {
+        'ping': {'url': 'https://app.test/ping', 'marker': 'CMDi8891',
+                 'response': {'status_code': 200, 'body': 'PING output ... CMDi8891 ...'}},
+        'safe': {'url': 'https://app.test/lookup', 'marker': 'CMDi4420',
+                 'response': {'status_code': 200, 'body': 'no such host'}},
+    }
+
+    plan = Plan([obj('ping'), obj('safe')])
+    result = drive(plan, cmdi_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['ping'].outcome.value == 'finding' and by_id['ping'].severity == 'critical'
+    verdict = json.loads(Path(by_id['ping'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['marker'] == 'CMDi8891' and verdict['family'] == 'command'
+    assert by_id['safe'].outcome.value == 'no-finding'
+
+
+def test_redirect_probe_confirms_open_redirect_with_the_real_oracle(tmp_path: Path) -> None:
+    # The real open-redirect oracle: the canary value sends a 302 whose
+    # resolved Location lands on the canary host -> medium finding.
+    captures = {
+        'go': {'base_url': 'https://app.test/go?next=x',
+               'response': {'status_code': 302, 'url': 'https://app.test/go',
+                            'headers': {'Location': f'https://{redirect.CANARY_HOST}/'}}},
+        'scoped': {'base_url': 'https://app.test/go?next=y',
+                   'response': {'status_code': 302, 'url': 'https://app.test/go',
+                                'headers': {'Location': '/account'}}},
+    }
+
+    plan = Plan([obj('go'), obj('scoped')])
+    result = drive(plan, redirect_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['go'].outcome.value == 'finding' and by_id['go'].severity == 'medium'
+    verdict = json.loads(Path(by_id['go'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['canary'] == redirect.CANARY_HOST and verdict['family'] == 'open-redirect'
+    assert by_id['scoped'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'scoped.json').exists()
 
 
 def test_a_baseline_verdict_objective_with_no_capture_is_blocked_not_clean(tmp_path: Path) -> None:
