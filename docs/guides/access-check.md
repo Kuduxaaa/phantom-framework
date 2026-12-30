@@ -28,7 +28,10 @@ From a selection of history requests the check:
    account's own sign-in put in and the captured one taken out. A header
    the scan adds to every request (for a gateway, say) stays in; one named
    like a login, such as `X-Gateway-Token`, stays only when the owner is
-   refused without it and the header alone opens nothing;
+   refused without it and the header alone opens nothing. A header that
+   belongs to one user but works only together with a session looks the same
+   and goes out with the other accounts too: put such a header in that
+   user's account, not in the scan;
 3. compares every answer with the owner's and writes a verdict per cell;
 4. reads the whole row and gives it a state (below), the rows that reached
    another account's data first.
