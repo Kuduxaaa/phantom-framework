@@ -10,6 +10,9 @@ control flow is proven without a model or a scanner.
 """
 
 import asyncio
+import json
+
+from pathlib import Path
 
 import pytest
 
@@ -218,3 +221,72 @@ async def test_a_token_budget_halts_the_run() -> None:
     blocked = [o for o in plan.objectives if o.status is Status.BLOCKED]
     assert len(blocked) == 1
     assert 'token budget' in (blocked[0].blocked_reason or '')
+
+
+@pytest.mark.asyncio
+async def test_the_loop_gates_findings_through_a_real_detector(tmp_path) -> None:
+    # Rule 2 against Phantom's OWN oracle, not a stub verifier: the re-check
+    # re-runs the real SQL-error engine over the evidence the turn wrote, so a
+    # fabricated finding (a body with no database error) is caught and left
+    # unconfirmed, while a genuine one (the database's own error text) is
+    # confirmed. This is the soundness guarantee - the model cannot talk its
+    # way to a finding Phantom's detector does not independently see.
+    from app.core.scanners import sqli
+
+    genuine = 'Database error: You have an error in your SQL syntax; check the manual for your MySQL server version'
+    fake = 'Welcome home. Everything is fine here, nothing to see.'
+
+    async def turn(brief):
+        body = genuine if brief.objective == 'real' else fake
+        evidence = tmp_path / f'{brief.objective}.json'
+        evidence.write_text(json.dumps({'url': f'https://shop.test/{brief.objective}', 'body': body}), encoding='utf-8')
+        return StepResult(outcome=Outcome.FINDING, severity='high', evidence_path=str(evidence))
+
+    async def verify(objective, result):
+        data = json.loads(Path(result.evidence_path).read_text(encoding='utf-8'))
+        return bool(sqli.error_engine(data['body']))  # Phantom's real oracle re-derives the verdict
+
+    plan = Plan([obj('real'), obj('fake')])
+    result = await operate(plan, turn, verify=verify, max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['real'].status is Status.COMPLETED and by_id['real'].outcome is Outcome.FINDING
+    assert by_id['fake'].status is Status.BLOCKED and by_id['fake'].outcome is None
+    assert result.confirmed == ['real']
+    assert result.unconfirmed == ['fake']
+
+
+@pytest.mark.asyncio
+async def test_a_confirmed_findings_fact_unblocks_and_feeds_the_next_objective(tmp_path) -> None:
+    # The production loop preserves chaining through its re-verification gate:
+    # a confirmed finding records its fact, which unblocks the dependent
+    # objective and is carried into its brief as won state - SQL injection ->
+    # extracted credentials -> authenticated IDOR, the M11 chaining pillar.
+    creds = tmp_path / 'creds.json'
+    creds.write_text('{"user": "admin"}', encoding='utf-8')
+    sqli_ev = tmp_path / 'sqli.json'
+    sqli_ev.write_text('{}', encoding='utf-8')
+    idor_ev = tmp_path / 'idor.json'
+    idor_ev.write_text('{}', encoding='utf-8')
+
+    plan = Plan([
+        obj('sqli', phase='execution', produces=('creds',)),
+        obj('idor', phase='privilege-escalation', required=('creds',)),
+    ])
+
+    async def turn(brief):
+        if brief.objective == 'sqli':
+            return StepResult(outcome=Outcome.FINDING, severity='high', evidence_path=str(sqli_ev), facts=(('creds', str(creds)),))
+
+        # idor is only reached once creds exists, and carries it as won state.
+        assert brief.won_state == {'creds': str(creds)}
+        return StepResult(outcome=Outcome.FINDING, severity='high', evidence_path=str(idor_ev))
+
+    async def verify(objective, result):
+        return True
+
+    result = await operate(plan, turn, verify=verify)
+
+    assert result.dispatched == ['sqli', 'idor']  # idor only after creds was produced
+    assert result.confirmed == ['sqli', 'idor']
+    assert all(o.status is Status.COMPLETED for o in plan.objectives)
