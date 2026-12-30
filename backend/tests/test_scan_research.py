@@ -90,12 +90,17 @@ class Mind(ScriptedAdapter):
 
         self.scripts = {kind: list(rounds) for kind, rounds in scripts.items()}
         self.seen: Dict[str, List[Any]] = {}
+        self.last: Any = None
 
     async def events(self, request: Any):
         kind = next(kind for kind, text in KINDS.items() if text in request.system)
         self.seen.setdefault(kind, []).append(request)
         rounds = self.scripts.get(kind, [])
-        script = rounds.pop(0) if rounds else say()
+
+        # What a check confirms is looked at twice: unless a test says what
+        # the other look finds, it finds the same.
+        script = rounds.pop(0) if rounds else self.last if kind == 'check' and self.last is not None else say()
+        self.last = script if kind == 'check' else self.last
 
         for item in script(request) if callable(script) else script:
             if isinstance(item, asyncio.Event):
@@ -2750,13 +2755,34 @@ def test_what_the_second_look_did_is_counted_and_not_believed(client: TestClient
 
     site = bench(client, lab, look=[idea(), idea('Invoice one is shown to anybody'), say()])
     agreed = call('check_verdict', verdict='confirmed', reason='I tested another invoice as a stranger.')
-    site.mind.scripts['check'] = [agreed, call('test_send', method='GET', url=site.url('/invoices?id=1'), why='See another invoice as a stranger'), agreed]
+    site.mind.scripts['check'] = [agreed, agreed, call('test_send', method='GET', url=site.url('/invoices?id=1'), why='See another invoice as a stranger'), agreed, agreed]
     site.mind.scripts['test'] = [site.confirm(control='/invoices?id=3'), site.confirm(control='/invoices?id=3')]
     steps = site.research(site.ended(site.start())['id'])['steps']
     found = [client.get(f'/api/v1/findings/{item["id"]}').json() for item in sorted(site.findings(), key=lambda item: item['id'])]
 
-    assert [step['why'].split(' of its own')[0] for step in steps if 'of its own' in step['why']] == ['The second look sent 0 requests', 'The second look sent 1 request']
+    assert [step['why'].split(' of its own')[0] for step in steps if 'of its own' in step['why']] == ['The second look sent 0 requests'] * 2 + ['The second look sent 1 request', 'The second look sent 0 requests']
     assert [len(item['evidence']['checked_with']) for item in found] == [0, 1]
+
+
+@pytest.mark.parametrize('other, said', [
+    (call('check_verdict', verdict='refuted', reason='The page is on the notice board for everybody.'), 'The other found it refuted: The page is on the notice board'),
+    (say('I cannot tell.'), 'Only one of two independent looks came to a decision'),
+])
+def test_a_finding_two_looks_disagree_about_is_not_called_proven(client: TestClient, lab: Lab, other: Any, said: str) -> None:
+    """
+    A reader's mistakes differ from one time to the next. What only one of
+    two sees is kept, as tentative and with the reason of the other.
+    """
+
+    agreed = call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')
+    site = bench(client, lab, look=[idea()], check=[agreed, other])
+    site.mind.scripts['test'] = [site.confirm(control='/invoices?id=3')]
+    [row] = site.research(site.ended(site.start())['id'])['hypotheses']
+    finding = client.get(f'/api/v1/findings/{row["finding_id"]}').json()
+
+    assert (row['state'], finding['confidence']) == ('confirmed', 'tentative')
+    assert said in row['proof']['caveats'][0]
+    assert 'notice board' not in site.mind.text('check', 1) and 'reads a customer name.' not in site.mind.text('check', 1), 'neither look is told of the other'
 
 
 def test_a_proof_between_two_accounts_says_who_sent_what(client: TestClient, lab: Lab) -> None:

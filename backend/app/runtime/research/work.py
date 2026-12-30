@@ -1335,26 +1335,16 @@ class Work:
     async def verify(self, row: ScanHypothesis, claim: Any, proving: Proving) -> None:
         """
         A second look at a proof that repeats, in a conversation of its own.
+        What it confirms is looked at once more by another that knows nothing
+        of the first: a reader's mistakes differ from one time to the next, so
+        only what both see is called proven. When they disagree the finding is
+        kept as tentative, with the reason.
         """
 
         matrix = await check_matrix(claim.proof.expect, proving.exchanges)
-        role = Role(self, CHECK, await self.check_brief(row, claim, proving, matrix), row)
-        handle = await self.turn(role, f'Check: {row.statement}')
+        role, failure = await self.looked(row, claim, proving, matrix)
         judged = role.verdict
-
-        # Retry the CHECK turn on transient failures (timeout, rate limit,
-        # malformed tool call) — a single hiccup should not discard a
-        # confirmed finding. Mirrors the TEST turn's PROOF_TRIES recovery.
-        for attempt in range(1, CHECK_TRIES):
-            if judged is not None:
-                break
-
-            tries_left = CHECK_TRIES - attempt
-            await self.step('check', 'The check failed without a decision, retrying', f'Attempt {attempt} of {CHECK_TRIES}. {handle.failure or "No decision"}. {tries_left} try left.', row.id)
-            handle = await self.turn(role, f'Check: {row.statement}')
-            judged = role.verdict
-
-        verdict, reason = (judged.verdict, judged.reason) if judged is not None else ('inconclusive', handle.failure or 'The check ended without a decision')
+        verdict, reason = (judged.verdict, judged.reason) if judged is not None else ('inconclusive', failure or 'The check ended without a decision')
 
         if verdict != 'confirmed':
             if await self.mark(row.id, ('checking',), state=verdict, reason=reason):
@@ -1362,13 +1352,58 @@ class Work:
 
             return
 
-        # Counted here and not taken from its reason: a reviewer may say it
-        # tested what it only read.
-        await self.step('check', f'The second look sent {len(role.answered)} request{"" if len(role.answered) == 1 else "s"} of its own that {"was" if len(role.answered) == 1 else "were"} answered', None, row.id)
+        answered = list(role.answered)
+
+        # A proof that leaves something open is tentative whatever a further
+        # look says, so none is spent on it.
+        if not proving.caveats:
+            other, failure = await self.looked(row, claim, proving, matrix)
+            answered += other.answered
+
+            if other.verdict is None:
+                caveat = f'Only one of two independent looks came to a decision: {failure or "the other ended without one"}'
+
+            elif other.verdict.verdict != 'confirmed':
+                caveat = f'Two independent looks disagree. The other found it {other.verdict.verdict}: {other.verdict.reason}'
+
+            else:
+                caveat = None
+                judged = judged.model_copy(update={'severity': lower_of(judged.severity or row.severity, other.verdict.severity)})
+
+            if caveat is not None:
+                proving = replace(proving, caveats=(caveat,))
+                await self.step('caveat', caveat, None, row.id)
 
         if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
             await self.step('verdict', reason, 'confirmed', row.id)
-            await self.record(row, claim, judged, proving, matrix, role.answered)
+            await self.record(row, claim, judged, proving, matrix, answered)
+
+    async def looked(self, row: ScanHypothesis, claim: Any, proving: Proving, matrix: Sequence[Dict[str, Any]]) -> Tuple[Role, Optional[str]]:
+        """
+        One look at a proof, tried again when it fails without a decision: a
+        single hiccup should not discard a finding.
+
+        Returns:
+            The look, with its decision if it came to one, and why it failed.
+        """
+
+        role = Role(self, CHECK, await self.check_brief(row, claim, proving, matrix), row)
+        handle = await self.turn(role, f'Check: {row.statement}')
+
+        for attempt in range(1, CHECK_TRIES):
+            if role.verdict is not None:
+                break
+
+            tries_left = CHECK_TRIES - attempt
+            await self.step('check', 'The check failed without a decision, retrying', f'Attempt {attempt} of {CHECK_TRIES}. {handle.failure or "No decision"}. {tries_left} try left.', row.id)
+            handle = await self.turn(role, f'Check: {row.statement}')
+
+        # Counted here and not taken from its reason: a reviewer may say it
+        # tested what it only read.
+        if role.verdict is not None and role.verdict.verdict == 'confirmed':
+            await self.step('check', f'The second look sent {len(role.answered)} request{"" if len(role.answered) == 1 else "s"} of its own that {"was" if len(role.answered) == 1 else "were"} answered', None, row.id)
+
+        return role, handle.failure
 
     async def record(self, row: ScanHypothesis, claim: Any, judged: Any, proving: Proving, matrix: Sequence[Dict[str, Any]], tried: Sequence[int]) -> None:
         """

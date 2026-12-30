@@ -3,7 +3,8 @@
 Work on `feat/research-evolution`, 30 December 2026. The subject is one
 decision: when may [scan research](../guides/scan-research.md) call a claim
 confirmed? Round one changed how a proof is weighed. Round two changed what the
-model is told and measured the second look.
+model is told and measured the second look. Round three tested ordinary
+explanations, measured on two new sets, and asks for two looks that agree.
 
 ## Round one: weaknesses found
 
@@ -187,12 +188,107 @@ The second look on the same 24 claims:
   request for every claim; the harness counted none for 6 of its 12. This is
   why Phantom shows its own count.
 
+## Round three: weaknesses found
+
+| # | Weakness | Effect | Shown by |
+|---|---|---|---|
+| 18 | The gate noted ordinary explanations and tested none | False claims passed with or without a caveat | spent sets |
+| 19 | A secret Phantom masked looked like one the application protects | The second look turned down a real leak | fourth set |
+| 20 | One reviewer decided alone what is called proven | Its chance mistakes became proven findings | fifth set |
+| 21 | Round two's "2 of 12" came from one run | The second look was thought better than it is | fourth set |
+
+## Round three: what changed
+
+- **Rival experiments** (`app/core/research/rivals.py`). After a proof holds,
+  Phantom sends up to three requests of its own, each testing one duller
+  explanation. For a `POST` the approval lists them word for word; proofs whose
+  requests could differ from that list get none.
+- **Masking.** An answer says how many values Phantom hid.
+- **Two looks.** What the second look confirms is looked at once more, by a
+  conversation that knows nothing of the first. If they disagree, the finding
+  is kept as tentative with the reason of the other.
+- **Two fixtures** of the development set answered any record and slept for any
+  delay. They were corrected, since nothing outside could tell them from false
+  claims.
+- **An answer is no longer lost.** A user who answered a question just as the
+  research was about to end had the answer dropped and the hypothesis left
+  untested. An intermittent test failure led to it.
+
+## Round three: method
+
+Two new sets of 40 claims each, half of them true, by separate authors who did
+not read the gate. The version was committed before each was run, and the
+removal of the rival experiments was agreed before the fifth set existed: if
+they held back no false claim there either, they would go. Each gate figure is
+the same in three runs. The second look was run once per version on the fourth
+set and three times per version on the fifth, by model reviewers of a middle
+tier who did not know which version they had.
+
+## Round three: results
+
+False claims accepted by the gate alone, before and after the rival
+experiments:
+
+| Set | Before | After | True claims accepted, both |
+|---|---|---|---|
+| The four spent sets | 35 of 45 | 15 of 45 | 45 of 45 |
+| **Fourth, unseen** | **19 of 20** | **19 of 20** | 19 of 20 |
+| **Fifth, unseen** | **20 of 20** | **19 of 20** | 20 of 20 |
+
+(The spent sets are the development set and the three independent ones.) They
+cost 12% and 7% more requests on the unseen sets.
+
+False claims confirmed by the second look, each number one run:
+
+| Set | Before | After | True claims, before | True claims, after |
+|---|---|---|---|---|
+| Fourth | 8 of 19 | 6 of 19 | 19 of 19 | 18 of 19 |
+| Fifth | 3, 3, 0 of 20 | 3, 1, 2 of 19 | 19, 20, 19 of 20 | 18, 19, 19 of 20 |
+
+"After" on the fifth set also had an instruction for the reviewer: read what the
+application says, follow the effect to its end, vary what the claim says
+decides. It made no difference and was **removed**.
+
+Had two looks been needed to agree, worked out from the same verdicts:
+
+| Set | False claims, one look | Two that agree | True claims, two that agree |
+|---|---|---|---|
+| Fourth | 8 and 6 of 19 | 5 of 19 | 18 of 19 |
+| Fifth, before | 3, 3, 0 of 20 | 1, 0, 0 | 19, 19, 19 of 20 |
+| Fifth, after | 3, 1, 2 of 19 | 1, 0, 0 | 18, 18, 19 of 20 |
+
+### Reading them
+
+- **Listing dull explanations does not generalise.** The rules removed 20 of 35
+  false claims they were written against and 1 of 39 they were not. That one
+  was refuted by every reviewer without them. They stay only because the rule
+  agreed beforehand was to remove them if they caught nothing.
+- **The second look varies more by set and by run than by version.** Its share
+  of false claims confirmed ran from 0 to 0.42.
+- **Its mistakes are mostly not the same twice.** That is why two looks help.
+  Where the claims mislead every reader alike, as on the fourth set, they help
+  little.
+
+### Which false claims get through
+
+- **A step on the way taken for the end.** A discount still shown that the
+  order does not grant, a used link whose form opens and whose change is
+  refused, a number taken for a code.
+- **Intended or public, and said so elsewhere.** A sample file, a legal notice,
+  articles opened for search engines, a paper on the notice board.
+- **The right effect with the wrong cause.** A slow answer for a whole domain
+  taken for a known account, a fixed answer for some ports taken for a scan, a
+  page that was broken anyway.
+
+The true claim most often lost needed a pattern worked out over several values:
+five of six reviewers on the fifth set missed how gift cards are numbered.
+
 ## Evidence and reasoning quality
 
 | Question | Measured | Answer |
 |---|---|---|
-| Does an accepted proof repeat? | Yes, three independent sets | Yes, with the order's known gap |
-| Does an accepted proof mean what it says? | Yes, one set, one run per arm | Mostly, after the second look |
+| Does an accepted proof repeat? | Yes, five independent sets | Yes, with the order's known gap |
+| Does an accepted proof mean what it says? | Yes, three sets, up to six runs | Not reliably after one look: 0 to 42% of hard false claims pass. Two looks that agree are better |
 | Does "tentative" separate false from true? | Yes | Weakly: 4 of 12 false and 1 of 12 true on the third set |
 | Is the model told what is known? | Development set only | Yes |
 | Do better briefs lead to more true findings? | **No** | Unknown |
@@ -202,8 +298,9 @@ The second look on the same 24 claims:
 
 - No whole research run with a model was measured, so nothing here says how
   many vulnerabilities a scan finds.
-- With 12 claims of each kind and one run per arm, a difference of one or two
-  claims means nothing. The second look's 2 of 12 could well be 0 or 5.
+- With 12 to 20 claims of each kind, a difference of one or two claims means
+  nothing. The benefit of two looks was worked out from verdicts already given
+  and not measured in a run of its own.
 - One kind of reviewer took part, each with several claims in one conversation;
   a scan uses a conversation per claim. The reviewers were asked to use the
   harness's functions, and it cannot rule out that one reached an application
@@ -228,18 +325,18 @@ The second look on the same 24 claims:
   tested again.
 - Autopilot lists tentative findings under Limitations, so a true finding with
   an unsettled caveat is not among the proven ones.
-- All three independent sets are spent.
+- All five independent sets are spent.
+- Two looks cost up to twice the tokens for a claim the first confirms.
 
 ## Roadmap
 
 1. Record whole research runs against applications with known weaknesses, before
    and after the new briefs. This is the largest open question.
-2. Repeat the second look several times and with other models, one conversation
-   per claim, to learn how much the numbers move.
-3. Write a fresh independent set. Then try asking the second look for a request
-   whose answer would differ under the competing explanation, instead of for
-   more requests.
-4. On that set, try the open ideas for the gate: a random unknown address
-   beside proofs that read a page, a note when an answer came after a redirect,
-   a fifth request where several servers answer. The second look catches most of
-   these today, so they come after 1 to 3.
+2. Measure two looks that agree on a fresh set, with one conversation per claim,
+   and with two different models, whose mistakes should be shared less often.
+3. Decide the rival experiments on that set as well. If they catch nothing that
+   the second look would not, they should go.
+4. Give a proof an optional last step that shows the effect: the order charged,
+   the page another visitor gets. Claims that stop on the way were the most
+   common mistake.
+5. Test hypotheses in parallel, inside the shared request budget.

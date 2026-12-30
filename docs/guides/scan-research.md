@@ -172,6 +172,9 @@ Beyond sending requests and reading answers, the research model has:
    are shown too — the values it captures into named variables, used as
    `{{name}}` in the next step — so the chaining logic is visible and the
    proof is reproducible from the finding alone.
+   What the second look confirms is looked at once more, by a conversation
+   that knows nothing of the first. If the two disagree, the finding is kept
+   as tentative and says why the other did not agree.
 4. **Record.** Only what passes all of that becomes a
    [finding](./findings.md), with status New and its four
    requests attached. When a check already found the same weakness in the
@@ -247,9 +250,10 @@ It holds but **leaves something open** when:
   `401` and `403`.
 
 The model is told what is open and may hand in a better proof once; if it
-has none, the one that held goes on. A finding with something left open is
-tentative, and an [Autopilot](./autopilot.md) report lists it under
-Limitations and not among the proven ones.
+has none, the one that held goes on. A finding with something left open, or
+one that two independent looks disagree about, is tentative, and an
+[Autopilot](./autopilot.md) report lists it under Limitations and not among
+the proven ones.
 
 What an answer *means* is beyond these rules: whose record it is, or whether
 it was shared on purpose. That is left to the second look and to you. How

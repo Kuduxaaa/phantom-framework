@@ -120,7 +120,7 @@ def test_autopilot_proves_a_finding_and_writes_a_report(client: TestClient, lab:
     set_grants(client, provider['id'], preset='full_access')
     mind = Mind({
         'look':  [idea()],
-        'check': [call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')],
+        'check': [call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')] * 2,
     })
     client.app.state.container.providers.state.adapter_factory = lambda _kind, _config: mind
 
