@@ -7,7 +7,7 @@ machine and the model is scripted; everything between them is real.
 import asyncio
 import time
 
-from typing import Any, List
+from typing import Any, Callable, List
 
 import pytest
 
@@ -119,17 +119,17 @@ def test_a_command_that_asks_nothing_explains_itself(client: TestClient, workspa
 
 
 @pytest.mark.parametrize(('envelope', 'reason'), [
-    (mention(channel='C2'), 'place_not_allowed'),
-    (mention(user_team='T9'), 'other_organisation'),
-    (mention(team='T9'), 'other_organisation'),
-    (asked_by('T9'), 'other_organisation'),
-    (shared(mention()), 'other_organisation'),
-    (command(channel='C2'), 'place_not_allowed'),
+    (lambda: mention(channel='C2'), 'place_not_allowed'),
+    (lambda: mention(user_team='T9'), 'other_organisation'),
+    (lambda: mention(team='T9'), 'other_organisation'),
+    (lambda: asked_by('T9'), 'other_organisation'),
+    (lambda: shared(mention()), 'other_organisation'),
+    (lambda: command(channel='C2'), 'place_not_allowed'),
 ])
-def test_other_channels_and_organisations_get_nothing(client: TestClient, workspace: dict, services: FakeServices, envelope: dict, reason: str) -> None:
+def test_other_channels_and_organisations_get_nothing(client: TestClient, workspace: dict, services: FakeServices, envelope: Callable[[], dict], reason: str) -> None:
     model = install(client, [])
     connect(client, 'slack')
-    services.push(envelope)
+    services.push(envelope())
     row = settled(client, 'slack')[0]
     client.portal.call(asyncio.sleep, 0.2)
 
