@@ -19,7 +19,7 @@ import json
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from app.core.access.content import Answer, read_content
 from app.core.access.judge import judge
@@ -162,6 +162,59 @@ def access_probe(
         }, indent=2), encoding='utf-8')
 
         return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+
+    return execute
+
+
+DetectorHit = Tuple[str, Dict]
+"""A confirmed detection: ``(severity, evidence)`` — the severity the finding
+carries and the evidence dict written to the workspace."""
+
+Decide = Callable[[Objective, Dict[str, str]], Optional[DetectorHit]]
+"""The caller's decision for one objective: run a scanner's real verdict over
+the objective's captured inputs and return a `DetectorHit` on a confirmed hit,
+or None on a clean result."""
+
+
+def detector_probe(decide: Decide, *, evidence_dir: Path) -> Executor:
+    """
+    The general seam that binds any of Phantom's pure scanner verdicts to the
+    dispatcher.
+
+    `header_scan`, `access_probe` and `sqli_error_probe` each wrap one real
+    detector; this is the one contract for the rest of the family — XSS
+    reflection, SSTI, path traversal, command / NoSQL / XPath injection, open
+    redirect, XXE — so the whole attack surface reaches the autonomous loop
+    without a new dispatcher binding per bug class. The caller supplies
+    `decide`, which runs the real scanner verdict (`app.core.scanners.*`) over
+    the objective's captured inputs and returns the severity and evidence on a
+    confirmed hit, or None on a clean result. A hit completes the objective as
+    a finding with its evidence written to the workspace; a None is a clean
+    no-finding — so the dispatcher never stalls and never decides a bug class
+    itself; the real detector does.
+
+    Args:
+        decide: The per-objective verdict, closing over the captured inputs and
+            the scanner function to run.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        hit = decide(objective, inputs)
+
+        if hit is None:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        severity, evidence = hit
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps(evidence, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
 
     return execute
 
