@@ -300,6 +300,192 @@
       "kinds": [
         "Bearer"
       ]
+    },
+    {
+      "name": "header inside a sentence",
+      "input": "see Authorization: Bearer abcdefghijklmnop1234567890 now",
+      "output": "see Authorization: Bearer •••••••• (Bearer, 26 chars) now",
+      "kinds": [
+        "Bearer"
+      ]
+    },
+    {
+      "name": "api key header inside a sentence",
+      "input": "with X-Api-Key: 9f8e7d6c5b4a39281706 set",
+      "output": "with X-Api-Key: •••••••• (header, 20 chars) set",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "header in a curl command",
+      "input": "curl -H 'X-Auth-Token: 9f8e7d6c5b4a' -H 'Accept: */*' https://a.test/",
+      "output": "curl -H 'X-Auth-Token: •••••••• (header, 12 chars)' -H 'Accept: */*' https://a.test/",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "cookie header inside a sentence",
+      "input": "sent Cookie: sid=s3cr3t; theme=dark, then it failed",
+      "output": "sent Cookie: sid=•••••••• (cookie, 6 chars); theme=•••••••• (cookie, 4 chars), then it failed",
+      "kinds": [
+        "cookie",
+        "cookie"
+      ]
+    },
+    {
+      "name": "set-cookie inside a sentence keeps attributes",
+      "input": "got Set-Cookie: session=abcdef123456; Path=/; HttpOnly back",
+      "output": "got Set-Cookie: session=•••••••• (cookie, 12 chars); Path=/; HttpOnly back",
+      "kinds": [
+        "cookie"
+      ]
+    },
+    {
+      "name": "digest header inside a sentence",
+      "input": "uses Authorization: Digest username=\"u\", response=\"abc\" here",
+      "output": "uses Authorization: Digest •••••••• (Digest, 28 chars) here",
+      "kinds": [
+        "Digest"
+      ]
+    },
+    {
+      "name": "own authorization scheme inside a sentence",
+      "input": "uses Authorization: ApiKey abc123def here",
+      "output": "uses Authorization: ApiKey •••••••• (header, 9 chars) here",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "markdown header",
+      "input": "- **X-Api-Key:** `9f8e7d6c5b4a`.",
+      "output": "- **X-Api-Key:** `•••••••• (header, 12 chars)`.",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "several headers on one line",
+      "input": "a X-Api-Key: 9f8e7d6c, Authorization: Basic dXNlcjpwYXNz.",
+      "output": "a X-Api-Key: •••••••• (header, 8 chars), Authorization: Basic •••••••• (Basic, 12 chars).",
+      "kinds": [
+        "header",
+        "Basic"
+      ]
+    },
+    {
+      "name": "indented password",
+      "input": "login:\n  password: hunter2\n  user: alice",
+      "output": "login:\n  password: •••••••• (header, 7 chars)\n  user: alice",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "bare bearer credential",
+      "input": "send Bearer abcdefghijklmnop1234567890 with it",
+      "output": "send Bearer •••••••• (Bearer, 26 chars) with it",
+      "kinds": [
+        "Bearer"
+      ]
+    },
+    {
+      "name": "masked text stays masked",
+      "input": "see Authorization: Bearer •••••••• (Bearer, 26 chars) and Cookie: theme=•••••••• (cookie, 6 chars)",
+      "output": "see Authorization: Bearer •••••••• (Bearer, 26 chars) and Cookie: theme=•••••••• (cookie, 6 chars)",
+      "kinds": []
+    },
+    {
+      "name": "prose about a scheme",
+      "input": "Bearer authentication is missing",
+      "output": "Bearer authentication is missing",
+      "kinds": []
+    },
+    {
+      "name": "prose about a header",
+      "input": "The Authorization: Bearer authentication is missing, and the X-Api-Key: header is optional",
+      "output": "The Authorization: Bearer authentication is missing, and the X-Api-Key: header is optional",
+      "kinds": []
+    },
+    {
+      "name": "prose about basic authentication",
+      "input": "It uses Basic authentication over HTTP/1.1",
+      "output": "It uses Basic authentication over HTTP/1.1",
+      "kinds": []
+    },
+    {
+      "name": "challenge parameters",
+      "input": "replied Bearer resource_metadata=\"https://a.test/meta\"",
+      "output": "replied Bearer resource_metadata=\"https://a.test/meta\"",
+      "kinds": []
+    },
+    {
+      "name": "host and port",
+      "input": "connect to auth:8080, then http://token:9000/x",
+      "output": "connect to auth:8080, then http://token:9000/x",
+      "kinds": []
+    },
+    {
+      "name": "ordinary names",
+      "input": "see Author: Jane2024 and auth-bypass: CVE-2026-1234",
+      "output": "see Author: Jane2024 and auth-bypass: CVE-2026-1234",
+      "kinds": []
+    },
+    {
+      "name": "length counts characters not code units",
+      "input": "the X-Api-Key: 12😀 is short",
+      "output": "the X-Api-Key: 12😀 is short",
+      "kinds": []
+    },
+    {
+      "name": "source code",
+      "input": "const a = { token: getToken(), password: string }",
+      "output": "const a = { token: getToken(), password: string }",
+      "kinds": []
+    },
+    {
+      "name": "dates and times",
+      "input": "the session: 2026-12-30 was slow, session: 2026-12-30T10:15:00Z too, and token: 10:15:30",
+      "output": "the session: 2026-12-30 was slow, session: 2026-12-30T10:15:00Z too, and token: 10:15:30",
+      "kinds": []
+    },
+    {
+      "name": "numbers with a unit",
+      "input": "a token: 128-bit random, Password: 12-character minimum",
+      "output": "a token: 128-bit random, Password: 12-character minimum",
+      "kinds": []
+    },
+    {
+      "name": "names of standards",
+      "input": "the auth: OAuth2 is used, Authorization: use OAuth2 here, the secret: AES-256 is used, token: HS256, signature: SHA-256",
+      "output": "the auth: OAuth2 is used, Authorization: use OAuth2 here, the secret: AES-256 is used, token: HS256, signature: SHA-256",
+      "kinds": []
+    },
+    {
+      "name": "signature id",
+      "input": "The signature: sqli-error-2 matched",
+      "output": "The signature: sqli-error-2 matched",
+      "kinds": []
+    },
+    {
+      "name": "passphrase ending in a number",
+      "input": "the password: correct-horse-2 works",
+      "output": "the password: •••••••• (header, 15 chars) works",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "values close to ordinary words",
+      "input": "a password: 128-bitter7 b token: OAuth2x9 c secret: 2026-12-30-x",
+      "output": "a password: •••••••• (header, 11 chars) b token: •••••••• (header, 8 chars) c secret: •••••••• (header, 12 chars)",
+      "kinds": [
+        "header",
+        "header",
+        "header"
+      ]
     }
   ],
   "value": [

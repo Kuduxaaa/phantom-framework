@@ -10,6 +10,7 @@ identical so both sides are held to the same expectations.
 import base64
 import copy
 import json
+import time
 
 from pathlib import Path
 from typing import Any, Dict
@@ -36,6 +37,7 @@ from app.core.redaction import (
     redact_scan,
     redact_text,
 )
+from app.core.redaction.inline import inline_spans
 
 
 FIXTURES = Path(__file__).parent / 'fixtures'
@@ -55,6 +57,30 @@ def test_shared_text_vectors(case: Dict[str, Any]) -> None:
 
     assert redact_text(case['input']) == case['output']
     assert [span.kind for span in find_secrets(case['input'])] == case['kinds']
+
+
+@pytest.mark.parametrize('piece', [
+    'token:/',
+    'token:1',
+    'cookie:a=',
+    'cookie:',
+    'Cookie: a=b; ',
+    'Authorization: ',
+    'Bearer ',
+    'Authorization: Digest a=",',
+    'x-',
+    'token:' + ' ' * 50,
+])
+def test_headers_inside_a_line_are_found_in_linear_time(piece: str) -> None:
+    """
+    A long hostile line takes time in proportion to its length.
+    """
+
+    started = time.perf_counter()
+
+    inline_spans(piece * (200_000 // len(piece)))
+
+    assert time.perf_counter() - started < 3
 
 
 def test_shared_value_and_name_vectors() -> None:

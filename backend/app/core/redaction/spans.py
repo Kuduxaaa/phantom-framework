@@ -3,7 +3,8 @@ Locate credentials in text.
 
 `find_secrets` reports the spans the interface's `findSecrets` reports for
 the same text: header values (keeping the auth scheme), cookie values
-(keeping cookie names), sensitive query and form parameters, sensitive
+(keeping cookie names), both also where a header is quoted inside a line
+(`app.core.redaction.inline`), sensitive query and form parameters, sensitive
 JSON string fields and well-known token formats. Overlapping spans are
 merged and keep the kind of the first one.
 """
@@ -14,6 +15,7 @@ from dataclasses import dataclass
 from typing import List
 from urllib.parse import unquote
 
+from app.core.redaction.inline import inline_spans
 from app.core.redaction.patterns import (
     FORM_FIELD,
     FORMATS,
@@ -267,6 +269,10 @@ def find_secrets(text: str) -> List[SecretSpan]:
     spans: List[SecretSpan] = []
 
     header_spans(text, spans)
+
+    for start, end, kind in inline_spans(text):
+        push(spans, start, end, kind)
+
     parameter_spans(text, spans)
     multipart_spans(text, spans)
     format_spans(text, spans)
