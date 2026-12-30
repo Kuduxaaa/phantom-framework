@@ -759,6 +759,169 @@ def redirect_probe(
     return execute
 
 
+AnswersVerdict = Callable[[Dict, Dict, str], Optional[Tuple[str, str]]]
+"""A differential injection verdict read across a set of probe answers: given
+the baseline response, a map of each probe's response by label, and the
+parameter's own value, the ``(technique, detail)`` it confirmed — ``'error'``
+with the engine, or ``'boolean'`` with the reading — or None. Phantom's `sqli`,
+`nosqli` and `xpathi` scanners each expose one as ``verdict``."""
+
+
+def answers_verdict_probe(
+    verdict:      AnswersVerdict,
+    captures:     Dict[str, Dict],
+    *,
+    family:       str,
+    severity:     str,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    The general binding for Phantom's answers-map injection verdicts.
+
+    The deepest injection confirmation reads a *set* of probe answers at once:
+    a value that breaks the syntax, one that keeps it balanced, and a
+    true/false pair, compared against the baseline — so the oracle can confirm
+    either by a backend error or, when the backend swallows errors, by the page
+    turning on an always-true versus always-false condition (blind / boolean).
+    SQL, NoSQL and XPath injection each have such an oracle
+    (`app.core.scanners.{sqli,nosqli,xpathi}.verdict`), all with one shape —
+    ``(baseline, answers, value) -> (technique, detail) or None`` — so one
+    binding serves the family: the concrete `sqli_probe`, `nosqli_probe` and
+    `xpathi_probe` are thin closures over this.
+
+    For each objective it reads the baseline, the labelled answers and the
+    parameter's own value captured inside scope and asks the injected oracle to
+    judge them. On a verdict the objective is a finding at the given severity,
+    with the technique and its detail written to the workspace; a None is a
+    clean no-finding; and an objective with no capture raises `MissingInput`,
+    so the dispatcher blocks it as untested rather than recording a clean
+    result for a comparison this executor never ran.
+
+    Args:
+        verdict: The real answers-map oracle to run — one of the scanners'
+            ``verdict`` functions.
+        captures: Each objective id mapped to ``{'url', 'baseline', 'answers',
+            'value'}`` — the baseline response, each probe's response by label
+            (``break``/``true``/``false``/…, per the scanner), and the
+            parameter's own value to strip from bodies.
+        family: The injection class this oracle confirms (``'sql'``,
+            ``'nosql'``, ``'xpath'``), recorded in the evidence.
+        severity: The severity a confirmation carries; reaching the query is
+            ``'high'``.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        capture = captures.get(objective.id)
+
+        if capture is None:
+            raise MissingInput(f'no capture for objective {objective.id!r}')
+
+        confirmed = verdict(capture.get('baseline', {}), capture.get('answers', {}), capture.get('value', ''))
+
+        if not confirmed:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        technique, detail = confirmed
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'url':       capture.get('url', objective.id),
+            'technique': technique,
+            'detail':    detail,
+            'family':    family,
+            'oracle':    'answers-diff',
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+
+    return execute
+
+
+def sqli_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms SQL injection by its full answers-map oracle.
+
+    Confirms either by a database error (a quote-closing probe) or, blind, by
+    the page turning on an always-true versus always-false condition. A
+    concrete binding of `answers_verdict_probe` over Phantom's real SQLi oracle
+    (`app.core.scanners.sqli.verdict`) at ``high`` — the broader sibling of
+    `sqli_error_probe`, which reads only a single error response. See
+    `answers_verdict_probe` for the full contract.
+
+    Args:
+        captures: Each objective id mapped to ``{'url', 'baseline', 'answers',
+            'value'}`` captured inside scope.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return answers_verdict_probe(sqli.verdict, captures, family='sql', severity='high', evidence_dir=evidence_dir)
+
+
+def nosqli_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms NoSQL injection by its full answers-map oracle.
+
+    Confirms either by a datastore error or, blind, by an always-match
+    operator answering as the field's own value while a match-nothing operator
+    differs. A concrete binding of `answers_verdict_probe` over Phantom's real
+    NoSQL oracle (`app.core.scanners.nosqli.verdict`) at ``high`` — the broader
+    sibling of `nosqli_error_probe`. See `answers_verdict_probe` for the full
+    contract.
+
+    Args:
+        captures: Each objective id mapped to ``{'url', 'baseline', 'answers',
+            'value'}`` captured inside scope.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return answers_verdict_probe(nosqli.verdict, captures, family='nosql', severity='high', evidence_dir=evidence_dir)
+
+
+def xpathi_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms XPath injection by its full answers-map oracle.
+
+    Confirms either by an XPath-processor error or, blind, by the page turning
+    on an always-true versus always-false XPath condition. A concrete binding
+    of `answers_verdict_probe` over Phantom's real XPath oracle
+    (`app.core.scanners.xpathi.verdict`) at ``high`` — the broader sibling of
+    `xpathi_error_probe`. See `answers_verdict_probe` for the full contract.
+
+    Args:
+        captures: Each objective id mapped to ``{'url', 'baseline', 'answers',
+            'value'}`` captured inside scope.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return answers_verdict_probe(xpathi.verdict, captures, family='xpath', severity='high', evidence_dir=evidence_dir)
+
+
 @dataclass(frozen=True)
 class AgentBrief:
     """

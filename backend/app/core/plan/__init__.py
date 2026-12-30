@@ -32,7 +32,7 @@ from app.core.plan.progress import Blocker, Progress, assess
 from app.core.plan.budget import Capacity, capacity
 from app.core.plan.dispatcher import AsyncExecutor, DriveResult, Executor, StepResult, drive, drive_async, threaded
 from app.core.plan.bridge import StaticSink, objectives_from_sinks, phase_for, sink_fact_id, sinks_from_findings
-from app.core.plan.executors import AgentBrief, AgentRun, BaselineVerdict, Decide, DetectorHit, ErrorEngine, MissingInput, NoProgress, access_probe, agent_executor, baseline_verdict_probe, cmdi_probe, detector_probe, error_oracle_probe, header_scan, nosqli_error_probe, phpi_probe, redirect_probe, sqli_error_probe, ssrf_probe, ssti_probe, traversal_probe, xpathi_error_probe, xxe_probe
+from app.core.plan.executors import AgentBrief, AgentRun, BaselineVerdict, Decide, DetectorHit, ErrorEngine, MissingInput, NoProgress, AnswersVerdict, access_probe, agent_executor, answers_verdict_probe, baseline_verdict_probe, cmdi_probe, detector_probe, error_oracle_probe, header_scan, nosqli_error_probe, nosqli_probe, phpi_probe, redirect_probe, sqli_error_probe, sqli_probe, ssrf_probe, ssti_probe, traversal_probe, xpathi_error_probe, xpathi_probe, xxe_probe
 from app.core.plan.driver import AgentTurn, AutonomousResult, Budget, Verify, operate
 
 __all__ = [
@@ -77,6 +77,11 @@ __all__ = [
     'cmdi_probe',
     'redirect_probe',
     'BaselineVerdict',
+    'answers_verdict_probe',
+    'sqli_probe',
+    'nosqli_probe',
+    'xpathi_probe',
+    'AnswersVerdict',
     'detector_probe',
     'Decide',
     'DetectorHit',

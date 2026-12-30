@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, cmdi_probe, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, phpi_probe, redirect_probe, sqli_error_probe, ssrf_probe, ssti_probe, threaded, traversal_probe, xpathi_error_probe, xxe_probe
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, cmdi_probe, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, nosqli_probe, phpi_probe, redirect_probe, sqli_error_probe, sqli_probe, ssrf_probe, ssti_probe, threaded, traversal_probe, xpathi_error_probe, xpathi_probe, xxe_probe
 from app.core.scanners import phpi, redirect, ssti
 
 
@@ -461,6 +461,82 @@ def test_redirect_probe_confirms_open_redirect_with_the_real_oracle(tmp_path: Pa
     assert verdict['canary'] == redirect.CANARY_HOST and verdict['family'] == 'open-redirect'
     assert by_id['scoped'].outcome.value == 'no-finding'
     assert not (tmp_path / 'scoped.json').exists()
+
+
+def test_sqli_probe_confirms_error_based_through_the_answers_oracle(tmp_path: Path) -> None:
+    # The full SQLi oracle via the answers map: a quote-closing probe drew a
+    # database error, a balanced one did not -> ('error', engine), high.
+    captures = {
+        'login': {'url': 'https://shop.test/login', 'value': '1',
+                  'baseline': {'status_code': 200, 'body': 'Welcome'},
+                  'answers': {
+                      'break': {'status_code': 200, 'body': "You have an error in your SQL syntax; check the manual near ''1"},
+                      'true':  {'status_code': 200, 'body': 'Welcome'},
+                  }},
+    }
+    plan = Plan([obj('login')])
+    result = drive(plan, sqli_probe(captures, evidence_dir=tmp_path), max_active=1)
+
+    assert result.progress.state == 'won'
+    o = plan.objectives[0]
+    assert o.outcome.value == 'finding' and o.severity == 'high'
+    verdict = json.loads(Path(o.evidence_path).read_text(encoding='utf-8'))
+    assert verdict['technique'] == 'error' and verdict['detail'] == 'MySQL' and verdict['family'] == 'sql' and verdict['oracle'] == 'answers-diff'
+
+
+def test_sqli_probe_confirms_blind_boolean_through_the_answers_oracle(tmp_path: Path) -> None:
+    # The blind path with no error: the page comes back as the original on an
+    # always-true condition and changes on always-false -> ('boolean', ...).
+    page = 'Welcome back. Your dashboard shows 3 open orders and 2 saved addresses.'
+    captures = {
+        'id': {'url': 'https://shop.test/account', 'value': 'apple',
+               'baseline': {'status_code': 200, 'body': page},
+               'answers': {
+                   'true':  {'status_code': 200, 'body': page},               # always-true: same as baseline
+                   'false': {'status_code': 200, 'body': 'No account found.'},  # always-false: differs
+               }},
+    }
+    plan = Plan([obj('id')])
+    result = drive(plan, sqli_probe(captures, evidence_dir=tmp_path), max_active=1)
+
+    assert result.progress.state == 'won'
+    o = plan.objectives[0]
+    assert o.outcome.value == 'finding' and o.severity == 'high'
+    assert json.loads(Path(o.evidence_path).read_text(encoding='utf-8'))['technique'] == 'boolean'
+
+
+def test_nosqli_and_xpathi_probes_confirm_through_their_answers_oracles(tmp_path: Path) -> None:
+    # Smoke the other two bindings of the same seam via their deterministic
+    # error branches.
+    no_caps = {'filter': {'url': 'https://api.test/users', 'value': 'bob',
+                          'baseline': {'status_code': 200, 'body': 'ok'},
+                          'answers': {'error': {'status_code': 200, 'body': 'MongoError: bad operator $gt'}}}}
+    xp_caps = {'find': {'url': 'https://app.test/find', 'value': 'bob',
+                        'baseline': {'status_code': 200, 'body': 'ok'},
+                        'answers': {'break': {'status_code': 200, 'body': 'SimpleXMLElement::xpath(): Invalid predicate'},
+                                    'true':  {'status_code': 200, 'body': 'ok'}}}}
+
+    r1 = drive(Plan([obj('filter')]), nosqli_probe(no_caps, evidence_dir=tmp_path), max_active=1)
+    r2 = drive(Plan([obj('find')]), xpathi_probe(xp_caps, evidence_dir=tmp_path), max_active=1)
+
+    assert r1.progress.state == 'won' and r2.progress.state == 'won'
+    assert json.loads((tmp_path / 'filter.json').read_text(encoding='utf-8'))['family'] == 'nosql'
+    assert json.loads((tmp_path / 'find.json').read_text(encoding='utf-8'))['family'] == 'xpath'
+
+
+def test_an_answers_verdict_objective_with_no_capture_is_blocked_not_clean(tmp_path: Path) -> None:
+    # The MissingInput contract holds through the answers-map binding too.
+    caps = {'seen': {'url': 'https://api.test/x', 'value': 'v',
+                     'baseline': {'status_code': 200, 'body': 'a'},
+                     'answers': {'true': {'status_code': 200, 'body': 'a'}, 'false': {'status_code': 200, 'body': 'a'}}}}
+    plan = Plan([obj('seen'), obj('unseen')])
+    result = drive(plan, sqli_probe(caps, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['seen'].outcome.value == 'no-finding'
+    assert by_id['unseen'].status.value == 'blocked'
+    assert 'no capture' in (by_id['unseen'].blocked_reason or '')
+    assert result.progress.blocked == 1
 
 
 def test_a_baseline_verdict_objective_with_no_capture_is_blocked_not_clean(tmp_path: Path) -> None:
