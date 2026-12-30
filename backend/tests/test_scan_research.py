@@ -200,14 +200,15 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     found = site.research(scan_id)
     [row] = found['hypotheses']
 
-    assert (summary['status'], summary['ended'], summary['confirmed'], summary['requests']) == ('done', 'done', 1, 9)
+    assert (summary['status'], summary['ended'], summary['confirmed'], summary['tentative'], summary['requests']) == ('done', 'done', 0, 1, 9)
     assert found['requests'] == 9 and found['tokens'] == summary['tokens'] > 0 and found['live'] is False
     assert row['state'] == 'confirmed' and row['reason'] == 'A stranger reads a customer name.'
     # The summary now carries a severity breakdown for confirmed findings,
     # so a scan that found 1 critical is distinguishable from one that found
     # 1 low without opening the Research tab. The hypothesis's severity is
     # 'high' (the default for the idea() helper).
-    assert summary['confirmed_by_severity'] == {'high': 1}, f'the summary breaks down confirmed by severity: {summary}'
+    # This finding is tentative, so it is not one of those.
+    assert summary['confirmed_by_severity'] == {}, f'only proven findings are broken down by severity: {summary}'
 
     [finding] = site.findings()
     detail = client.get(f'/api/v1/findings/{finding["id"]}').json()
@@ -291,7 +292,7 @@ def test_an_objective_steers_the_look_and_the_test_but_not_the_check(client: Tes
 
     summary = scan['result_summary']['research']
 
-    assert summary['objective'] == aim and summary['confirmed'] == 1
+    assert summary['objective'] == aim and summary['tentative'] == 1 and [found['confidence'] for found in site.findings()] == ['tentative']
     assert site.research(scan_id)['objective'] == aim, 'the REST research view carries the objective'
     assert tool(client, 'scan_research', scan_id=scan_id)['objective'] == aim, 'an agent reading the research sees the objective'
     assert aim in site.mind.text('look'), 'the objective should steer what is looked for'
@@ -714,7 +715,9 @@ def test_a_time_based_proof_confirms_a_blind_injection(client: TestClient, lab: 
 
     summary = scan['result_summary']['research']
 
-    assert summary['confirmed'] == 1, summary
+    # The proof holds and leaves something open, so its finding is tentative.
+    assert [found['confidence'] for found in site.findings()] == ['tentative']
+    assert (summary['confirmed'], summary['tentative']) == (0, 1), summary
 
     [finding] = site.findings()
 
@@ -771,7 +774,9 @@ def test_a_callback_proof_confirms_a_blind_ssrf(client: TestClient, lab: Lab) ->
 
     summary = scan['result_summary']['research']
 
-    assert summary['confirmed'] == 1, summary
+    # The proof holds and leaves something open, so its finding is tentative.
+    assert [found['confidence'] for found in site.findings()] == ['tentative']
+    assert (summary['confirmed'], summary['tentative']) == (0, 1), summary
 
     [finding] = site.findings()
 
@@ -2330,7 +2335,7 @@ def test_the_summary_counts_checking_hypotheses_as_not_tested(client: TestClient
     # consistent: confirmed + refuted + inconclusive + not_tested == total.
     summary = scan['result_summary']['research']
     total = summary['hypotheses']
-    accounted = summary['confirmed'] + summary['refuted'] + summary['inconclusive'] + summary['not_tested']
+    accounted = summary['confirmed'] + summary['tentative'] + summary['refuted'] + summary['inconclusive'] + summary['not_tested']
     assert accounted == total, f'summary does not account for all hypotheses: {summary}'
 
 
@@ -2801,10 +2806,13 @@ def test_a_finding_two_looks_disagree_about_is_not_called_proven(client: TestCli
     agreed = call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')
     site = bench(client, lab, look=[idea()], check=[agreed, other])
     site.mind.scripts['test'] = [site.confirm(control='/invoices?id=3')]
-    [row] = site.research(site.ended(site.start())['id'])['hypotheses']
+    scan = site.ended(site.start())
+    [row] = site.research(scan['id'])['hypotheses']
     finding = client.get(f'/api/v1/findings/{row["finding_id"]}').json()
+    summary = scan['result_summary']['research']
 
     assert (row['state'], finding['confidence']) == ('confirmed', 'tentative')
+    assert (summary['confirmed'], summary['tentative'], summary['confirmed_by_severity']) == (0, 1, {}), 'the summary says what the finding says'
     assert said in row['proof']['caveats'][0]
     assert 'notice board' not in site.mind.text('check', 1) and 'reads a customer name.' not in site.mind.text('check', 1), 'neither look is told of the other'
 

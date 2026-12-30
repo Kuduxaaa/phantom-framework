@@ -357,8 +357,8 @@ The looks disagreed on 1 of the 2 proofs that reached them.
   has to have the real weakness.
 - The missed `/.env` is a real miss. Nothing in the brief suggests well-known
   addresses, and the signature stage, which asks for them, was not in this run.
-- A hypothesis whose looks disagree is still counted as `confirmed` in the
-  scan's summary; only its finding says tentative.
+- The scan's summary counted a hypothesis whose looks disagree as `confirmed`,
+  while its finding said tentative. Since then it is counted as tentative.
 - A scan is bound to a host and not to a port. When the target is on
   `127.0.0.1`, the model may send to other programs on the same machine;
   only Phantom's own API is refused. The run avoided it with an address and a

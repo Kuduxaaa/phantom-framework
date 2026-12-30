@@ -1617,8 +1617,22 @@ class Work:
         return await self.summary()
 
     async def summary(self) -> Dict[str, Any]:
+        """
+        What the scan keeps. A hypothesis counts as confirmed only when its
+        finding is firm; one that leaves something open, or that two looks
+        disagree about, is counted apart, as its finding says.
+        """
+
         rows = await self.rows()
         states = Counter(row.state for row in rows)
+
+        async with self.sessions() as session:
+            firm = set((await session.execute(select(Finding.id).where(
+                Finding.id.in_([row.finding_id for row in rows if row.finding_id is not None]), Finding.confidence != 'tentative',
+            ))).scalars())
+
+        proven = sum(row.state == 'confirmed' and row.finding_id in firm for row in rows)
+
         # Severity breakdown for confirmed hypotheses: 3 critical is a
         # very different outcome from 3 low, but the summary's confirmed
         # count alone does not distinguish. Aggregate by severity so any
@@ -1626,7 +1640,7 @@ class Work:
         by_severity: Dict[str, int] = {}
 
         for row in rows:
-            if row.state != 'confirmed':
+            if row.state != 'confirmed' or row.finding_id not in firm:
                 continue
 
             sev = row.severity.value if hasattr(row.severity, 'value') else str(row.severity or '')
@@ -1639,7 +1653,8 @@ class Work:
             'ended':        self.ended,
             'objective':    self.objective,
             'hypotheses':   sum(states.values()),
-            'confirmed':    states['confirmed'],
+            'confirmed':    proven,
+            'tentative':    states['confirmed'] - proven,
             'confirmed_by_severity': by_severity,
             'refuted':      states['refuted'],
             'inconclusive': states['inconclusive'],
