@@ -847,10 +847,14 @@ def answers_verdict_probe(
     For each objective it reads the baseline, the labelled answers and the
     parameter's own value captured inside scope and asks the injected oracle to
     judge them. On a verdict the objective is a finding at the given severity,
-    with the technique and its detail written to the workspace; a None is a
-    clean no-finding; and an objective with no capture raises `MissingInput`,
-    so the dispatcher blocks it as untested rather than recording a clean
-    result for a comparison this executor never ran.
+    with the technique and its detail written to the workspace — a finding
+    confirmed by the answers that did arrive stands even if another probe
+    failed. A None is a clean no-finding only when every probe answer landed;
+    a None with any probe answer missing or failed raises `MissingInput`, since
+    the differential comparison was not fully run and must not read as clean.
+    An objective with no capture, no baseline, or no answers at all likewise
+    raises `MissingInput`, so the dispatcher blocks it as untested rather than
+    recording a clean result for a comparison this executor never ran.
 
     Args:
         verdict: The real answers-map oracle to run — one of the scanners'
@@ -880,28 +884,37 @@ def answers_verdict_probe(
         baseline = capture.get('baseline', {})
         answers  = capture.get('answers', {})
 
-        if not _responded(baseline) or not isinstance(answers, Mapping) or not any(_responded(answer) for answer in answers.values()):
+        if not _responded(baseline) or not isinstance(answers, Mapping) or not answers:
             raise MissingInput(
                 f'baseline/answers for objective {objective.id!r} are missing or failed; '
-                'a differential verdict needs the baseline and at least one answer'
+                'a differential verdict needs the baseline and its probe answers'
             )
 
         confirmed = verdict(baseline, answers, capture.get('value', ''))
 
-        if not confirmed:
-            return StepResult(outcome=Outcome.NO_FINDING)
+        if confirmed:
+            technique, detail = confirmed
+            path = evidence_dir / f'{objective.id}.json'
+            path.write_text(json.dumps({
+                'url':       capture.get('url', objective.id),
+                'technique': technique,
+                'detail':    detail,
+                'family':    family,
+                'oracle':    'answers-diff',
+            }, indent=2), encoding='utf-8')
 
-        technique, detail = confirmed
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps({
-            'url':       capture.get('url', objective.id),
-            'technique': technique,
-            'detail':    detail,
-            'family':    family,
-            'oracle':    'answers-diff',
-        }, indent=2), encoding='utf-8')
+            return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
 
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+        # No finding is clean only if every probe answer actually landed. If any
+        # answer is missing or failed, the always-true/always-false comparison
+        # was not fully run, so this objective is untested — not clean.
+        if not all(_responded(answer) for answer in answers.values()):
+            raise MissingInput(
+                f'answers for objective {objective.id!r} are incomplete; a clean differential '
+                'verdict needs every probe answer, and at least one is missing or failed'
+            )
+
+        return StepResult(outcome=Outcome.NO_FINDING)
 
     return execute
 

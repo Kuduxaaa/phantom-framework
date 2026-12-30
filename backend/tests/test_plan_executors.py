@@ -682,3 +682,42 @@ def test_an_objective_with_no_input_is_blocked_not_a_clean_no_finding(tmp_path: 
     assert result.progress.state == 'stuck'
     assert result.progress.blocked == 1
     assert any(b.objective == 'unseen' and 'no target' in b.reason for b in result.progress.blockers)
+
+
+def test_an_answers_verdict_with_a_partly_failed_probe_set_counts_findings_but_blocks_a_clean(tmp_path: Path) -> None:
+    # The half-answered gap: only part of the probe set came back. A finding
+    # confirmed by the answers that DID arrive still counts (a real SQL error on
+    # the break probe), even though another probe failed. But a *clean* reading
+    # with any probe missing is not trustworthy — the always-true/always-false
+    # comparison never fully ran — so it blocks as untested rather than passing
+    # as a proven-safe no-finding.
+    captures = {
+        # break confirmed an error; the balanced 'true' probe never landed
+        # (status 0). The error reading stands -> finding.
+        'confirmed': {'url': 'https://shop.test/login', 'value': '1',
+                      'baseline': {'status_code': 200, 'body': 'Welcome'},
+                      'answers': {
+                          'break': {'status_code': 200, 'body': "You have an error in your SQL syntax; check the manual near ''1"},
+                          'true':  {'status_code': 0, 'body': ''},
+                      }},
+        # No error anywhere and the always-false probe failed (status 0), so the
+        # oracle cannot confirm blind-boolean and returns None. Under the old
+        # any()-guard this recorded a clean no-finding though half the set was
+        # untested; now it must block.
+        'half': {'url': 'https://shop.test/search', 'value': '1',
+                 'baseline': {'status_code': 200, 'body': 'ok'},
+                 'answers': {
+                     'true':  {'status_code': 200, 'body': 'ok'},        # landed, matches baseline
+                     'false': {'status_code': 0, 'body': ''},            # never landed
+                 }},
+    }
+    plan = Plan([obj('confirmed'), obj('half')])
+    result = drive(plan, sqli_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['confirmed'].outcome.value == 'finding' and by_id['confirmed'].severity == 'high'
+    assert json.loads(Path(by_id['confirmed'].evidence_path).read_text(encoding='utf-8'))['technique'] == 'error'
+    assert by_id['half'].status.value == 'blocked'
+    assert by_id['half'].outcome is None  # not a clean no-finding
+    assert 'incomplete' in (by_id['half'].blocked_reason or '')
+    assert result.progress.blocked == 1
