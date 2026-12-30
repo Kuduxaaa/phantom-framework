@@ -15,7 +15,9 @@ has gathered that evidence inside the engagement's scope; this layer only
 turns it into a verdict with a real finding.
 """
 
+import hashlib
 import json
+import re
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -23,11 +25,14 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 from app.core.access.content import Answer, read_content
-from app.core.access.judge import judge
+from app.core.access.judge import judge, usable
 from app.core.plan.dispatcher import Executor, StepResult
 from app.core.plan.graph import Objective, Outcome
 from app.core.plan.paths import SEVERITY_ORDER
 from app.core.scanners import cmdi, headers, nosqli, phpi, redirect, sqli, ssrf, ssti, traversal, xpathi, xxe
+
+
+_PLAIN_NAME = re.compile(r'(?!(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$))[a-z0-9_-][a-z0-9._-]*')
 
 
 class MissingInput(LookupError):
@@ -62,24 +67,64 @@ def _worst(issues: List[Dict]) -> str:
     return max((issue.get('severity', 'info') for issue in issues), key=lambda name: rank.get(name, 0))
 
 
+def _evidence_path(evidence_dir: Path, objective_id: str) -> Path:
+    """
+    The file an objective's evidence is kept in, always inside evidence_dir.
+
+    An objective's id is free text: it may hold a separator, a ``..`` or a
+    character the file system refuses. A plain lower-case id names its file
+    directly; any other is cleaned and told apart by a digest of the whole, so
+    two ids never share a file, not even where case is ignored.
+    """
+
+    if _PLAIN_NAME.fullmatch(objective_id):
+        return evidence_dir / f'{objective_id}.json'
+
+    digest = hashlib.sha256(objective_id.encode('utf-8', 'surrogatepass')).hexdigest()[:12]
+    readable = re.sub(r'[^a-z0-9]+', '-', objective_id.lower()).strip('-')[:60]
+
+    return evidence_dir / f'{readable or "objective"}-{digest}.json'
+
+
+def _finding(evidence_dir: Path, objective: Objective, evidence: object, severity: str) -> StepResult:
+    """
+    A finding for an objective, with its evidence written to the workspace.
+    """
+
+    path = _evidence_path(evidence_dir, objective.id)
+    path.write_text(json.dumps(evidence, indent=2), encoding='utf-8')
+
+    return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+
+
 def _responded(response: object) -> bool:
     """
     Whether a captured response is usable for a differential comparison.
 
     A differential oracle confirms by finding in the probe response what the
     baseline did not; it is only meaningful when *both* sides are a real
-    answer. A missing or failed side — no mapping, an empty mapping, or a
-    status of 0 or None (no response reached) — makes the diff a lie: an empty
+    answer. A missing or failed side — no mapping, an empty mapping, a request
+    that was blocked, or a status_code of 0 or None (no response reached; the
+    oracles read no other key) — makes the diff a lie: an empty
     baseline carries no marker, so an always-present marker in the probe would
     read as a confirmed hit against nothing. A comparing executor treats such a
     side as an untested gap (`MissingInput`), not a clean result, rather than
     letting it become a false finding.
     """
 
-    if not isinstance(response, Mapping) or not response:
+    if not isinstance(response, Mapping) or response.get('blocked'):
         return False
 
-    return response.get('status_code', response.get('status')) not in (0, None)
+    return response.get('status_code') not in (0, None)
+
+
+def _failed(response: Mapping) -> bool:
+    """
+    Whether a capture that need not carry a status says itself that no answer
+    came: it was blocked, or its status_code is there and is 0 or None.
+    """
+
+    return bool(response.get('blocked')) or response.get('status_code', 200) in (0, None)
 
 
 def header_scan(
@@ -115,6 +160,9 @@ def header_scan(
         if target is None:
             raise MissingInput(f'no target captured for objective {objective.id!r}')
 
+        if _failed(target) or not target.get('headers'):
+            raise MissingInput(f'no response headers captured for objective {objective.id!r}')
+
         issues = headers.assess(
             target.get('url', ''),
             target.get('headers', {}),
@@ -124,10 +172,7 @@ def header_scan(
         if not issues:
             return StepResult(outcome=Outcome.NO_FINDING)
 
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps(issues, indent=2), encoding='utf-8')
-
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=_worst(issues))
+        return _finding(evidence_dir, objective, issues, _worst(issues))
 
     return execute
 
@@ -163,8 +208,8 @@ def access_probe(
     ``same`` and the owner's answer held personal data — the objective is a
     high finding, with the judge's verdict written to the workspace as its
     evidence; when the second identity got its own or was refused, it is a
-    clean no-finding. An objective with no case in the map raises
-    `MissingInput`, so the dispatcher blocks it as untested rather than
+    clean no-finding. An objective with no case in the map, or whose owner or
+    second identity got no answer to compare, raises `MissingInput`, so the dispatcher blocks it as untested rather than
     recording a clean result for a comparison this executor never ran.
 
     Args:
@@ -186,27 +231,30 @@ def access_probe(
         if case is None:
             raise MissingInput(f'no case captured for objective {objective.id!r}')
 
-        owner_answer = _answer(case['owner'])
+        owner_answer = _answer(case.get('owner') or {})
         owner        = read_content(owner_answer)
-        other_answer = _answer(case['other'])
+        other_answer = _answer(case.get('other') or {})
         other        = read_content(other_answer)
 
+        if not usable(owner_answer, owner):
+            raise MissingInput(f'the owner got no usable answer for objective {objective.id!r}, so there is nothing to compare with')
+
         verdict = judge(owner_answer, owner, other_answer, other)
+
+        if verdict.verdict == 'failed':
+            raise MissingInput(f'the second identity got no answer for objective {objective.id!r} ({verdict.reason})')
 
         exposed = verdict.verdict == 'same' and owner.personal
 
         if not exposed:
             return StepResult(outcome=Outcome.NO_FINDING)
 
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps({
+        return _finding(evidence_dir, objective, {
             'resource':   case.get('resource', objective.id),
             'verdict':    verdict.verdict,
             'reason':     verdict.reason,
             'similarity': verdict.similarity,
-        }, indent=2), encoding='utf-8')
-
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+        }, 'high')
 
     return execute
 
@@ -264,10 +312,7 @@ def detector_probe(decide: Decide, *, evidence_dir: Path) -> Executor:
             return StepResult(outcome=Outcome.NO_FINDING)
 
         severity, evidence = hit
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps(evidence, indent=2), encoding='utf-8')
-
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+        return _finding(evidence_dir, objective, evidence, severity)
 
     return execute
 
@@ -331,20 +376,20 @@ def error_oracle_probe(
         if response is None:
             raise MissingInput(f'no response captured for objective {objective.id!r}')
 
-        named = engine(response.get('body', ''))
+        if _failed(response) or response.get('body') is None:
+            raise MissingInput(f'the probe for objective {objective.id!r} got no response to read')
+
+        named = engine(response['body'])
 
         if not named:
             return StepResult(outcome=Outcome.NO_FINDING)
 
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps({
+        return _finding(evidence_dir, objective, {
             'url':    response.get('url', objective.id),
             'engine': named,
             'family': family,
             'oracle': 'error-based',
-        }, indent=2), encoding='utf-8')
-
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+        }, severity)
 
     return execute
 
@@ -503,15 +548,12 @@ def baseline_verdict_probe(
         if not evidence:
             return StepResult(outcome=Outcome.NO_FINDING)
 
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps({
+        return _finding(evidence_dir, objective, {
             'url':     capture.get('url', objective.id),
             'verdict': evidence,
             'family':  family,
             'oracle':  'baseline-diff',
-        }, indent=2), encoding='utf-8')
-
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+        }, severity)
 
     return execute
 
@@ -675,20 +717,20 @@ def xxe_probe(
                 'an entity-expansion diff needs both sides answered'
             )
 
-        marker = xxe.verdict(baseline, response, capture.get('marker', ''))
+        if not capture.get('marker'):
+            raise MissingInput(f'no marker captured for objective {objective.id!r}; there is nothing to look for')
+
+        marker = xxe.verdict(baseline, response, capture['marker'])
 
         if not marker:
             return StepResult(outcome=Outcome.NO_FINDING)
 
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps({
+        return _finding(evidence_dir, objective, {
             'url':     capture.get('url', objective.id),
             'marker':  marker,
             'family':  'xxe',
             'oracle':  'entity-expansion',
-        }, indent=2), encoding='utf-8')
-
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+        }, 'high')
 
     return execute
 
@@ -736,20 +778,20 @@ def cmdi_probe(
                 'a marker-echo oracle needs a real response to read'
             )
 
-        marker = cmdi.verdict(response, capture.get('marker', ''))
+        if not capture.get('marker'):
+            raise MissingInput(f'no marker captured for objective {objective.id!r}; there is nothing to look for')
+
+        marker = cmdi.verdict(response, capture['marker'])
 
         if not marker:
             return StepResult(outcome=Outcome.NO_FINDING)
 
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps({
+        return _finding(evidence_dir, objective, {
             'url':     capture.get('url', objective.id),
             'marker':  marker,
             'family':  'command',
             'oracle':  'marker-echo',
-        }, indent=2), encoding='utf-8')
-
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='critical')
+        }, 'critical')
 
     return execute
 
@@ -801,15 +843,12 @@ def redirect_probe(
         if not redirect.verdict(base_url, response):
             return StepResult(outcome=Outcome.NO_FINDING)
 
-        path = evidence_dir / f'{objective.id}.json'
-        path.write_text(json.dumps({
+        return _finding(evidence_dir, objective, {
             'url':     base_url,
             'canary':  redirect.CANARY_HOST,
             'family':  'open-redirect',
             'oracle':  'canary-host',
-        }, indent=2), encoding='utf-8')
-
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='medium')
+        }, 'medium')
 
     return execute
 
@@ -829,6 +868,7 @@ def answers_verdict_probe(
     family:       str,
     severity:     str,
     evidence_dir: Path,
+    engine:       Optional[ErrorEngine] = None,
 ) -> Executor:
     """
     The general binding for Phantom's answers-map injection verdicts.
@@ -850,8 +890,10 @@ def answers_verdict_probe(
     with the technique and its detail written to the workspace — a finding
     confirmed by the answers that did arrive stands even if another probe
     failed. A None is a clean no-finding only when every probe answer landed;
-    a None with any probe answer missing or failed raises `MissingInput`, since
-    the differential comparison was not fully run and must not read as clean.
+    a None with any probe answer missing or failed, or without the true/false
+    pair, raises `MissingInput`, since the differential comparison was not fully
+    run and must not read as clean. The same holds when the baseline already
+    shows a backend error: the oracles decide nothing against such a page.
     An objective with no capture, no baseline, or no answers at all likewise
     raises `MissingInput`, so the dispatcher blocks it as untested rather than
     recording a clean result for a comparison this executor never ran.
@@ -868,6 +910,8 @@ def answers_verdict_probe(
         severity: The severity a confirmation carries; reaching the query is
             ``'high'``.
         evidence_dir: The workspace directory the findings are written to.
+        engine: The scanner's ``error_engine``, to tell a baseline that shows a
+            backend error already.
 
     Returns:
         An executor for `drive` (or, wrapped, for `drive_async`).
@@ -894,25 +938,25 @@ def answers_verdict_probe(
 
         if confirmed:
             technique, detail = confirmed
-            path = evidence_dir / f'{objective.id}.json'
-            path.write_text(json.dumps({
+            return _finding(evidence_dir, objective, {
                 'url':       capture.get('url', objective.id),
                 'technique': technique,
                 'detail':    detail,
                 'family':    family,
                 'oracle':    'answers-diff',
-            }, indent=2), encoding='utf-8')
-
-            return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+            }, severity)
 
         # No finding is clean only if every probe answer actually landed. If any
         # answer is missing or failed, the always-true/always-false comparison
         # was not fully run, so this objective is untested — not clean.
-        if not all(_responded(answer) for answer in answers.values()):
+        if not {'true', 'false'} <= answers.keys() or not all(_responded(answer) for answer in answers.values()):
             raise MissingInput(
                 f'answers for objective {objective.id!r} are incomplete; a clean differential '
                 'verdict needs every probe answer, and at least one is missing or failed'
             )
+
+        if engine is not None and engine(str(baseline.get('body') or '')):
+            raise MissingInput(f'the baseline for objective {objective.id!r} already shows a backend error, so nothing can be told from it')
 
         return StepResult(outcome=Outcome.NO_FINDING)
 
@@ -943,7 +987,7 @@ def sqli_probe(
         An executor for `drive` (or, wrapped, for `drive_async`).
     """
 
-    return answers_verdict_probe(sqli.verdict, captures, family='sql', severity='high', evidence_dir=evidence_dir)
+    return answers_verdict_probe(sqli.verdict, captures, family='sql', severity='high', evidence_dir=evidence_dir, engine=sqli.error_engine)
 
 
 def nosqli_probe(
@@ -970,7 +1014,7 @@ def nosqli_probe(
         An executor for `drive` (or, wrapped, for `drive_async`).
     """
 
-    return answers_verdict_probe(nosqli.verdict, captures, family='nosql', severity='high', evidence_dir=evidence_dir)
+    return answers_verdict_probe(nosqli.verdict, captures, family='nosql', severity='high', evidence_dir=evidence_dir, engine=nosqli.error_engine)
 
 
 def xpathi_probe(
@@ -996,7 +1040,7 @@ def xpathi_probe(
         An executor for `drive` (or, wrapped, for `drive_async`).
     """
 
-    return answers_verdict_probe(xpathi.verdict, captures, family='xpath', severity='high', evidence_dir=evidence_dir)
+    return answers_verdict_probe(xpathi.verdict, captures, family='xpath', severity='high', evidence_dir=evidence_dir, engine=xpathi.error_engine)
 
 
 @dataclass(frozen=True)

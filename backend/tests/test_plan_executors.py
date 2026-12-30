@@ -721,3 +721,47 @@ def test_an_answers_verdict_with_a_partly_failed_probe_set_counts_findings_but_b
     assert by_id['half'].outcome is None  # not a clean no-finding
     assert 'incomplete' in (by_id['half'].blocked_reason or '')
     assert result.progress.blocked == 1
+
+
+OK = {'status_code': 200, 'body': 'ok'}
+
+SQL_ERROR = {'status_code': 200, 'body': 'You have an error in your SQL syntax'}
+
+OWNED = {'status': 200, 'body': '{"id": 7, "email": "alice@example.com"}'}
+
+
+@pytest.mark.parametrize('probe, capture, reason', [
+    (cmdi_probe,       {'response': OK},                                                             'no marker'),
+    (cmdi_probe,       {'marker': 'm1', 'response': {'status': 200, 'body': 'm1'}},                  'missing or failed'),
+    (xxe_probe,        {'baseline': OK, 'response': OK},                                             'no marker'),
+    (sqli_error_probe, {'status_code': 0, 'body': ''},                                               'no response to read'),
+    (sqli_error_probe, {'url': 'https://shop.test/'},                                                'no response to read'),
+    (sqli_probe,       {'baseline': OK, 'answers': {'break': OK}},                                   'incomplete'),
+    (sqli_probe,       {'baseline': OK, 'answers': {'true': OK, 'false': {**OK, 'blocked': True}}},  'incomplete'),
+    (sqli_probe,       {'baseline': SQL_ERROR, 'answers': {'true': OK, 'false': OK}},                'already shows a backend error'),
+    (header_scan,      {'url': 'https://shop.test/', 'status_code': 0, 'headers': {}},               'no response headers'),
+    (access_probe,     {'owner': OWNED, 'other': {'status': 429}},                                   'rate_limited'),
+    (access_probe,     {'owner': {'status': 500, 'body': 'oops'}, 'other': OWNED},                   'nothing to compare'),
+])
+def test_what_could_not_be_checked_is_blocked_never_decided(tmp_path: Path, probe, capture: dict, reason: str) -> None:
+    plan = Plan([obj('a')])
+    drive(plan, probe({'a': capture}, evidence_dir=tmp_path))
+
+    assert plan.objectives[0].status.value == 'blocked' and plan.objectives[0].outcome is None
+    assert reason in plan.objectives[0].blocked_reason
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_evidence_stays_in_its_directory_whatever_the_objective_is_called(tmp_path: Path) -> None:
+    root = tmp_path / 'evidence'
+    ids = ['../escape', str(tmp_path / 'absolute'), 'sink:app/views.py:4', 'sink:app/views.py-4', 'Login', 'login', 'con', '..', 'შესვლა']
+    plan = Plan([obj(key) for key in ids])
+
+    drive(plan, detector_probe(lambda objective, inputs: ('high', {'id': objective.id}), evidence_dir=root), max_active=len(ids))
+
+    paths = [Path(objective.evidence_path) for objective in plan.objectives]
+
+    assert all(path.resolve().parent == root.resolve() for path in paths)
+    assert len({path.name.lower() for path in paths}) == len(ids)
+    assert [json.loads(path.read_text(encoding='utf-8'))['id'] for path in paths] == ids
+    assert [path.name for path in tmp_path.iterdir()] == ['evidence']
