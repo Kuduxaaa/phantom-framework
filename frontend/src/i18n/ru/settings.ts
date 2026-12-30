@@ -36,7 +36,12 @@ const settings: SettingsMessages = {
     ai:            'ИИ и агенты',
     aiSub:         'Модели, бриджи, доступ',
     proxy:         'Прокси и TLS',
-    proxySub:      'Листенер, CA, upstream · в разделе «Прокси»',
+    proxySub:      'Листенер, CA, upstream, запись',
+  },
+
+  proxy: {
+    title: 'Прокси и TLS',
+    lead:  'Где слушает прокси, его сертификат CA, исходящие соединения и что записывается и хранится.',
   },
 
   programs: {

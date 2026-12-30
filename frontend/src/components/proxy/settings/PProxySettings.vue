@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Proxy settings: getting a browser connected, where the proxy listens,
+ * Proxy & TLS in Settings: getting a browser connected, where the proxy listens,
  * the interception CA certificate, how upstream certificates are
  * verified, an upstream proxy for research traffic, match and replace rules that rewrite traffic, what gets
  * recorded, memory limits for captured bodies, and storage and
@@ -12,6 +12,7 @@
  * the bottom. In a Docker deployment the bind address is fixed by the
  * container and the listener card is read-only. Only the CA's public
  * certificate is exported; the private key never leaves the backend.
+ * The Settings page sets the column's width and padding to its own.
  */
 
 import { onMounted, watch } from 'vue'
@@ -101,15 +102,15 @@ watch(() => workspace.ready, () => void capture.loadStats())
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 880px;
+  max-width: var(--proxy-settings-width, 880px);
   margin: 0 auto;
-  padding: 28px 28px 120px;
+  padding: var(--proxy-settings-pad, 28px 28px 120px);
 }
 
 @media (max-width: 639.98px) {
   .p-settings__column {
     gap: 12px;
-    padding: 12px 10px 96px;
+    padding: var(--proxy-settings-pad-phone, 12px 10px 96px);
   }
 }
 </style>

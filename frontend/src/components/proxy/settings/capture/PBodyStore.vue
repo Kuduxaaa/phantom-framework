@@ -49,7 +49,7 @@ onMounted(load)
     </p>
 
     <div class="p-body-store__check">
-      <PButton size="sm" variant="ghost" :disabled="busy" @click="verify">{{ busy ? 'Verifying…' : 'Verify integrity' }}</PButton>
+      <PButton size="sm" variant="secondary" :disabled="busy" @click="verify">{{ busy ? 'Verifying…' : 'Verify integrity' }}</PButton>
       <span v-if="result" role="status" :class="{ 'is-broken': result.broken.length }">
         <template v-if="result.broken.length">{{ result.broken.length }} of {{ result.checked.toLocaleString() }} bodies no longer match their hash</template>
         <template v-else>All {{ result.checked.toLocaleString() }} bodies match their hash</template>

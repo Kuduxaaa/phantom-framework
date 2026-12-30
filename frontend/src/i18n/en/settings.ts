@@ -36,7 +36,12 @@ const settings = {
     ai:            'AI & Agents',
     aiSub:         'Models, bridges, access',
     proxy:         'Proxy & TLS',
-    proxySub:      'Listener, CA, upstream · in Proxy',
+    proxySub:      'Listener, CA, upstream, capture',
+  },
+
+  proxy: {
+    title: 'Proxy & TLS',
+    lead:  'Where the proxy listens, its CA certificate, upstream connections, and what is recorded and kept.',
   },
 
   programs: {

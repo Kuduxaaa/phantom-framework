@@ -56,7 +56,7 @@ safest place to trust the CA.
 The CA is a 2048-bit RSA certificate with the common name `PhProxy CA`,
 valid for ten years. Per-host certificates are valid for one year.
 
-**Proxy › Settings › CA certificate** shows the CA's SHA-256 fingerprint
+**Settings › Proxy & TLS › CA certificate** shows the CA's SHA-256 fingerprint
 (compare it with what your browser lists) and its validity. It warns
 when the CA should be replaced: when it was made by an older version
 without a Subject Key Identifier, which strict clients such as Python

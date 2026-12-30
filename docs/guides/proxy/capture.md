@@ -153,7 +153,7 @@ deleted workspace) are removed with the flows that held them.
 | `GET /api/v1/proxy/bodies` | `bodies` (distinct), `bytes`, `references` (flow sides pointing at a body) and `orphans` |
 | `POST /api/v1/proxy/bodies/verify` | Recompute every body's SHA-256: `checked`, `broken` (hashes whose content no longer matches) and `orphans_removed` |
 
-In the interface: Proxy settings, Storage, **Verify integrity**.
+In the interface: Settings › Proxy & TLS, Storage, **Verify integrity**.
 
 ## Agents (MCP)
 
@@ -174,7 +174,7 @@ includes `/proxy/retention`, `/flows/prune` and
 
 ## Interface
 
-Proxy → Settings has these cards for capture (`frontend/src/components/proxy/settings/capture/`,
+Settings › Proxy & TLS has these cards for capture (`frontend/src/components/proxy/settings/capture/`,
 state in `stores/capture.ts`, helpers in `utils/captureLimits.ts`):
 
 - **What gets recorded**: switches for in-scope only and the static

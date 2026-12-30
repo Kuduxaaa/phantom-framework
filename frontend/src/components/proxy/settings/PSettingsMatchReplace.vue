@@ -238,7 +238,7 @@ const preview = computed<string>(() => {
       </div>
 
       <details class="p-mr__tester">
-        <summary>Try the rules on a message</summary>
+        <summary><PIcon name="chevron-right" :size="13" />Try the rules on a message</summary>
 
         <div class="p-mr__panes">
           <label class="p-mr__pane">
@@ -339,14 +339,31 @@ const preview = computed<string>(() => {
 }
 
 .p-mr__tester summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
   cursor: pointer;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--fg-muted);
 }
 
+.p-mr__tester summary::-webkit-details-marker {
+  display: none;
+}
+
+.p-mr__tester summary svg {
+  color: var(--fg-faint);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
 .p-mr__tester[open] summary {
   margin-bottom: 10px;
+}
+
+.p-mr__tester[open] summary svg {
+  transform: rotate(90deg);
 }
 
 .p-mr__panes {

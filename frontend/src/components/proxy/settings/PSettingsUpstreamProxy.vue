@@ -161,6 +161,25 @@ async function test(): Promise<void> {
   color: var(--fg);
 }
 
+.p-upstream :deep(.p-input) {
+  height: 38px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--bg-sunken);
+  font-size: 12.5px;
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.p-upstream :deep(.p-input:focus) {
+  box-shadow:
+    inset 0 0 0 1px var(--focus),
+    0 0 0 3px var(--fill-2);
+}
+
+.p-upstream :deep(.p-form-field__hint) {
+  font-size: 12px;
+}
+
 .p-upstream__row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

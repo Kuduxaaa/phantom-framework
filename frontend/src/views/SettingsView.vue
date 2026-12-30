@@ -8,8 +8,9 @@
  * (the state of every component of the running workstation), Plugins
  * (install, consent, disable, pin, uninstall), Webhooks (signed event
  * deliveries with their log) and AI & Agents (every model provider and external agent, their access
- * and activity, in one module with its own tabs). Proxy listener and
- * TLS settings stay in the Proxy module; the sidebar links there.
+ * and activity, in one module with its own tabs) and Proxy & TLS (the
+ * listener, the CA, upstream, capture and retention; `/proxy?tool=settings`
+ * of the earlier address lands here).
  *
  * Addresses of the earlier Connections pages are rewritten to the tab
  * that now holds them (`utils/settingsSections.ts`).
@@ -30,6 +31,7 @@ import PSettingsPlugins from '@/components/settings/PSettingsPlugins.vue'
 import PPluginPublishers from '@/components/settings/PPluginPublishers.vue'
 import PPluginCatalogs from '@/components/settings/PPluginCatalogs.vue'
 import PSettingsWebhooks from '@/components/settings/webhooks/PSettingsWebhooks.vue'
+import PProxySettings from '@/components/proxy/settings/PProxySettings.vue'
 import PSettingsPrivacy from '@/components/settings/PSettingsPrivacy.vue'
 import PAiModule from '@/components/settings/ai/PAiModule.vue'
 import { t } from '@/i18n'
@@ -188,6 +190,17 @@ watch(() => route.query, (query) => {
       </div>
     </div>
 
+    <div v-else-if="place.section === 'proxy'" class="p-page p-settings-page">
+      <header class="p-page__head">
+        <div class="p-settings-head">
+          <h1>{{ t('settings.proxy.title') }}</h1>
+          <p>{{ t('settings.proxy.lead') }}</p>
+        </div>
+      </header>
+
+      <PProxySettings />
+    </div>
+
     <PAiModule v-else :tab="place.tab" :add="place.add" @tab="(tab) => go('ai', tab)" @opened="opened" />
   </PMainPanel>
 </template>
@@ -195,6 +208,9 @@ watch(() => route.query, (query) => {
 <style scoped>
 .p-settings-page {
   --page-width: var(--page-text);
+  --proxy-settings-width: calc(var(--page-text) + 80px);
+  --proxy-settings-pad: 24px 40px 120px;
+  --proxy-settings-pad-phone: 16px 6px 96px;
 }
 
 .p-settings-head h1 {
