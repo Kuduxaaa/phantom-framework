@@ -128,8 +128,7 @@ def test_the_gate_keeps_its_numbers() -> None:
 
     assert [item.name for item in card.decisions if item.real and not item.accepted] == []
     assert {item.name for item in card.decisions if not item.real and item.firm} == {
-        'query-language', 'digits-kept', 'article-named-hosts', 'server-without-database', 'only-for-the-sender', 'shared-on-purpose', 'own-dashboard', 'front-page-for-all',
-        'sum-in-the-search', 'sixth-of-five', 'inside-the-text-area', 'only-a-quote', 'not-an-address', 'taken-for-a-guest', 'kept-for-yourself', 'long-text-long-wait',
+        'query-language', 'only-for-the-sender', 'shared-on-purpose', 'sixth-of-five', 'only-a-quote',
     }
 
 

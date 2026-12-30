@@ -15,11 +15,13 @@ import json
 import re
 
 from dataclasses import dataclass, field
+from html import escape
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from urllib.parse import parse_qsl, unquote, unquote_plus, urlencode, urljoin, urlsplit
 
 from app.core.research.functions import Request
 from app.core.research.proof import MAX_REGEX_BODY, Expect, answer_of, holds, passed_checks, passes
+from app.core.research.rivals import Tried, slots
 
 
 TURNED_AWAY = frozenset({429, 502, 503, 504})
@@ -42,6 +44,12 @@ TIMED = re.compile(r'\bduration\b')
 MARKUP = re.compile(r'[<"]')
 
 RENDERED = ('html', 'xml', 'svg')
+
+TAG = re.compile(r'<[a-zA-Z!/]')
+
+TEXT_ONLY = re.compile(r'(?is)<(textarea|title|noscript|xmp|template)\b[^>]*>(?:(?!</\1).)*$')
+
+MASKED = re.compile(r'\W{0,12}(?:value\W{1,8})?[*\u2022\u25cf\u00b7]{3}')
 
 WORDS = re.compile(r'\d+(?:\.\d+)?|[^\W\d]+')
 
@@ -82,12 +90,14 @@ class Proving:
     Attributes:
         problem: Why it does not hold, for the model; None when it does.
         caveats: What it leaves open although it holds.
+        tried: Other explanations Phantom put to a test.
     """
 
     repeats:  Tuple[Exchange, ...]
     controls: Tuple[Exchange, ...]
     problem:  Optional[str] = None
     caveats:  Tuple[str, ...] = ()
+    tried:    Tuple[Tried, ...] = ()
 
     @property
     def exchanges(self) -> Tuple[Exchange, ...]:
@@ -249,6 +259,103 @@ def idle_header(check: Expect, exchange: Exchange) -> Optional[str]:
     return None
 
 
+def inert_markup(check: Expect, exchange: Exchange, carried: str) -> Optional[str]:
+    """
+    Why markup that came back is only text where it stands, if it is.
+    """
+
+    if check.negative or check.type not in ('word', 'regex') or check.part == 'header':
+        return None
+
+    body = answer_of(exchange.flow)['body']
+    found = [text for text in found_text(check, body) if TAG.search(text) and text in carried]
+
+    if not found:
+        return None
+
+    kind = header_of(exchange, 'content-type').lower()
+
+    if kind and not any(name in kind for name in RENDERED):
+        return f'The markup came back in an answer of type {kind.split(";")[0]}, which a browser does not render'
+
+    if header_of(exchange, 'content-disposition').lower().startswith('attachment'):
+        return 'The markup came back in a file that is downloaded and not shown'
+
+    for text in found:
+        for match in re.finditer(re.escape(text), body):
+            before = body[:match.start()]
+            tag = before[before.rfind('<'):]
+
+            if not (TEXT_ONLY.search(before) or before.rfind('<!--') > before.rfind('-->') or ('>' not in tag and tag.count('"') % 2 and '"' not in text)):
+                return None
+
+    return 'Everywhere the markup came back it stands where markup is only text: in a text field, a title, a comment or an attribute. Show that it gets out of there'
+
+
+def copied(check: Expect, exchange: Exchange) -> bool:
+    """
+    Whether text a check found only stands inside a longer copy of what
+    was sent, so that the payload was repeated and not run.
+    """
+
+    body = answer_of(exchange.flow)['body']
+    found = found_text(check, body)
+
+    for slot in slots(exchange.request):
+        rest = body
+
+        for copy in {slot.value, escape(slot.value), escape(slot.value, quote=False), json.dumps(slot.value)[1:-1], json.dumps(slot.value, ensure_ascii=False)[1:-1]}:
+            rest = rest.replace(copy, '')
+
+        if found and rest != body and all(text in slot.value and text != slot.value.strip() and text not in rest for text in found):
+            return True
+
+    return False
+
+
+def masked(check: Expect, exchange: Exchange) -> bool:
+    """
+    Whether a check found the name of a value that is itself hidden.
+    """
+
+    if check.negative or check.type not in ('word', 'regex') or check.part == 'header':
+        return False
+
+    body = answer_of(exchange.flow)['body']
+    places = [body[match.end():match.end() + 40] for text in found_text(check, body) for match in re.finditer(re.escape(text), body)]
+
+    return bool(places) and all(MASKED.match(place) for place in places)
+
+
+def idle_problem(checks: Sequence[Expect], first: Exchange, controls: Sequence[Exchange]) -> Optional[str]:
+    """
+    Why what the checks found has no effect, when that can be read off the
+    answer. A status counts only when the controls were refused.
+    """
+
+    if not any(item.flow.status_code in REFUSED for item in controls):
+        checks = [check for check in checks if check.type != 'status']
+
+    if not checks:
+        return None
+
+    carried = sent_text(first.request)
+
+    if all((reasons := [inert_markup(check, first, carried) for check in checks])) and reasons:
+        return reasons[0]
+
+    if all(repeated_text(check, first, carried) and copied(check, first) for check in checks):
+        return 'The text the checks look for only came back inside a copy of what was sent, so the payload was repeated and not run'
+
+    if all(masked(check, first) for check in checks):
+        return 'The answer names the value and hides it. Show the value itself, or something it opens'
+
+    if all(idle_header(check, first) is not None and all(text in carried for text in found_text(check, '\n'.join(value for _name, value in first.flow.response_headers))) for check in checks):
+        return idle_header(checks[0], first)
+
+    return None
+
+
 def shape(text: str) -> str:
     """
     A text with its words and numbers made alike, so that a payload that
@@ -296,7 +403,7 @@ def differences(request: Request, control: Request) -> List[str]:
     ]
 
 
-def caveats(request: Request, control: Request, checks: Sequence[Expect], repeats: Sequence[Exchange], controls: Sequence[Exchange]) -> Tuple[str, ...]:
+def caveats(request: Request, control: Request, checks: Sequence[Expect], repeats: Sequence[Exchange], controls: Sequence[Exchange], tried: Sequence[Tried] = ()) -> Tuple[str, ...]:
     """
     What a proof that holds still leaves open.
 
@@ -305,9 +412,12 @@ def caveats(request: Request, control: Request, checks: Sequence[Expect], repeat
             a fresh token in each repeat is no difference.
         control: The control likewise.
         checks: Those that tell the two apart.
+        tried: Other explanations that were put to a test. What one of
+            them ruled out is not open any more.
     """
 
-    found: List[str] = []
+    found: List[str] = [item.rival.means for item in tried if item.held]
+    settled = {item.rival.kind for item in tried if item.held is False}
     first, other = repeats[0], controls[0]
     changes = differences(request, control)
     statuses: Set[int] = {item.flow.status_code for item in controls}
@@ -321,10 +431,10 @@ def caveats(request: Request, control: Request, checks: Sequence[Expect], repeat
 
     found += dict.fromkeys(reason for check in checks if (reason := idle_header(check, first)) is not None)
 
-    if checks and all(timed(check) for check in checks) and shape(sent_text(request)) != shape(sent_text(control)):
+    if checks and not settled & {'no-delay', 'plain-text'} and all(timed(check) for check in checks) and shape(sent_text(request)) != shape(sent_text(control)):
         found.append('The control leaves the payload out instead of asking it for no delay, so any unusual input may be what is slow. The same payload with a delay of 0 would tell.')
 
-    if checks and all(check.type == 'callback' for check in checks) and not any(check.callback in sent_text(other.request) for check in checks):
+    if checks and 'bare-address' not in settled and all(check.type == 'callback' for check in checks) and not any(check.callback in sent_text(other.request) for check in checks):
         found.append('The control does not carry the callback address, so anything that visits addresses it is given would pass. It shows that the target called, not which part of the request made it.')
 
     if changes == ['the account'] and control.account == 'none':

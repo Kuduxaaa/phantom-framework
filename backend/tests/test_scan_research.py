@@ -195,8 +195,8 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     found = site.research(scan_id)
     [row] = found['hypotheses']
 
-    assert (summary['status'], summary['ended'], summary['confirmed'], summary['requests']) == ('done', 'done', 1, 8)
-    assert found['requests'] == 8 and found['tokens'] == summary['tokens'] > 0 and found['live'] is False
+    assert (summary['status'], summary['ended'], summary['confirmed'], summary['requests']) == ('done', 'done', 1, 9)
+    assert found['requests'] == 9 and found['tokens'] == summary['tokens'] > 0 and found['live'] is False
     assert row['state'] == 'confirmed' and row['reason'] == 'A stranger reads a customer name.'
     # The summary now carries a severity breakdown for confirmed findings,
     # so a scan that found 1 critical is distinguishable from one that found
@@ -209,7 +209,7 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
 
     assert row['finding_id'] == finding['id'] and scan['findings_count'] == 1
     assert (finding['title'], finding['severity'], finding['status'], detail['confidence']) == ('Invoices are shown to anybody', 'high', 'new', 'tentative')
-    assert len(client.get(f'/api/v1/findings/{finding["id"]}/requests').json()) == 4
+    assert len(client.get(f'/api/v1/findings/{finding["id"]}/requests').json()) == 5
 
     # The control asks for an invoice that does not exist, which leaves
     # open whether a legitimate request is answered any differently.
@@ -2604,7 +2604,7 @@ def test_a_masked_token_can_be_used_but_not_read(client: TestClient, lab: Lab) -
     assert token not in json.dumps(site.research(scan_id))
 
 
-@pytest.mark.parametrize('second, sent, caveats, confidence', [('/invoices?id=9', 4, 1, 'tentative'), ('/invoices?id=3', 8, 0, 'firm')])
+@pytest.mark.parametrize('second, sent, caveats, confidence', [('/invoices?id=9', 5, 1, 'tentative'), ('/invoices?id=3', 10, 0, 'firm')])
 def test_a_proof_that_leaves_something_open_can_be_made_stronger(client: TestClient, lab: Lab, second: str, sent: int, caveats: int, confidence: str) -> None:
     """
     The model is told once what its proof leaves open. The same proof

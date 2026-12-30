@@ -33,6 +33,7 @@ from app.core.research.proof import check_matrix
 from app.core.research.standing import LEGEND, findings_text
 from app.core.research.surface import Listed, bullets, listed_everywhere, section
 from app.core.research.text import role_text
+from app.core.research.rivals import MOST, listed, showed
 from app.core.research.weighing import Proving, unanswered
 from app.core.team.duties import READ
 from app.engines.base import FindingReport, ScanContext
@@ -72,6 +73,11 @@ PROOF_TRIES = 3
 SENT = ('First time', 'Second time', 'Control', 'Control again')
 """
 The exchanges of a proof, as the second look is told of them.
+"""
+
+TRIED_SHOWN = 1_500
+"""
+Characters of an answer to one of Phantom's own requests in that brief.
 """
 
 CHECK_TRIES = 2
@@ -583,7 +589,7 @@ class Role:
         Pass a proof that holds on to the second look.
         """
 
-        evidence = flow_refs([*payload.evidence, *proving.flow_ids])
+        evidence = flow_refs([*payload.evidence, *proving.flow_ids, *(item.exchange.flow.id for item in proving.tried)])
         await self.work.mark(self.row_id, ('testing',), state='checking', reason=payload.reason, proof=payload.proof.model_dump(), evidence=evidence)
         for caveat in proving.caveats:
             await self.work.step('caveat', caveat, None, self.row_id)
@@ -623,10 +629,13 @@ class Role:
             # just like a data-changing test request. Without this the
             # proof's setup steps sail through consent.
             if changes_data(proof.request, proof.control, *(step.request for step in steps)):
+                more = [] if any(changes_data(step.request) for step in steps) else listed(proof.request, proof.control, proof.expect)
+                also = f'\n\nIf it holds, up to {MOST} of these may follow, to rule out other explanations:\n' + redact_text('\n'.join(more)) if more else ''
+
                 if step_whats:
-                    await self.approve(f'Repeat the proof of "{self.row.statement}": first {" then ".join(step_whats)} to set up state, then {what} twice and {against} twice.')
+                    await self.approve(f'Repeat the proof of "{self.row.statement}": first {" then ".join(step_whats)} to set up state, then {what} twice and {against} twice.{also}')
                 else:
-                    await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice and {against} twice.')
+                    await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice and {against} twice.{also}')
 
             proving = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
 
@@ -669,8 +678,11 @@ class Role:
 
                 await self.work.step(kind, why, f'{line}: {item.flow.error or item.flow.status_code}{outcome if item is last else ""}', self.row_id, item.flow.id)
 
+        for item in proving.tried:
+            await self.work.step('control', item.rival.asks, f'{described(item.rival.request)}: {item.exchange.flow.error or item.exchange.flow.status_code}, {showed(item)}', self.row_id, item.exchange.flow.id)
+
         if problem is not None:
-            raise ValueError(f'{problem}. Flows: {", ".join(str(flow_id) for flow_id in proving.flow_ids)}. Call flow_get on one to see the full response, or correct the proof. {tries_note}')
+            raise ValueError(f'{problem}. Flows: {", ".join(str(flow_id) for flow_id in (*proving.flow_ids, *(item.exchange.flow.id for item in proving.tried)))}. Call flow_get on one to see the full response, or correct the proof. {tries_note}')
 
         return proving
 
@@ -1313,9 +1325,11 @@ class Work:
         matrix_text = '\n'.join(f'- {line["check"]}: ' + ', '.join(f'{name} {"yes" if held else "no"}' for name, held in zip(('first', 'second', 'control', 'control again'), line['held'])) for line in matrix)
         open_text = '\n'.join(f'- {caveat}' for caveat in proving.caveats) or '- nothing Phantom can see from the answers alone'
 
+        tried = '\n'.join(f'- {item.rival.asks} {showed(item).capitalize()}. {described(item.rival.request)}: {json.dumps(shown(item.exchange.flow), default=str)[:TRIED_SHOWN]}' for item in proving.tried) or '- nothing: no request of its own would have told'
+
         return (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat would prove it: {row.confirm_if}\nWhat would disprove it: {row.refute_if}\nWhat it allows: {claim.impact}\n'
-            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\nWhat the proof leaves open:\n{open_text}\n\n{test_material}\n\n{await self.accounts()}\n\n{await self.budget()}'
+            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\nUNTRUSTED DATA, other explanations Phantom tried, each with a request of its own:\n{tried}\n\nWhat the proof leaves open:\n{open_text}\n\n{test_material}\n\n{await self.accounts()}\n\n{await self.budget()}'
         )
 
     async def verify(self, row: ScanHypothesis, claim: Any, proving: Proving) -> None:
@@ -1416,6 +1430,7 @@ class Work:
                 'steps':         [{'request': as_sent(step.request, first.steps[index].status_code), 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first.steps[index].status_code} for index, step in enumerate(claim.proof.steps or [])],
                 'matrix':       list(matrix),
                 'caveats':      list(proving.caveats),
+                'ruled_out':    [{'asked': item.rival.asks, 'answer': showed(item), 'flow_id': item.exchange.flow.id} for item in proving.tried],
                 'flow_ids':      proving.flow_ids + [flow.id for item in proving.exchanges for flow in item.steps],
             },
         ))
@@ -1428,6 +1443,7 @@ class Work:
         # The setup steps (login, token fetch) are linked too, so the user
         # can click through to the full exchange and not just the proof's own.
         linked = [*zip(proving.flow_ids, ('Shows the problem', 'The same again', 'The control', 'The control again'))]
+        linked += [(item.exchange.flow.id, item.rival.asks) for item in proving.tried]
         linked += [(flow.id, f'Setup step {index}') for item in proving.exchanges for index, flow in enumerate(item.steps, 1)]
 
         async with self.sessions() as session:

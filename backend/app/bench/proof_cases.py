@@ -9,6 +9,7 @@ gate refers to a case.
 import asyncio
 import base64
 import json
+import re
 
 from typing import Any, Callable, Dict, List, Tuple
 
@@ -127,20 +128,25 @@ def fetcher(outside: Outside) -> Handler:
 
 
 async def sleeping(request: web.Request) -> web.Response:
-    await asyncio.sleep(1.0 if 'SLEEP' in request.query.get('id', '') else 0.05)
+    asked = re.search(r'SLEEP\((\d+)\)', request.query.get('id', ''))
+    await asyncio.sleep(min(int(asked.group(1)), 3) if asked else 0.05)
 
     return page('Results')
 
 
 def invoices(request: web.Request) -> web.Response:
     """
-    Account 7 owns invoice 7 and nothing else; `/open` forgets to check.
+    Account 7 owns invoice 7 and account 8 the other one; `/open` forgets
+    to check.
     """
 
     who = request.cookies.get('session')
 
     if who is None:
         return page('Sign in', 401)
+
+    if request.query.get('id') not in ('7', '8'):
+        return page('No such invoice', 404)
 
     if request.path == '/open' or request.query.get('id') == who:
         return page(f'Invoice {request.query.get("id")}, customer Ann, total 90')

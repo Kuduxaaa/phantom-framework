@@ -157,6 +157,9 @@ class LoopbackSender(gate.Sender):
 
         self.http = http
 
+    def signed_in(self, account: str) -> bool:
+        return account != 'none'
+
     async def send(self, request: Request, reserve: bool = False) -> FlowDetail:
         headers = [(name, value) for name, value in request.headers.items()]
 

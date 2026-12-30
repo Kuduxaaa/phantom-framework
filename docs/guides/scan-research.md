@@ -211,7 +211,29 @@ It does **not hold** when:
   the controls;
 - every check only looks for something that is missing, or a `dsl` check
   cannot be read;
-- the scan has too few requests left to finish it.
+- the scan has too few requests left to finish it;
+- what came back plainly has no effect: markup inside a text field or in an
+  answer no browser renders, a payload that was only repeated, a value shown
+  as asterisks;
+- one of Phantom's own requests shows a more ordinary explanation.
+
+Those requests, up to three, follow a proof that holds. Each asks one thing:
+
+| When the proof | Phantom asks |
+|---|---|
+| is a delay | whether the same payload is as slow when it asks for none, or plain text of the same length |
+| is a callback from inside a payload | whether the address alone is visited as well |
+| is a sum in template syntax | whether the sum is worked out without the syntax |
+| climbs out of a folder | whether the file name alone gives the same |
+| is a condition that is always true | whether another true condition gives the same |
+| names a record or an address | whether one that cannot exist gives the same |
+| rests on the value of a header | whether the header is needed at all |
+| is an answer for an account | whether somebody not signed in gets it too |
+
+They go to the same address with the same method, through the same scope and
+stop checks, and are never sent for `PUT`, `PATCH` or `DELETE`, or when a setup
+step changes data. For a `POST`, the approval you are asked for lists them. The
+Research tab shows each with its answer, and the second look reads them.
 
 It holds but **leaves something open** when:
 

@@ -14,7 +14,7 @@ import json
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Sequence, Set, Tuple
 from urllib.parse import urlencode, urlsplit
 
 from app.core.pacing import Pace
@@ -24,7 +24,8 @@ from app.core.redaction import redact_flow, redact_text
 from app.core.redaction.patterns import is_sensitive_header
 from app.core.research.functions import SAFE_METHODS, Request
 from app.core.research.proof import MAX_REGEX_BODY, Expect, failed_checks, passes
-from app.core.research.weighing import Exchange, Proving, caveats, control_problem, sent_text, telling, timing_problem, unanswered
+from app.core.research.rivals import Tried, rivals
+from app.core.research.weighing import REFUSED, Exchange, Proving, caveats, control_problem, idle_problem, sent_text, telling, timing_problem, unanswered
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile, matching_cookies, parse_cookie_header
@@ -40,6 +41,12 @@ from app.services.session_profile_service import SessionProfileService
 BODY_SHOWN = 6_000
 
 REPEATS = 2
+
+FAILING_CONTROLS = 3
+"""
+Controls sent on top when the request ends in a server error: one broken
+server among several gives such an error to any request in its turn.
+"""
 
 OOB_WAIT = 6.0
 """
@@ -517,8 +524,60 @@ class Sender:
             return Proving(repeats, controls, f'The request passed its checks once and not when it was repeated: {"; ".join(await failed_checks(expect, again.flow, again))}. Something other than the request decides the answer')
 
         checks = await telling(expect, controls)
+        problem = timing_problem(checks, repeats, controls) or idle_problem(checks, first, controls)
 
-        return Proving(repeats, controls, timing_problem(checks, repeats, controls), caveats(request, control, checks, repeats, controls))
+        if problem is None and (first.flow.status_code or 0) >= 500:
+            for _ in range(FAILING_CONTROLS):
+                if self.sent + len(steps or []) >= self.limit:
+                    break
+
+                other = await self._exchange(control, steps, tokens)
+                controls += (other,)
+                problem = problem or await control_problem(expect, first, other)
+
+        tried: Tuple[Tried, ...] = ()
+
+        if problem is None:
+            tried = await self._rivals(repeats, controls[0], expect, steps, tokens)
+            problem = next((item.rival.means for item in tried if item.held and item.rival.ends), None)
+
+        return Proving(repeats, controls, problem, caveats(request, control, checks, repeats, controls, tried), tried)
+
+    async def _rivals(self, repeats: Sequence[Exchange], control: Exchange, expect: List[Expect], steps: Optional[List[Any]], tokens: Set[str]) -> Tuple[Tried, ...]:
+        """
+        Put the ordinary explanations of a proof to the test, one request
+        each, until one of them ends it. A proof whose steps change data is
+        left alone: its state may allow one request only.
+        """
+
+        if any(step.request.method not in SAFE_METHODS for step in steps or []):
+            return ()
+
+        first = repeats[0]
+        tried: Tuple[Tried, ...] = ()
+
+        for rival in rivals(first.request, control.request, expect, first.flow.status_code):
+            if self.sent >= self.limit:
+                break
+
+            # A scan that signs in with no account already sends as nobody.
+            if rival.request.account != first.request.account and not self.signed_in(first.request.account):
+                continue
+
+            try:
+                exchange = await self._exchange(rival.request, None, tokens)
+
+            except (Refused, ValueError):
+                continue
+
+            passed = await passes(expect, exchange.flow, exchange)
+            silent = unanswered(exchange.flow) or (rival.filtered and exchange.flow.status_code in REFUSED)
+            tried += (Tried(rival, exchange, passed, None if silent else passed is rival.holds_if),)
+
+            if tried[-1].held and rival.ends:
+                break
+
+        return tried
 
     async def _exchange(self, final: Request, steps: Optional[List[Any]], tokens: Set[str]) -> Exchange:
         """
