@@ -121,6 +121,7 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-browser', group: 'Navigate', label: t('palette.go.browser'), kbd: 'G B', icon: 'browser', run: nav('/browser') },
       { id: 'go-scans', group: 'Navigate', label: t('palette.go.scans'), kbd: 'G S', icon: 'scan', run: nav('/scans') },
       { id: 'go-autopilot', group: 'Navigate', label: t('palette.go.autopilot'), kbd: 'G U', icon: 'cpu', run: nav('/autopilot') },
+      { id: 'go-plans', group: 'Navigate', label: t('palette.go.plans'), kbd: 'G M', icon: 'layers', run: nav('/plans') },
       { id: 'go-sigs', group: 'Navigate', label: t('palette.go.signatures'), kbd: 'G I', icon: 'signature', run: nav('/signatures') },
       { id: 'go-skills', group: 'Navigate', label: t('palette.go.skills'), kbd: 'G K', icon: 'skill', run: nav('/skills') },
       { id: 'go-files', group: 'Navigate', label: t('palette.go.files'), kbd: 'G E', icon: 'folder', run: nav('/files') },

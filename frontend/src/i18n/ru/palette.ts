@@ -32,6 +32,7 @@ const palette: PaletteMessages = {
     browser:    'Открыть браузер',
     scans:      'Открыть сканирования',
     autopilot:  'Открыть автопилот',
+    plans:      'Открыть планы',
     signatures: 'Открыть сигнатуры',
     skills:     'Открыть навыки',
     files:      'Открыть файлы',

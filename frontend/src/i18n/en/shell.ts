@@ -22,6 +22,7 @@ const shell = {
     targets:    'Targets',
     scans:      'Scans',
     autopilot:  'Autopilot',
+    plans:      'Plans',
     assets:     'Assets',
     recon:      'Recon',
     browser:    'Browser',

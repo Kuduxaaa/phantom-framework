@@ -41,6 +41,7 @@ export const WORKSPACE: NavItem[] = [
   item('targets',    'target',    'shell.nav.targets',    '/targets',    'G T'),
   item('scans',      'scan',      'shell.nav.scans',      '/scans',      'G S'),
   item('autopilot',  'cpu',       'shell.nav.autopilot',  '/autopilot',  'G U'),
+  item('plans',      'layers',    'shell.nav.plans',      '/plans',      'G M'),
   item('assets',     'globe',     'shell.nav.assets',     '/assets',     'G D'),
   item('recon',      'crosshair', 'shell.nav.recon',      '/recon',      'G C'),
   item('browser',    'browser',   'shell.nav.browser',    '/browser',    'G B'),
@@ -119,7 +120,7 @@ export const MAIN: (NavItem | NavGroup)[] = [...pick('workspace', 'proxy'), TARG
 /**
  * What "More" lists, in order.
  */
-export const MORE: (NavItem | NavGroup)[] = [...pick('scans', 'autopilot', 'browser', 'programs', 'workflows', 'notes', 'files', 'reports'), SHELF]
+export const MORE: (NavItem | NavGroup)[] = [...pick('scans', 'autopilot', 'plans', 'browser', 'programs', 'workflows', 'notes', 'files', 'reports'), SHELF]
 
 /**
  * The group a module belongs to, if any.
