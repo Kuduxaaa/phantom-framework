@@ -147,6 +147,39 @@ function show(req, res) {
     }
 
 
+def test_a_reached_weakness_becomes_an_objective_of_a_plan(client: TestClient, workspace: dict, osv: dict) -> None:
+    """
+    From the archive to the plan: only a function whose route was really
+    reached gives something to confirm, at that address and without the
+    function's name as a parameter.
+    """
+
+    host = target(client, '127.0.0.1')['id']
+    deep = 'shop-main/services/storefront/application/controllers/customers/orders/history_views.py'
+    views = 'from flask import request\n' + ''.join(f'{line}\n    db.execute("select " + request.args["q"])\n\n' for line in (
+        "@app.route('/orders/<int:id>', methods=['PUT', 'GET'])\ndef order(id):", "@app.get('/quiet')\ndef quiet():", 'def helper():',
+    ))
+    files = {'file': ('app.zip', archive({deep: views}))}
+
+    client.post('/api/v1/findings/source', params={'target_id': host, 'dry_run': False}, files=files).raise_for_status()
+
+    commit = lambda: client.post('/api/v1/operation-plans/from-findings', json={'target_id': host})
+
+    assert commit().status_code == 422, 'nothing was reached, so there is nothing to confirm'
+
+    seed_flows(client, [{'host': '127.0.0.1', 'scheme': 'http', 'port': 8081, 'method': 'GET', 'path': '/orders/42', 'query': 'q=1'}])
+    created = commit()
+
+    assert created.status_code == 201, created.text
+
+    [objective] = created.json()['objectives']
+    [fact] = objective['produces_fact_ids']
+
+    assert objective['title'].endswith(' at http://127.0.0.1:8081/orders/42')
+    assert fact.startswith('sink:') and fact.endswith('/orders/history_views.py:4') and len(fact) == 80
+    assert created.json()['ready'] == [objective['key']]
+
+
 def test_no_route_note_is_said_when_the_code_holds_no_recognised_route(client: TestClient, workspace: dict, osv: dict) -> None:
     host = target(client, '127.0.0.1')['id']
     seed_flows(client, [{'host': '127.0.0.1', 'method': 'GET', 'path': '/x'}])
