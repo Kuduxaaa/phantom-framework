@@ -17,8 +17,9 @@ turns it into a verdict with a real finding.
 
 import json
 
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from app.core.access.content import Answer, read_content
 from app.core.access.judge import judge
@@ -161,5 +162,75 @@ def access_probe(
         }, indent=2), encoding='utf-8')
 
         return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+
+    return execute
+
+
+@dataclass(frozen=True)
+class AgentBrief:
+    """
+    What an LLM agent needs to pursue one objective.
+
+    The dispatcher knows the graph; the agent knows how to hack. This brief is
+    the handover between them: the objective to prove and the won state it
+    starts from. It names the plan's internal types nowhere, so an agent
+    harness can be written against it without importing the plan.
+
+    Attributes:
+        objective: The objective's stable id.
+        title: What to achieve, in a line.
+        phase: The kill-chain phase it belongs to, when tagged.
+        won_state: The facts that already hold, as fact id to evidence path —
+            a credential, token or session an earlier objective proved and
+            that this one may build on.
+    """
+
+    objective: str
+    title:     str
+    phase:     Optional[str] = None
+    won_state: Dict[str, str] = field(default_factory=dict)
+
+
+# An agent loop is handed a brief and returns what it proved, as a StepResult
+# (finding, no-finding or objective-met, with evidence, severity and any facts
+# it produced). It runs inside the engagement's scope and rules with whatever
+# tools it has; this adapter neither chooses nor runs those tools.
+AgentRun = Callable[[AgentBrief], Optional[StepResult]]
+
+
+def agent_executor(run: AgentRun) -> Executor:
+    """
+    Drive objectives with an LLM agent.
+
+    This is the seam between the dispatcher and an autonomous agent made
+    concrete: for each objective it builds an `AgentBrief` — the objective and
+    the won state it carries — hands it to the injected agent loop, and
+    returns what the agent proved for the dispatcher to fold back in. The agent
+    loop (an Autopilot turn, a provider harness) is the caller's; this adapter
+    only translates, so the plan stays free of any agent runtime and the agent
+    stays free of the plan's types.
+
+    An agent that returns nothing — it could not make progress on the
+    objective — is reported as a no-finding, so the loop moves on rather than
+    stalling. A proven outcome without evidence is still refused downstream,
+    as for any executor: the agent must bring its proof.
+
+    Args:
+        run: The agent loop; given a brief, it returns the StepResult it
+            proved, or None when it got nowhere.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        brief = AgentBrief(
+            objective = objective.id,
+            title     = objective.title,
+            phase     = objective.phase,
+            won_state = dict(inputs),
+        )
+
+        return run(brief) or StepResult(outcome=Outcome.NO_FINDING)
 
     return execute

@@ -32,7 +32,7 @@ from app.core.plan.progress import Blocker, Progress, assess
 from app.core.plan.budget import Capacity, capacity
 from app.core.plan.dispatcher import AsyncExecutor, DriveResult, Executor, StepResult, drive, drive_async
 from app.core.plan.bridge import StaticSink, objectives_from_sinks, phase_for, sink_fact_id
-from app.core.plan.executors import access_probe, header_scan
+from app.core.plan.executors import AgentBrief, AgentRun, access_probe, agent_executor, header_scan
 
 __all__ = [
     'Link',
@@ -57,6 +57,9 @@ __all__ = [
     'drive',
     'drive_async',
     'access_probe',
+    'agent_executor',
+    'AgentBrief',
+    'AgentRun',
     'header_scan',
     'StaticSink',
     'objectives_from_sinks',

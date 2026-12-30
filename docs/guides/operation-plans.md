@@ -138,8 +138,17 @@ owner's own data, and as a clean no-finding when the endpoint is scoped — the
 top paid bug-bounty class, run inside the same gated, chained loop as every
 other objective. The dispatcher driving both real tools end to end is covered
 by `tests/test_plan_executors.py`. Further bindings — recon, the injection
-scanners — follow the same shape, and an LLM agent is itself just an executor
-that chooses its own tools.
+scanners — follow the same shape.
+
+An LLM agent is itself just an executor that chooses its own tools, and
+`agent_executor` is the seam for it: given an agent loop, it builds an
+`AgentBrief` for each objective — the objective and the won state it carries,
+naming none of the plan's own types — hands it to that loop, and folds the
+verdict back in, so the won state one objective proves is briefed into the
+next. The agent loop (an Autopilot turn, a provider harness) stays the
+caller's; this adapter only translates, keeping the plan free of any agent
+runtime. An agent that gets nowhere on an objective is a no-finding, so the
+loop moves on rather than stalling.
 
 ## From a static sink to a dynamic proof
 
