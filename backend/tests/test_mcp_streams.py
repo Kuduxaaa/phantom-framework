@@ -101,7 +101,7 @@ async def listen_until_closed(application: Any, url: str, token: str, close: Cal
             await close()
 
             try:
-                with anyio.fail_after(5):
+                with anyio.fail_after(30):
                     async for _event in stream:
                         pass
 

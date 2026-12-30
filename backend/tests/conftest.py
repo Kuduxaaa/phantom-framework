@@ -33,6 +33,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.config import BACKEND_DIR, Settings
 from app.database import Base, build_engine
 from app.main import create_app
+from app.core.events import InMemoryEventBus
+from app.services.payloads import sync_builtin_payloads
+from app.services.signature_service import SignatureService
+from app.services.skills import sync_builtin_skills
 from tests import speedups
 
 import app.models  # noqa: F401
@@ -93,6 +97,26 @@ async def _build_schema(url: str) -> None:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
 
+    await engine.dispose()
+
+
+async def _build_filled(url: str) -> None:
+    """
+    Create all tables and store what every application start stores, so
+    that a start finds it there.
+    """
+
+    await _build_schema(url)
+
+    engine = build_engine(url)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    bus = InMemoryEventBus()
+
+    async with factory() as session:
+        await SignatureService(session, bus).sync_builtin(Settings().TEMPLATES_DIR)
+
+    await sync_builtin_skills(factory, bus)
+    await sync_builtin_payloads(factory, bus)
     await engine.dispose()
 
 
@@ -162,7 +186,7 @@ def client(settings: Settings) -> Iterator[TestClient]:
     Running application with an isolated database.
     """
 
-    asyncio.run(_create_schema(settings.DATABASE_URL))
+    asyncio.run(speedups.fresh_schema(settings.DATABASE_URL, _build_schema if POSTGRES else _build_filled))
 
     engine = build_engine(settings.DATABASE_URL)
     factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
