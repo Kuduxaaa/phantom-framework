@@ -26,7 +26,7 @@ from app.core.access.judge import judge
 from app.core.plan.dispatcher import Executor, StepResult
 from app.core.plan.graph import Objective, Outcome
 from app.core.plan.paths import SEVERITY_ORDER
-from app.core.scanners import headers, nosqli, sqli, xpathi
+from app.core.scanners import headers, nosqli, phpi, sqli, ssti, traversal, xpathi
 
 
 class MissingInput(LookupError):
@@ -403,6 +403,164 @@ def xpathi_error_probe(
     """
 
     return error_oracle_probe(xpathi.error_engine, responses, family='xpath', evidence_dir=evidence_dir)
+
+
+BaselineVerdict = Callable[[Dict, Dict], Optional[str]]
+"""A differential injection verdict: given the baseline response and the probe
+response, the evidence (an evaluated product, a disclosed file's platform) when
+the probe shows what the baseline did not, or None when it did not. Phantom's
+`ssti`, `traversal` and `phpi` scanners each expose one as ``verdict``."""
+
+
+def baseline_verdict_probe(
+    verdict:      BaselineVerdict,
+    captures:     Dict[str, Dict],
+    *,
+    family:       str,
+    severity:     str,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    The general binding for Phantom's differential injection verdicts.
+
+    Another family of injection classes is confirmed by comparison, not by an
+    error string: a probe payload makes the backend *evaluate* something (a
+    template expression, a PHP expression, a traversal path) and the oracle
+    confirms it by finding in the probe response what the baseline — the same
+    parameter with inert input — did not. Server-side template injection, PHP
+    injection and path traversal each have such an oracle
+    (`app.core.scanners.{ssti,phpi,traversal}.verdict`), all with one shape —
+    ``(baseline, response) -> evidence or None`` — so one binding serves the
+    family: the concrete `ssti_probe`, `phpi_probe` and `traversal_probe` are
+    thin closures over this.
+
+    For each objective it reads the baseline/probe pair captured inside scope
+    and asks the injected oracle to compare them. When the oracle confirms, the
+    objective is a finding at the given severity, with the oracle's evidence and
+    the pair's url written to the workspace. A clean comparison is a no-finding,
+    and an objective with no capture in the map raises `MissingInput`, so the
+    dispatcher blocks it as untested rather than recording a clean result for a
+    comparison this executor never ran.
+
+    Args:
+        verdict: The real differential oracle to run — one of the scanners'
+            ``verdict`` functions.
+        captures: Each objective id mapped to its pair — ``{'url', 'baseline',
+            'response'}`` — where ``baseline`` and ``response`` are the captured
+            responses (``{'status_code', 'body'}``) to the inert and probe
+            inputs.
+        family: The injection class this oracle confirms (``'ssti'``,
+            ``'php'``, ``'traversal'``), recorded in the evidence.
+        severity: The severity a confirmation carries (RCE classes are
+            ``'critical'``; arbitrary file read is ``'high'``).
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        capture = captures.get(objective.id)
+
+        if capture is None:
+            raise MissingInput(f'no capture for objective {objective.id!r}')
+
+        evidence = verdict(capture.get('baseline', {}), capture.get('response', {}))
+
+        if not evidence:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'url':     capture.get('url', objective.id),
+            'verdict': evidence,
+            'family':  family,
+            'oracle':  'baseline-diff',
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+
+    return execute
+
+
+def ssti_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms server-side template injection (RCE).
+
+    The probe response shows the evaluated product a literal-text baseline did
+    not, which means the parameter reaches a server-rendered template. A
+    concrete binding of `baseline_verdict_probe` over Phantom's real SSTI
+    oracle (`app.core.scanners.ssti.verdict`) at ``critical``; see that
+    function for the full contract.
+
+    Args:
+        captures: Each objective id mapped to its pair — ``{'url', 'baseline',
+            'response'}`` — captured inside scope.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return baseline_verdict_probe(ssti.verdict, captures, family='ssti', severity='critical', evidence_dir=evidence_dir)
+
+
+def phpi_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms PHP code injection (RCE).
+
+    The probe response shows the evaluated product a literal-text baseline did
+    not, which means the parameter is evaluated as PHP. A concrete binding of
+    `baseline_verdict_probe` over Phantom's real PHP-injection oracle
+    (`app.core.scanners.phpi.verdict`) at ``critical``; see that function for
+    the full contract.
+
+    Args:
+        captures: Each objective id mapped to its pair — ``{'url', 'baseline',
+            'response'}`` — captured inside scope.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return baseline_verdict_probe(phpi.verdict, captures, family='php', severity='critical', evidence_dir=evidence_dir)
+
+
+def traversal_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms path traversal (arbitrary file read).
+
+    The probe response discloses a system file (a Unix or Windows signature)
+    the baseline did not, which means the parameter reads an arbitrary path. A
+    concrete binding of `baseline_verdict_probe` over Phantom's real traversal
+    oracle (`app.core.scanners.traversal.verdict`) at ``high``; see that
+    function for the full contract.
+
+    Args:
+        captures: Each objective id mapped to its pair — ``{'url', 'baseline',
+            'response'}`` — captured inside scope.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return baseline_verdict_probe(traversal.verdict, captures, family='traversal', severity='high', evidence_dir=evidence_dir)
 
 
 @dataclass(frozen=True)

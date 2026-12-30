@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, sqli_error_probe, threaded, xpathi_error_probe
-from app.core.scanners import ssti
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, phpi_probe, sqli_error_probe, ssti_probe, threaded, traversal_probe, xpathi_error_probe
+from app.core.scanners import phpi, ssti
 
 
 def obj(key: str, **prereqs) -> Objective:
@@ -306,6 +306,85 @@ def test_detector_probe_wires_the_real_ssti_oracle_through_the_dispatcher(tmp_pa
     # The inert parameter is a clean no-finding.
     assert by_id['inert'].outcome.value == 'no-finding'
     assert not (tmp_path / 'inert.json').exists()
+
+
+def test_ssti_probe_confirms_template_injection_with_the_real_oracle(tmp_path: Path) -> None:
+    # The baseline-diff binding carrying the REAL ssti oracle as a ready-made
+    # executor: the product shows only in the probe response -> critical RCE.
+    captures = {
+        'inject': {'url': 'https://app.test/greet',
+                   'baseline': {'status_code': 200, 'body': '<p>hello</p>'},
+                   'response': {'status_code': 200, 'body': f'<p>{ssti.PRODUCT}</p>'}},
+        'inert':  {'url': 'https://app.test/safe',
+                   'baseline': {'status_code': 200, 'body': '<p>hello</p>'},
+                   'response': {'status_code': 200, 'body': '<p>hello</p>'}},
+    }
+
+    plan = Plan([obj('inject'), obj('inert')])
+    result = drive(plan, ssti_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['inject'].outcome.value == 'finding' and by_id['inject'].severity == 'critical'
+    verdict = json.loads(Path(by_id['inject'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['verdict'] == ssti.PRODUCT and verdict['family'] == 'ssti' and verdict['oracle'] == 'baseline-diff'
+    assert by_id['inert'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'inert.json').exists()
+
+
+def test_phpi_probe_confirms_php_injection_with_the_real_oracle(tmp_path: Path) -> None:
+    # Same binding, PHP evaluation: the product shows only in the probe -> critical.
+    captures = {
+        'eval': {'url': 'https://app.test/calc',
+                 'baseline': {'status_code': 200, 'body': 'result: none'},
+                 'response': {'status_code': 200, 'body': f'result: {phpi.PRODUCT}'}},
+    }
+
+    plan = Plan([obj('eval')])
+    result = drive(plan, phpi_probe(captures, evidence_dir=tmp_path), max_active=1)
+
+    assert result.progress.state == 'won'
+    o = plan.objectives[0]
+    assert o.outcome.value == 'finding' and o.severity == 'critical'
+    assert json.loads(Path(o.evidence_path).read_text(encoding='utf-8'))['family'] == 'php'
+
+
+def test_traversal_probe_confirms_path_traversal_with_the_real_oracle(tmp_path: Path) -> None:
+    # And arbitrary file read: a /etc/passwd signature in the probe, absent from
+    # the baseline, is a real high finding the traversal oracle decides.
+    captures = {
+        'read': {'url': 'https://app.test/download?f=../../../../etc/passwd',
+                 'baseline': {'status_code': 200, 'body': 'not found'},
+                 'response': {'status_code': 200, 'body': 'root:x:0:0:root:/root:/bin/bash\n'}},
+        'safe': {'url': 'https://app.test/download?f=report.pdf',
+                 'baseline': {'status_code': 200, 'body': 'not found'},
+                 'response': {'status_code': 200, 'body': '%PDF-1.4 ...'}},
+    }
+
+    plan = Plan([obj('read'), obj('safe')])
+    result = drive(plan, traversal_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['read'].outcome.value == 'finding' and by_id['read'].severity == 'high'
+    verdict = json.loads(Path(by_id['read'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['verdict'] == 'unix' and verdict['family'] == 'traversal'
+    assert by_id['safe'].outcome.value == 'no-finding'
+
+
+def test_a_baseline_verdict_objective_with_no_capture_is_blocked_not_clean(tmp_path: Path) -> None:
+    # The MissingInput contract holds through the baseline-diff binding too.
+    captures = {'seen': {'url': 'https://app.test/x',
+                         'baseline': {'status_code': 200, 'body': 'a'},
+                         'response': {'status_code': 200, 'body': 'a'}}}
+    plan = Plan([obj('seen'), obj('unseen')])
+    result = drive(plan, ssti_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['seen'].outcome.value == 'no-finding'
+    assert by_id['unseen'].status.value == 'blocked'
+    assert 'no capture' in (by_id['unseen'].blocked_reason or '')
+    assert result.progress.blocked == 1
 
 
 def test_an_objective_with_no_input_is_blocked_not_a_clean_no_finding(tmp_path: Path) -> None:
