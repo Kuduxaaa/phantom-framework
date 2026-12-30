@@ -79,3 +79,17 @@ def test_blockers_name_what_a_pending_objective_waits_on() -> None:
 
     blockers = {blocker.objective: blocker.reason for blocker in progress.blockers}
     assert 'a' in blockers['b']
+
+
+def test_a_blocked_objective_surfaces_its_reason() -> None:
+    # An objective the dispatcher blocked (no input, or an executor error) has
+    # its prerequisites met but carries its own reason; assess must surface it
+    # and keep the plan from reading done.
+    plan = Plan([Objective(id='a', title='A', status=Status.BLOCKED, blocked_reason='executor: no target captured')])
+    progress = assess(plan)
+
+    assert progress.state == 'stuck'
+    assert progress.blocked == 1
+    assert not progress.done
+    assert progress.blockers and progress.blockers[0].objective == 'a'
+    assert 'no target' in progress.blockers[0].reason

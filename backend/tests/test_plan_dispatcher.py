@@ -181,3 +181,26 @@ async def test_threaded_lets_blocking_executors_overlap() -> None:
     assert set(result.dispatched) == {'a', 'b', 'c', 'd'}
     assert result.progress.state == 'done'
     assert live['peak'] == 3  # blocking work really overlapped, held to the ceiling
+
+
+@pytest.mark.asyncio
+async def test_drive_async_blocks_a_failing_executor_and_still_observes_the_rest() -> None:
+    # One objective's executor raises; it must be blocked with the reason while
+    # the others in flight are still observed and completed — the failure must
+    # not abandon the run or leave the objective active.
+    plan = Plan([obj('ok1'), obj('boom'), obj('ok2')])
+
+    async def execute(objective, inputs):
+        if objective.id == 'boom':
+            raise RuntimeError('tool crashed')
+        return StepResult(outcome=Outcome.NO_FINDING)
+
+    result = await drive_async(plan, execute, max_active=3)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['boom'].status.value == 'blocked'
+    assert 'tool crashed' in (by_id['boom'].blocked_reason or '')
+    assert by_id['ok1'].status.value == 'completed'
+    assert by_id['ok2'].status.value == 'completed'
+    assert set(result.dispatched) == {'ok1', 'boom', 'ok2'}
+    assert result.progress.blocked == 1

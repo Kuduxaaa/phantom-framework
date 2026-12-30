@@ -148,3 +148,23 @@ def test_best_reach_is_the_deepest_demonstrated_chain() -> None:
 
 def test_best_reach_is_none_without_a_path() -> None:
     assert best_reach([]) is None
+
+
+def test_the_longest_chain_survives_the_path_cap(monkeypatch) -> None:
+    # Cap the result at one path. The walk finds the short chain s -> x before
+    # the longer s -> y -> z; the longest must survive the cap, which means
+    # sorting before truncating, not cutting the walk off at MAX_PATHS.
+    import app.core.plan.paths as paths_mod
+    monkeypatch.setattr(paths_mod, 'MAX_PATHS', 1)
+
+    plan = Plan([
+        proven('s'),
+        proven('x', prereqs=Prereqs(blocked_by=('s',))),
+        proven('y', prereqs=Prereqs(blocked_by=('s',))),
+        proven('z', prereqs=Prereqs(blocked_by=('y',))),
+    ])
+
+    chains = paths_mod.attack_paths(plan)
+
+    assert len(chains) == 1
+    assert [link.objective for link in chains[0]] == ['s', 'y', 'z']

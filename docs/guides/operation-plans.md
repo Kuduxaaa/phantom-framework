@@ -143,8 +143,17 @@ a body that names MySQL, PostgreSQL or SQLite completes as a proven high
 SQL-injection finding and a clean response as a no-finding. The dispatcher
 driving all three real detectors end to end — through the synchronous loop and
 the concurrent `drive_async` + `threaded` path alike — is covered by
-`tests/test_plan_executors.py`. Further bindings (recon, the other injection
-scanners) follow the same shape.
+`tests/test_plan_executors.py`.
+
+`detector_probe` is the general seam for the rest of the family. Rather than a
+new dispatcher binding per bug class, it takes a `decide` callback that runs
+any of Phantom's pure scanner verdicts (`app.core.scanners.*` — XSS
+reflection, SSTI, path traversal, command / NoSQL / XPath injection, open
+redirect, XXE) over an objective's captured inputs and returns the severity
+and evidence on a confirmed hit or nothing on a clean result. So the whole
+attack surface reaches the autonomous loop through one contract: the detector
+decides the bug class, the dispatcher only folds the verdict back
+(`tests/test_plan_executors.py` drives the real SSTI oracle through it).
 
 An LLM agent is itself just an executor that chooses its own tools, and
 `agent_executor` is the seam for it: given an agent loop, it builds an

@@ -11,7 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, drive, drive_async, header_scan, sqli_error_probe, threaded
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, sqli_error_probe, threaded
+from app.core.scanners import ssti
 
 
 def obj(key: str, **prereqs) -> Objective:
@@ -190,3 +191,59 @@ def test_the_dispatcher_confirms_error_based_sqli_with_the_real_oracle(tmp_path:
     # The clean response is no finding, with nothing written.
     assert by_id['search'].outcome.value == 'no-finding'
     assert not (tmp_path / 'search.json').exists()
+
+
+def test_detector_probe_wires_the_real_ssti_oracle_through_the_dispatcher(tmp_path: Path) -> None:
+    # The general seam carrying a REAL scanner verdict, not a stand-in: the SSTI
+    # oracle decides whether a parameter reached a server-rendered template, and
+    # detector_probe turns its verdict into dispatcher findings.
+    captures = {
+        # The template evaluated the expression: the product shows only in the
+        # response, not the literal-text baseline -> confirmed SSTI (RCE).
+        'inject': {'baseline': {'status_code': 200, 'body': '<p>rendered page</p>'},
+                   'response': {'status_code': 200, 'body': f'<p>{ssti.PRODUCT}</p>'}},
+        # The parameter is inert: the product never appears.
+        'inert': {'baseline': {'status_code': 200, 'body': '<p>rendered page</p>'},
+                  'response': {'status_code': 200, 'body': '<p>rendered page</p>'}},
+    }
+
+    def decide(objective, inputs):
+        capture = captures.get(objective.id)
+        if capture is None:
+            return None
+        product = ssti.verdict(capture['baseline'], capture['response'])
+        if not product:
+            return None
+        return 'critical', {'oracle': 'ssti', 'product': product, 'url': objective.id}
+
+    plan = Plan([obj('inject'), obj('inert')])
+    result = drive(plan, detector_probe(decide, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    # The real oracle confirmed template injection: a critical finding with evidence.
+    assert by_id['inject'].outcome.value == 'finding' and by_id['inject'].severity == 'critical'
+    assert json.loads(Path(by_id['inject'].evidence_path).read_text(encoding='utf-8'))['product'] == ssti.PRODUCT
+    # The inert parameter is a clean no-finding.
+    assert by_id['inert'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'inert.json').exists()
+
+
+def test_an_objective_with_no_input_is_blocked_not_a_clean_no_finding(tmp_path: Path) -> None:
+    # header_scan has a target for 'seen' but none for 'unseen'. The untested
+    # objective must block as a coverage gap, not read as tested-and-clean.
+    targets = {'seen': {'url': 'http://shop.test/', 'headers': {'Content-Type': 'text/html'},
+                        'set_cookies': ['sid=a; Path=/']}}
+    plan = Plan([obj('seen'), obj('unseen')])
+    result = drive(plan, header_scan(targets, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['seen'].outcome.value == 'finding'
+    # The untested objective is blocked, not a silent clean no-finding.
+    assert by_id['unseen'].status.value == 'blocked'
+    assert by_id['unseen'].outcome is None
+    assert 'no target' in (by_id['unseen'].blocked_reason or '')
+    # A blocked objective keeps the plan from reading done, and its reason surfaces.
+    assert result.progress.state == 'stuck'
+    assert result.progress.blocked == 1
+    assert any(b.objective == 'unseen' and 'no target' in b.reason for b in result.progress.blockers)
