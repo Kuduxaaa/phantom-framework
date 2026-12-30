@@ -117,6 +117,9 @@ class Settings(BaseSettings):
         SANDBOX_IDLE_SECONDS: An unused container is stopped after this.
         SANDBOX_DOCKER_HOST: Docker daemon to use; the environment's own
             when unset.
+        SANDBOX_OPS_ENABLED: Whether a run may get an operations sandbox of
+            its own (`docs/design/engagement-sandbox.md`); off by default.
+        SANDBOX_OPS_MAX: Most operations sandboxes open at once.
         SEARCH_URL: SearXNG server the agent searches the web with (env
             PHANTOM_SEARCH_URL); it has to allow the json format.
         SEARCH_KEY: Tavily key used when no SearXNG server is set (env
@@ -203,6 +206,8 @@ class Settings(BaseSettings):
     SANDBOX_PIDS: int = Field(default=512, ge=16, le=16_384, validation_alias=AliasChoices('PHANTOM_SANDBOX_PIDS', 'SANDBOX_PIDS'))
     SANDBOX_IDLE_SECONDS: int = Field(default=1800, ge=60, le=86_400, validation_alias=AliasChoices('PHANTOM_SANDBOX_IDLE_SECONDS', 'SANDBOX_IDLE_SECONDS'))
     SANDBOX_DOCKER_HOST: Optional[str] = Field(default=None, validation_alias=AliasChoices('PHANTOM_SANDBOX_DOCKER_HOST', 'SANDBOX_DOCKER_HOST'))
+    SANDBOX_OPS_ENABLED: bool = Field(default=False, validation_alias=AliasChoices('PHANTOM_SANDBOX_OPS_ENABLED', 'SANDBOX_OPS_ENABLED'))
+    SANDBOX_OPS_MAX: int = Field(default=2, ge=1, le=32, validation_alias=AliasChoices('PHANTOM_SANDBOX_OPS_MAX', 'SANDBOX_OPS_MAX'))
 
     SEARCH_URL: Optional[str] = Field(default=None, validation_alias=AliasChoices('PHANTOM_SEARCH_URL', 'SEARCH_URL'))
     SEARCH_KEY: Optional[SecretStr] = Field(default=None, validation_alias=AliasChoices('PHANTOM_SEARCH_KEY', 'SEARCH_KEY'))

@@ -68,7 +68,12 @@ class SafetyService(BaseService):
             'plans':    await self.container.plan_drive.cancel_all(),
         }
 
-        return await self.container.safety.halt(reason, stopped)
+        state = await self.container.safety.halt(reason, stopped)
+
+        # After the stop is on, so a slow Docker cannot hold it up.
+        await self.container.operations.close_all()
+
+        return state
 
     async def resume(self) -> Dict[str, Any]:
         """

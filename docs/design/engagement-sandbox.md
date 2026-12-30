@@ -1,8 +1,9 @@
 # Design — the per-engagement operations sandbox
 
-Status: draft for review. Milestone: [M12 — full kill-chain](../roadmap/m12-kill-chain-post-exploitation.md),
+Status: agreed; phase 1 is built (`app/runtime/operations.py`), the rest is
+not. Milestone: [M12 — full kill-chain](../roadmap/m12-kill-chain-post-exploitation.md),
 KILL-CHAIN item 6 ("a per-engagement isolated sandbox") and SAFETY ("the gate
-scales with the reach"). This proposes how to build it; it changes no code yet.
+scales with the reach").
 
 ## Why
 
@@ -61,9 +62,13 @@ the scope model or the audit chain; it consumes them.
 
 ### From shared to per-engagement
 
-Resources become keyed by the engagement (in practice the workspace id that
-carries the engagement, `WorkspaceService`): `phantom-eng-<id>-ops`,
-`phantom-eng-<id>-net`, `phantom-eng-<id>-workspace`. The existing global tools
+Resources become keyed by the run: container and volume are both
+`phantom-ops-<instance>-<run>`, and carry the two as labels. The instance part
+is a digest of what tells two Phantom instances apart on one Docker daemon —
+machine, files directory, bind address and database — so one instance never
+removes or reuses another's containers, even two on the same machine that share
+a files directory but bind different ports; it stays the same across a restart,
+so an instance still clears what a crash of its own left. The existing global tools
 and files containers stay as they are for proof-stage agent work; the new
 **operations** container is per-engagement and is the only one given a scoped,
 live network together with a writable shell. Two engagements never share a
@@ -94,8 +99,12 @@ sandbox commonly runs on Docker Desktop for Windows and macOS, where raw host
 `iptables`/`nftables` on the daemon host is not available to us):
 
 - **A — per-engagement internal Docker network + a scoped forward proxy.** The
-  operations container joins a Docker `internal` network (no outbound route at
-  all) whose only other member is a small Phantom-owned proxy. The proxy accepts
+  operations container joins a Docker `internal` network whose only other member
+  is a small Phantom-owned proxy. `internal` alone is not enough: it removes the
+  route outwards, but the container can still reach services of the Docker host
+  at the bridge's gateway address. Phase 2 has to close that too (the bridge's
+  `isolated` gateway mode, on a Docker that has it) and to refuse to start where
+  it cannot. The proxy accepts
   connections only to the resolved in-scope hosts and ports and refuses the
   rest; it is also the natural place to count requests against the engagement's
   budget and to drop everything the instant the emergency stop is pulled.
@@ -176,20 +185,21 @@ already applies for scans).
 | Reconstructable | Every action sealed into the audit chain with its evidence |
 | Bounded blast radius | Per-engagement memory/CPU/PID caps and a ceiling on concurrent sandboxes |
 
-## New settings (proposed)
+## Settings
 
-Alongside the existing `PHANTOM_SANDBOX_*`: `PHANTOM_SANDBOX_OPS_ENABLED`
-(off by default — the operations sandbox is opt-in per instance),
-`PHANTOM_SANDBOX_MAX_ENGAGEMENTS` (concurrent engagement sandboxes),
-`PHANTOM_SANDBOX_EGRESS_MODE` (`proxy` | `gateway`), and a per-engagement
-teardown grace. Defaults keep today's behaviour and keep the operations sandbox
-dark until an operator turns it on.
+| Variable | Default | |
+|---|---|---|
+| `PHANTOM_SANDBOX_OPS_ENABLED` | `false` | Whether a run may get an operations sandbox |
+| `PHANTOM_SANDBOX_OPS_MAX` | `2` | Most of them open at once |
+
+The image and the memory, CPU and process limits are those of the agent's
+sandbox, which has to be on as well.
 
 ## Phased plan (small, reviewable steps)
 
-1. **Keying.** Make the runtime able to address containers/volumes/networks by
-   engagement id, with the current global pair as the degenerate case. Pure
-   plumbing, no new reach. (backend/runtime)
+1. **Keying (built).** A container and a volume per run, made and removed
+   together, at the emergency stop and with Phantom too; what a crash left is
+   removed before the next one opens. No network, and nothing runs in it yet.
 2. **Scoped egress — proxy (mode A).** The internal network + scope-driven proxy;
    prove default-deny with an in-scope and an out-of-scope target on a practice
    range. No tenant code yet.
@@ -203,15 +213,13 @@ Each step is behind `PHANTOM_SANDBOX_OPS_ENABLED`, lands with its own tests, and
 carries no offensive capability on its own — those arrive as later M12 items,
 each with its own review.
 
-## Open questions for review
+## Decisions
 
-- **Egress mode default.** Start proxy-only (portable, HTTP/S + TCP connect), or
-  invest in the `nftables` gateway up front for raw-socket coverage?
-- **Workspace continuity.** Keep a per-engagement workspace between runs of the
-  same engagement, or destroy it with each run and rely on exported evidence?
-- **Where the operations sandbox is owned.** Extend `SandboxRuntime`/
-  `SandboxService`, or a sibling `OperationsRuntime` so the proof-stage sandbox
-  stays exactly as it is?
-- **Practice range.** Which authorized range do we validate the exit gate on
-  (foothold → lateral hop → reported path), so none of this is tested anywhere
-  real?
+- **Egress.** The proxy first, default-deny. The `nftables` gateway only if a
+  technique needs raw sockets.
+- **Workspace.** Destroyed with the run. Only evidence that was exported and
+  digested is kept, and nothing carries over to the next run.
+- **Ownership.** A runtime of its own, `OperationsRuntime`; the agent's sandbox
+  stays as it is.
+- **Practice range.** Containers on this machine, on a network without a route
+  outwards. No real host.

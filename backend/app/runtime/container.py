@@ -43,6 +43,7 @@ from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
 from app.runtime.engagement import EngagementRuntime
 from app.runtime.safety import SafetyRuntime
+from app.runtime.operations import OperationsRuntime
 from app.runtime.sandbox import SandboxRuntime
 from app.runtime.scan_runner import ScanRunner
 from app.services.setting_service import SettingService
@@ -86,6 +87,7 @@ class Container:
         recon: The recon runs being carried out.
         oob: Out-of-band callback tokens and the interactions they got.
         sandbox: The containers the agent's external tools run in.
+        operations: The sandboxes runs have for themselves.
         autopilot: The autopilot runs going on this workstation.
         plan_drive: The operation plans a model is carrying out.
         background: Keeps the background jobs running (`app.runtime.background`).
@@ -115,6 +117,7 @@ class Container:
     drive:           BrowserDriveRuntime
     oob:             OobStore
     sandbox:         SandboxRuntime
+    operations:      OperationsRuntime
     background:      Supervisor
 
     @classmethod
@@ -198,6 +201,7 @@ class Container:
         runner.research = ResearchRuntime(session_factory, bus, settings, providers, agents, safety, engagement, oob=oob)
         browser = BrowserRuntime(settings.BROWSER_DIR, settings.BROWSER_EXECUTABLE, settings.BROWSER_HEADLESS, proxy)
         autopilot = AutopilotRuntime(session_factory, bus, runner, engine_registry)
+        sandbox = SandboxRuntime(settings)
 
         return cls(
             settings        = settings,
@@ -221,7 +225,8 @@ class Container:
             browser         = browser,
             drive           = BrowserDriveRuntime(browser, proxy, bus, safety),
             oob             = oob,
-            sandbox         = SandboxRuntime(settings),
+            sandbox         = sandbox,
+            operations      = OperationsRuntime(settings, sandbox, lambda: safety.halted),
             autopilot       = autopilot,
             plan_drive      = PlanDriveRuntime(session_factory, bus, settings, providers, agents, safety, engagement, oob=oob),
             background      = Supervisor(),
@@ -251,6 +256,7 @@ class Container:
             self.oob.use(await SettingService(session, self.bus).get(OOB_SETTING))
 
         await self.safety.load()
+        await self.operations.close_all()
         await self.engagement.start()
         await self.files.start()
         await self.runner.start()
@@ -287,6 +293,7 @@ class Container:
             ('intruder', self.intruder.close),
             ('proxy', self.proxy.close),
             ('scan runner', self.runner.stop),
+            ('operations sandboxes', self.operations.close_all),
             ('sandbox', self.sandbox.stop),
             ('engagement', self.engagement.stop),
         )
