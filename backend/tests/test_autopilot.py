@@ -32,11 +32,14 @@ TERMINAL = {'completed', 'failed', 'stopped'}
 class Slow(BaseHTTPRequestHandler):
     """
     Answers after a short delay, so a scan driven against it is still
-    running long enough to pause or stop.
+    running long enough to pause or stop. Once a test waits for the run to
+    end, nothing needs the delay any more.
     """
 
+    delay = 0.2
+
     def do_GET(self) -> None:
-        time.sleep(0.2)
+        time.sleep(Slow.delay)
 
         body = b'<html><body>ok</body></html>'
 
@@ -51,7 +54,8 @@ class Slow(BaseHTTPRequestHandler):
 
 
 @pytest.fixture
-def slow_server() -> Iterator[ThreadingHTTPServer]:
+def slow_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[ThreadingHTTPServer]:
+    monkeypatch.setattr(Slow, 'delay', Slow.delay)
     server = ThreadingHTTPServer(('127.0.0.1', 0), Slow)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -81,6 +85,9 @@ def start(client: TestClient, server: ThreadingHTTPServer, **fields: object) -> 
 
 
 def wait(client: TestClient, run_id: int, statuses: set = TERMINAL, timeout: float = 120) -> dict:
+    if statuses <= TERMINAL:
+        Slow.delay = 0
+
     deadline = time.time() + timeout
 
     while time.time() < deadline:

@@ -4,7 +4,8 @@ Work every test would repeat, done once per run.
 Each test starts a whole application on a database of its own. Three
 parts of that give the same result every time, so they are kept:
 
-- the empty SQLite database with all tables: tests get a copy;
+- the empty SQLite database with all tables, and the same one with the
+  built-in signatures, skills and payloads: tests get a copy;
 - the description of each MCP tool (its argument model and schema),
   which depends on the tool's source only;
 - parsed YAML of the built-in signatures and skills, by its text. Every
@@ -31,7 +32,7 @@ SQLITE = 'sqlite+aiosqlite:///'
 
 MAX_PARSED = 512
 
-_template: Optional[Path] = None
+_templates: Dict[Callable, Path] = {}
 _tools: Dict[tuple, Tool] = {}
 _parsed: Dict[tuple, bytes] = {}
 _installed = False
@@ -44,10 +45,9 @@ async def fresh_schema(url: str, build: Callable[[str], Awaitable[None]]) -> Non
     Args:
         url: Database URL. Anything but a SQLite file that does not exist
             yet is built in place.
-        build: Creates all tables in the database at a URL.
+        build: Creates all tables, and what else the database starts
+            with, in the database at a URL.
     """
-
-    global _template
 
     target = Path(url[len(SQLITE):]) if url.startswith(SQLITE) else None
 
@@ -56,13 +56,13 @@ async def fresh_schema(url: str, build: Callable[[str], Awaitable[None]]) -> Non
 
         return
 
-    if _template is None:
+    if build not in _templates:
         folder = Path(tempfile.mkdtemp(prefix='phantom-schema-'))
         atexit.register(shutil.rmtree, folder, True)
         await build(f'{SQLITE}{(folder / "template.db").as_posix()}')
-        _template = folder / 'template.db'
+        _templates[build] = folder / 'template.db'
 
-    shutil.copyfile(_template, target)
+    shutil.copyfile(_templates[build], target)
 
 
 def install() -> None:
