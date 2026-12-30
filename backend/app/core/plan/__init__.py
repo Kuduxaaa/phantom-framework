@@ -28,6 +28,8 @@ from app.core.plan.graph import (
 )
 from app.core.plan.paths import Link, attack_paths, best_reach, composite_severity
 from app.core.plan.killchain import ChainReach, TACTICS, TacticCoverage, coverage, normalize, reach
+from app.core.plan.actions import ACTION_CLASSES, ActionClass, BY_KEY, BY_TACTIC, Clearance, TacticAuthority, Tier, clearance, for_phase, gate, plan_authority, requires_human
+from app.core.plan.audit import ActionRecord, Seal, action_record, seal, verify
 from app.core.plan.progress import Blocker, Progress, assess
 from app.core.plan.budget import Capacity, capacity
 from app.core.plan.dispatcher import AsyncExecutor, DriveResult, Executor, StepResult, drive, drive_async, pooled, threaded
@@ -46,6 +48,23 @@ __all__ = [
     'coverage',
     'normalize',
     'reach',
+    'ACTION_CLASSES',
+    'ActionClass',
+    'BY_KEY',
+    'BY_TACTIC',
+    'Clearance',
+    'Tier',
+    'clearance',
+    'for_phase',
+    'gate',
+    'plan_authority',
+    'TacticAuthority',
+    'requires_human',
+    'ActionRecord',
+    'Seal',
+    'action_record',
+    'seal',
+    'verify',
     'Blocker',
     'Progress',
     'assess',
