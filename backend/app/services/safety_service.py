@@ -1,7 +1,8 @@
 """
 The emergency stop, carried out (`docs/design/engagement-safety.md`).
 
-Stopping cancels queued and running scans, pauses every running Intruder
+Stopping cancels queued and running scans, ends the turns of operation
+plans a model carries out, pauses every running Intruder
 attack through its own lifecycle (status, place and announcement as for
 a user's Pause), cancels Repeater sends in flight, then records the stop
 so every active entry point refuses until it is lifted.
@@ -64,6 +65,7 @@ class SafetyService(BaseService):
             'recon':    await self.container.recon.cancel_all(),
             'browser':  await self.container.drive.halt(),
             'autopilot': await self.container.autopilot.cancel_all(),
+            'plans':    await self.container.plan_drive.cancel_all(),
         }
 
         return await self.container.safety.halt(reason, stopped)
