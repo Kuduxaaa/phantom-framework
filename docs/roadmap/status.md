@@ -306,6 +306,24 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   `autopilot_list`, `autopilot_get`, `autopilot_pause`,
   `autopilot_resume`, `autopilot_stop`, `autopilot_delete`), and a page
   at Autopilot. See `docs/guides/autopilot.md`.
+- **Operation plans** (backend): an engagement as a graph of objectives with
+  real prerequisites, facts with evidence that can be revoked, replanning,
+  attack paths with a composed severity, methodology playbooks, progress and
+  capacity, and plans made from static analysis results. REST
+  `/operation-plans` and MCP `plan_*`. The dispatcher that runs objectives by
+  itself is built and tested but nothing in the application starts it yet, and
+  there is no page. See `docs/guides/operation-plans.md`,
+  `docs/roadmap/m11-status.md`.
+- **Slack and Linear** (`469343a`, interface `026d3ba`, migration
+  `c4d8e1f7a302`): `@Phantom` and `/phantom ask` in chosen Slack channels,
+  `@Phantom` in the comments of chosen Linear teams, and Linear issues from
+  findings after review. Set up in Settings, off by default, read-only,
+  audited; no public address needed. Tested against local stand-ins, not yet
+  a real workspace. See `docs/guides/integrations.md`.
+- **Backend reliability** (`350e818`): background jobs restart, no request is
+  repeated by a double click or a resume, large histories open and delete
+  quickly, REST errors share one shape. See
+  `docs/roadmap/backend-evolution.md`.
 
 ---
 
@@ -470,6 +488,16 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
       › Scans (`test_scan_defaults.py`), with privacy, appearance,
       diagnostics, plugins, webhooks, environments and AI beside it; proxy
       settings are under Proxy › Settings
+
+### Assessments
+- [ ] Operation plans that run: an agent behind the dispatcher and a live plan
+      view (`docs/roadmap/m11-autonomous-operations.md`)
+- [ ] A guided start with accounts, code, documents and focus areas
+      (LAUNCH in `docs/roadmap/m10-code-and-autonomy.md`)
+- [ ] Knowledge from connected MCP servers, read-only
+      (KNOWLEDGE in `docs/roadmap/m7-ai-research.md`)
+- [ ] New CVEs at a glance, those matching the inventory first
+      (INTEL in `docs/roadmap/m10-code-and-autonomy.md`)
 
 ### Platform
 - [ ] Authentication and user accounts

@@ -12,6 +12,10 @@ migrations by itself; see the [release process](./releases.md).
 - **Ask Phantom in Slack and in Linear comments.** `@Phantom` in a channel you allow or `/phantom ask` for a private answer, and `@Phantom` in the comments of a team you allow. It only reads findings, targets and scans there, and is off until you connect it. See [Slack and Linear](../guides/integrations.md).
 - **Create a Linear issue from a finding** after reviewing its draft. Questions in its comments are answered from that finding.
 
+### Operation plans
+
+- **Plan an engagement as a graph of objectives.** Prerequisites decide what can run next, proven results carry over as facts with evidence, and the plan shows its attack paths and what is still open. Over REST and MCP for now; there is no page yet. See [Operation plans](../guides/operation-plans.md).
+
 ### Reliability
 
 - **A stopped or broken part no longer goes unnoticed.** A background job that dies is started again, an attack whose results cannot be stored pauses and says so, and the scan of a remote worker that went silent ends on its own.
