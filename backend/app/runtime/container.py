@@ -34,6 +34,7 @@ from app.runtime.files import FilesRuntime
 from app.runtime.access import AccessRuntime
 from app.runtime.remote_scans import RemoteScans
 from app.runtime.research import ResearchRuntime
+from app.runtime.plan_drive import PlanDriveRuntime
 from app.runtime.recon import ReconRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.integrations import IntegrationRuntime
@@ -86,6 +87,7 @@ class Container:
         oob: Out-of-band callback tokens and the interactions they got.
         sandbox: The containers the agent's external tools run in.
         autopilot: The autopilot runs going on this workstation.
+        plan_drive: The operation plans a model is carrying out.
         background: Keeps the background jobs running (`app.runtime.background`).
     """
 
@@ -96,6 +98,7 @@ class Container:
     runner:          ScanRunner
     remote_scans:    RemoteScans
     autopilot:       AutopilotRuntime
+    plan_drive:      PlanDriveRuntime
     proxy:           ProxyRuntime
     intruder:        IntruderRuntime
     access:          AccessRuntime
@@ -220,6 +223,7 @@ class Container:
             oob             = oob,
             sandbox         = SandboxRuntime(settings),
             autopilot       = autopilot,
+            plan_drive      = PlanDriveRuntime(session_factory, bus, settings, providers, agents, safety, engagement, oob=oob),
             background      = Supervisor(),
         )
 
@@ -255,6 +259,7 @@ class Container:
         await self.access.recover()
         await self.recon.recover()
         await self.autopilot.recover()
+        await self.plan_drive.recover()
         await self.bridge.start()
         await self.providers.start()
 
@@ -270,6 +275,7 @@ class Container:
         """
 
         steps: Tuple[Tuple[str, Callable[[], Awaitable[Any]]], ...] = (
+            ('plan runs', self.plan_drive.close),
             ('browser sessions', self.drive.close),
             ('browser', self.browser.close),
             ('model providers', self.providers.stop),

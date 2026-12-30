@@ -52,7 +52,9 @@ recorded one by one.
 - `POST /system/halt {reason}` and `POST /system/resume` (user only;
   agents can neither stop nor resume, and the request guard keeps them
   away from these routes anyway). `GET /system/halt` returns the state.
-- Stopping, at once: running and queued scans are cancelled, running
+- Stopping, at once: the turns of an operation plan a model carries out
+  are ended (their objectives are blocked with the reason), running and
+  queued scans are cancelled, running
   Intruder attacks are paused at their place (resumable after Resume),
   Repeater sends in flight are cancelled. Proxy capture and Intercept go
   on: they carry the researcher's own browser traffic.
