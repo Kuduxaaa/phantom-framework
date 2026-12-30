@@ -306,6 +306,64 @@ five of six reviewers on the fifth set missed how gift cards are numbered.
 - **Tokens** are estimated from the length of every round, sent in full.
 - One run shows whether the stage works from end to end, not how good it is.
 
+### First attempt: stopped by a fault in Phantom
+
+After 2 rounds and 12 requests the research ended with `RuntimeError` and
+recorded nothing, although the model had already seen three of the weaknesses.
+It had asked for a callback address. None is set on a fresh install, yet the
+function was offered, and its failure ended the whole stage. It is no longer
+offered without an address, and a function that breaks now costs only its own
+result. The run was then repeated with the same limits, new readers and the
+same instructions.
+
+### Second attempt: what it found
+
+It ran to its end in 10 minutes, with 37 requests and about 238,000 tokens.
+
+| Known weakness | Outcome |
+|---|---|
+| Outside address in `/go` | **Proven**, both looks agree |
+| Files in `/download` | **Tentative**, the looks disagree |
+| Markup in `/search` | **Tentative**, from the reflection check; the research did not test it further |
+| Database error in `/product` | **Missed**: tested and refuted |
+| Readable `/.env` | **Missed**: never tried |
+
+False findings: none. Of the three careful routes, `/fetch` became a hypothesis
+and was refuted; `/ping` and `/render` were tried once or twice and left.
+
+The looks disagreed on 1 of the 2 proofs that reached them.
+
+| Cost | Requests | Tokens, estimated |
+|---|---|---|
+| Looking and testing | 22 | 184,052 |
+| Repeating proofs, with their controls | 8 | none |
+| Rival requests | 1 | not counted apart |
+| First look | 2 | 23,546 (10%) |
+| Second look | 4 | 30,059 (13%) |
+
+### Reading it
+
+- One run shows that the stage works from end to end. It gives no rate.
+- **The second attempt may not be independent of the first.** Its researcher
+  kept its files in the folder that still held those of the first attempt, a
+  mistake in how the run was set up. Whether it read them was not established.
+  They held the first two answers, which name three of the weaknesses. The two
+  readers of the proofs had folders of their own.
+- **Two of the outcomes say more about the application than about the
+  research.** The routes imitate a weakness. The second reader noticed that
+  `/download` gives `/etc/passwd` and no other file, and the tester that
+  `/product` answers valid SQL with the same error. Both were right: there is
+  no file system and no database behind them. An application for this purpose
+  has to have the real weakness.
+- The missed `/.env` is a real miss. Nothing in the brief suggests well-known
+  addresses, and the signature stage, which asks for them, was not in this run.
+- A hypothesis whose looks disagree is still counted as `confirmed` in the
+  scan's summary; only its finding says tentative.
+- A scan is bound to a host and not to a port. When the target is on
+  `127.0.0.1`, the model may send to other programs on the same machine;
+  only Phantom's own API is refused. The run avoided it with an address and a
+  port check of its own; the product does not.
+
 ## Evidence and reasoning quality
 
 | Question | Measured | Answer |
@@ -319,8 +377,8 @@ five of six reviewers on the fifth set missed how gift cards are numbered.
 
 ## What it does not show
 
-- No whole research run with a model was measured, so nothing here says how
-  many vulnerabilities a scan finds.
+- One whole research run went to its end, so nothing here says how many
+  vulnerabilities a scan finds.
 - With 12 to 20 claims of each kind, a difference of one or two claims means
   nothing. The benefit of two looks was worked out from verdicts already given
   and not measured in a run of its own.
@@ -362,4 +420,6 @@ five of six reviewers on the fifth set missed how gift cards are numbered.
 4. Give a proof an optional last step that shows the effect: the order charged,
    the page another visitor gets. Claims that stop on the way were the most
    common mistake.
-5. Test hypotheses in parallel, inside the shared request budget.
+5. Bind the research to the port it was given, unless the user allows more.
+6. Repeat the whole run on an application with a real database and file system.
+7. Test hypotheses in parallel, once a whole run is worth making faster.
