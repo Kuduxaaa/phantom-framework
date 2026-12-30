@@ -200,9 +200,16 @@ sandbox, which has to be on as well.
 1. **Keying (built).** A container and a volume per run, made and removed
    together, at the emergency stop and with Phantom too; what a crash left is
    removed before the next one opens. No network, and nothing runs in it yet.
-2. **Scoped egress — proxy (mode A).** The internal network + scope-driven proxy;
-   prove default-deny with an in-scope and an out-of-scope target on a practice
-   range. No tenant code yet.
+2. **Scoped egress — the guard and proxy (built).** `app/runtime/ops_egress.py`:
+   a default-deny `CONNECT` proxy whose allow decision is the engagement's own
+   `ScopePolicy` — out-of-scope host or port, a name resolving into an excluded
+   network, a URL-path-scoped host, the machine Phantom runs on, or a Phantom
+   port are all refused, the connection is pinned to the resolved address, and
+   nothing goes out while the emergency stop is on. Proven on its own (in-scope
+   allowed and relayed, out-of-scope / stop / non-CONNECT refused). What remains
+   of this phase (2b) is the Docker side: a per-run `internal` network, pointing
+   the container at the proxy, and closing the bridge-gateway route so the proxy
+   is the *only* way out.
 3. **Operations container.** A per-engagement shell on the scoped network,
    lifecycle tied to the engagement, torn down on end/stop.
 4. **Gate + audit wiring.** Route a cleared post-exploitation action through the
