@@ -5,7 +5,7 @@ import { countTask, emptyCounts, parseMilestone, parseShipped } from './parse'
 
 import type { RoadmapData } from './types'
 
-const milestoneFile = /^m\d+-.+\.md$/
+const milestoneFile = /^m\d+-(?!status\.md$).+\.md$/
 
 /**
  * The repository the roadmap links commits to.

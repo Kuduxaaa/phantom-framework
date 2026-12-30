@@ -133,7 +133,13 @@ def assess(plan: Plan) -> Progress:
             reason = prereq_reason(plan, objective)
 
             if reason is None:
-                continue
+                # An objective the dispatcher blocked (no input, or an executor
+                # error) has its prerequisites met but carries its own reason —
+                # surface it so untested or failed work is visible, not silent.
+                if objective.status == Status.BLOCKED and objective.blocked_reason:
+                    reason = objective.blocked_reason
+                else:
+                    continue
 
             blockers.append(Blocker(
                 objective = objective.id,

@@ -36,6 +36,7 @@ from app.runtime.remote_scans import RemoteScans
 from app.runtime.research import ResearchRuntime
 from app.runtime.recon import ReconRuntime
 from app.runtime.intruder import IntruderRuntime
+from app.runtime.integrations import IntegrationRuntime
 from app.runtime.providers import ProviderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
@@ -75,6 +76,7 @@ class Container:
         agents: Token pepper, MCP authentication mode, open agent streams.
         bridge: Agent Bridge recovery, sweeps and in-memory state.
         providers: Model provider turns, egress ports, the tool registry.
+        integrations: Listening to Slack and Linear, and answering there.
         files: Workspace file storage, limits and housekeeping.
         safety: The emergency stop of all active work.
         engagement: Engagement rules, daily request counts and decisions.
@@ -102,6 +104,7 @@ class Container:
     agents:          AgentRuntime
     bridge:          BridgeRuntime
     providers:       ProviderRuntime
+    integrations:    IntegrationRuntime
     files:           FilesRuntime
     safety:          SafetyRuntime
     engagement:      EngagementRuntime
@@ -208,6 +211,7 @@ class Container:
             agents          = agents,
             bridge          = bridge,
             providers       = providers,
+            integrations    = IntegrationRuntime(session_factory, bus, settings, providers, agents, safety),
             files           = FilesRuntime(settings, session_factory, bus),
             safety          = safety,
             engagement      = engagement,

@@ -28,7 +28,14 @@ PROVEN = frozenset({Outcome.FINDING, Outcome.OBJECTIVE_MET})
 """The outcomes that make a completed objective a link in an attack path."""
 
 MAX_PATHS = 50
-"""Upper bound on enumerated paths, so a dense graph cannot blow up."""
+"""Upper bound on paths returned, applied after sorting longest-first."""
+
+ENUMERATION_LIMIT = 2000
+"""A separate, far larger guard on paths *enumerated*, so a dense graph cannot
+blow up. It bounds the walk; the longest `MAX_PATHS` of what it enumerates are
+returned. It sits well above `MAX_PATHS` so a realistic plan is enumerated in
+full and the longest chain is never dropped by the result cap — the defect of
+capping enumeration at `MAX_PATHS` and only then sorting."""
 
 SEVERITY_ORDER = ('info', 'low', 'medium', 'high', 'critical')
 """Severity names low to high; a path's severity is one of these or None."""
@@ -184,13 +191,13 @@ def attack_paths(plan: Plan) -> List[List[Link]]:
             return
 
         for nxt, viz in successors.items():
-            if len(paths) >= MAX_PATHS:
+            if len(paths) >= ENUMERATION_LIMIT:
                 return
 
             walk(nxt, viz, trail, seen | {node})
 
     for start in starts:
-        if len(paths) >= MAX_PATHS:
+        if len(paths) >= ENUMERATION_LIMIT:
             break
 
         walk(start, (), [], set())
@@ -200,6 +207,9 @@ def attack_paths(plan: Plan) -> List[List[Link]]:
         for trail in paths
     ]
 
+    # Sort longest-first, then cap: the longest chains (and the composite
+    # severity they carry) survive the bound, instead of being lost to whatever
+    # the walk happened to enumerate first.
     chains.sort(key=len, reverse=True)
 
-    return chains
+    return chains[:MAX_PATHS]

@@ -2,7 +2,7 @@
 
 Secrets Phantom keeps at rest are encrypted with the configuration key:
 model provider API keys, bug bounty tokens, session accounts, issue
-tracker tokens, webhook secrets, SMTP passwords and Splunk tokens,
+tracker, Slack and Linear tokens, webhook secrets, SMTP passwords and Splunk tokens,
 passive provider keys and the upstream proxy password. The key is a
 Fernet key, read from `PHANTOM_CONFIG_KEY` or, without it, from the key
 file next to the database (the `keys` volume in Docker Compose) (created once, readable by its owner only). Back it up with the

@@ -29,6 +29,16 @@ from app.core.plan.paths import SEVERITY_ORDER
 from app.core.scanners import headers, sqli
 
 
+class MissingInput(LookupError):
+    """
+    Raised by an executor that has no captured input for an objective.
+
+    The dispatcher blocks the objective as untested rather than letting it
+    complete as a clean no-finding it never actually checked — so a coverage
+    gap reads as a gap, not as tested-and-safe.
+    """
+
+
 def _worst(issues: List[Dict]) -> str:
     """
     The severity to carry for a set of issues: the highest any of them reaches.
@@ -51,8 +61,8 @@ def header_scan(
     the issues it finds to the engagement workspace as the objective's
     evidence, and returns a finding carrying the worst issue's severity, or a
     clean no-finding when the headers hold up. An objective with no target in
-    the map is reported as no-finding with no evidence, so the dispatcher does
-    not stall on work this executor cannot run.
+    the map raises `MissingInput`, so the dispatcher blocks it as untested
+    rather than recording a clean result for work this executor never ran.
 
     Args:
         targets: Each objective id mapped to its response — ``{'url', 'headers',
@@ -69,7 +79,7 @@ def header_scan(
         target = targets.get(objective.id)
 
         if target is None:
-            return StepResult(outcome=Outcome.NO_FINDING)
+            raise MissingInput(f'no target captured for objective {objective.id!r}')
 
         issues = headers.assess(
             target.get('url', ''),
@@ -119,8 +129,9 @@ def access_probe(
     ``same`` and the owner's answer held personal data — the objective is a
     high finding, with the judge's verdict written to the workspace as its
     evidence; when the second identity got its own or was refused, it is a
-    clean no-finding. An objective with no case in the map is a no-finding, so
-    the dispatcher does not stall on work this executor cannot run.
+    clean no-finding. An objective with no case in the map raises
+    `MissingInput`, so the dispatcher blocks it as untested rather than
+    recording a clean result for a comparison this executor never ran.
 
     Args:
         cases: Each objective id mapped to a case — ``{'resource', 'owner',
@@ -139,7 +150,7 @@ def access_probe(
         case = cases.get(objective.id)
 
         if case is None:
-            return StepResult(outcome=Outcome.NO_FINDING)
+            raise MissingInput(f'no case captured for objective {objective.id!r}')
 
         owner_answer = _answer(case['owner'])
         owner        = read_content(owner_answer)
@@ -193,9 +204,16 @@ def detector_probe(decide: Decide, *, evidence_dir: Path) -> Executor:
     no-finding — so the dispatcher never stalls and never decides a bug class
     itself; the real detector does.
 
+    `decide` returns None only for a clean result it actually checked. When it
+    has no input to run the detector on, it must raise (`MissingInput` is the
+    natural choice), so the dispatcher blocks the objective as untested rather
+    than letting a coverage gap read as clean — the same contract the bundled
+    executors follow.
+
     Args:
         decide: The per-objective verdict, closing over the captured inputs and
-            the scanner function to run.
+            the scanner function to run; None for a checked-clean result, a
+            raise when it has nothing to check.
         evidence_dir: The workspace directory the findings are written to.
 
     Returns:
@@ -234,8 +252,9 @@ def sqli_error_probe(
     like — the input is reaching the query and the objective is a high
     finding, with the engine and the matched response written to the
     workspace as its evidence. A response with no error is a clean
-    no-finding, and an objective with no response in the map is a no-finding
-    so the dispatcher does not stall.
+    no-finding, and an objective with no response in the map raises
+    `MissingInput`, so the dispatcher blocks it as untested rather than
+    recording a clean result for a probe this executor never ran.
 
     Args:
         responses: Each objective id mapped to the probe's response —
@@ -252,7 +271,7 @@ def sqli_error_probe(
         response = responses.get(objective.id)
 
         if response is None:
-            return StepResult(outcome=Outcome.NO_FINDING)
+            raise MissingInput(f'no response captured for objective {objective.id!r}')
 
         engine = sqli.error_engine(response.get('body', ''))
 

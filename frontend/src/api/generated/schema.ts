@@ -2357,6 +2357,71 @@ export interface IndexRange {
   end: number
 }
 
+export interface IntegrationPlace {
+  id: string
+  name: string
+  private?: boolean
+  member?: boolean
+}
+
+export interface IntegrationQuestionRead {
+  id: number
+  kind: 'slack' | 'linear'
+  state: 'answering' | 'answered' | 'refused' | 'failed'
+  place_name: string
+  asker: string
+  private: boolean
+  question: string
+  answer?: string | null
+  reason?: string | null
+  finding_ids?: number[]
+  conversation_id?: number | null
+  created_at: string
+  answered_at?: string | null
+}
+
+export interface IntegrationRead {
+  kind: 'slack' | 'linear'
+  state: 'not_connected' | 'paused' | 'needs_places' | 'needs_model' | 'connecting' | 'listening' | 'error'
+  connected?: boolean
+  paused?: boolean
+  account?: string | null
+  acts_as?: string | null
+  token_hint?: string | null
+  places?: IntegrationPlace[]
+  default_place_id?: string | null
+  provider_id?: number | null
+  link_base_url?: string | null
+  error?: string | null
+  error_code?: 'token_rejected' | 'missing_scope' | 'network' | 'rate_limited' | 'other' | null
+  connected_at?: string | null
+  last_question_at?: string | null
+}
+
+export interface IntegrationSetup {
+  kind: 'slack' | 'linear'
+  create_url: string
+  scopes: string[]
+  manifest?: string | null
+  app_token_scope?: string | null
+  command?: string | null
+  priorities?: Record<string, number>
+}
+
+export interface IntegrationTest {
+  ok: boolean
+  message: string
+  error_code?: 'token_rejected' | 'missing_scope' | 'network' | 'rate_limited' | 'other' | null
+}
+
+export interface IntegrationUpdate {
+  place_ids?: string[] | null
+  default_place_id?: string | null
+  provider_id?: number | null
+  paused?: boolean | null
+  link_base_url?: string | null
+}
+
 export interface InterceptEdit {
   method?: string | null
   url?: string | null
@@ -2606,6 +2671,29 @@ export interface LengthMatcher {
   min?: number | null
   max?: number | null
   negate?: boolean
+}
+
+export interface LinearConnect {
+  api_key: string
+  provider_id?: number | null
+  confirm_sharing?: boolean
+}
+
+export interface LinearIssueCreate {
+  finding_id: number
+  team_id: string
+  title: string
+  description: string
+  priority?: number
+}
+
+export interface LinearIssueDraft {
+  finding_id: number
+  team_id: string
+  title: string
+  description: string
+  priority: number
+  existing?: TicketRead[]
 }
 
 export type LinkKind = 'flow' | 'target' | 'finding' | 'scan' | 'asset' | 'note' | 'payloads' | 'attack' | 'repeater' | 'comparison' | 'file'
@@ -4787,6 +4875,13 @@ export interface SkillSummary {
   flag_count: number
   shadows?: string[]
   updated_at?: string | null
+}
+
+export interface SlackConnect {
+  bot_token: string
+  app_token: string
+  provider_id?: number | null
+  confirm_sharing?: boolean
 }
 
 export interface SnapshotCreate {

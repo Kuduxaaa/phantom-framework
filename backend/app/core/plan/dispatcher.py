@@ -130,6 +130,24 @@ def _apply(plan: Plan, objective: Objective, result: StepResult) -> None:
             plan.facts.append(Fact(id=fact_id, producer_id=objective.id, evidence_path=evidence_path))
 
 
+def _block(objective: Objective, error: BaseException) -> None:
+    """
+    Block an objective the executor could not complete — it had no input to
+    run on, or it raised while running — recording why.
+
+    An objective that cannot be tested must not read as a clean no-finding, and
+    one executor's error must not abandon the run: it is left blocked (an open,
+    non-final status) with the reason, so the finish gate reports the plan
+    stuck rather than done, and the other work in flight is still observed.
+    """
+
+    objective.status = Status.BLOCKED
+    objective.blocked_reason = f'executor: {error}'
+    objective.outcome = None
+    objective.severity = None
+    objective.evidence_path = None
+
+
 def drive(
     plan:       Plan,
     execute:    Executor,
@@ -182,8 +200,14 @@ def drive(
 
             objective = index[key]
             objective.status = Status.ACTIVE
-            result = execute(objective, resolved_inputs(plan, objective))
-            _apply(plan, objective, result)
+
+            try:
+                result = execute(objective, resolved_inputs(plan, objective))
+            except Exception as error:  # noqa: BLE001 — a bad executor blocks its objective, not the run
+                _block(objective, error)
+            else:
+                _apply(plan, objective, result)
+
             dispatched.append(key)
 
         if was_stopped:
@@ -251,6 +275,11 @@ async def drive_async(
 
         for task in done:
             objective = index[in_flight.pop(task)]
-            _apply(plan, objective, task.result())
+            error = task.exception()
+
+            if error is not None:
+                _block(objective, error)
+            else:
+                _apply(plan, objective, task.result())
 
     return DriveResult(ticks=rounds, dispatched=dispatched, stopped=was_stopped, progress=assess(plan))

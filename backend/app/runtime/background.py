@@ -10,6 +10,7 @@ and periodic checks. The container's supervisor keeps each one running.
 from app.core.background import every
 from app.runtime.audit_seals import follow_audit_seals
 from app.runtime.container import Container
+from app.runtime.integrations import listeners
 from app.runtime.remote_scans import SWEEP_SECONDS
 from app.runtime.suspensions import follow_suspensions
 from app.runtime.webhooks import follow_webhooks
@@ -51,6 +52,9 @@ def start_background_jobs(container: Container) -> None:
     start('session-refresh', lambda: follow_session_refresh(sessions, bus, settings))
     start('asset-recheck', lambda: follow_asset_recheck(container))
     start('bounty-refresh', lambda: follow_bounty_refresh(sessions, bus, settings, lambda: getattr(container, 'bounty_transport', None)))
+
+    for name, run in listeners(container.integrations).items():
+        start(name, run)
 
     if settings.ASSET_SYNC_MINUTES > 0:
         start('asset-sync', lambda: follow_asset_sync(sessions, bus, settings.ASSET_SYNC_MINUTES))

@@ -227,3 +227,23 @@ def test_detector_probe_wires_the_real_ssti_oracle_through_the_dispatcher(tmp_pa
     # The inert parameter is a clean no-finding.
     assert by_id['inert'].outcome.value == 'no-finding'
     assert not (tmp_path / 'inert.json').exists()
+
+
+def test_an_objective_with_no_input_is_blocked_not_a_clean_no_finding(tmp_path: Path) -> None:
+    # header_scan has a target for 'seen' but none for 'unseen'. The untested
+    # objective must block as a coverage gap, not read as tested-and-clean.
+    targets = {'seen': {'url': 'http://shop.test/', 'headers': {'Content-Type': 'text/html'},
+                        'set_cookies': ['sid=a; Path=/']}}
+    plan = Plan([obj('seen'), obj('unseen')])
+    result = drive(plan, header_scan(targets, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['seen'].outcome.value == 'finding'
+    # The untested objective is blocked, not a silent clean no-finding.
+    assert by_id['unseen'].status.value == 'blocked'
+    assert by_id['unseen'].outcome is None
+    assert 'no target' in (by_id['unseen'].blocked_reason or '')
+    # A blocked objective keeps the plan from reading done, and its reason surfaces.
+    assert result.progress.state == 'stuck'
+    assert result.progress.blocked == 1
+    assert any(b.objective == 'unseen' and 'no target' in b.reason for b in result.progress.blockers)
