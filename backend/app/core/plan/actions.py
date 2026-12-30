@@ -34,10 +34,10 @@ coverage and for clearance.
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Callable, Dict, Iterable, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
-from app.core.plan.graph import Objective
-from app.core.plan.killchain import normalize
+from app.core.plan.graph import Objective, Plan
+from app.core.plan.killchain import ORDER as TACTIC_ORDER, TITLES, normalize
 
 
 class Tier(str, Enum):
@@ -270,3 +270,104 @@ def gate(
         return None if decision.allowed else decision.reason
 
     return check
+
+
+@dataclass(frozen=True)
+class TacticAuthority:
+    """
+    A tactic's standing against the engagement gate: how far the plan's reach
+    into it is authorized, right now.
+
+    Attributes:
+        tactic: The canonical MITRE tactic key.
+        title: Its human title.
+        tier: The authority this tactic's action class needs (``autonomous``
+            when the tactic carries no post-exploitation class).
+        total: Objectives in the plan that map to this tactic.
+        cleared: Those that would run now — autonomous, granted, or approved.
+        needs_grant: Those blocked because their class is not granted for the
+            engagement.
+        needs_approval: Those blocked because they are destructive and have no
+            per-action human approval.
+    """
+
+    tactic:         str
+    title:          str
+    tier:           Tier
+    total:          int
+    cleared:        int
+    needs_grant:    int
+    needs_approval: int
+
+
+def plan_authority(
+    plan:     Plan,
+    *,
+    granted:  Iterable[str] = (),
+    approved: Iterable[str] = (),
+) -> List[TacticAuthority]:
+    """
+    The plan's kill-chain reach weighed against the gate, tactic by tactic.
+
+    Where `app.core.plan.killchain.coverage` says how far a plan *reaches*
+    (proven / attempted / planned / absent), this says how much of that reach is
+    *authorized*: for each tactic the plan touches, how many of its objectives
+    would run now and how many are blocked waiting on an engagement grant or on
+    a human's per-action approval. It is the operator's view of where the plan's
+    ambition outruns what the engagement has allowed — "the gate scales with the
+    reach" made legible — and is pure, deriving the standing and changing
+    nothing.
+
+    Args:
+        plan: The plan to read.
+        granted: The action-class keys the engagement granted for the run.
+        approved: The ids of the objectives a human approved individually.
+
+    Returns:
+        One `TacticAuthority` per tactic the plan touches, in kill-chain order.
+        Tactics the plan does not touch are omitted.
+    """
+
+    granted_set  = set(granted)
+    approved_set = set(approved)
+
+    counts: Dict[str, Dict[str, int]] = {}
+
+    for objective in plan.objectives:
+        tactic = normalize(objective.phase)
+
+        if tactic is None:
+            continue
+
+        decision = clearance(objective.phase, granted=granted_set, approved=objective.id in approved_set)
+        bucket = counts.setdefault(tactic, {'total': 0, 'cleared': 0, 'needs_grant': 0, 'needs_approval': 0})
+
+        bucket['total'] += 1
+
+        if decision.allowed:
+            bucket['cleared'] += 1
+        elif decision.code == 'not_granted':
+            bucket['needs_grant'] += 1
+        else:
+            bucket['needs_approval'] += 1
+
+    standings: List[TacticAuthority] = []
+
+    for tactic in TACTIC_ORDER:
+        if tactic not in counts:
+            continue
+
+        data   = counts[tactic]
+        action = BY_TACTIC.get(tactic)
+
+        standings.append(TacticAuthority(
+            tactic         = tactic,
+            title          = TITLES[tactic],
+            tier           = action.tier if action else Tier.AUTONOMOUS,
+            total          = data['total'],
+            cleared        = data['cleared'],
+            needs_grant    = data['needs_grant'],
+            needs_approval = data['needs_approval'],
+        ))
+
+    return standings

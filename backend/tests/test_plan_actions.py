@@ -11,8 +11,10 @@ from app.core.plan.actions import (
     Tier,
     clearance,
     for_phase,
+    plan_authority,
     requires_human,
 )
+from app.core.plan.graph import Objective, Plan
 from app.core.plan.killchain import TITLES
 
 
@@ -88,3 +90,42 @@ def test_for_phase_maps_synonyms_and_canonical_names() -> None:
     assert for_phase('pivot') is BY_TACTIC['lateral-movement']
     assert for_phase('command and control') is BY_TACTIC['command-and-control']
     assert for_phase(None) is None
+
+
+def _plan(*phases: str) -> Plan:
+    return Plan([Objective(id=f'o{i}', title=f'o{i}', phase=phase) for i, phase in enumerate(phases)])
+
+
+def test_plan_authority_counts_cleared_grant_and_approval_per_tactic() -> None:
+    # recon (autonomous), two footholds (operator-granted), one exfiltration (destructive).
+    plan = _plan('reconnaissance', 'initial-access', 'initial-access', 'exfiltration')
+
+    standing = {t.tactic: t for t in plan_authority(plan, granted=['initial-access'])}
+
+    assert standing['reconnaissance'].tier is Tier.AUTONOMOUS
+    assert standing['reconnaissance'].cleared == 1
+
+    foothold = standing['initial-access']
+    assert foothold.tier is Tier.OPERATOR_GRANTED
+    assert (foothold.total, foothold.cleared, foothold.needs_grant) == (2, 2, 0)   # both cleared by the grant
+
+    exfil = standing['exfiltration']
+    assert exfil.tier is Tier.HUMAN_APPROVAL
+    assert (exfil.total, exfil.cleared, exfil.needs_approval) == (1, 0, 1)          # destructive: not cleared by a grant
+
+
+def test_plan_authority_without_grants_shows_the_blocked_reach() -> None:
+    plan = _plan('initial-access', 'impact')
+
+    standing = {t.tactic: t for t in plan_authority(plan)}
+
+    assert standing['initial-access'].needs_grant == 1 and standing['initial-access'].cleared == 0
+    assert standing['impact'].needs_approval == 1
+
+
+def test_plan_authority_is_in_kill_chain_order_and_skips_untouched_and_untagged() -> None:
+    plan = _plan('exfiltration', 'reconnaissance', 'write up the notes')   # out of order + an untagged phase
+
+    order = [t.tactic for t in plan_authority(plan)]
+
+    assert order == ['reconnaissance', 'exfiltration']                     # kill-chain order; untagged omitted
