@@ -277,6 +277,55 @@ def test_intercept_items_findings_and_scans() -> None:
     assert redact_data({'nested': [{'client_secret': 42}]}) == {'nested': [{'client_secret': '•••••••• (field, 2 chars)'}]}
 
 
+def test_the_place_in_the_code_of_a_finding_stays_readable() -> None:
+    """
+    `code` names a one-time code everywhere else, so only a finding's
+    evidence is exempt, and there only the fields that name a place.
+    """
+
+    code = {
+        'place':  'src/app.py:10',
+        'file':   'src/app.py',
+        'line':   10,
+        'commit': 'a1b2c3d4' * 5,
+        'route':  {'method': 'GET', 'path': '/orders/{id}'},
+        'routes': [{'method': 'GET', 'path': '/search'}, {'method': 'POST', 'path': '/search'}],
+    }
+
+    assert redact_finding({'evidence': {'code': code}})['evidence'] == {'code': code}
+
+
+def test_anything_else_under_code_stays_masked() -> None:
+    evidence = {
+        'code':     {
+            'file':   f'src/{JWT}.py',
+            'line':   '123456',
+            'value':  '654321',
+            'otp':    {'file': 'one-time-7'},
+            'route':  {'method': 'GET', 'path': f'/reset/{JWT}', 'pin': 4321},
+            'routes': 'open-sesame',
+        },
+        'response': {'code': {'file': 'login-55', 'value': 'code-66'}},
+    }
+
+    shown = redact_finding({'evidence': evidence})['evidence']
+    text = json.dumps(shown)
+
+    for secret in (JWT, '123456', '654321', 'one-time-7', '4321', 'open-sesame', 'login-55', 'code-66'):
+        assert secret not in text
+
+    assert shown['code']['file'].startswith('src/') and shown['code']['route']['method'] == 'GET'
+    assert evidence['code']['value'] == '654321'
+
+    for plain in ('731904', 731904):
+        assert '731904' not in json.dumps(redact_finding({'evidence': {'code': plain}}))
+        assert '731904' not in json.dumps(redact_data({'code': plain}))
+
+    scan = redact_scan({'result_summary': {'code': {'file': 'scan-77'}}, 'progress': None, 'config': None})
+
+    assert 'scan-77' not in json.dumps(scan)
+
+
 def test_mcp_policy_decision() -> None:
     """
     The MCP policy redacts by default and refuses reveal unless allowed.

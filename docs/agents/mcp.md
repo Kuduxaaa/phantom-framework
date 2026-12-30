@@ -464,7 +464,10 @@ the interface):
   authentication is missing` stays, dates, measures (`128-bit`) and names of
   standards (`OAuth2`, `AES-256`) stay, and so does a password of plain words
   in the middle of a sentence. The value of every header configured on a scan
-  is masked, whatever the header is called; its name stays.
+  is masked, whatever the header is called; its name stays. A field named
+  `code` is masked as a one-time code, except for the place in the source in
+  the evidence of a finding (`place`, `file`, `line`, `commit`, `route`,
+  `routes`), which is read as text.
 - `mode: "reveal"`: data is returned as stored.
 - `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,
   `repeater_tab_get`, `repeater_send`, `repeater_send_get`,

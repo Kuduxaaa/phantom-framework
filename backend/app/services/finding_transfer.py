@@ -35,7 +35,7 @@ from app.core.findings.formats.scanners import ADAPTERS
 from app.core.findings.formats.source import read_source
 from app.core.findings.normalize import CONFIDENCE
 from app.core.findings.remediation import CLOSED
-from app.core.redaction import redact_data, redact_text
+from app.core.redaction import redact_evidence, redact_text
 from app.core.redaction.spans import find_secrets
 from app.models import Finding, FindingStatus, Severity, Target, current_workspace
 from app.repositories import FindingFilter
@@ -105,7 +105,7 @@ def masked(row: Dict[str, Any]) -> Dict[str, Any]:
             row[name] = redact_text(row[name])
 
     if row.get('evidence'):
-        row['evidence'] = redact_data(row['evidence'])
+        row['evidence'] = redact_evidence(row['evidence'])
 
     return row
 
