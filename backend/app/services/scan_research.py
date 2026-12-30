@@ -80,7 +80,7 @@ class ScanResearchService(ScanService):
 
         rows = await self._rows(select(ScanHypothesis).where(ScanHypothesis.scan_id == scan_id).order_by(ScanHypothesis.id))
         steps = await self._rows(select(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id).order_by(ScanResearchStep.id.desc()).limit(STEPS_SHOWN))
-        requests = (await self.session.execute(select(func.count()).select_from(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id, ScanResearchStep.kind.in_(('look', 'send', 'check', 'repeat', 'control'))))).scalar_one()
+        requests = (await self.session.execute(select(func.count()).select_from(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id, ScanResearchStep.flow_id.is_not(None)))).scalar_one()
         talks = select(AgentConversation.id).where(AgentConversation.scan_id == scan_id)
         tokens = (await self.session.execute(select(func.coalesce(func.sum(AiUsage.input_tokens + AiUsage.output_tokens), 0)).where(AiUsage.conversation_id.in_(talks)))).scalar_one()
         approvals = await self._rows(select(AgentApproval).where(AgentApproval.conversation_id.in_(talks), AgentApproval.state == 'pending').order_by(AgentApproval.id)) if live else []
@@ -238,6 +238,8 @@ class ScanResearchService(ScanService):
             headers     = redact_text(str(first.get('headers') or ''))[:4000] if first.get('headers') else None,
             body        = redact_text(str(first.get('body') or ''))[:4000] if first.get('body') else None,
             status_code = first.get('status_code'),
+            account      = first.get('account'),
+            account_name = first.get('account_name'),
         )
 
         expect_raw = evidence.get('expect') or []
@@ -269,6 +271,8 @@ class ScanResearchService(ScanService):
                 headers     = redact_text(str(control_data.get('headers') or ''))[:4000] if control_data.get('headers') else None,
                 body        = redact_text(str(control_data.get('body') or ''))[:4000] if control_data.get('body') else None,
                 status_code = control_data.get('status_code'),
+                account      = control_data.get('account'),
+                account_name = control_data.get('account_name'),
             )
         else:
             # Older findings stored the control as a described string. Fall
@@ -310,6 +314,8 @@ class ScanResearchService(ScanService):
                     headers=redact_text(str(req.get('headers') or ''))[:4000] if req.get('headers') else None,
                     body=redact_text(str(req.get('body') or ''))[:4000] if req.get('body') else None,
                     status_code=item.get('status_code'),
+                    account=req.get('account'),
+                    account_name=req.get('account_name'),
                 ),
                 extractors=extractors,
             ))
@@ -331,7 +337,9 @@ class ScanResearchService(ScanService):
                 held=[bool(value) for value in held] if isinstance(held, list) else [],
             ))
 
-        return ProofRead(request=request, expect=expect, control=control, steps=steps, matrix=matrix)
+        caveats = [redact_text(str(text)) for text in evidence.get('caveats') or []]
+
+        return ProofRead(request=request, expect=expect, control=control, steps=steps, matrix=matrix, caveats=caveats)
 
     async def _rows(self, query: Any) -> List[Any]:
         return list((await self.session.execute(query)).scalars())

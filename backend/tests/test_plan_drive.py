@@ -8,6 +8,7 @@ starts a run, for a conversation they agreed to share.
 import asyncio
 import json
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
@@ -21,7 +22,7 @@ from app.core.agents.principal import Principal, PrincipalKind
 from app.core.exceptions import InvalidStateError, InvalidValueError, PermissionDeniedError, PhantomError
 from app.core.plan import Outcome
 from app.core.plan.dispatcher import StepResult
-from app.runtime.plan_drive import PlanLimits
+from app.runtime.plan_drive import ObjectiveRole, PlanLimits, Run
 from app.runtime.provider_state import TurnHandle
 from tests.provider_support import approvals, conversation, create_provider, install, set_grants, tasks, wait_for
 from tests.scan_lab import Lab, serving
@@ -231,6 +232,31 @@ def test_limits_are_always_set_and_what_they_cut_off_says_so(client: TestClient,
     for wrong in (0, None):
         with pytest.raises(InvalidValueError):
             PlanLimits(tokens=wrong)
+
+
+def test_a_run_ends_when_its_time_is_up(client: TestClient, lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    desk = Desk(client, lab)
+    plan_id = desk.plan({'key': 'a', 'title': 'First'})
+    monkeypatch.setattr(Run, 'late', True)
+    run = desk.carried(plan_id)
+
+    assert run.ended == 'budget' and not desk.model.requests
+    assert desk.rows(plan_id)['a']['blocked_reason'] == 'budget: the run used its 120 minutes'
+
+
+def test_a_proof_that_leaves_something_open_stays_unconfirmed(client: TestClient, lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    desk, prove = Desk(client, lab), ObjectiveRole.prove
+
+    async def with_caveat(role: ObjectiveRole, proof: Any) -> Any:
+        return replace(await prove(role, proof), caveats=('the page may be public',))
+
+    monkeypatch.setattr(ObjectiveRole, 'prove', with_caveat)
+    plan_id = desk.plan({'key': 'a', 'title': 'First'})
+    desk.model.rounds = [call('objective_result', **desk.proven()), say()]
+    desk.carried(plan_id)
+    row = desk.rows(plan_id)['a']
+
+    assert row['status'] == 'blocked' and row['blocked_reason'].startswith('unconfirmed:')
 
 
 def test_a_restart_leaves_only_what_others_have_active(client: TestClient, lab: Lab) -> None:

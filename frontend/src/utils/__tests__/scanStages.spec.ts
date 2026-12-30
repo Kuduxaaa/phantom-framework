@@ -68,6 +68,8 @@ describe('scanStages', () => {
 
     expect(scanStages(with_('RUNNING'), { crawler: { done: 1, total: 1 }, research: { done: 2, total: 5 } })[1]).toMatchObject({ state: 'running', text: '2 of 5 ideas settled' })
     expect(scanStages(with_('COMPLETED', { status: 'done' }), {})[1]).toMatchObject({ state: 'done' })
+    expect(scanStages(with_('COMPLETED', { status: 'done', confirmed: 1, tentative: 2, confirmed_by_severity: { high: 1 } }), {})[1]!.text).toBe('1 confirmed (1 high), 2 tentative')
+    expect(scanStages(with_('COMPLETED', { status: 'done', confirmed: 0, tentative: 1 }), {})[1]!.text).toBe('0 confirmed findings, 1 tentative')
     expect(scanStages(with_('COMPLETED', { status: 'skipped', reason: 'no_model' }), {})[1]).toMatchObject({ state: 'skipped', text: 'No model connected' })
     expect(scanStages(with_('COMPLETED', { status: 'failed', error: 'x' }), {})[1]!.text).toContain('Stopped early')
   })

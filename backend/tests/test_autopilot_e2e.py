@@ -34,13 +34,16 @@ TERMINAL = {'completed', 'failed', 'stopped'}
 
 def shop(lab: Lab, request: web.Request) -> web.Response:
     """
-    A shop that shows any invoice to anybody.
+    A shop that shows any invoice to anybody, but for a locked one.
     """
 
     lab.requests.append(f'{request.method} {request.path_qs}')
 
     if request.path == '/invoices':
         number = request.query.get('id', '')
+
+        if number == '3':
+            return web.Response(status=403, text='This invoice is locked')
 
         return web.Response(text=f'Invoice {number} of customer-{number}') if number in ('1', '2') else web.Response(status=404, text='No such invoice')
 
@@ -117,7 +120,7 @@ def test_autopilot_proves_a_finding_and_writes_a_report(client: TestClient, lab:
     set_grants(client, provider['id'], preset='full_access')
     mind = Mind({
         'look':  [idea()],
-        'check': [call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')],
+        'check': [call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')] * 2,
     })
     client.app.state.container.providers.state.adapter_factory = lambda _kind, _config: mind
 
@@ -131,7 +134,7 @@ def test_autopilot_proves_a_finding_and_writes_a_report(client: TestClient, lab:
             proof={
                 'request': {'method': 'GET', 'url': f'{lab.url}/invoices?id=2'},
                 'expect':  [{'type': 'status', 'status': [200]}, {'type': 'word', 'words': ['customer-2']}],
-                'control': {'method': 'GET', 'url': f'{lab.url}/invoices?id=9'},
+                'control': {'method': 'GET', 'url': f'{lab.url}/invoices?id=3'},
             },
         ),
     ]

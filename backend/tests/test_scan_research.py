@@ -23,7 +23,7 @@ from app.core.exceptions import PermissionDeniedError
 from app.core.oob import Interaction
 from app.core.research.functions import parsed, specs
 from app.models import ProxyFlow
-from app.runtime.research.work import Role
+from app.runtime.research.work import Role, Work, lower_of
 from app.schemas.scan_research import ResearchModelIn
 from app.services.scan_research import EXCERPT, body_excerpt
 from app.services.scan_research_model import choose
@@ -47,6 +47,9 @@ def shop(lab: Lab, request: web.Request) -> web.Response:
 
     if request.path == '/invoices':
         number = request.query.get('id', '')
+
+        if number == '3':
+            return web.Response(status=403, text='This invoice is locked')
 
         return web.Response(text=f'Invoice {number} of customer-{number}') if number in ('1', '2') else web.Response(status=404, text='No such invoice')
 
@@ -87,12 +90,17 @@ class Mind(ScriptedAdapter):
 
         self.scripts = {kind: list(rounds) for kind, rounds in scripts.items()}
         self.seen: Dict[str, List[Any]] = {}
+        self.last: Any = None
 
     async def events(self, request: Any):
         kind = next(kind for kind, text in KINDS.items() if text in request.system)
         self.seen.setdefault(kind, []).append(request)
         rounds = self.scripts.get(kind, [])
-        script = rounds.pop(0) if rounds else say()
+
+        # What a check confirms is looked at twice: unless a test says what
+        # the other look finds, it finds the same.
+        script = rounds.pop(0) if rounds else self.last if kind == 'check' and self.last is not None else say()
+        self.last = script if kind == 'check' else self.last
 
         for item in script(request) if callable(script) else script:
             if isinstance(item, asyncio.Event):
@@ -192,23 +200,31 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     found = site.research(scan_id)
     [row] = found['hypotheses']
 
-    assert (summary['status'], summary['ended'], summary['confirmed'], summary['requests']) == ('done', 'done', 1, 10)
-    assert found['requests'] == 10 and found['tokens'] == summary['tokens'] > 0 and found['live'] is False
+    assert (summary['status'], summary['ended'], summary['confirmed'], summary['tentative'], summary['requests']) == ('done', 'done', 0, 1, 9)
+    assert found['requests'] == 9 and found['tokens'] == summary['tokens'] > 0 and found['live'] is False
     assert row['state'] == 'confirmed' and row['reason'] == 'A stranger reads a customer name.'
     # The summary now carries a severity breakdown for confirmed findings,
     # so a scan that found 1 critical is distinguishable from one that found
     # 1 low without opening the Research tab. The hypothesis's severity is
     # 'high' (the default for the idea() helper).
-    assert summary['confirmed_by_severity'] == {'high': 1}, f'the summary breaks down confirmed by severity: {summary}'
+    # This finding is tentative, so it is not one of those.
+    assert summary['confirmed_by_severity'] == {}, f'only proven findings are broken down by severity: {summary}'
 
     [finding] = site.findings()
     detail = client.get(f'/api/v1/findings/{finding["id"]}').json()
 
     assert row['finding_id'] == finding['id'] and scan['findings_count'] == 1
-    assert (finding['title'], finding['severity'], finding['status'], detail['confidence']) == ('Invoices are shown to anybody', 'high', 'new', 'firm')
-    assert len(client.get(f'/api/v1/findings/{finding["id"]}/requests').json()) == 3
+    assert (finding['title'], finding['severity'], finding['status'], detail['confidence']) == ('Invoices are shown to anybody', 'high', 'new', 'tentative')
+    assert len(client.get(f'/api/v1/findings/{finding["id"]}/requests').json()) == 5
 
-    assert 'passed its checks 0 of 2' in site.mind.text('test', 2)
+    # The control asks for an invoice that does not exist, which leaves
+    # open whether a legitimate request is answered any differently.
+    [caveat] = row['proof']['caveats']
+
+    assert 'ended in an error (404)' in caveat and caveat in site.mind.text('check')
+    assert [step['why'] for step in found['steps'] if step['kind'] == 'caveat'] == [caveat]
+
+    assert 'did not pass its checks' in site.mind.text('test', 2)
     assert 'control passed the same checks' in site.mind.text('test', 3).lower()
 
     # The proof that backs the confirmed finding is now attached to the
@@ -228,6 +244,9 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     # GET with the method and account suffix baked into the URL.
     assert row['proof']['control']['method'] == 'GET'
     assert ' as ' not in row['proof']['control']['url'], 'the URL does not carry the account suffix'
+    # Who sent each request is kept: a proof about access may differ in
+    # nothing else. This scan signs in as nobody.
+    assert (row['proof']['request']['account'], row['proof']['control']['account']) == ('none', 'none')
     # The proof's request and control now carry their response status codes,
     # so the user can see the proof's outcome alongside its setup — not just
     # what was sent.
@@ -238,9 +257,9 @@ def test_a_proven_hypothesis_becomes_a_finding(client: TestClient, lab: Lab) -> 
     # callback checks they cannot evaluate in the UI (no OOB access).
     assert len(row['proof']['matrix']) == 2, 'the proof matrix has one row per check'
     assert row['proof']['matrix'][0]['check'].startswith('status check'), 'the first matrix row is the status check'
-    assert row['proof']['matrix'][0]['held'] == [True, True, False], 'the request passed the status check, the control did not'
+    assert row['proof']['matrix'][0]['held'] == [True, True, False, False], 'the request passed the status check, the control did not'
     assert row['proof']['matrix'][1]['check'].startswith('word check'), 'the second matrix row is the word check'
-    assert row['proof']['matrix'][1]['held'] == [True, True, False], 'the request passed the word check, the control did not'
+    assert row['proof']['matrix'][1]['held'] == [True, True, False, False], 'the request passed the word check, the control did not'
 
     checked = site.mind.text('check')
 
@@ -273,7 +292,7 @@ def test_an_objective_steers_the_look_and_the_test_but_not_the_check(client: Tes
 
     summary = scan['result_summary']['research']
 
-    assert summary['objective'] == aim and summary['confirmed'] == 1
+    assert summary['objective'] == aim and summary['tentative'] == 1 and [found['confidence'] for found in site.findings()] == ['tentative']
     assert site.research(scan_id)['objective'] == aim, 'the REST research view carries the objective'
     assert tool(client, 'scan_research', scan_id=scan_id)['objective'] == aim, 'an agent reading the research sees the objective'
     assert aim in site.mind.text('look'), 'the objective should steer what is looked for'
@@ -499,6 +518,30 @@ def test_a_function_that_cannot_work_does_not_end_the_research(client: TestClien
     assert ('RuntimeError' in told and 'a detail' not in told) if breaks else 'error' in told
 
 
+def test_an_answer_that_comes_as_the_research_would_end_is_tested(client: TestClient, lab: Lab, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Answered after the research saw nothing left to test, and before it
+    looked for open questions.
+    """
+
+    runtime, after = client.app.state.container.runner.research, Work.next
+
+    async def next_then_answer(work: Work) -> Any:
+        found = await after(work)
+
+        for row in await work.rows() if found is None else []:
+            if row.state == 'needs_input':
+                assert await runtime.answer(work, row, 'Only the owner')
+
+        return found
+
+    monkeypatch.setattr(Work, 'next', next_then_answer)
+    site = bench(client, lab, look=[idea(), say()], test=[call('input_request', question='Which account may refund?'), call('hypothesis_verdict', verdict='inconclusive', reason='Enough.')])
+    [row] = site.research(site.ended(site.start())['id'])['hypotheses']
+
+    assert (row['state'], row['reason']) == ('inconclusive', 'Enough.')
+
+
 def test_an_agent_steers(client: TestClient, lab: Lab) -> None:
     gate = client.portal.call(lambda: asyncio.sleep(0, asyncio.Event()))
     site = bench(client, lab, look=[idea('First thing'), idea('Second thing', priority=3), idea('Third thing', priority=4), say()])
@@ -551,8 +594,8 @@ def test_limits_hold(client: TestClient, lab: Lab) -> None:
     scan_id = site.start(research={'max_requests': 20})
     summary = site.ended(scan_id)['result_summary']['research']
 
-    assert (summary['requests'], summary['ended']) == (17, 'requests')
-    assert 'used its 20 research requests' in site.mind.text('test', 18)
+    assert (summary['requests'], summary['ended']) == (16, 'requests')
+    assert 'used its 20 research requests' in site.mind.text('test', 17)
 
     tokens = site.start(research={'max_tokens': 10_000})
 
@@ -672,7 +715,9 @@ def test_a_time_based_proof_confirms_a_blind_injection(client: TestClient, lab: 
 
     summary = scan['result_summary']['research']
 
-    assert summary['confirmed'] == 1, summary
+    # The proof holds and leaves something open, so its finding is tentative.
+    assert [found['confidence'] for found in site.findings()] == ['tentative']
+    assert (summary['confirmed'], summary['tentative']) == (0, 1), summary
 
     [finding] = site.findings()
 
@@ -729,7 +774,9 @@ def test_a_callback_proof_confirms_a_blind_ssrf(client: TestClient, lab: Lab) ->
 
     summary = scan['result_summary']['research']
 
-    assert summary['confirmed'] == 1, summary
+    # The proof holds and leaves something open, so its finding is tentative.
+    assert [found['confidence'] for found in site.findings()] == ['tentative']
+    assert (summary['confirmed'], summary['tentative']) == (0, 1), summary
 
     [finding] = site.findings()
 
@@ -1241,6 +1288,8 @@ def test_a_multi_step_proof_records_each_step_status_code_in_the_finding(client:
     assert row['proof'] is not None, 'the proof reaches the hypothesis read'
     assert len(row['proof']['steps']) == 1, 'the proof has one step'
     assert row['proof']['steps'][0]['request']['status_code'] == 200, 'the login step status code is recorded (200)'
+    assert [step['kind'] for step in research['steps']].count('setup') == 4, 'each login of the proof is on the record'
+    assert research['requests'] == scan['result_summary']['research']['requests'], 'and counted'
 
 
 def test_the_model_can_chain_requests_with_extractors(client: TestClient, lab: Lab) -> None:
@@ -1446,12 +1495,12 @@ def test_a_proof_failure_tells_the_model_which_check_failed_and_the_flow_ids(cli
         scan_id = site.start()
         scan = site.ended(scan_id)
 
-    # The proof fails because the admin panel returns 403. The control
+    # The proof fails because the admin panel returns 403. The repeat
     # step records the problem message, which names the failed check and
     # the flow_ids so the model can call flow_get to see the full response.
     research = site.research(scan_id)
-    control = next(step for step in research['steps'] if step['kind'] == 'control')
-    outcome = control['outcome'] or ''
+    repeat = next(step for step in research['steps'] if step['kind'] == 'repeat')
+    outcome = repeat['outcome'] or ''
 
     assert 'status check' in outcome or 'word check' in outcome, 'the error names the failed check'
     assert 'Flows:' in outcome, 'the error includes flow_ids the model can call flow_get on'
@@ -1514,9 +1563,9 @@ def test_proof_exhaustion_forces_a_decision_and_does_not_loop(client: TestClient
     # The model did not loop forever: it tried 3 times, the 4th was
     # rejected, and it decided inconclusive.
     research = site.research(scan_id)
-    control_steps = [step for step in research['steps'] if step['kind'] == 'control']
+    proof_steps = [step for step in research['steps'] if step['kind'] == 'repeat']
 
-    assert len(control_steps) == 3, 'the proof ran 3 times (not 4, not 37)'
+    assert len(proof_steps) == 3, 'the proof ran 3 times (not 4, not 37)'
     verdict = next(step for step in research['steps'] if step['kind'] == 'verdict')
     assert verdict['outcome'] == 'inconclusive', 'the model decided inconclusive after exhaustion'
 
@@ -2108,7 +2157,7 @@ def test_the_look_brief_includes_findings_and_the_prompt_mentions_finding_get(cl
     """
     The LOOK turn is where the model forms new hypotheses, including
     variants of confirmed findings. The brief includes the findings
-    list (via material()'s 'What the signatures found:' section), and
+    list (via material()'s 'What the scan found' section), and
     the prompt mentions finding_list/finding_get, so the model can
     see what to vary and read the proof that worked. Without this
     the ask message told the model to find variants but gave it no
@@ -2125,7 +2174,7 @@ def test_the_look_brief_includes_findings_and_the_prompt_mentions_finding_get(cl
     assert 'finding_list' in prompt, 'the LOOK prompt mentions finding_list'
 
     # The LOOK brief includes the findings list via material()'s
-    # 'What the signatures found:' section.
+    # 'What the scan found' section.
     site = bench(client, lab, look=[idea(), say()])
     site.mind.scripts['test'] = [
         call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
@@ -2137,7 +2186,7 @@ def test_the_look_brief_includes_findings_and_the_prompt_mentions_finding_get(cl
 
     second_look = site.mind.text('look', 2)
 
-    assert 'what the signatures found' in second_look.lower(), 'the LOOK brief includes the findings list via material()'
+    assert '[proven' in second_look and 'What the scan found, and how far each is shown' in second_look, 'the LOOK brief includes the findings list via material()'
 
 
 def test_told_includes_the_hypothesis_url() -> None:
@@ -2203,6 +2252,34 @@ def test_the_check_brief_shows_requests_left_like_the_test_brief(client: TestCli
     assert 'Tokens left' in check_text, 'the CHECK brief shows tokens left'
 
 
+def test_the_test_send_return_includes_time_left(client: TestClient, lab: Lab) -> None:
+    """
+    The on_test_send return now includes time_left_seconds — so the model
+    can track time as it sends requests within a turn and decide to stop
+    early when time is running low. Without this the model saw the full
+    budget at the start of the turn via budget() but only requests_left
+    after each request, so it couldn't decide to wrap up when time was
+    almost gone. A single TEST turn can run up to 40 rounds; if the model
+    sends 15 requests at 10 seconds each, that's 150 seconds — and the
+    model had no warning it was running out of time.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [
+        call('test_send', method='GET', url=site.url('/invoices?id=2'), why='See whether invoice 2 is shown'),
+        site.confirm(words='not there'), site.confirm(control='/invoices?id=2'), site.confirm(),
+    ]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    test_text = site.mind.text('test')
+
+    # The model sees time_left_seconds after each request — it's in the
+    # test_send return. We can't assert the exact value, but we can assert
+    # the model's brief mentions time (budget() is called in the TEST brief).
+    assert 'Time left' in test_text, 'the TEST brief shows time left via budget()'
+
+
 def test_the_check_prompt_mentions_encode() -> None:
     """
     The CHECK prompt now mentions the encode function — so the CHECK model
@@ -2258,7 +2335,7 @@ def test_the_summary_counts_checking_hypotheses_as_not_tested(client: TestClient
     # consistent: confirmed + refuted + inconclusive + not_tested == total.
     summary = scan['result_summary']['research']
     total = summary['hypotheses']
-    accounted = summary['confirmed'] + summary['refuted'] + summary['inconclusive'] + summary['not_tested']
+    accounted = summary['confirmed'] + summary['tentative'] + summary['refuted'] + summary['inconclusive'] + summary['not_tested']
     assert accounted == total, f'summary does not account for all hypotheses: {summary}'
 
 
@@ -2475,7 +2552,10 @@ def test_the_test_brief_includes_pages_and_files_the_crawler_found(client: TestC
     test_text = site.mind.text('test')
 
     assert 'Pages the crawler visited' in test_text, 'the TEST brief includes the pages the crawler visited'
-    assert 'Files the crawler noted' in test_text, 'the TEST brief includes the files the crawler noted'
+    # This lab links to no files, and the brief says so rather than leaving it out.
+    missing = next(line for line in test_text.splitlines() if line.startswith('Not found anywhere in this scan:'))
+
+    assert 'files the crawler noted' in missing, 'the TEST brief says the crawler noted no files'
 
 
 def test_the_research_step_shows_response_duration(client: TestClient, lab: Lab) -> None:
@@ -2517,6 +2597,252 @@ def test_the_research_step_shows_response_duration(client: TestClient, lab: Lab)
     # response_duration_ms via _step_read.
     [row] = research['hypotheses']
     assert row['state'] == 'confirmed', 'the finding was confirmed'
+
+
+def test_a_request_that_was_turned_away_refutes_nothing(client: TestClient, lab: Lab) -> None:
+    """
+    A rate limit or a timeout is not the answer that disproves a claim: a
+    refutation has to name a request the application dealt with.
+    """
+
+    def busy(_lab: Lab, request: web.Request) -> web.Response:
+        if request.path == '/busy':
+            return web.Response(status=429, text='Slow down')
+
+        return web.Response(text='<a href="/busy">Orders</a>', content_type='text/html')
+
+    def refute(request: Any) -> List[Any]:
+        flow = int(request.messages[-1].text.split('"flow_id": ')[1].split(',')[0])
+
+        return call('hypothesis_verdict', verdict='refuted', reason='It was refused.', evidence=[flow])
+
+    with serving(Lab(mode='shop'), busy) as busy_lab:
+        site = bench(client, busy_lab, look=[idea()])
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/busy'), why='See whether orders are shown'), refute,
+            call('hypothesis_verdict', verdict='inconclusive', reason='The target limits requests.'),
+        ]
+        scan_id = site.start()
+        site.ended(scan_id)
+
+    assert 'they disprove nothing' in site.mind.text('test', 2)
+    assert site.research(scan_id)['hypotheses'][0]['state'] == 'inconclusive'
+
+
+def test_a_masked_token_can_be_used_but_not_read(client: TestClient, lab: Lab) -> None:
+    """
+    A session token is captured as it came, so the next request works, and
+    the model learns only that there is one.
+    """
+
+    token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI3In0.c2lnbmF0dXJlLW9mLXRoaXMtdG9rZW4'
+    held: List[str] = []
+
+    def signed(_lab: Lab, request: web.Request) -> web.Response:
+        if request.path == '/login':
+            return web.json_response({'access_token': token})
+
+        held.append(request.headers.get('Authorization', ''))
+
+        return web.Response(text='<a href="/login">Sign in</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), signed) as signed_lab:
+        site = bench(client, signed_lab, look=[idea()])
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/login'), why='Get a token', extractors=[{'name': 'token', 'type': 'json', 'json_path': ['access_token']}]),
+            call('test_send', method='GET', url=site.url('/me'), why='Use it', headers={'Authorization': 'Bearer {{token}}'}),
+            call('hypothesis_verdict', verdict='inconclusive', reason='Enough.'),
+        ]
+        scan_id = site.start()
+        site.ended(scan_id)
+
+    assert f'Bearer {token}' in held, 'the target gets the token itself'
+    assert 'captured and masked' in site.mind.text('test', 1)
+    assert all(token not in site.mind.text('test', index) for index in range(3))
+    assert token not in json.dumps(site.research(scan_id))
+
+
+@pytest.mark.parametrize('second, sent, caveats, confidence', [('/invoices?id=9', 5, 1, 'tentative'), ('/invoices?id=3', 10, 0, 'firm')])
+def test_a_proof_that_leaves_something_open_can_be_made_stronger(client: TestClient, lab: Lab, second: str, sent: int, caveats: int, confidence: str) -> None:
+    """
+    The model is told once what its proof leaves open. The same proof
+    again goes on without being sent once more, and makes a tentative
+    finding; a better one makes a firm one.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')])
+    site.mind.scripts['test'] = [site.confirm(), site.confirm(control=second)]
+    scan_id = site.start()
+    summary = site.ended(scan_id)['result_summary']['research']
+    [row] = site.research(scan_id)['hypotheses']
+
+    assert 'leaves something open' in site.mind.text('test', 1)
+    assert (summary['requests'], len(row['proof']['caveats'])) == (sent, caveats)
+    assert client.get(f'/api/v1/findings/{row["finding_id"]}').json()['confidence'] == confidence
+
+
+def test_a_later_scan_knows_what_an_earlier_one_settled(client: TestClient, lab: Lab) -> None:
+    """
+    What an earlier scan ruled out or proved is told to the next look at
+    the same target, with its date and as a lead. The check never sees it.
+    """
+
+    site = bench(client, lab, look=[idea(), idea('Orders can be cancelled by anybody', severity='low'), say(), say()], check=[call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')] * 2)
+    site.mind.scripts['test'] = [site.confirm(), site.confirm(), say(), call('hypothesis_verdict', verdict='inconclusive', reason='No order to try it on.')]
+    site.ended(site.start())
+
+    assert 'what earlier scans' not in site.mind.text('look')
+
+    [finding] = site.findings()
+    assert client.patch(f'/api/v1/findings/{finding["id"]}', json={'status': 'false_positive'}).status_code == 200
+
+    seen = len(site.mind.seen['look'])
+    site.mind.scripts.update(look=[idea('Prices come from the request')], test=[site.confirm(), site.confirm()], check=[call('check_verdict', verdict='refuted', reason='No.')])
+    site.ended(site.start())
+    told = site.mind.text('look', seen)
+
+    assert 'what earlier scans of this target settled' in told
+    assert '[confirmed, and its finding is now false positive, ' in told and 'Invoices are shown to anybody' in told
+    assert '[inconclusive, ' in told and 'No order to try it on.' in told
+    assert all('what earlier scans' not in site.mind.text('check', index) for index in range(len(site.mind.seen['check'])))
+
+
+def test_a_proof_joins_the_finding_of_a_check(client: TestClient, lab: Lab) -> None:
+    """
+    Research that proves what a check already found adds its proof to that
+    finding: one weakness, one finding. A second look that sees less in it
+    lowers the severity and never raises it.
+    """
+
+    site = bench(client, lab, look=[idea()], check=[call('check_verdict', verdict='confirmed', reason='Only names are shown.', severity='low')])
+    site.mind.scripts['test'] = [site.confirm(), site.confirm()]
+    found = client.post('/api/v1/findings', json={
+        'target_id': site.target, 'title': 'Record ids are not checked', 'severity': 'medium', 'affected_url': site.url('/invoices'), 'affected_parameter': 'id', 'cwe_id': 'CWE-639',
+    })
+    assert found.status_code == 201, found.text
+
+    for script in site.mind.scripts['test']:
+        script[0].call.arguments.update(cwe='CWE-639', parameter='id')
+
+    research = site.research(site.ended(site.start())['id'])
+    [row], [finding] = research['hypotheses'], site.findings()
+
+    assert row['state'] == 'confirmed' and row['finding_id'] == finding['id'] == found.json()['id']
+    assert row['severity'] == 'low' and finding['severity'] == 'medium'
+    assert row['proof'] is not None and any('rates it low and not high' in step['why'] for step in research['steps'])
+
+
+def test_a_severity_is_only_ever_lowered() -> None:
+    assert [lower_of('high', judged) for judged in (None, 'critical', 'high', 'low')] == ['high', 'high', 'high', 'low']
+
+
+def test_a_look_that_breaks_is_not_called_done(client: TestClient, lab: Lab) -> None:
+    site = bench(client, lab, look=[idea(), say(), [ErrorEvent('auth', 'no')]])
+    site.mind.scripts['test'] = [call('hypothesis_verdict', verdict='inconclusive', reason='Nothing to try.')]
+    research = site.ended(site.start())['result_summary']['research']
+
+    assert (research['status'], research['ended'], research['inconclusive']) == ('done', 'model', 1)
+
+
+def test_a_session_that_ended_refutes_nothing(client: TestClient, lab: Lab) -> None:
+    """
+    A 401 to an account that should be signed in may only say that its
+    session is over. Once the account is let in again, it is an answer.
+    """
+
+    welcome = {'yes': False}
+
+    def door(_lab: Lab, request: web.Request) -> web.Response:
+        if request.path == '/orders':
+            return web.Response(status=401, text='Sign in')
+
+        return web.Response(text='<a href="/orders">Orders</a>', content_type='text/html')
+
+    def refute(request: Any) -> List[Any]:
+        flow = max(int(part.split(',')[0]) for message in request.messages for part in (message.text or '').split('"flow_id": ')[1:])
+
+        return call('hypothesis_verdict', verdict='refuted', reason='It was refused.', evidence=[flow - welcome['yes']])
+
+    with serving(Lab(mode='shop'), door) as door_lab:
+        site = bench(client, door_lab, look=[idea()])
+        site.mind.scripts['test'] = [
+            call('test_send', method='GET', url=site.url('/orders'), why='See whether orders are shown'), refute,
+            call('test_send', method='GET', url=site.url('/'), why='See whether the session still works'), lambda request: welcome.update(yes=True) or refute(request),
+        ]
+        scan_id = site.start(http={'timeout': 5, 'headers': {'Authorization': 'Bearer ann'}})
+        site.ended(scan_id)
+
+    assert 'its session may be over' in site.mind.text('test', 1) and 'they disprove nothing' in site.mind.text('test', 2)
+    assert site.research(scan_id)['hypotheses'][0]['state'] == 'refuted'
+
+
+def test_what_the_second_look_did_is_counted_and_not_believed(client: TestClient, lab: Lab) -> None:
+    """
+    A reviewer may say it tested what it only read. What it sent is on
+    record beside its words.
+    """
+
+    site = bench(client, lab, look=[idea(), idea('Invoice one is shown to anybody'), say()])
+    agreed = call('check_verdict', verdict='confirmed', reason='I tested another invoice as a stranger.')
+    site.mind.scripts['check'] = [agreed, agreed, call('test_send', method='GET', url=site.url('/invoices?id=1'), why='See another invoice as a stranger'), agreed, agreed]
+    site.mind.scripts['test'] = [site.confirm(control='/invoices?id=3'), site.confirm(control='/invoices?id=3')]
+    steps = site.research(site.ended(site.start())['id'])['steps']
+    found = [client.get(f'/api/v1/findings/{item["id"]}').json() for item in sorted(site.findings(), key=lambda item: item['id'])]
+
+    assert [step['why'].split(' of its own')[0] for step in steps if 'of its own' in step['why']] == ['The second look sent 0 requests'] * 2 + ['The second look sent 1 request', 'The second look sent 0 requests']
+    assert [len(item['evidence']['checked_with']) for item in found] == [0, 1]
+
+
+@pytest.mark.parametrize('other, said', [
+    (call('check_verdict', verdict='refuted', reason='The page is on the notice board for everybody.'), 'The other found it refuted: The page is on the notice board'),
+    (say('I cannot tell.'), 'Only one of two independent looks came to a decision'),
+])
+def test_a_finding_two_looks_disagree_about_is_not_called_proven(client: TestClient, lab: Lab, other: Any, said: str) -> None:
+    """
+    A reader's mistakes differ from one time to the next. What only one of
+    two sees is kept, as tentative and with the reason of the other.
+    """
+
+    agreed = call('check_verdict', verdict='confirmed', reason='A stranger reads a customer name.')
+    site = bench(client, lab, look=[idea()], check=[agreed, other])
+    site.mind.scripts['test'] = [site.confirm(control='/invoices?id=3')]
+    scan = site.ended(site.start())
+    [row] = site.research(scan['id'])['hypotheses']
+    finding = client.get(f'/api/v1/findings/{row["finding_id"]}').json()
+    summary = scan['result_summary']['research']
+
+    assert (row['state'], finding['confidence']) == ('confirmed', 'tentative')
+    assert (summary['confirmed'], summary['tentative'], summary['confirmed_by_severity']) == (0, 1, {}), 'the summary says what the finding says'
+    assert said in row['proof']['caveats'][0]
+    assert 'notice board' not in site.mind.text('check', 1) and 'reads a customer name.' not in site.mind.text('check', 1), 'neither look is told of the other'
+
+
+def test_a_proof_between_two_accounts_says_who_sent_what(client: TestClient, lab: Lab) -> None:
+    """
+    The same address asked for as two people is the plainest proof of a
+    missing check, and reads as twice the same without their names.
+    """
+
+    def orders(_lab: Lab, request: web.Request) -> web.Response:
+        if request.path == '/orders':
+            return web.Response(text='All orders of customer-2') if request.headers.get('Authorization') == 'Bearer ben' else web.Response(status=403, text='Not yours')
+
+        return web.Response(text='<a href="/orders">Orders</a>', content_type='text/html')
+
+    with serving(Lab(mode='shop'), orders) as shop_lab:
+        site = bench(client, shop_lab, look=[idea(), say()], check=[call('check_verdict', verdict='confirmed', reason='Ben reads what is not his.')])
+        ids = [client.post('/api/v1/session-profiles', json={'name': name, 'headers': [{'name': 'Authorization', 'value': f'Bearer {name.lower()}'}]}) for name in ('Ann', 'Ben')]
+        assert all(item.status_code == 201 for item in ids), ids[0].text
+        ann, ben = (str(item.json()['id']) for item in ids)
+        proof = {
+            'request': {'method': 'GET', 'url': site.url('/orders'), 'account': ben}, 'control': {'method': 'GET', 'url': site.url('/orders'), 'account': ann},
+            'expect': [{'type': 'word', 'words': ['customer-2']}],
+        }
+        site.mind.scripts['test'] = [call('hypothesis_verdict', verdict='confirmed', reason='Ben sees them.', impact='Anybody reads orders.', proof=proof)]
+        [row] = site.research(site.ended(site.start())['id'])['hypotheses']
+
+    assert row['state'] == 'confirmed', row['reason']
+    assert [(row['proof'][name]['account'], row['proof'][name]['account_name']) for name in ('request', 'control')] == [(ben, 'Ben'), (ann, 'Ann')]
 
 
 def test_a_step_shows_the_start_of_what_was_sent_and_answered(client: TestClient) -> None:

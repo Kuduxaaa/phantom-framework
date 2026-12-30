@@ -3042,7 +3042,7 @@ export interface ObjectiveSpec {
 export interface ObjectiveUpdate {
   status: Status
   outcome?: Outcome | null
-  severity?: 'info' | 'low' | 'medium' | 'high' | 'critical' | null
+  severity?: 'critical' | 'high' | 'medium' | 'low' | 'info' | null
   evidence_path?: string | null
   blocked_reason?: string | null
   expected_revision: number
@@ -3545,6 +3545,7 @@ export interface ProofRead {
   control: ProofRequestRead
   steps?: ProofStepRead[]
   matrix?: CheckResultRead[]
+  caveats?: string[]
 }
 
 export interface ProofRequestRead {
@@ -3553,6 +3554,8 @@ export interface ProofRequestRead {
   headers?: string | null
   body?: string | null
   status_code?: number | null
+  account?: string | null
+  account_name?: string | null
 }
 
 export interface ProofStepRead {

@@ -195,12 +195,13 @@ class OobStore:
     def forget(self, token: str) -> None:
         self._tokens.pop(token, None)
 
-    async def wait(self, token: str, seconds: float) -> List[Interaction]:
+    async def wait(self, token: str, seconds: float, after: int = 0) -> List[Interaction]:
         """
-        The token's interactions, waiting up to `seconds` for the first.
+        The token's interactions, waiting up to `seconds` for one more
+        than the `after` it already had.
         """
 
-        if self.interactions(token) or seconds <= 0:
+        if len(self.interactions(token)) > after or seconds <= 0:
             return self.interactions(token)
 
         event = asyncio.Event()

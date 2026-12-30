@@ -22,7 +22,10 @@ class ProofRequestRead(ReadSchema):
     alongside its setup, not just what was sent. The headers are the
     request headers that demonstrated the vulnerability (Authorization,
     X-Webhook-Signature, Content-Type, custom headers) — for header-based
-    vulnerabilities the headers ARE the attack vector.
+    vulnerabilities the headers ARE the attack vector. The account says
+    who sent it: `scan` for the scan's own, `none` for nobody, or the id
+    of a session account, with its name. None in findings from before it
+    was kept.
     """
 
     method:      str
@@ -30,6 +33,8 @@ class ProofRequestRead(ReadSchema):
     headers:     Optional[str] = None
     body:        Optional[str] = None
     status_code: Optional[int] = None
+    account:      Optional[str] = None
+    account_name: Optional[str] = None
 
     @field_validator('headers', mode='before')
     @classmethod
@@ -86,8 +91,9 @@ class ProofStepRead(ReadSchema):
 class CheckResultRead(ReadSchema):
     """
     One check's pass/fail per flow, as the user reads it. The `held`
-    list is [first request, second request, control] — True when the
-    check passed for that flow. The description is neutral, so the
+    list is [first request, second request, control, control again] —
+    True when the check passed for that flow; findings from before the
+    control was repeated have three. The description is neutral, so the
     same row reads correctly whether the check held or not.
     """
 
@@ -102,7 +108,9 @@ class ProofRead(ReadSchema):
     proof needs state first — the steps that establish it. The matrix
     shows which checks each flow passed, so the user can verify the
     proof's discriminating power at a glance — including callback checks
-    the user cannot evaluate in the UI (no OOB access).
+    the user cannot evaluate in the UI (no OOB access). The caveats are
+    what the proof leaves open although it holds; a finding with any is
+    tentative.
     """
 
     request: ProofRequestRead
@@ -110,6 +118,7 @@ class ProofRead(ReadSchema):
     control: ProofRequestRead
     steps:   List[ProofStepRead] = Field(default_factory=list)
     matrix:  List[CheckResultRead] = Field(default_factory=list)
+    caveats: List[str] = Field(default_factory=list)
 
 
 class ResearchModel(ReadSchema):

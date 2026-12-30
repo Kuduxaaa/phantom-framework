@@ -444,6 +444,25 @@ class FindingService(BaseService):
 
         return any(match.get('reflection') for match in (evidence or {}).get('matches') or [])
 
+    @staticmethod
+    def _has_proof(evidence: Optional[Dict[str, Any]]) -> bool:
+        """
+        Whether an evidence block holds a proof that research repeated.
+        """
+
+        return bool((evidence or {}).get('expect'))
+
+    @staticmethod
+    def _with_proof(evidence: Optional[Dict[str, Any]], proof: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        The evidence of a check with a research proof added; the request
+        of the proof comes first, and nothing the check showed is lost.
+        """
+
+        matches = [*(proof.get('matches') or []), *((evidence or {}).get('matches') or [])]
+
+        return {**(evidence or {}), **proof, 'matches': matches, 'total_matches': len(matches)}
+
     async def _same_place(self, target_id: int, weakness: str, values: Dict[str, Any]) -> Optional[Finding]:
         """
         The finding that already holds a weakness in the same parameter of
@@ -483,8 +502,17 @@ class FindingService(BaseService):
 
         changed = False
         new_severity = str(values.get('severity') or 'info')
+        proven = self._has_proof(values.get('evidence'))
 
-        if not written and rank(new_severity) < rank(existing.severity.value):
+        if proven:
+            existing.evidence = self._with_proof(existing.evidence, values['evidence'])
+            changed = True
+
+            if not written and values.get('confidence') == 'firm' and existing.confidence == 'tentative':
+                existing.confidence = 'firm'
+
+        # A model's word on how bad it is does not raise what a check says.
+        if not written and not proven and rank(new_severity) < rank(existing.severity.value):
             existing.severity = Severity(new_severity)
             changed = True
 
@@ -563,6 +591,12 @@ class FindingService(BaseService):
 
             if same_weakness is None and values.get('affected_parameter'):
                 same_weakness = await self._same_place(target_id, weakness, values)
+
+            # Two proven claims about one address may be two problems (who
+            # may read a record, who may delete it), and so may a proven one
+            # that names no parameter. They stay apart, as candidates.
+            if same_weakness is not None and self._has_proof(values.get('evidence')) and (not values.get('affected_parameter') or self._has_proof(same_weakness.evidence)):
+                same_weakness = None
 
             if same_weakness is not None:
                 if same_weakness.status not in CLOSED:

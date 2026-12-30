@@ -23,6 +23,7 @@ import asyncio
 import hashlib
 import json
 import secrets
+import time
 
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -110,15 +111,17 @@ class PlanLimits:
         tokens: Tokens of all its turns together.
         requests: Requests to the target, proofs included.
         parallel: Turns at the same time.
+        minutes: How long the run may take.
     """
 
     turns:    int = 20
     tokens:   int = 1_000_000
     requests: int = 200
     parallel: int = 1
+    minutes:  int = 120
 
     def __post_init__(self) -> None:
-        for name in ('turns', 'tokens', 'requests', 'parallel'):
+        for name in ('turns', 'tokens', 'requests', 'parallel', 'minutes'):
             value = getattr(self, name)
 
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
@@ -163,13 +166,13 @@ class Repeated:
         repeats: The answers to the request.
         controls: The answers to the control.
         checks: For each check, whether it held for each answer.
-        clean: It leaves no other explanation open.
+        caveats: What it leaves open although it held.
     """
 
     repeats:  List[Any]
     controls: List[Any]
     checks:   List[Dict[str, Any]]
-    clean:    bool
+    caveats:  Tuple[str, ...] = ()
 
 
 @dataclass(eq=False)
@@ -183,6 +186,7 @@ class Run:
         tokens: What they used, as last counted.
         in_hand: Objectives this run has made active.
         proven: Digest of each evidence file Phantom wrote, by objective.
+        deadline: When its time is up, as `time.monotonic()` counts.
         tasks: The turns going on.
         reason: Why the run is being stopped.
         closing: The run is over and only settles what is left.
@@ -201,6 +205,7 @@ class Run:
     confirmed_at:    Any
     site:            Site
     limits:          PlanLimits
+    deadline:        float
     sender:          Optional[Sender] = None
     conversations:   List[int] = field(default_factory=list)
     tokens:          int = 0
@@ -233,6 +238,10 @@ class Run:
     @property
     def closing_at(self) -> int:
         return max(1, int(self.limits.tokens * CLOSING_SHARE))
+
+    @property
+    def late(self) -> bool:
+        return time.monotonic() >= self.deadline
 
     async def idle(self, waiting: Awaitable[Any]) -> Any:
         return await waiting
@@ -311,6 +320,9 @@ class ObjectiveRole(Role):
 
         used = await self.run.count()
 
+        if self.run.late:
+            raise InvalidStateError('The run used its time', details={'reason': 'budget_exceeded', 'budget': 'plan'})
+
         if used < self.run.closing_at:
             return None
 
@@ -384,8 +396,8 @@ class ObjectiveRole(Role):
         self.claimed = True
         repeated = await self.repeat(payload.proof)
 
-        if not repeated.clean:
-            raise ValueError('The proof holds but leaves another explanation open, so it stays unconfirmed. Change the control so that it settles this, or end with inconclusive')
+        if repeated.caveats:
+            raise ValueError(f'The proof holds but leaves another explanation open, so it stays unconfirmed: {"; ".join(repeated.caveats)}. Change the control so that it settles this, or end with inconclusive')
 
         path = await self.run.runtime.keep(self.run, self.objective, payload, repeated)
 
@@ -396,29 +408,17 @@ class ObjectiveRole(Role):
 
     async def repeat(self, proof: Proof) -> Repeated:
         """
-        Have Phantom repeat a proof. The only place that knows what the
-        research's `prove` and `check_matrix` give back.
-
-        Here a proof that does not hold raises and one that does leaves
-        nothing open, so it is always clean. On `feat/research-evolution`
-        `prove` returns one `Proving` (`app.core.research.weighing`):
-        `repeats` and `controls` are exchanges with the answer in `.flow`,
-        there are several controls, `caveats` says what a proof that holds
-        leaves open, and up to three more requests may have been sent.
-        `check_matrix` takes the checks and `Proving.exchanges` alone.
-        When the two meet, change this function: `clean` is then `not
-        caveats`. Nobody takes a second look at a plan's proof as they do
-        in a scan, so one with caveats stays unconfirmed. The role there
-        also reads `Run.deadline`, a `time.monotonic()` value that must be
-        finite, which a run does not have yet.
+        Have Phantom repeat a proof. Nobody takes a second look at a
+        plan's proof as they do in a scan, so one that leaves something
+        open stays unconfirmed.
 
         Raises:
             ValueError: It does not hold.
         """
 
-        flows, _steps, before = await self.prove(proof)
+        proving = await self.prove(proof)
 
-        return Repeated(flows[:-1], flows[-1:], await check_matrix(proof.expect, flows, self.run.oob, before), True)
+        return Repeated([item.flow for item in proving.repeats], [item.flow for item in proving.controls], await check_matrix(proof.expect, proving.exchanges), proving.caveats)
 
 
 def graph(read: PlanRead) -> Plan:
@@ -504,6 +504,7 @@ class PlanDriveRuntime:
 
         refuse_agents('plans.run')
         self.safety.check('plan')
+        limits = limits or PlanLimits()
 
         async with self.sessions() as session:
             plan = await PlanService(session, self.bus).get(plan_id)
@@ -525,7 +526,8 @@ class PlanDriveRuntime:
                 allowed_tools   = conversation.allowed_tools,
                 confirmed_at    = conversation.sharing_confirmed_at,
                 site            = site,
-                limits          = limits or PlanLimits(),
+                limits          = limits,
+                deadline        = time.monotonic() + limits.minutes * 60,
             )
 
         if plan_id in self.runs:
@@ -605,7 +607,7 @@ class PlanDriveRuntime:
         index = {objective.id: objective for objective in plan.objectives}
         elsewhere = sum(1 for objective in plan.objectives if objective.status == Status.ACTIVE)
         following = asyncio.create_task(follow(self.bus, reread))
-        budget = Budget(run.limits.turns, run.closing_at, lambda: run.tokens)
+        budget = Budget(run.limits.turns, run.closing_at, lambda: run.closing_at if run.late else run.tokens)
 
         async def turn(brief: AgentBrief) -> Optional[StepResult]:
             return await self._turn(run, index[brief.objective], brief)
@@ -658,7 +660,7 @@ class PlanDriveRuntime:
             await self._put_down(run, key)
 
         if spent:
-            used = f'{run.limits.turns} turns' if run.tokens < run.closing_at else f'{run.limits.tokens} tokens'
+            used = f'{run.limits.minutes} minutes' if run.late else f'{run.limits.turns} turns' if run.tokens < run.closing_at else f'{run.limits.tokens} tokens'
 
             async with self.sessions() as session:
                 ready = (await PlanService(session, self.bus).get(run.plan_id)).ready

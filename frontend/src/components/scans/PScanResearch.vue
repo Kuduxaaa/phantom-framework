@@ -10,7 +10,7 @@
 
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import type { ExpectCheck, Hypothesis, Proof } from '@/api/researchTypes'
+import type { ExpectCheck, Hypothesis, Proof, ProofRequest } from '@/api/researchTypes'
 import PAgentRefChip from '@/components/agent/PAgentRefChip.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -64,6 +64,15 @@ function expectSummary(check: ExpectCheck): string {
   return `${label}: ${values}${part}${inverted}`
 }
 
+/** Who sent a request of a proof: two may differ in nothing else. */
+function sentAs(request: ProofRequest): string {
+  if (request.account === 'scan' || request.account === 'none') {
+    return t(`scans.research.proof.sentAs.${request.account}`)
+  }
+
+  return t('scans.research.proof.sentAs.other', { name: request.account_name ?? `#${request.account}` })
+}
+
 async function say(): Promise<void> {
   if (text.value.trim() && await props.research.say(text.value.trim())) {
     text.value = ''
@@ -77,6 +86,9 @@ async function say(): Promise<void> {
       <div v-if="now" class="p-research__now" aria-live="polite">
         <PRunningPulse />
         <p><strong>{{ now.item ? plainRefs(now.item.statement) : t('scans.research.looking') }}</strong><span v-if="now.step">{{ plainRefs(now.step.why) }}</span></p>
+      </div>
+      <div v-if="data.objective" class="p-research__objective">
+        <small>{{ t('scans.research.objective') }}: {{ data.objective }}</small>
       </div>
       <small>{{ usage }}</small>
     </header>
@@ -123,7 +135,7 @@ async function say(): Promise<void> {
                   <dd>
                     <ol class="p-research__proof-steps">
                       <li v-for="(step, index) in item.proof.steps" :key="index">
-                        <code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code>
+                        <code class="p-research__proof-line">{{ step.request.method }} {{ plainRefs(step.request.url) }}</code><small v-if="step.request.account">{{ sentAs(step.request) }}</small>
                         <span v-if="step.request.status_code" class="tok-status" :class="`tok-status-${String(step.request.status_code)[0]}`">{{ step.request.status_code }}</span>
                         <code v-if="step.request.headers" class="p-research__proof-headers">{{ plainRefs(step.request.headers) }}</code>
                         <code v-if="step.request.body" class="p-research__proof-body">{{ plainRefs(step.request.body) }}</code>
@@ -135,7 +147,7 @@ async function say(): Promise<void> {
                   </dd>
                 </template>
                 <dt>{{ t('scans.research.proof.request') }}</dt>
-                <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><span v-if="item.proof.request.status_code" class="tok-status" :class="`tok-status-${String(item.proof.request.status_code)[0]}`">{{ item.proof.request.status_code }}</span><code v-if="item.proof.request.headers" class="p-research__proof-headers">{{ plainRefs(item.proof.request.headers) }}</code><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
+                <dd><code class="p-research__proof-line">{{ item.proof.request.method }} {{ plainRefs(item.proof.request.url) }}</code><small v-if="item.proof.request.account">{{ sentAs(item.proof.request) }}</small><span v-if="item.proof.request.status_code" class="tok-status" :class="`tok-status-${String(item.proof.request.status_code)[0]}`">{{ item.proof.request.status_code }}</span><code v-if="item.proof.request.headers" class="p-research__proof-headers">{{ plainRefs(item.proof.request.headers) }}</code><code v-if="item.proof.request.body" class="p-research__proof-body">{{ plainRefs(item.proof.request.body) }}</code></dd>
                 <dt>{{ t('scans.research.proof.expect') }}</dt>
                 <dd>
                   <ul class="p-research__checks">
@@ -143,7 +155,7 @@ async function say(): Promise<void> {
                   </ul>
                 </dd>
                 <dt>{{ t('scans.research.proof.control') }}</dt>
-                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><span v-if="item.proof.control.status_code" class="tok-status" :class="`tok-status-${String(item.proof.control.status_code)[0]}`">{{ item.proof.control.status_code }}</span><code v-if="item.proof.control.headers" class="p-research__proof-headers">{{ plainRefs(item.proof.control.headers) }}</code><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
+                <dd><code class="p-research__proof-line">{{ item.proof.control.method }} {{ plainRefs(item.proof.control.url) }}</code><small v-if="item.proof.control.account">{{ sentAs(item.proof.control) }}</small><span v-if="item.proof.control.status_code" class="tok-status" :class="`tok-status-${String(item.proof.control.status_code)[0]}`">{{ item.proof.control.status_code }}</span><code v-if="item.proof.control.headers" class="p-research__proof-headers">{{ plainRefs(item.proof.control.headers) }}</code><code v-if="item.proof.control.body" class="p-research__proof-body">{{ plainRefs(item.proof.control.body) }}</code></dd>
                 <template v-if="item.proof.matrix.length">
                   <dt>{{ t('scans.research.proof.matrix') }}</dt>
                   <dd>
@@ -153,7 +165,16 @@ async function say(): Promise<void> {
                         <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[0], 'is-no': !row.held[0] }">{{ t('scans.research.proof.matrixFirst') }} {{ row.held[0] ? '✓' : '✗' }}</span>
                         <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[1], 'is-no': !row.held[1] }">{{ t('scans.research.proof.matrixSecond') }} {{ row.held[1] ? '✓' : '✗' }}</span>
                         <span class="p-research__matrix-flow" :class="{ 'is-yes': row.held[2], 'is-no': !row.held[2] }">{{ t('scans.research.proof.matrixControl') }} {{ row.held[2] ? '✓' : '✗' }}</span>
+                        <span v-if="row.held.length > 3" class="p-research__matrix-flow" :class="{ 'is-yes': row.held[3], 'is-no': !row.held[3] }">{{ t('scans.research.proof.matrixAgain') }} {{ row.held[3] ? '✓' : '✗' }}</span>
                       </li>
+                    </ul>
+                  </dd>
+                </template>
+                <template v-if="item.proof.caveats.length">
+                  <dt>{{ t('scans.research.proof.caveats') }}</dt>
+                  <dd>
+                    <ul class="p-research__checks">
+                      <li v-for="caveat in item.proof.caveats" :key="caveat">{{ caveat }}</li>
                     </ul>
                   </dd>
                 </template>

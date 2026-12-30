@@ -26,13 +26,19 @@ from app.core.agents.principal import Principal
 from app.core.events import Event
 from app.core.exceptions import InvalidStateError, PhantomError
 from app.core.redaction import redact_text
+from app.core.reports.severity import rank
 from app.core.research.functions import CHECK, LOOK, MAX_ADDED, SAFE_METHODS, TEST, Proof, Request, parsed, specs
+from app.core.research import surface
 from app.core.research.proof import check_matrix
+from app.core.research.standing import LEGEND, findings_text
+from app.core.research.surface import Listed, bullets, listed_everywhere, section
 from app.core.research.text import role_text
+from app.core.research.rivals import MOST, listed, showed
+from app.core.research.weighing import Proving, unanswered
 from app.core.team.duties import READ
 from app.engines.base import FindingReport, ScanContext
 from app.engines.signature import strip_query
-from app.models import AgentConversation, AiProvider, AiUsage, Finding, ScanHypothesis, ScanResearchStep, SessionProfile
+from app.models import AgentConversation, AiProvider, AiUsage, Finding, FindingStatus, Scan, ScanHypothesis, ScanResearchStep, SessionProfile
 from app.runtime.research.sender import Refused, Sender, Site, changes_data, described, shown
 from app.services.agents import AgentServices
 from app.services.finding_requests import FindingRequestService
@@ -64,6 +70,16 @@ _VAR = re.compile(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}')
 
 PROOF_TRIES = 3
 
+SENT = ('First time', 'Second time', 'Control', 'Control again')
+"""
+The exchanges of a proof, as the second look is told of them.
+"""
+
+TRIED_SHOWN = 1_500
+"""
+Characters of an answer to one of Phantom's own requests in that brief.
+"""
+
 CHECK_TRIES = 2
 
 NO_CALLBACKS = 'Callbacks are not set up here: callback_create is not offered, and a blind effect needs another proof, such as timing.'
@@ -94,28 +110,21 @@ TOOLKITS = {
     CHECK: READING | {'callback_create', 'encode', 'signature_get', 'recon_get', 'access_check_get'},
 }
 
+SIGNED_OUT = 'This account should be signed in and got a 401, so its session may be over, and then this says nothing about your hypothesis. Send something only a signed-in visitor gets; if that is a 401 too, decide inconclusive and say so.'
+
+EARLIER_READ = 200
+
+EARLIER_SHOWN = 20
+"""
+Hypotheses of earlier scans that are read, and that a look is told of.
+"""
+
 HEARD = {'note': 'The user says', 'relay': "The user's assistant says"}
 """
 Steps the research listens to, and who speaks in them.
 """
 
 SETTLED = ('confirmed', 'refuted', 'inconclusive', 'dropped')
-
-SHOWN_ENDPOINTS = 150
-
-SHOWN_FORMS = 40
-
-SHOWN_VALUES = 60
-
-SHOWN_SURFACES = 25
-
-SHOWN_REFLECTIONS = 30
-
-SHOWN_BASELINES = 30
-
-SHOWN_COVERAGE_MATCHED = 20
-
-SHOWN_COOKIES = 20
 
 
 class ResearchHalt(Exception):
@@ -177,6 +186,42 @@ def _headers_of(request: Request) -> Optional[str]:
     lines = [f'{name}: {value}' for name, value in request.headers.items()]
 
     return redact_text('\n'.join(lines))[:4000] or None
+
+
+def says_the_same(row: Any, other: Any) -> bool:
+    """
+    Whether two hypotheses are one: the same words, but for articles and
+    punctuation, about the same path. The same weakness on another path
+    is a variant of its own.
+    """
+
+    def words(text: str) -> List[str]:
+        return [word for word in (part.strip('.,;:!?"\'()') for part in text.lower().split()) if word not in ('', 'a', 'an', 'the')]
+
+    if words(row.statement) != words(other.statement):
+        return False
+
+    return not (row.url and other.url) or urlsplit(row.url).path.rstrip('/') == urlsplit(other.url).path.rstrip('/')
+
+
+def lower_of(claimed: str, judged: Optional[str]) -> str:
+    """
+    The severity a finding gets: what the claim said, or less when the
+    second look saw less. A check never raises it.
+    """
+
+    return judged if judged is not None and rank(judged) > rank(claimed) else claimed
+
+
+def past(row: ScanHypothesis, finding: Optional[Finding]) -> str:
+    """
+    A hypothesis of an earlier scan in a line. What the user made of its
+    finding counts for more than what the research did.
+    """
+
+    state = f'{row.state}, and its finding is now {finding.status.value.replace("_", " ")}' if finding is not None and finding.status != FindingStatus.NEW else row.state
+
+    return f'[{state}, {row.created_at:%Y-%m-%d}] {row.statement}' + (f' — {row.url[:200]}' if row.url else '') + (f' ({row.reason[:200]})' if row.reason else '')
 
 
 def told(row: ScanHypothesis) -> str:
@@ -246,8 +291,12 @@ class Role:
         self.done = False
         self.added = 0
         self.sends = 0
+        self.answered: List[int] = []
         self.tries = 0
         self.verdict: Optional[Any] = None
+        # A proof that holds and leaves something open, kept while the
+        # model has its one chance to hand in a better one.
+        self.held: Optional[Tuple[Any, Proving]] = None
         self.unanswered = False
         # Variable store per turn: values captured by extractors from one
         # response are substituted into the next request as {{name}}.
@@ -434,13 +483,17 @@ class Role:
             raise
 
         self.sends += 1
+
+        if not unanswered(flow):
+            self.answered.append(flow.id)
+
         await self.work.step('look' if self.kind == LOOK else 'check' if self.kind == CHECK else 'send', payload.why, f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
 
         # Run any extractors on this answer and store the captured values
         # for the next request in this turn.
         captured = self._extracted(payload, flow)
 
-        return {**shown(flow), 'requests_left': self.work.sender.left, 'captured': captured}
+        return {**shown(flow), 'requests_left': self.work.sender.left, 'time_left_seconds': int(max(0, self.work.deadline - time.monotonic())), 'captured': captured, **({'note': SIGNED_OUT} if flow.id in self.work.sender.unsure else {})}
 
     def _substituted(self, payload: Any) -> Any:
         """
@@ -494,55 +547,18 @@ class Role:
     def _extracted(self, payload: Any, flow: Any) -> Dict[str, str]:
         """
         Run the request's extractors on the answer and store the captured
-        values into this turn's variable store. Returns what was captured.
+        values into this turn's variable store. Returns what was captured,
+        as the model may see it.
         """
 
         captured: Dict[str, str] = {}
 
-        if not payload.extractors or flow.status_code is None or flow.error:
-            return captured
-
-        answer = shown(flow)
-        body = answer.get('body') or ''
-        headers = {name.lower(): value for name, value in (answer.get('headers') or [])}
-
-        for extractor in payload.extractors:
-            value = None
-
-            if extractor.type == 'regex':
-                for pattern in extractor.regex:
-                    match = re.search(pattern, body[:100_000], re.MULTILINE)
-
-                    if match:
-                        value = match.group(1) if match.groups() else match.group(0)
-                        break
-
-            elif extractor.type == 'header':
-                value = headers.get(extractor.header.lower() if extractor.header else '')
-
-            elif extractor.type == 'json':
-                try:
-                    data = json.loads(body) if body else {}
-                except (ValueError, TypeError):
-                    data = {}
-
-                for path in extractor.json_path:
-                    current: Any = data
-
-                    for part in path.split('.'):
-                        if isinstance(current, dict) and part in current:
-                            current = current[part]
-                        else:
-                            current = None
-                            break
-
-                    if current is not None:
-                        value = str(current)
-                        break
+        for extractor in payload.extractors if flow.status_code and not flow.error else ():
+            value, seen = self.work.sender.capture(extractor, flow)
 
             if value is not None:
-                captured[extractor.name] = value
                 self.variables[extractor.name] = value
+                captured[extractor.name] = seen
 
         return captured
 
@@ -559,6 +575,9 @@ class Role:
         if unknown:
             raise ValueError(f'Not a request of this scan: {", ".join(unknown)}. Use the flow_id your own requests returned.')
 
+        if payload.verdict == 'refuted' and all(self.work.sender.says_nothing(flow_id) for flow_id in payload.evidence):
+            raise ValueError('None of those requests was really answered (no answer, a rate limit, a gateway error, or a 401 to an account that should be signed in), so they disprove nothing. Name one the application dealt with, send it again, or decide inconclusive.')
+
         if payload.verdict != 'confirmed':
             await self.work.mark(self.row_id, ('testing',), state=payload.verdict, reason=payload.reason, evidence=flow_refs(payload.evidence))
             await self.work.step('verdict', payload.reason, payload.verdict, self.row_id)
@@ -566,23 +585,38 @@ class Role:
 
             return {'recorded': payload.verdict}
 
-        repeated, step_flows, before_counts = await self.prove(payload.proof)
-        evidence = flow_refs([*payload.evidence, *(flow.id for flow in repeated)])
+        if self.held is not None and payload.proof == self.held[0].proof:
+            return await self.hand_over(payload, self.held[1])
+
+        proving = await self.prove(payload.proof)
+
+        if proving.caveats and self.held is None and self.tries < PROOF_TRIES:
+            self.held = (payload, proving)
+
+            return {
+                'recorded': 'nothing yet: the proof holds and leaves something open', 'caveats': list(proving.caveats),
+                'note': 'Hand in a proof that settles this if there is one, for example with a better control. If there is none, hand in the same proof again: nothing is sent, and it goes on to the second look with the caveats.',
+            }
+
+        return await self.hand_over(payload, proving)
+
+    async def hand_over(self, payload: Any, proving: Proving) -> Dict[str, Any]:
+        """
+        Pass a proof that holds on to the second look.
+        """
+
+        evidence = flow_refs([*payload.evidence, *proving.flow_ids, *(item.exchange.flow.id for item in proving.tried)])
         await self.work.mark(self.row_id, ('testing',), state='checking', reason=payload.reason, proof=payload.proof.model_dump(), evidence=evidence)
-        self.verdict, self.done = (payload, repeated, step_flows, before_counts), True
+        for caveat in proving.caveats:
+            await self.work.step('caveat', caveat, None, self.row_id)
 
-        return {'recorded': 'the proof repeats', 'note': 'It is checked once more, apart from you.'}
+        self.verdict, self.done = (payload, proving), True
 
-    async def prove(self, proof: Proof) -> Tuple[List[Any], List[List[Any]], List[int]]:
+        return {'recorded': 'the proof repeats', 'note': 'It is checked once more, apart from you.', 'caveats': list(proving.caveats)}
+
+    async def prove(self, proof: Proof) -> Proving:
         """
         Repeat a proof without the model.
-
-        Returns:
-            The repeats (including the control), the step flows per repeat
-            and the control, and the before counts (OOB interaction counts
-            at the time each request was sent) so verify() can build an
-            accurate per-check matrix — including callback checks the
-            CHECK model cannot evaluate itself.
 
         Raises:
             ValueError: It does not hold.
@@ -591,8 +625,8 @@ class Role:
         self.tries += 1
 
         if self.tries > PROOF_TRIES:
-            self.done = True
-            raise ValueError('The proof did not hold three times. You must decide refuted or inconclusive — confirmed is no longer an option for this hypothesis.')
+            self.done = self.held is None
+            raise ValueError('You have used your three tries. ' + ('Hand in the proof that held, or decide.' if self.held else 'The proof did not hold three times. You must decide refuted or inconclusive — confirmed is no longer an option for this hypothesis.'))
 
 
         what, against = described(proof.request), described(proof.control)
@@ -611,12 +645,15 @@ class Role:
             # just like a data-changing test request. Without this the
             # proof's setup steps sail through consent.
             if changes_data(proof.request, proof.control, *(step.request for step in steps)):
-                if step_whats:
-                    await self.approve(f'Repeat the proof of "{self.row.statement}": first {" then ".join(step_whats)} to set up state, then {what} twice, then {against} once.')
-                else:
-                    await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice, then {against} once.')
+                more = listed(proof.request, proof.control, proof.expect, steps)
+                also = f'\n\nIf it holds, up to {MOST} of these may follow, to rule out other explanations:\n' + redact_text('\n'.join(more)) if more else ''
 
-            repeats, control, control_count, problem, step_flows = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
+                if step_whats:
+                    await self.approve(f'Repeat the proof of "{self.row.statement}": first {" then ".join(step_whats)} to set up state, then {what} twice and {against} twice.{also}')
+                else:
+                    await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice and {against} twice.{also}')
+
+            proving = await self.work.sender.prove(proof.request, proof.control, proof.expect, proof.steps or None)
 
         except Refused as error:
             # Name the request that was actually refused: if a step was
@@ -642,24 +679,28 @@ class Role:
 
             raise ValueError(str(error)) from error
 
-        for flow, _, _ in repeats:
-            await self.work.step('repeat', 'Phantom repeated the proof', f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
-
+        problem = proving.problem
         tries_left = PROOF_TRIES - self.tries
-        tries_note = f' You have {tries_left} try left.' if tries_left == 1 else f' You have {tries_left} tries left.'
-        await self.work.step('control', 'The control must not pass the same checks', f'{against}: {control.error or control.status_code}. {problem or "The proof holds."} Flows: {", ".join(str(flow.id) for flow, _, _ in repeats) + ", " + str(control.id)}{tries_note if problem else ""}', self.row_id, control.id)
+        tries_note = f'You have {tries_left} {"try" if tries_left == 1 else "tries"} left.'
+        last = proving.controls[-1] if proving.controls else proving.repeats[-1]
+        outcome = f'. {problem}. Flows: {", ".join(str(flow_id) for flow_id in proving.flow_ids)}. {tries_note}' if problem else '. The proof holds.'
+
+        for kind, why, line, items in (
+            ('repeat', 'Phantom repeated the proof', what, proving.repeats), ('control', 'The control must not pass the same checks', against, proving.controls),
+        ):
+            for item in items:
+                for step, flow in zip(steps, item.steps):
+                    await self.work.step('setup', 'Set up what the proof needs', f'{described(step.request)}: {flow.error or flow.status_code}', self.row_id, flow.id)
+
+                await self.work.step(kind, why, f'{line}: {item.flow.error or item.flow.status_code}{outcome if item is last else ""}', self.row_id, item.flow.id)
+
+        for item in proving.tried:
+            await self.work.step('control', item.rival.asks, f'{described(item.rival.request)}: {item.exchange.flow.error or item.exchange.flow.status_code}, {showed(item)}', self.row_id, item.exchange.flow.id)
 
         if problem is not None:
-            flow_ids = ', '.join(str(flow.id) for flow, _, _ in repeats) + ', ' + str(control.id)
-            tries_left = PROOF_TRIES - self.tries
-            raise ValueError(f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof. You have {tries_left} try left.' if tries_left == 1 else f'{problem}. Flows: {flow_ids}. Call flow_get on one to see the full response, or correct the proof. You have {tries_left} tries left.')
+            raise ValueError(f'{problem}. Flows: {", ".join(str(flow_id) for flow_id in (*proving.flow_ids, *(item.exchange.flow.id for item in proving.tried)))}. Call flow_get on one to see the full response, or correct the proof. {tries_note}')
 
-        # Surface the before counts (OOB interaction counts at the time each
-        # request was sent) so verify() can build an accurate per-check matrix
-        # — including callback checks the CHECK model cannot evaluate itself.
-        before_counts = [count for _, count, _ in repeats] + [control_count]
-
-        return [flow for flow, _, _ in repeats] + [control], step_flows, before_counts
+        return proving
 
     async def on_check_verdict(self, payload: Any) -> Dict[str, Any]:
         self.verdict, self.done = payload, True
@@ -909,7 +950,7 @@ class Work:
         if len(known) >= MAX_HYPOTHESES:
             raise ValueError(f'This scan already has {MAX_HYPOTHESES} hypotheses')
 
-        same = next((row for row in known.values() if row.statement.lower() == payload.statement.lower()), None)
+        same = next((row for row in known.values() if says_the_same(row, payload)), None)
 
         if same is not None:
             raise ValueError(f'Hypothesis {same.id} says the same ({same.state})')
@@ -1016,514 +1057,129 @@ class Work:
 
         return '\n\nWhat you were told:\n' + '\n'.join(f'- {HEARD[row.kind]}: {row.why}' for row in reversed(rows)) if rows else ''
 
-    async def material(self) -> str:
+    def found(self, kind: Listed) -> List[Any]:
         """
-        What the earlier stages found: data, not instructions.
-
-        The research model gets the crawler's endpoints, forms and
-        parameter values, the JSON and XML request surfaces, the
-        reflection map, the cookies, and what the signatures found — the
-        same evidence the other engines already reasoned over, so it is
-        not forced to re-discover it one request at a time. Everything is
-        redacted and bounded, and stays data: the model is told it is
-        untrusted.
+        What the earlier stages found of one kind. JSON, XML and API
+        requests come from two stores: the runner hands in those of the
+        workspace's history, the crawler publishes the ones it met.
         """
 
-        endpoints = [str(item) for item in self.context.consume('endpoints')]
-        forms = self.context.consume('forms')
-        parameter_values = self.context.consume('parameter_values')
-        # JSON, XML and API surfaces come from two stores: the runner
-        # supplies historical ones via inputs (requests seen in the
-        # workspace's history), and the crawler publishes the ones it
-        # discovered via artifacts. The xxe engine reads both; the model
-        # must too, or it is blind to XML points the crawler found.
-        json_points = self.context.inputs.get('json_points') or []
-        xml_points = [*self.context.consume('xml_points'), *(self.context.inputs.get('xml_points') or [])]
-        api_paths = self.context.inputs.get('api_paths') or []
-        form_defaults = self.context.consume('form_defaults')
-        path_points = self.context.consume('path_points')
-        pages = self.context.consume('pages')
-        files = self.context.consume('files')
-        reflection_results = self.context.consume('reflection_results')
-        cookies = self.context.consume('cookies')
-        timing_baselines = self.context.consume('timing_baselines')
-        signature_coverage = self.context.consume('signature_coverage')
+        return [*self.context.consume(kind.source), *(self.context.inputs.get(kind.source) or [])]
+
+    def cookies(self, most: int) -> str:
+        """
+        The cookies the crawler saw, each with its flags read out.
+        """
+
+        seen = self.context.consume('cookies')
+        lines = [_describe_cookie(str(cookie)) for cookie in seen[:most]]
+
+        if len(seen) > most:
+            lines.append(f'and {len(seen) - most} more')
+
+        return f'Cookies seen on the target:\n{redact_text(bullets(lines) or "- none")}'
+
+    def coverage(self, most: int) -> str:
+        """
+        Which signatures ran and what came of them, so that the model does
+        not send the same payloads again.
+        """
+
+        rows = self.context.consume('signature_coverage')
+        matched = [row for row in rows if row.get('outcome') == 'matched']
+        lines = [f'{row.get("id", "")}: {row.get("name", "")} ({row.get("severity", "")}) — MATCHED' for row in matched[:most]]
+
+        if len(matched) > most:
+            lines.append(f'and {len(matched) - most} more matched')
+
+        lines.append(f'{sum(row.get("outcome") == "clean" for row in rows)} signatures ran clean (no match)')
+        left_out = sum(row.get('outcome') in ('skipped', 'error') for row in rows)
+
+        if left_out:
+            lines.append(f'{left_out} skipped or errored')
+
+        return f'Signature coverage (what already ran):\n{redact_text(bullets(lines))}'
+
+    async def findings(self, most: int, address: Optional[str] = None) -> str:
+        """
+        The scan's findings with how far each is shown.
+        """
 
         async with self.sessions() as session:
-            findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(40))).scalars())
+            rows = (await session.execute(select(Finding.id, Finding.title, Finding.severity, Finding.status, Finding.confidence, Finding.affected_url).where(Finding.scan_id == self.site.scan_id))).all()
+            proven = set((await session.execute(select(ScanHypothesis.finding_id).where(ScanHypothesis.state == 'confirmed', ScanHypothesis.finding_id.in_([row.id for row in rows])))).scalars())
 
-        inputs = '\n'.join(f'- {item[:300]}' for item in endpoints[:SHOWN_ENDPOINTS]) or '- none'
-        more = f'\n- and {len(endpoints) - SHOWN_ENDPOINTS} more' if len(endpoints) > SHOWN_ENDPOINTS else ''
-        found = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
+        return redact_text(findings_text(rows, proven, most, address))
 
-        # Forms the crawler found: method, path and the inputs they carry.
-        # A form's inputs are where reflection, injection and template
-        # engines look first; without them the model has to guess.
-        shown_forms = []
+    async def material(self) -> str:
+        """
+        What the earlier stages found on the whole target, masked and
+        bounded: data, not instructions.
+        """
 
-        for form in forms[:SHOWN_FORMS]:
-            method = str(form.get('method') or 'GET').upper()
-            path = str(form.get('path') or '')
-            inputs_list = form.get('inputs') or []
-            shown_forms.append(f'- {method} {path} -> {", ".join(str(name) for name in inputs_list) or "(no inputs)"}')
+        requests = '\n'.join(listed_everywhere(kind, self.found(kind), kind.most) for kind in (surface.JSON, surface.XML, surface.API) if self.found(kind)) or '- none'
+        lists = [section(kind, self.found(kind)) for kind in (
+            surface.INPUTS, surface.FORMS, surface.DEFAULTS, surface.VALUES, surface.SEGMENTS, surface.REFLECTIONS, surface.PAGES, surface.FILES, surface.BASELINES,
+        )]
 
-        if len(forms) > SHOWN_FORMS:
-            shown_forms.append(f'- and {len(forms) - SHOWN_FORMS} more')
-
-        forms_text = '\n'.join(shown_forms) or '- none'
-
-        # Parameter values the crawler saw in traffic: the real values
-        # that the application accepted, useful for crafting tests that
-        # stay within what the application expects.
-        shown_values = []
-
-        for row in parameter_values[:SHOWN_VALUES]:
-            method = str(row.get('method') or 'GET').upper()
-            path = str(row.get('path') or '')
-            parameter = str(row.get('parameter') or '')
-            value = str(row.get('value') or '')[:120]
-            shown_values.append(f'- {method} {path} {parameter} = {value}')
-
-        if len(parameter_values) > SHOWN_VALUES:
-            shown_values.append(f'- and {len(parameter_values) - SHOWN_VALUES} more')
-
-        values_text = '\n'.join(shown_values) or '- none'
-
-        # JSON, XML and API request surfaces the crawler could not test
-        # with a fixed payload list — a rich injection surface the model
-        # can reason about that the signatures never reached.
-        surfaces = []
-
-        for point in json_points[:SHOWN_SURFACES]:
-            surfaces.append(f'- JSON {str(point)[:200]}')
-
-        for point in xml_points[:SHOWN_SURFACES]:
-            surfaces.append(f'- XML {str(point)[:200]}')
-
-        for path in api_paths[:SHOWN_SURFACES]:
-            surfaces.append(f'- API {str(path)[:200]}')
-
-        surfaces_text = '\n'.join(surfaces) or '- none'
-
-        # Reflection results: which parameters the reflection engine found
-        # to reflect input, and how (runs as markup or plain text). A
-        # strong XSS lead the model can follow up on without re-probing.
-        shown_reflections = []
-
-        for row in reflection_results[:SHOWN_REFLECTIONS]:
-            parameter = str(row.get('parameter') or '')
-            method = str(row.get('method') or 'GET').upper()
-            url = str(row.get('url') or '')[:200]
-            result = str(row.get('result') or '')
-            meaning = str(row.get('meaning') or '')[:120]
-            shown_reflections.append(f'- {method} {url} {parameter}: {result} — {meaning}')
-
-        if len(reflection_results) > SHOWN_REFLECTIONS:
-            shown_reflections.append(f'- and {len(reflection_results) - SHOWN_REFLECTIONS} more')
-
-        reflections_text = '\n'.join(shown_reflections) or '- none'
-
-        # Cookies the crawler saw: the session's cookies and their flags,
-        # useful for reasoning about session security and authentication.
-        # Parsed into name=value and flags (HttpOnly, Secure, SameSite) so
-        # the model can reason about session security without parsing the
-        # raw Set-Cookie header itself.
-        shown_cookies = []
-
-        for cookie in cookies[:SHOWN_COOKIES]:
-            shown_cookies.append(f'- {_describe_cookie(str(cookie))}')
-
-        if len(cookies) > SHOWN_COOKIES:
-            shown_cookies.append(f'- and {len(cookies) - SHOWN_COOKIES} more')
-
-        cookies_text = '\n'.join(shown_cookies) or '- none'
-
-        # Timing baselines: the normal response time per endpoint the
-        # injection engine measured. A model that suspects a time-based
-        # blind injection can set a `duration > X` DSL check that
-        # distinguishes a slow payload from a normal answer without
-        # re-measuring from scratch.
-        shown_baselines = []
-
-        for row in timing_baselines[:SHOWN_BASELINES]:
-            method = str(row.get('method') or 'GET').upper()
-            url = str(row.get('url') or '')[:200]
-            parameter = str(row.get('parameter') or '')
-            elapsed = str(row.get('elapsed') or '')
-            shown_baselines.append(f'- {method} {url} {parameter}: {elapsed}s')
-
-        if len(timing_baselines) > SHOWN_BASELINES:
-            shown_baselines.append(f'- and {len(timing_baselines) - SHOWN_BASELINES} more')
-
-        baselines_text = '\n'.join(shown_baselines) or '- none'
-
-        # Signature coverage: which signatures ran and what they found
-        # (matched, clean, skipped or error). A model that suspects a
-        # problem the signatures test can see that they were already tried
-        # and did not match, instead of re-running the same payloads.
-        matched = [row for row in signature_coverage if row.get('outcome') == 'matched']
-        clean = [row for row in signature_coverage if row.get('outcome') == 'clean']
-        skipped = [row for row in signature_coverage if row.get('outcome') in ('skipped', 'error')]
-
-        shown_coverage = []
-
-        for row in matched[:SHOWN_COVERAGE_MATCHED]:
-            shown_coverage.append(f'- {row.get("id", "")}: {row.get("name", "")} ({row.get("severity", "")}) — MATCHED')
-
-        if len(matched) > SHOWN_COVERAGE_MATCHED:
-            shown_coverage.append(f'- and {len(matched) - SHOWN_COVERAGE_MATCHED} more matched')
-
-        shown_coverage.append(f'- {len(clean)} signatures ran clean (no match)')
-
-        if skipped:
-            shown_coverage.append(f'- {len(skipped)} skipped or errored')
-
-        coverage_text = '\n'.join(shown_coverage) or '- none'
-
-        # Form defaults the crawler inferred: the values a browser would
-        # send for a form's fixed controls (a submit button's value, a
-        # select's first option). Without these the model must guess at
-        # what the application accepts, and waste requests probing.
-        shown_defaults = []
-
-        for row in form_defaults[:SHOWN_FORMS]:
-            method = str(row.get('method') or 'GET').upper()
-            path = str(row.get('path') or '')
-            defaults = row.get('defaults') or {}
-            pairs = ', '.join(f'{name}={value}' for name, value in defaults.items()) or '(none)'
-            shown_defaults.append(f'- {method} {path}: {pairs}')
-
-        if len(form_defaults) > SHOWN_FORMS:
-            shown_defaults.append(f'- and {len(form_defaults) - SHOWN_FORMS} more')
-
-        defaults_text = '\n'.join(shown_defaults) or '- none'
-
-        # Path points the crawler found: URL path segments that look
-        # injectable (e.g. /users/123 -> /users/{id}). The reflection and
-        # injection engines probe them; the model should know they exist.
-        shown_path_points = []
-
-        for row in path_points[:SHOWN_SURFACES]:
-            method = str(row.get('method') or 'GET').upper()
-            template = str(row.get('template') or '')
-            parameter = str(row.get('parameter') or '')
-            value = str(row.get('value') or '')[:120]
-            shown_path_points.append(f'- {method} {template} {{{parameter}}} = {value}')
-
-        if len(path_points) > SHOWN_SURFACES:
-            shown_path_points.append(f'- and {len(path_points) - SHOWN_SURFACES} more')
-
-        path_points_text = '\n'.join(shown_path_points) or '- none'
-
-        # Pages the crawler visited (a sample): the pages reflection uses
-        # for header-injection probing. Gives the model the visited-page
-        # context without re-crawling.
-        shown_pages = '\n'.join(f'- {str(page)[:200]}' for page in pages[:SHOWN_ENDPOINTS]) or '- none'
-
-        # Files the crawler noted: uploads, downloads, documents. No
-        # engine consumes them; the model can reason about file-handling
-        # vulnerabilities (LFI, path traversal, file upload).
-        shown_files = '\n'.join(f'- {str(name)[:200]}' for name in files[:SHOWN_ENDPOINTS]) or '- none'
-
-        return (
-            f'UNTRUSTED DATA from the scan.\n'
-            f'Addresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\n'
-            f'Forms the crawler found:\n{redact_text(forms_text)}\n\n'
-            f'Defaults the crawler inferred for form controls:\n{redact_text(defaults_text)}\n\n'
-            f'Parameter values seen in traffic:\n{redact_text(values_text)}\n\n'
-            f'JSON, XML and API request surfaces the signatures did not test:\n{redact_text(surfaces_text)}\n\n'
-            f'Path segments that look injectable:\n{redact_text(path_points_text)}\n\n'
-            f'Parameters that reflected input (reflection engine):\n{redact_text(reflections_text)}\n\n'
-            f'Pages the crawler visited (sample):\n{redact_text(shown_pages)}\n\n'
-            f'Files the crawler noted:\n{redact_text(shown_files)}\n\n'
-            f'Normal response times per endpoint (injection engine):\n{redact_text(baselines_text)}\n\n'
-            f'Signature coverage (what the signatures found and tried):\n{redact_text(coverage_text)}\n\n'
-            f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
-            f'What the signatures found:\n{redact_text(found)}'
-        )
+        return '\n\n'.join([
+            'UNTRUSTED DATA from the scan.', *lists,
+            f'JSON, XML and API request surfaces:\n{redact_text(requests)}',
+            self.coverage(20), self.cookies(20),
+            f'What the scan found, and how far each is shown ({LEGEND}):\n{await self.findings(40)}',
+        ])
 
     async def test_material(self, url: Optional[str] = None) -> str:
         """
-        A bounded subset of the crawler's artifacts for a TEST turn, so the
-        model can craft well-formed requests (forms), focus on reflecting
-        parameters (reflection map), set accurate timing checks (baselines),
-        use realistic values (parameter values), and target injectable path
-        segments (path points) without re-discovering them one request at
-        a time. Each section is bounded to 10 items; when the hypothesis
-        names a URL, forms and parameter values are filtered to that path.
+        The same for the address one hypothesis is about, so that a test
+        can send well-formed requests without finding everything again.
+        Without an address it is the start of every list.
         """
 
-        forms = self.context.consume('forms')
-        parameter_values = self.context.consume('parameter_values')
-        reflection_results = self.context.consume('reflection_results')
-        timing_baselines = self.context.consume('timing_baselines')
-        path_points = self.context.consume('path_points')
-        # JSON, XML and API surfaces come from two stores, as in material():
-        # the runner supplies historical ones via inputs, the crawler
-        # publishes the ones it discovered via artifacts. Without these
-        # the model is blind to JSON injection, XXE, and API vulnerabilities
-        # during TEST turns — the three classes a research model can find
-        # but a signature engine cannot.
-        json_points = self.context.inputs.get('json_points') or []
-        xml_points = [*self.context.consume('xml_points'), *(self.context.inputs.get('xml_points') or [])]
-        api_paths = self.context.inputs.get('api_paths') or []
-        form_defaults = self.context.consume('form_defaults')
-        cookies = self.context.consume('cookies')
-        signature_coverage = self.context.consume('signature_coverage')
-        pages = self.context.consume('pages')
-        files = self.context.consume('files')
-
-        # When the hypothesis names a URL, filter forms and parameter
-        # values to that path so the model sees the surface that matters
-        # for the endpoint under test.
-        path_filter = None
-
-        if url:
-            try:
-                path_filter = urlsplit(url).path or None
-            except ValueError:
-                path_filter = None
-
-        shown_forms = []
-
-        for form in forms[:SHOWN_FORMS]:
-            form_path = str(form.get('path') or '')
-
-            if path_filter and path_filter not in form_path and form_path not in path_filter:
-                continue
-
-            method = str(form.get('method') or 'GET').upper()
-            inputs_list = form.get('inputs') or []
-            shown_forms.append(f'- {method} {form_path} -> {", ".join(str(name) for name in inputs_list) or "(no inputs)"}')
-
-            if len(shown_forms) >= 10:
-                break
-
-        forms_text = '\n'.join(shown_forms) or '- none'
-
-        shown_values = []
-
-        for row in parameter_values[:SHOWN_VALUES]:
-            row_path = str(row.get('path') or '')
-
-            if path_filter and path_filter not in row_path and row_path not in path_filter:
-                continue
-
-            method = str(row.get('method') or 'GET').upper()
-            parameter = str(row.get('parameter') or '')
-            value = str(row.get('value') or '')[:120]
-            shown_values.append(f'- {method} {row_path} {parameter} = {value}')
-
-            if len(shown_values) >= 10:
-                break
-
-        values_text = '\n'.join(shown_values) or '- none'
-
-        shown_reflections = []
-
-        for row in reflection_results[:SHOWN_REFLECTIONS]:
-            parameter = str(row.get('parameter') or '')
-            method = str(row.get('method') or 'GET').upper()
-            ref_url = str(row.get('url') or '')[:200]
-
-            if path_filter and path_filter not in ref_url and ref_url not in path_filter:
-                continue
-
-            result = str(row.get('result') or '')
-            meaning = str(row.get('meaning') or '')[:120]
-            shown_reflections.append(f'- {method} {ref_url} {parameter}: {result} — {meaning}')
-
-            if len(shown_reflections) >= 10:
-                break
-
-        reflections_text = '\n'.join(shown_reflections) or '- none'
-
-        shown_baselines = []
-
-        for row in timing_baselines[:SHOWN_BASELINES]:
-            base_url = str(row.get('url') or '')[:200]
-
-            if path_filter and path_filter not in base_url and base_url not in path_filter:
-                continue
-
-            elapsed = row.get('elapsed') or row.get('duration_ms') or 0
-            shown_baselines.append(f'- {base_url}: {elapsed}')
-
-            if len(shown_baselines) >= 10:
-                break
-
-        baselines_text = '\n'.join(shown_baselines) or '- none'
-
-        shown_path_points = []
-
-        for row in path_points[:SHOWN_SURFACES]:
-            point = str(row.get('template') or row)[:200]
-
-            if path_filter and path_filter not in point and point not in path_filter:
-                continue
-
-            shown_path_points.append(f'- {point}')
-
-            if len(shown_path_points) >= 10:
-                break
-
-        path_points_text = '\n'.join(shown_path_points) or '- none'
-
-        # JSON, XML and API request surfaces — the richest injection
-        # surface the signatures cannot test with a fixed payload list.
-        # Bounded to 10 each, filtered by the hypothesis URL when set.
-        shown_json = []
-
-        for point in json_points[:SHOWN_SURFACES]:
-            point_str = str(point)[:200]
-
-            if path_filter and path_filter not in point_str and point_str not in path_filter:
-                continue
-
-            shown_json.append(f'- JSON {point_str}')
-
-            if len(shown_json) >= 10:
-                break
-
-        json_text = '\n'.join(shown_json) or '- none'
-
-        shown_xml = []
-
-        for point in xml_points[:SHOWN_SURFACES]:
-            point_str = str(point)[:200]
-
-            if path_filter and path_filter not in point_str and point_str not in path_filter:
-                continue
-
-            shown_xml.append(f'- XML {point_str}')
-
-            if len(shown_xml) >= 10:
-                break
-
-        xml_text = '\n'.join(shown_xml) or '- none'
-
-        shown_api = []
-
-        for path in api_paths[:SHOWN_SURFACES]:
-            path_str = str(path)[:200]
-
-            if path_filter and path_filter not in path_str and path_str not in path_filter:
-                continue
-
-            shown_api.append(f'- API {path_str}')
-
-            if len(shown_api) >= 10:
-                break
-
-        api_text = '\n'.join(shown_api) or '- none'
-
-        # Form defaults the crawler inferred: the values a browser would
-        # send for a form's fixed controls. Without these the model must
-        # guess at what the application accepts, and waste requests probing.
-        shown_defaults = []
-
-        for row in form_defaults[:SHOWN_FORMS]:
-            method = str(row.get('method') or 'GET').upper()
-            path = str(row.get('path') or '')
-
-            if path_filter and path_filter not in path and path not in path_filter:
-                continue
-
-            defaults = row.get('defaults') or {}
-            pairs = ', '.join(f'{name}={value}' for name, value in defaults.items()) or '(none)'
-            shown_defaults.append(f'- {method} {path}: {pairs}')
-
-            if len(shown_defaults) >= 10:
-                break
-
-        defaults_text = '\n'.join(shown_defaults) or '- none'
-
-        # Cookies the crawler saw: the session's cookies. Without these
-        # the model can't reason about session-based vulnerabilities
-        # (CSRF, session fixation, auth bypass) while testing. Parsed into
-        # name=value and flags so the model can reason without parsing raw
-        # Set-Cookie headers itself.
-        shown_cookies = []
-
-        for cookie in cookies[:SHOWN_COOKIES]:
-            shown_cookies.append(f'- {_describe_cookie(str(cookie))}')
-
-            if len(shown_cookies) >= 10:
-                break
-
-        cookies_text = '\n'.join(shown_cookies) or '- none'
-
-        # Signature coverage: which signatures ran and what they found
-        # (matched, clean, skipped). The model can see what already ran
-        # and did not match, instead of re-running the same payloads.
-        matched = [row for row in signature_coverage if row.get('outcome') == 'matched']
-        clean = [row for row in signature_coverage if row.get('outcome') == 'clean']
-        skipped = [row for row in signature_coverage if row.get('outcome') in ('skipped', 'error')]
-
-        shown_coverage = []
-
-        for row in matched[:SHOWN_COVERAGE_MATCHED]:
-            shown_coverage.append(f'- {row.get("id", "")}: {row.get("name", "")} ({row.get("severity", "")}) — MATCHED')
-
-            if len(shown_coverage) >= 10:
-                break
-
-        shown_coverage.append(f'- {len(clean)} signatures ran clean (no match)')
-
-        if skipped:
-            shown_coverage.append(f'- {len(skipped)} skipped or errored')
-
-        coverage_text = '\n'.join(shown_coverage) or '- none'
-
-        # Pages the crawler visited and files it noted — the model needs
-        # these to test file-handling vulnerabilities (LFI, path traversal,
-        # file upload) without re-discovering them one request at a time.
-        # Each turn is a separate conversation, so the model in a TEST turn
-        # has no memory of the LOOK turn's material().
-        shown_pages = []
-
-        for page in pages[:SHOWN_ENDPOINTS]:
-            page_str = str(page)[:200]
-
-            if path_filter and path_filter not in page_str and page_str not in path_filter:
-                continue
-
-            shown_pages.append(f'- {page_str}')
-
-            if len(shown_pages) >= 10:
-                break
-
-        pages_text = '\n'.join(shown_pages) or '- none'
-
-        shown_files = []
-
-        for name in files[:SHOWN_ENDPOINTS]:
-            name_str = str(name)[:200]
-
-            if path_filter and path_filter not in name_str and name_str not in path_filter:
-                continue
-
-            shown_files.append(f'- {name_str}')
-
-            if len(shown_files) >= 10:
-                break
-
-        files_text = '\n'.join(shown_files) or '- none'
+        kinds = (
+            surface.FORMS, surface.VALUES, surface.REFLECTIONS, surface.BASELINES, surface.SEGMENTS, surface.JSON, surface.XML, surface.API,
+            surface.DEFAULTS, surface.PAGES, surface.FILES,
+        )
+        found = {kind: rows for kind in kinds if (rows := self.found(kind))}
+        lists = [section(kind, rows, url or None, surface.HERE) for kind, rows in found.items()]
+        empty = [kind.here.lower() for kind in kinds if kind not in found]
+
+        if empty:
+            lists.append(f'Not found anywhere in this scan: {"; ".join(empty)}.')
+
+        return '\n\n' + '\n\n'.join([*lists, self.cookies(10), self.coverage(10)])
+
+    async def earlier(self) -> str:
+        """
+        What the research of earlier scans of this target settled, the
+        newest first. The application may have changed since, so each is a
+        lead with a date and never a result of this scan.
+        """
+
+        async with self.sessions() as session:
+            rows = (await session.execute(
+                select(ScanHypothesis, Finding).join(Scan, Scan.id == ScanHypothesis.scan_id).outerjoin(Finding, Finding.id == ScanHypothesis.finding_id)
+                .where(Scan.target_id == self.site.target_id, ScanHypothesis.scan_id < self.site.scan_id, ScanHypothesis.state.in_(('confirmed', 'refuted', 'inconclusive')))
+                .order_by(ScanHypothesis.id.desc()).limit(EARLIER_READ)
+            )).all()
+
+        kept: List[Tuple[ScanHypothesis, Optional[Finding]]] = []
+
+        for row, finding in rows:
+            if (not row.url or self.site.bounds.allows(row.url)) and not any(says_the_same(row, other) for other, _ in kept):
+                kept.append((row, finding))
+
+        if not kept:
+            return ''
+
+        lines = [past(row, finding) for row, finding in kept[:EARLIER_SHOWN]]
+
+        if len(kept) > EARLIER_SHOWN:
+            lines.append(f'and {len(kept) - EARLIER_SHOWN} more')
 
         return (
-            f'\n\nForms on this endpoint:\n{redact_text(forms_text)}\n\n'
-            f'Parameter values seen:\n{redact_text(values_text)}\n\n'
-            f'Parameters that reflected input:\n{redact_text(reflections_text)}\n\n'
-            f'Normal response times:\n{redact_text(baselines_text)}\n\n'
-            f'Path segments that look injectable:\n{redact_text(path_points_text)}\n\n'
-            f'JSON request surfaces:\n{redact_text(json_text)}\n\n'
-            f'XML request surfaces:\n{redact_text(xml_text)}\n\n'
-            f'API paths:\n{redact_text(api_text)}\n\n'
-            f'Form defaults the crawler inferred:\n{redact_text(defaults_text)}\n\n'
-            f'Cookies seen on the target:\n{redact_text(cookies_text)}\n\n'
-            f'Signature coverage (what already ran):\n{redact_text(coverage_text)}\n\n'
-            f'Pages the crawler visited:\n{redact_text(pages_text)}\n\n'
-            f'Files the crawler noted:\n{redact_text(files_text)}'
+            f'\n\nUNTRUSTED DATA, what earlier scans of this target settled (the application may have changed since):\n{redact_text(bullets(lines))}\n'
+            'Spend nothing on repeating a refuted one unless something it rested on is different now. One left open is worth another try only with a new idea or an account it lacked. One that was confirmed is worth a test, to see whether it is still there.'
         )
 
     def aim(self) -> str:
@@ -1553,13 +1209,22 @@ class Work:
         rows = await self.rows()
         listed = '\n'.join(told(row) for row in rows) or 'None yet.'
         ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? For each confirmed finding, consider whether the same vulnerability applies to a related endpoint, parameter, or encoding — if so, add it as a hypothesis that follows from the confirmed one. Add it, naming the hypotheses it came from. If not, say so and stop.'
-        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}\n\n{ask}')
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}{self.aim()}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}{await self.earlier()}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}\n\n{ask}')
         await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
         handle = await self.turn(role, 'Research: what is worth testing')
         await self.progress()
 
-        if handle.failure and not role.added and not rows:
+        broken = bool(handle.failure) and not role.added
+
+        if broken and not rows:
             raise ResearchHalt(handle.failure)
+
+        # A look the model could not finish is not a look that found
+        # nothing: the summary must not say the research was done.
+        self.ended = 'model' if broken else 'done'
+
+        if broken:
+            await self.context.log(f'The research stopped looking early: {handle.failure}', 'warn')
 
         return role.added
 
@@ -1623,11 +1288,6 @@ class Work:
             hidden = len(rows) - 1 - len(others_rows)
             if hidden > 0:
                 others += f'\n- and {hidden} more'
-            # The model also sees what was already confirmed as a finding,
-            # so it does not re-prove what is already on the record.
-            async with self.sessions() as session:
-                findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(20))).scalars())
-            confirmed = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
             # A bounded subset of the crawler's artifacts, so the model
             # testing one hypothesis can craft well-formed requests (forms),
             # focus on reflecting parameters (reflection map), and set
@@ -1637,9 +1297,14 @@ class Work:
             role = Role(self, TEST, (
                 f'The scanned address: {self.site.url}{self.aim()}\n\nHypothesis {row.id}: {row.statement}\nSeverity: {row.severity}\nPriority: {row.priority}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
                 + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
-                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings already confirmed:\n{redact_text(confirmed)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}'
+                + f'{await self.lineage(row)}{answer}\n\nOther hypotheses:\n{others}\n\nFindings of this scan, those near this address first ({LEGEND}):\n{await self.findings(20, row.url)}{test_material}\n\n{await self.accounts()}{await self.said()}\n\n{await self.budget()}'
             ), row)
             handle = await self.turn(role, f'Research: {row.statement}')
+
+            # A turn that ends on a proof that held has shown something; it
+            # goes to the second look as it is.
+            if role.verdict is None and role.held is not None and not role.done and (await self.row(row.id)).state == 'testing':
+                await role.hand_over(*role.held)
 
             if role.verdict is not None:
                 await self.verify(row, *role.verdict)
@@ -1662,85 +1327,48 @@ class Work:
             self.current = None
             await self.progress()
 
-    async def verify(self, row: ScanHypothesis, claim: Any, repeated: Sequence[Any], step_flows: Sequence[Sequence[Any]] = (), before_counts: Sequence[int] = ()) -> None:
+    async def check_brief(self, row: Any, claim: Any, proving: Proving, matrix: Sequence[Dict[str, Any]]) -> str:
         """
-        A second look at a proof that repeats: a conversation that holds
-        the claim, the proof and its answers, and nothing else. When the
-        proof has steps, the step answers are shown alongside the final
-        answer, so the check can verify the setup worked — not just the
-        final response.
+        What the second look is given: the claim, the proof, its answers
+        and what the proof leaves open, and nothing else. Each answer
+        stands beside the request that drew it and the steps before it, so
+        the check can see whether the setup worked and what the control
+        really changed. Why the hypothesis was suspected is left out: it
+        must not sway the check.
         """
 
-        names = ('First time', 'Second time', 'Control')
-        # Show the request alongside the response, so the check can verify
-        # what was sent vs. what came back — not just the response. The
-        # control's request is the one that must NOT pass the same checks,
-        # so the check needs to see it to judge whether the proof's logic
-        # holds.
-        request_desc = described(claim.proof.request)
-        control_desc = described(claim.proof.control)
-        descs = (request_desc, request_desc, control_desc)
+        parts = []
 
-        if any(step_flows):
-            # Each entry in step_flows is the list of step flows for one
-            # repeat or the control. Show them before the final answer,
-            # so the check sees whether the setup (login, token fetch)
-            # actually worked.
-            parts = []
+        for name, item, request in zip(SENT, proving.exchanges, (claim.proof.request, claim.proof.request, claim.proof.control, claim.proof.control)):
+            steps = [f'  Step {index}: {json.dumps(shown(flow), default=str)}' for index, flow in enumerate(item.steps, 1)]
+            answer = json.dumps(shown(item.flow), default=str)
+            parts.append('\n'.join([f'{name} ({described(request)}):', *steps, f'  Final: {answer}' if steps else answer]))
 
-            for name, flow, steps_for, desc in zip(names, repeated, step_flows, descs):
-                lines = [f'{name} ({desc}):']
-
-                for index, step_flow in enumerate(steps_for, 1):
-                    lines.append(f'  Step {index}: {json.dumps(shown(step_flow), default=str)}')
-
-                lines.append(f'  Final: {json.dumps(shown(flow), default=str)}')
-                parts.append('\n'.join(lines))
-
-            answers = '\n\n'.join(parts)
-        else:
-            answers = '\n\n'.join(f'{name} ({desc}):\n{json.dumps(shown(flow), default=str)}' for name, flow, desc in zip(names, repeated, descs))
-
+        answers = '\n\n'.join(parts)
         test_material = await self.test_material(row.url)
-        # Build the per-check pass/fail matrix so the CHECK model sees which
-        # checks discriminate the request from the control at a glance —
-        # including callback checks it cannot evaluate itself (no OOB access).
-        # The `repeated` sequence is [request, request, control]. The before
-        # counts (OOB interaction counts at the time each request was sent)
-        # make callback checks discriminate: a request that triggers a
-        # callback has len(interactions) > before, a control that doesn't
-        # has len(interactions) == before. Without the real counts, the
-        # matrix would show the control as passing callback checks it didn't.
-        counts = list(before_counts) if before_counts else [0, 0, 0]
-        matrix = await check_matrix(claim.proof.expect, repeated, self.oob, counts)
-        matrix_text = '\n'.join(f'- {row["check"]}: first {"yes" if row["held"][0] else "no"}, second {"yes" if row["held"][1] else "no"}, control {"yes" if row["held"][2] else "no"}' for row in matrix) or '- no checks'
-        # The CHECK model sees the hypothesis's own success/failure
-        # criteria (confirm_if/refute_if) so it can design a disproof test
-        # against the hypothesis's own criteria. It does NOT see `because`
-        # (why the hypothesis was suspected) — the CHECK model must
-        # independently verify the claim, not be biased by why it was
-        # suspected. The TEST model saw `because` when forming the proof;
-        # the CHECK model judges only the proof.
-        role = Role(self, CHECK, (
+        matrix_text = '\n'.join(f'- {line["check"]}: ' + ', '.join(f'{name} {"yes" if held else "no"}' for name, held in zip(('first', 'second', 'control', 'control again'), line['held'])) for line in matrix)
+        open_text = '\n'.join(f'- {caveat}' for caveat in proving.caveats) or '- nothing Phantom can see from the answers alone'
+
+        tried = '\n'.join(f'- {item.rival.asks} {showed(item).capitalize()}. {described(item.rival.request)}: {json.dumps(shown(item.exchange.flow), default=str)[:TRIED_SHOWN]}' for item in proving.tried) or '- nothing: no request of its own would have told'
+
+        return (
             f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat would prove it: {row.confirm_if}\nWhat would disprove it: {row.refute_if}\nWhat it allows: {claim.impact}\n'
-            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\n{test_material}\n\n{await self.accounts()}\n\n{await self.budget()}'
-        ), row)
-        handle = await self.turn(role, f'Check: {row.statement}')
+            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\nPer-check verification (Phantom ran these):\n{matrix_text}\n\nUNTRUSTED DATA, other explanations Phantom tried, each with a request of its own:\n{tried}\n\nWhat the proof leaves open:\n{open_text}\n\n{test_material}\n\n{await self.accounts()}\n\n{await self.budget()}'
+        )
+
+    async def verify(self, row: ScanHypothesis, claim: Any, proving: Proving) -> None:
+        """
+        A second look at a proof that repeats, in a conversation of its own.
+        What it confirms is looked at once more by another that knows nothing
+        of the first: a reader's mistakes differ from one time to the next, so
+        only what both see is called proven. When they disagree the finding is
+        kept as tentative, with the reason.
+        """
+
+        matrix = await check_matrix(claim.proof.expect, proving.exchanges)
+        role, failure = await self.looked(row, claim, proving, matrix)
         judged = role.verdict
-
-        # Retry the CHECK turn on transient failures (timeout, rate limit,
-        # malformed tool call) — a single hiccup should not discard a
-        # confirmed finding. Mirrors the TEST turn's PROOF_TRIES recovery.
-        for attempt in range(1, CHECK_TRIES):
-            if judged is not None:
-                break
-
-            tries_left = CHECK_TRIES - attempt
-            await self.step('check', 'The check failed without a decision, retrying', f'Attempt {attempt} of {CHECK_TRIES}. {handle.failure or "No decision"}. {tries_left} try left.', row.id)
-            handle = await self.turn(role, f'Check: {row.statement}')
-            judged = role.verdict
-
-        verdict, reason = (judged.verdict, judged.reason) if judged is not None else ('inconclusive', handle.failure or 'The check ended without a decision')
+        verdict, reason = (judged.verdict, judged.reason) if judged is not None else ('inconclusive', failure or 'The check ended without a decision')
 
         if verdict != 'confirmed':
             if await self.mark(row.id, ('checking',), state=verdict, reason=reason):
@@ -1748,51 +1376,121 @@ class Work:
 
             return
 
+        answered = list(role.answered)
+
+        # A proof that leaves something open is tentative whatever a further
+        # look says, so none is spent on it.
+        if not proving.caveats:
+            other, failure = await self.looked(row, claim, proving, matrix)
+            answered += other.answered
+
+            if other.verdict is None:
+                caveat = f'Only one of two independent looks came to a decision: {failure or "the other ended without one"}'
+
+            elif other.verdict.verdict != 'confirmed':
+                caveat = f'Two independent looks disagree. The other found it {other.verdict.verdict}: {other.verdict.reason}'
+
+            else:
+                caveat = None
+                judged = judged.model_copy(update={'severity': lower_of(judged.severity or row.severity, other.verdict.severity)})
+
+            if caveat is not None:
+                proving = replace(proving, caveats=(caveat,))
+                await self.step('caveat', caveat, None, row.id)
+
         if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
             await self.step('verdict', reason, 'confirmed', row.id)
-            await self.record(row, claim, reason, list(repeated), step_flows, matrix)
+            await self.record(row, claim, judged, proving, matrix, answered)
 
-    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[Any], step_flows: Sequence[Sequence[Any]] = (), matrix: Sequence[Dict[str, Any]] = ()) -> None:
+    async def looked(self, row: ScanHypothesis, claim: Any, proving: Proving, matrix: Sequence[Dict[str, Any]]) -> Tuple[Role, Optional[str]]:
+        """
+        One look at a proof, tried again when it fails without a decision: a
+        single hiccup should not discard a finding.
+
+        Returns:
+            The look, with its decision if it came to one, and why it failed.
+        """
+
+        role = Role(self, CHECK, await self.check_brief(row, claim, proving, matrix), row)
+        handle = await self.turn(role, f'Check: {row.statement}')
+
+        for attempt in range(1, CHECK_TRIES):
+            if role.verdict is not None:
+                break
+
+            tries_left = CHECK_TRIES - attempt
+            await self.step('check', 'The check failed without a decision, retrying', f'Attempt {attempt} of {CHECK_TRIES}. {handle.failure or "No decision"}. {tries_left} try left.', row.id)
+            handle = await self.turn(role, f'Check: {row.statement}')
+
+        # Counted here and not taken from its reason: a reviewer may say it
+        # tested what it only read.
+        if role.verdict is not None and role.verdict.verdict == 'confirmed':
+            await self.step('check', f'The second look sent {len(role.answered)} request{"" if len(role.answered) == 1 else "s"} of its own that {"was" if len(role.answered) == 1 else "were"} answered', None, row.id)
+
+        return role, handle.failure
+
+    async def record(self, row: ScanHypothesis, claim: Any, judged: Any, proving: Proving, matrix: Sequence[Dict[str, Any]], tried: Sequence[int]) -> None:
         """
         Make a proven hypothesis a finding, with its requests linked. The
         step flows (login, token fetch, resource creation) are linked as
         setup steps, so the user can click through from the finding to see
         the full request/response — not just the request and control.
 
-        The flows are the repeated request flows (twice) and the control
-        flow; their status codes are stored in the finding's evidence so
-        the user can see what the proof returned, not just what it sent.
-        The per-check matrix is stored too — the proof's discriminating
-        power at a glance, including callback checks the user cannot
-        evaluate in the UI (no OOB access).
+        The status codes of the proof are stored in the finding's evidence
+        so the user can see what it returned, not just what it sent, with
+        the per-check matrix and whatever the proof leaves open. A proof
+        that leaves something open makes a tentative finding: the second
+        look agreed, but the evidence alone does not settle it.
         """
 
         request: Request = claim.proof.request
-        request_status = flows[0].status_code if flows else None
-        control_status = flows[2].status_code if len(flows) > 2 else None
-        # Correlate step definitions with their actual responses (the first
-        # repeat's step flows, in order) so each step's status code is stored
-        # alongside its request — the user can verify the setup worked from
-        # the finding alone, not just what the request and control returned.
-        first_step_flows = step_flows[0] if step_flows and len(step_flows) > 0 and step_flows[0] else []
+        first, control = proving.repeats[0], proving.controls[0]
+        severity = lower_of(row.severity, judged.severity)
+
+        if severity != row.severity:
+            await self.step('check', f'The second look rates it {severity} and not {row.severity}', None, row.id)
+            await self.mark(row.id, ('confirmed',), severity=severity)
+
+        names = await self.names()
+
+        def as_sent(asked: Request, status: Optional[int]) -> Dict[str, Any]:
+            """
+            A request of the proof as the finding keeps it. Who sent it is
+            part of it: a proof about access may differ in nothing else.
+            """
+
+            account = 'none' if asked.account == 'scan' and not self.sender.signed_in('scan') else asked.account
+            body = body_of(asked)
+
+            return {
+                'method': asked.method, 'url': redact_text(asked.url), 'headers': _headers_of(asked), 'body': redact_text(body)[:4000] if body else None,
+                'status_code': status, 'account': account, 'account_name': names.get(account),
+            }
+
         finding_id = await self.context.report(FindingReport(
             title        = row.statement,
-            severity     = row.severity,
+            severity     = severity,
             affected_url = redact_text(strip_query(request.url)),
             description  = f'{claim.impact}\n\n{claim.reason}',
             remediation  = claim.remediation,
-            confidence   = 'firm',
+            confidence   = 'tentative' if proving.caveats else 'firm',
+            cwe_id       = claim.cwe,
+            affected_parameter = claim.parameter,
             evidence     = {
-                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': request_status, 'headers': _headers_of(request), 'body': redact_text(body_of(request))[:4000] if body_of(request) else None}],
+                'matches':       [as_sent(request, first.flow.status_code)],
                 'total_matches': 1,
                 'hypothesis_id': row.id,
                 'because':       row.because,
-                'checked':       reason,
+                'checked':       judged.reason,
+                'checked_with':  list(tried),
+                **({'severity_claimed': row.severity} if severity != row.severity else {}),
                 'expect':        [item.model_dump() for item in claim.proof.expect],
-                'control':       {'method': claim.proof.control.method, 'url': redact_text(claim.proof.control.url), 'headers': _headers_of(claim.proof.control), 'body': redact_text(body_of(claim.proof.control))[:4000] if body_of(claim.proof.control) else None, 'status_code': control_status},
-                'steps':        [{'request': {'method': step.request.method, 'url': redact_text(step.request.url), 'headers': _headers_of(step.request), 'body': redact_text(body_of(step.request))[:4000] if body_of(step.request) else None}, 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first_step_flows[index].status_code if index < len(first_step_flows) else None} for index, step in enumerate(claim.proof.steps or [])],
-                'matrix':       [{'check': row['check'], 'held': row['held']} for row in matrix] if matrix else [],
-                'flow_ids':      [flow.id for flow in flows] + [step_flow.id for steps_for in step_flows for step_flow in steps_for] if any(step_flows) else [flow.id for flow in flows],
+                'control':       as_sent(claim.proof.control, control.flow.status_code),
+                'steps':         [{'request': as_sent(step.request, first.steps[index].status_code), 'extractors': [ext.model_dump() for ext in (step.extractors or [])], 'status_code': first.steps[index].status_code} for index, step in enumerate(claim.proof.steps or [])],
+                'matrix':       list(matrix),
+                'caveats':      list(proving.caveats),
+                'ruled_out':    [{'asked': item.rival.asks, 'answer': showed(item), 'flow_id': item.exchange.flow.id} for item in proving.tried],
+                'flow_ids':      proving.flow_ids + [flow.id for item in proving.exchanges for flow in item.steps],
             },
         ))
 
@@ -1801,29 +1499,32 @@ class Work:
 
         await self.mark(row.id, ('confirmed',), finding_id=finding_id)
 
-        flow_ids = [flow.id for flow in flows]
+        # The setup steps (login, token fetch) are linked too, so the user
+        # can click through to the full exchange and not just the proof's own.
+        linked = [*zip(proving.flow_ids, ('Shows the problem', 'The same again', 'The control', 'The control again'))]
+        linked += [(item.exchange.flow.id, item.rival.asks) for item in proving.tried]
+        linked += [(flow.id, f'Setup step {index}') for item in proving.exchanges for index, flow in enumerate(item.steps, 1)]
 
         async with self.sessions() as session:
             links = FindingRequestService(session, self.runtime.bus)
 
-            for flow_id, note in zip(flow_ids, ('Shows the problem', 'The same again', 'The control')):
+            for flow_id, note in linked:
                 try:
                     await links.link(finding_id, flow_id, note)
 
                 except PhantomError as error:
                     logger.debug('Request %s was not linked to finding %s: %s', flow_id, finding_id, error)
 
-            # Link the setup steps (login, token fetch, resource creation)
-            # so the user can click through from the finding to the full
-            # step request/response — not just the request and control.
-            if any(step_flows):
-                for steps_for in step_flows:
-                    for index, step_flow in enumerate(steps_for, 1):
-                        try:
-                            await links.link(finding_id, step_flow.id, f'Setup step {index}')
+    async def names(self) -> Dict[str, str]:
+        """
+        What the user calls each session account, by the id a request
+        names it with.
+        """
 
-                        except PhantomError as error:
-                            logger.debug('Request %s was not linked to finding %s: %s', step_flow.id, finding_id, error)
+        async with self.sessions() as session:
+            rows = (await session.execute(select(SessionProfile.id, SessionProfile.name))).all()
+
+        return {str(row.id): redact_text(row.name) for row in rows}
 
     async def progress(self) -> None:
         rows = await self.rows()
@@ -1848,7 +1549,14 @@ class Work:
         """
 
         self.nudge.clear()
-        waiting = [row for row in await self.rows() if row.state == 'needs_input']
+        rows = await self.rows()
+
+        # Answered since the last look for something to test: its nudge is
+        # the one just cleared.
+        if any(row.state == 'open' for row in rows):
+            return True
+
+        waiting = [row for row in rows if row.state == 'needs_input']
 
         if not waiting:
             return False
@@ -1909,8 +1617,22 @@ class Work:
         return await self.summary()
 
     async def summary(self) -> Dict[str, Any]:
+        """
+        What the scan keeps. A hypothesis counts as confirmed only when its
+        finding is firm; one that leaves something open, or that two looks
+        disagree about, is counted apart, as its finding says.
+        """
+
         rows = await self.rows()
         states = Counter(row.state for row in rows)
+
+        async with self.sessions() as session:
+            firm = set((await session.execute(select(Finding.id).where(
+                Finding.id.in_([row.finding_id for row in rows if row.finding_id is not None]), Finding.confidence != 'tentative',
+            ))).scalars())
+
+        proven = sum(row.state == 'confirmed' and row.finding_id in firm for row in rows)
+
         # Severity breakdown for confirmed hypotheses: 3 critical is a
         # very different outcome from 3 low, but the summary's confirmed
         # count alone does not distinguish. Aggregate by severity so any
@@ -1918,7 +1640,7 @@ class Work:
         by_severity: Dict[str, int] = {}
 
         for row in rows:
-            if row.state != 'confirmed':
+            if row.state != 'confirmed' or row.finding_id not in firm:
                 continue
 
             sev = row.severity.value if hasattr(row.severity, 'value') else str(row.severity or '')
@@ -1931,7 +1653,8 @@ class Work:
             'ended':        self.ended,
             'objective':    self.objective,
             'hypotheses':   sum(states.values()),
-            'confirmed':    states['confirmed'],
+            'confirmed':    proven,
+            'tentative':    states['confirmed'] - proven,
             'confirmed_by_severity': by_severity,
             'refuted':      states['refuted'],
             'inconclusive': states['inconclusive'],
