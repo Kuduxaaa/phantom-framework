@@ -71,6 +71,24 @@ async def test_a_committed_plan_reports_its_ready_frontier(service: PlanService)
     assert objectives['exploit'].status.value == 'blocked'
 
 
+async def test_a_plan_reports_when_it_was_committed_and_last_moved(service: PlanService) -> None:
+    # The list view orders plans by last movement, so the read surface carries
+    # a commit time and a last-changed time. updated_at is None until the first
+    # change, then advances past created_at when the plan moves.
+    plan = await service.create(PlanCommit(objectives=[spec('recon')]))
+
+    assert plan.created_at is not None
+    assert plan.updated_at is None  # committed, not yet moved
+
+    moved = await service.update_objective(
+        plan.id, 'recon', ObjectiveUpdate(status='active', expected_revision=plan.revision),
+    )
+
+    assert moved.created_at == plan.created_at  # commit time is stable
+    assert moved.updated_at is not None
+    assert moved.updated_at >= moved.created_at
+
+
 async def test_a_malformed_graph_is_refused(service: PlanService) -> None:
     with pytest.raises(InvalidValueError):
         await service.create(PlanCommit(objectives=[spec('a', blocked_by=('ghost',))]))

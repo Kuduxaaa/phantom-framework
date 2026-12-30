@@ -11,7 +11,7 @@ from typing import Annotated, Dict, List, Literal, Optional
 from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from app.core.plan import Outcome, Status
-from app.schemas.common import ReadSchema, Schema
+from app.schemas.common import ReadSchema, Schema, UTCDateTime
 
 
 Key = Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
@@ -148,6 +148,8 @@ class PlanRead(ReadSchema):
     goal: Optional[str] = None
     status: str
     revision: int
+    created_at: Optional[UTCDateTime] = Field(default=None, description='When the plan was committed.')
+    updated_at: Optional[UTCDateTime] = Field(default=None, description='When the plan last changed — a dispatch, a recorded fact, a replan — so a list can order by last movement. None until the first change after it was committed.')
     objectives: List[ObjectiveRead] = Field(default_factory=list)
     facts: List[FactRead] = Field(default_factory=list)
     ready: List[str] = Field(default_factory=list, description='Objective keys the orchestrator may dispatch now.')
