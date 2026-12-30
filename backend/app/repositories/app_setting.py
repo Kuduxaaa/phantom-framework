@@ -5,6 +5,7 @@ Application setting queries.
 from typing import Any, Optional
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.models import AppSetting
 from app.repositories.base import BaseRepository
@@ -34,7 +35,8 @@ class AppSettingRepository(BaseRepository[AppSetting]):
 
     async def put(self, key: str, value: Any) -> AppSetting:
         """
-        Create or replace a setting value.
+        Create or replace a setting value. Another piece of work may
+        create the same one at that moment; then its row is replaced.
 
         Args:
             key: Setting key.
@@ -47,6 +49,11 @@ class AppSettingRepository(BaseRepository[AppSetting]):
         setting = await self.get_by_key(key)
 
         if setting is None:
-            return await self.create({'key': key, 'value': value})
+            try:
+                async with self.session.begin_nested():
+                    return await self.create({'key': key, 'value': value})
+
+            except IntegrityError:
+                setting = (await self.session.execute(select(AppSetting).where(AppSetting.key == key))).scalar_one()
 
         return await self.update(setting, {'value': value})
