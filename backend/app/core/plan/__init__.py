@@ -33,6 +33,7 @@ from app.core.plan.budget import Capacity, capacity
 from app.core.plan.dispatcher import AsyncExecutor, DriveResult, Executor, StepResult, drive, drive_async, threaded
 from app.core.plan.bridge import StaticSink, objectives_from_sinks, phase_for, sink_fact_id, sinks_from_findings
 from app.core.plan.executors import AgentBrief, AgentRun, Decide, DetectorHit, MissingInput, NoProgress, access_probe, agent_executor, detector_probe, header_scan, sqli_error_probe
+from app.core.plan.driver import AgentTurn, AutonomousResult, Budget, Verify, operate
 
 __all__ = [
     'Link',
@@ -68,6 +69,11 @@ __all__ = [
     'DetectorHit',
     'MissingInput',
     'NoProgress',
+    'AgentTurn',
+    'AutonomousResult',
+    'Budget',
+    'Verify',
+    'operate',
     'StaticSink',
     'objectives_from_sinks',
     'sinks_from_findings',
