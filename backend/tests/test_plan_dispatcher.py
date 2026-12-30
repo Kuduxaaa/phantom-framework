@@ -25,11 +25,21 @@ from app.core.plan import (
     composite_severity,
     drive,
     drive_async,
+    pooled,
     threaded,
 )
 
+import os
 import threading
 import time
+
+from concurrent.futures import ProcessPoolExecutor
+
+
+def _pid_executor(objective, inputs):
+    # A module-level (picklable) executor so a process pool can run it. It
+    # returns its own process id as the evidence, to prove it ran off-process.
+    return StepResult(outcome=Outcome.FINDING, evidence_path=str(os.getpid()), severity='medium')
 
 
 def obj(key, phase=None, blocked_by=(), required=(), produces=(), priority=0):
@@ -181,6 +191,22 @@ async def test_threaded_lets_blocking_executors_overlap() -> None:
     assert set(result.dispatched) == {'a', 'b', 'c', 'd'}
     assert result.progress.state == 'done'
     assert live['peak'] == 3  # blocking work really overlapped, held to the ceiling
+
+
+@pytest.mark.asyncio
+async def test_pooled_runs_a_cpu_executor_in_separate_processes() -> None:
+    # pooled() offloads to a caller-owned ProcessPoolExecutor, so CPU-bound
+    # work runs in worker processes (not the parent) with real parallelism.
+    plan = Plan([obj('a'), obj('b')])
+
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        result = await drive_async(plan, pooled(_pid_executor, pool), max_active=2)
+
+    assert set(result.dispatched) == {'a', 'b'}
+    assert result.progress.state == 'won'
+    # Each objective was decided in a worker process, not the event-loop process.
+    worker_pids = {int(o.evidence_path) for o in plan.objectives}
+    assert worker_pids and all(pid != os.getpid() for pid in worker_pids)
 
 
 @pytest.mark.asyncio

@@ -20,6 +20,7 @@ executor, while the real executor stays the caller's.
 
 import asyncio
 
+from concurrent.futures import Executor as WorkerPool
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Dict, List, Optional, Tuple
 
@@ -87,6 +88,44 @@ def threaded(execute: Executor) -> AsyncExecutor:
 
     async def run(objective: Objective, inputs: Dict[str, str]) -> StepResult:
         return await asyncio.to_thread(execute, objective, inputs)
+
+    return run
+
+
+def pooled(execute: Executor, pool: WorkerPool) -> AsyncExecutor:
+    """
+    Run a synchronous executor in a caller-supplied worker pool, so
+    `drive_async` gives CPU-bound work real parallelism across cores.
+
+    `threaded` overlaps I/O-bound work — a scanner waiting on the network, an
+    agent waiting on a model — but work that is genuinely CPU-bound (diffing
+    and sequence-matching large response bodies, parsing big documents, running
+    signatures over a corpus) does not overlap in threads under the GIL. Handed
+    a process pool, this wrapper offloads each objective to a separate process,
+    so such work runs on several cores at once, up to `max_active`.
+
+    Because the work crosses a process boundary, both ``execute`` and its
+    arguments must be picklable: pass a module-level executor function (not a
+    closure or a lambda), and keep the captured inputs to plain data. The
+    pool's lifecycle is the caller's — create it once (`ProcessPoolExecutor`),
+    reuse it across the run, and shut it down afterwards. Any pool satisfying
+    the `concurrent.futures.Executor` interface works; a `ThreadPoolExecutor`
+    gives the same contract without separate processes, for I/O-bound work that
+    prefers an explicit bounded pool over `threaded`'s default.
+
+    Args:
+        execute: The synchronous executor to offload — a picklable, module-level
+            callable with the `Executor` signature.
+        pool: The caller-owned worker pool to run it in (a
+            `concurrent.futures.ProcessPoolExecutor` for CPU-bound work).
+
+    Returns:
+        An async executor for `drive_async` that runs ``execute`` in ``pool``.
+    """
+
+    async def run(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(pool, execute, objective, inputs)
 
     return run
 
