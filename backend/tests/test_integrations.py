@@ -5,6 +5,7 @@ findings.
 """
 
 import asyncio
+import json
 
 import pytest
 
@@ -59,7 +60,7 @@ def test_connecting_stores_the_tokens_encrypted_and_never_returns_them(client: T
 
     assert connected.status_code == 200
     assert (connected.json()['state'], connected.json()['account'], connected.json()['acts_as']) == ('needs_places', account, acts_as)
-    assert client.post(f'{ROOT}/{kind}/test').json() == {'ok': True, 'message': 'Connected to Acme'}
+    assert client.post(f'{ROOT}/{kind}/test').json() == {'ok': True, 'message': 'Connected to Acme', 'error_code': None}
 
     for token in (BOT, APP, KEY):
         assert token not in connected.text + listed.text + secret
@@ -120,6 +121,37 @@ def test_disconnecting_forgets_the_tokens_and_stops_listening(client: TestClient
     client.portal.call(asyncio.sleep, 0.4)
 
     assert len(services.linear) <= asked + 1
+
+
+def test_the_setup_names_what_the_listener_needs(client: TestClient, workspace: dict) -> None:
+    slack, linear = (client.get(f'{ROOT}/{kind}/setup').json() for kind in ('slack', 'linear'))
+    manifest = json.loads(slack['manifest'])
+
+    assert manifest['oauth_config']['scopes']['bot'] == slack['scopes']
+    assert manifest['settings'] == {'event_subscriptions': {'bot_events': ['app_mention']}, 'socket_mode_enabled': True}
+    assert manifest['features']['slash_commands'][0]['command'] == slack['command'] == '/phantom'
+    assert slack['app_token_scope'] == 'connections:write'
+    assert (linear['priorities']['critical'], linear['priorities']['info']) == (1, 4)
+
+
+def test_the_default_team_is_an_allowed_one(client: TestClient, workspace: dict, services: FakeServices) -> None:
+    client.put(f'{ROOT}/linear', json=LINEAR)
+    refused = client.patch(f'{ROOT}/linear', json={'place_ids': ['team-1'], 'default_place_id': 'team-2'})
+    chosen = client.patch(f'{ROOT}/linear', json={'place_ids': ['team-1', 'team-2'], 'default_place_id': 'team-2'}).json()
+    kept = client.patch(f'{ROOT}/linear', json={'paused': False}).json()
+    removed = client.patch(f'{ROOT}/linear', json={'place_ids': ['team-1']}).json()
+
+    assert refused.status_code == 422
+    assert [item['default_place_id'] for item in (chosen, kept, removed)] == ['team-2', 'team-2', None]
+
+
+@pytest.mark.parametrize(('cause', 'code'), [('token_revoked', 'token_rejected'), ('missing_scope', 'missing_scope'), ('ratelimited', 'rate_limited'), ('fatal_error', 'other')])
+def test_a_failed_test_names_the_kind_of_problem(client: TestClient, workspace: dict, services: FakeServices, cause: str, code: str) -> None:
+    client.put(f'{ROOT}/slack', json=SLACK)
+    services.refuse['auth.test'] = cause
+    answer = client.post(f'{ROOT}/slack/test').json()
+
+    assert (answer['ok'], answer['error_code']) == (False, code)
 
 
 def test_an_issue_is_reviewed_masked_and_kept_as_a_ticket(client: TestClient, workspace: dict, services: FakeServices) -> None:

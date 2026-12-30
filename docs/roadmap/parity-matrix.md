@@ -139,7 +139,7 @@ The Requires column of the entry points table is the grant an agent token needs 
 
 ## Entry points
 
-Checked against the code: 654 REST routes, 248 MCP tools and resources, 546 interface calls. Every one is named below or exempted.
+Checked against the code: 655 REST routes, 248 MCP tools and resources, 546 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | Requires (agent grant) | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|---|
@@ -211,7 +211,7 @@ Checked against the code: 654 REST routes, 248 MCP tools and resources, 546 inte
 | Sample lab workspace | `POST /workspace/sample` | - | - | `workspaceApi.sample` | `test_sample_data.py` |
 | Regression gate | `GET /findings/gate` | - | - | - | `test_regression_gate.py` |
 | Issue trackers | `GET /trackers`<br>`POST /trackers`<br>`DELETE /trackers/{tracker_id}`<br>`GET /findings/{finding_id}/tickets`<br>`GET /findings/{finding_id}/tickets/draft`<br>`POST /findings/{finding_id}/tickets`<br>`POST /findings/{finding_id}/tickets/{ticket_id}/sync` | - | - | `trackersApi.list`<br>`trackersApi.create`<br>`trackersApi.remove`<br>`trackersApi.tickets`<br>`trackersApi.draft`<br>`trackersApi.createTicket`<br>`trackersApi.sync` | `test_trackers.py` |
-| Slack and Linear | `GET /integrations`<br>`PUT /integrations/slack`<br>`PUT /integrations/linear`<br>`PATCH /integrations/{kind}`<br>`DELETE /integrations/{kind}`<br>`POST /integrations/{kind}/test`<br>`GET /integrations/{kind}/places`<br>`GET /integrations/{kind}/questions`<br>`GET /integrations/linear/issues/draft`<br>`POST /integrations/linear/issues` | - | - | - | `test_integrations.py` |
+| Slack and Linear | `GET /integrations`<br>`PUT /integrations/slack`<br>`PUT /integrations/linear`<br>`PATCH /integrations/{kind}`<br>`DELETE /integrations/{kind}`<br>`POST /integrations/{kind}/test`<br>`GET /integrations/{kind}/setup`<br>`GET /integrations/{kind}/places`<br>`GET /integrations/{kind}/questions`<br>`GET /integrations/linear/issues/draft`<br>`POST /integrations/linear/issues` | - | - | - | `test_integrations.py` |
 | Executive summary | `GET /workspace/executive-summary`<br>`GET /workspace/executive-summary/export` | - | - | `workspaceApi.executiveSummary`<br>`link:PWorkspaceExecutive:/workspace/executive-summary/export` | `test_executive_summary.py`<br>`executive.spec.ts` |
 | Remediation and risk acceptance | `POST /findings/{finding_id}/risk-acceptance`<br>`DELETE /findings/{finding_id}/risk-acceptance` | - | - | `findingsApi.acceptRisk`<br>`findingsApi.revokeRisk` | `test_finding_remediation.py` |
 | CVE library | `GET /cves`<br>`GET /cves/library`<br>`POST /cves/library` | - | - | `cvesApi.search`<br>`cvesApi.status`<br>`cvesApi.update` | `test_cve_library.py` |

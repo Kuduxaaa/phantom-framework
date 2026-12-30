@@ -6,7 +6,7 @@ the replies it writes.
 import re
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.core.integrations.outgoing import MAX_CARDS, Card
 from app.core.integrations.questions import MAX_QUESTION, Question
@@ -27,6 +27,15 @@ query($teams: [ID!], $since: DateTimeOrDuration, $after: String) {
 """
 `since` is a duration, so that Linear's clock decides what is recent.
 """
+
+ISSUES = """
+query($teams: [ID!], $numbers: [Float!], $after: String) {
+  issues(first: 100, after: $after, includeArchived: true, filter: {team: {id: {in: $teams}}, number: {in: $numbers}}) {
+    nodes { identifier url completedAt canceledAt }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+""".strip()
 
 REPLY = 'mutation($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { id } } }'
 
@@ -49,6 +58,35 @@ def authorization(token: str) -> str:
 
 def record(value: Any) -> Dict[str, Any]:
     return value if isinstance(value, dict) else {}
+
+
+def workspace_of(url: str) -> str:
+    """
+    The address of the Linear workspace an issue is in, empty when the
+    address is not one of an issue.
+    """
+
+    workspace, found, _ = url.partition('/issue/')
+
+    return workspace if found else ''
+
+
+def issue_number(key: str) -> int:
+    """
+    The number in an issue key such as `SEC-42`, 0 when there is none.
+    """
+
+    number = key.rpartition('-')[2]
+
+    return int(number) if number.isdecimal() else 0
+
+
+def closed_issues(nodes: Sequence[Dict[str, Any]]) -> Dict[Tuple[str, str], bool]:
+    """
+    Whether each issue is done or cancelled, by workspace and key.
+    """
+
+    return {(workspace_of(str(node.get('url') or '')), str(node.get('identifier'))): bool(node.get('completedAt') or node.get('canceledAt')) for node in nodes}
 
 
 def when(value: Any) -> Optional[float]:

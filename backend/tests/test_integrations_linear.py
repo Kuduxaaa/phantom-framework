@@ -99,4 +99,23 @@ def test_a_revoked_key_is_shown_as_the_problem(client: TestClient, workspace: di
     monkeypatch.setattr('tests.integration_support.KEY', 'lin_api_another')
     wait_for(lambda: state(client, 'linear')['state'] == 'error')
 
-    assert state(client, 'linear')['error'] == 'Linear refused the key'
+    assert (state(client, 'linear')['error'], state(client, 'linear')['error_code']) == ('Linear refused the key', 'token_rejected')
+
+
+def test_an_issue_closed_in_linear_is_closed_on_its_finding(client: TestClient, workspace: dict, services: FakeServices) -> None:
+    connect(client, 'linear')
+    found = issue_of(client)
+    closed = {'number': 42, 'identifier': 'SEC-42', 'completedAt': '2026-12-30T00:00:00Z', 'canceledAt': None}
+
+    def ticket() -> dict:
+        return client.get(f'/api/v1/findings/{found["id"]}/tickets').json()[0]
+
+    services.issues = [{**closed, 'url': 'https://linear.app/other/issue/SEC-42/x'}]
+    client.portal.call(asyncio.sleep, 0.4)
+    before = ticket()['closed']
+    services.issues = [{**closed, 'url': 'https://linear.app/acme/issue/SEC-42/x'}]
+    wait_for(lambda: ticket()['closed'])
+    services.issues = [{**services.issues[0], 'completedAt': None}]
+    wait_for(lambda: not ticket()['closed'])
+
+    assert before is False

@@ -13,7 +13,7 @@ from app.config import Settings
 from app.core.clock import utc_now
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ProviderFailedError
-from app.core.integrations import linear
+from app.core.integrations import linear, setup, slack
 from app.models import AiProvider
 from app.models.integration import Integration
 from app.repositories.integration import IntegrationQuestionRepository, IntegrationRepository
@@ -22,13 +22,14 @@ from app.schemas.integration import (
     IntegrationPlace,
     IntegrationQuestionRead,
     IntegrationRead,
+    IntegrationSetup,
     IntegrationTest,
     IntegrationUpdate,
     LinearConnect,
     SlackConnect,
 )
 from app.services.base import BaseService
-from app.services.integrations.clients import LinearClient, SlackClient
+from app.services.integrations.clients import LinearClient, SlackClient, problem
 from app.services.webhooks.service import cipher
 
 
@@ -69,6 +70,14 @@ def waits_for(row: Integration) -> Optional[str]:
         return 'needs_places'
 
     return 'needs_model' if row.provider_id is None else None
+
+
+def allows(row: Integration, place_id: str) -> bool:
+    """
+    Whether the user allowed a channel or team.
+    """
+
+    return any(place['id'] == place_id for place in row.places)
 
 
 def link_base(value: Optional[str]) -> Optional[str]:
@@ -131,7 +140,7 @@ class IntegrationService(BaseService):
             return IntegrationRead(kind=kind, state='not_connected', last_question_at=last)
 
         waits = waits_for(row)
-        state, error = (waits, None) if waits else self.runtime.state(kind)
+        state, error, code = (waits, None, None) if waits else self.runtime.state(kind)
 
         return IntegrationRead(
             kind             = kind,
@@ -142,9 +151,11 @@ class IntegrationService(BaseService):
             acts_as          = row.acts_as,
             token_hint       = row.token_hint,
             places           = row.places,
+            default_place_id = row.default_place_id,
             provider_id      = row.provider_id,
             link_base_url    = row.link_base_url,
             error            = error,
+            error_code       = code,
             connected_at     = row.connected_at,
             last_question_at = last,
         )
@@ -183,6 +194,7 @@ class IntegrationService(BaseService):
 
         if row.account_id != account_id:
             row.places = []
+            row.default_place_id = None
 
         row.account_id = account_id
         row.account = account[:200]
@@ -258,6 +270,15 @@ class IntegrationService(BaseService):
         if payload.place_ids is not None:
             row.places = await self.chosen(kind, payload.place_ids) if payload.place_ids else []
 
+        if 'default_place_id' in sent:
+            row.default_place_id = payload.default_place_id or None
+
+            if row.default_place_id is not None and not allows(row, row.default_place_id):
+                raise InvalidValueError('The default must be one of the allowed places', details={'field': 'default_place_id'})
+
+        elif row.default_place_id is not None and not allows(row, row.default_place_id):
+            row.default_place_id = None
+
         return await self.changed(row)
 
     async def chosen(self, kind: str, place_ids: List[str]) -> List[Dict[str, Any]]:
@@ -304,7 +325,7 @@ class IntegrationService(BaseService):
                 account = linear.record((await self.linear().call(secrets['key'], linear.WHOAMI)).get('organization')).get('name')
 
         except ProviderFailedError as error:
-            return IntegrationTest(ok=False, message=error.message)
+            return IntegrationTest(ok=False, message=error.message, error_code=problem(error))
 
         return IntegrationTest(ok=True, message=f'Connected to {account}')
 
@@ -328,6 +349,24 @@ class IntegrationService(BaseService):
             ]
 
         return sorted(found, key=lambda place: place.name.lower())
+
+    @staticmethod
+    def setup(kind: IntegrationKind) -> IntegrationSetup:
+        """
+        What the user creates at a service before connecting it.
+        """
+
+        if kind == 'linear':
+            return IntegrationSetup(kind=kind, create_url=setup.LINEAR_CREATE_URL, scopes=list(setup.LINEAR_SCOPES), priorities=linear.PRIORITIES)
+
+        return IntegrationSetup(
+            kind            = kind,
+            create_url      = setup.SLACK_CREATE_URL,
+            scopes          = list(setup.BOT_SCOPES),
+            manifest        = setup.slack_manifest(),
+            app_token_scope = setup.APP_TOKEN_SCOPE,
+            command         = slack.COMMAND,
+        )
 
     async def questions(self, kind: IntegrationKind, limit: int) -> List[IntegrationQuestionRead]:
         """

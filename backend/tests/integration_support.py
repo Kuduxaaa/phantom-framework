@@ -40,6 +40,7 @@ class FakeServices:
         linear: GraphQL requests received.
         acks: What Phantom answered envelopes with, by envelope id.
         comments: The comments Linear returns.
+        issues: The issues it knows, with their `number`.
         refuse: Slack methods that fail, with the error.
         slow_down: Answer this many requests with 429 first.
         sockets: Socket Mode connections opened so far.
@@ -50,6 +51,7 @@ class FakeServices:
         self.linear: List[dict] = []
         self.acks: Dict[str, dict] = {}
         self.comments: List[dict] = []
+        self.issues: List[dict] = []
         self.refuse: Dict[str, str] = {}
         self.slow_down = 0
         self.sockets = 0
@@ -155,6 +157,9 @@ class FakeServices:
         elif 'teams(' in query:
             data = {'teams': {'nodes': TEAMS, 'pageInfo': last}}
 
+        elif 'issues(' in query:
+            data = {'issues': {'nodes': [item for item in self.issues if item['number'] in body['variables']['numbers']]}}
+
         elif 'issueCreate' in query:
             data = {'issueCreate': {'success': True, 'issue': {'identifier': 'SEC-42', 'url': 'https://linear.app/acme/issue/SEC-42/x'}}}
 
@@ -203,7 +208,7 @@ def running_services(client: TestClient) -> Iterator[FakeServices]:
     with FakeServices() as fake:
         runtime = client.app.state.container.integrations
         runtime.endpoints = {'slack': fake.endpoint(), 'linear': fake.endpoint()}
-        runtime.poll_seconds = 0.1
+        runtime.poll_seconds = runtime.sync_seconds = 0.1
 
         yield fake
 

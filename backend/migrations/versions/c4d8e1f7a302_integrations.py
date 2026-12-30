@@ -38,6 +38,7 @@ def upgrade() -> None:
         sa.Column('secrets', sa.Text(), nullable=False),
         sa.Column('token_hint', sa.String(8), nullable=False),
         sa.Column('places', sa.JSON(), nullable=False),
+        sa.Column('default_place_id', sa.String(64), nullable=True),
         sa.Column('provider_id', sa.Integer(), sa.ForeignKey('ai_providers.id', ondelete='SET NULL'), nullable=True),
         sa.Column('paused', sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column('link_base_url', sa.String(300), nullable=True),

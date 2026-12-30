@@ -23,34 +23,13 @@ change anything, whoever asks and whatever the message says.
 
 ## Connect Slack
 
+Everything is set up in **Settings**; nothing needs a file, an environment
+variable or a restart. Phantom shows a ready app manifest to copy (`GET
+/integrations/slack/setup`): it holds the permissions, the event, the `/phantom`
+command and Socket Mode.
+
 1. On [api.slack.com/apps](https://api.slack.com/apps) choose **Create New App ›
-   From a manifest** and paste:
-
-   ```yaml
-   display_information:
-     name: Phantom
-   features:
-     bot_user:
-       display_name: Phantom
-     slash_commands:
-       - command: /phantom
-         description: Ask Phantom privately
-         usage_hint: ask <question>
-   oauth_config:
-     scopes:
-       bot:
-         - app_mentions:read
-         - channels:read
-         - chat:write
-         - commands
-         - groups:read
-   settings:
-     event_subscriptions:
-       bot_events:
-         - app_mention
-     socket_mode_enabled: true
-   ```
-
+   From a manifest** and paste it.
 2. **Install App**, and copy the **Bot User OAuth Token** (`xoxb-…`).
 3. **Basic Information › App-Level Tokens**: create a token with the scope
    `connections:write` and copy it (`xapp-…`).
@@ -61,7 +40,7 @@ change anything, whoever asks and whatever the message says.
 ## Connect Linear
 
 1. In Linear, create a personal API key (`lin_api_…`) under **Settings ›
-   Security & access**.
+   Security & access**. It has to read, create issues and create comments.
 2. Give it to Phantom, choose the model, confirm what is shared, and choose the
    teams.
 
@@ -78,7 +57,14 @@ than in Slack.
 Phantom drafts the title, description and priority; you review and edit them, and
 only then the issue is created. It is linked to the finding, so a question in its
 comments is answered from that finding. Credentials are masked in the draft and
-again as it is sent. A sentence such as "how to reproduce" is part of the draft:
+again as it is sent. Issues go to the default team unless you pick another one.
+
+While Linear is connected, Phantom looks every five minutes whether the issues
+made last (100 of them) are done or cancelled there and shows it on their
+findings. The finding itself never changes. An issue that moved to a team you did
+not allow keeps the state it had.
+
+A section such as "how to reproduce" is part of the draft:
 remove what the team should not see.
 
 ## What leaves Phantom

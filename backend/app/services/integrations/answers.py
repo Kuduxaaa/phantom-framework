@@ -30,7 +30,7 @@ from app.repositories.integration import IntegrationQuestionRepository, Integrat
 from app.services.agents import AgentServices
 from app.services.integrations.clients import LinearClient, SlackClient
 from app.services.integrations.reading import Asked, cards
-from app.services.integrations.service import EVENT, secrets_of, waits_for
+from app.services.integrations.service import EVENT, allows, secrets_of, waits_for
 
 
 LONGEST_AGE = 300.0
@@ -316,7 +316,7 @@ class Answers:
         """
 
         row = await IntegrationRepository(session).of(question.kind)
-        listening = row is not None and waits_for(row) is None and any(item['id'] == question.place_id for item in row.places)
+        listening = row is not None and waits_for(row) is None and allows(row, question.place_id)
 
         return row if listening else None
 

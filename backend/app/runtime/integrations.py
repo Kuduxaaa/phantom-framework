@@ -9,6 +9,7 @@ waits in a short queue that `WORKERS` tasks answer from.
 
 import asyncio
 import json
+import time
 
 from typing import Any, Awaitable, Callable, Dict, FrozenSet, Optional, Set, Tuple
 
@@ -23,12 +24,15 @@ from app.core.integrations import linear, slack
 from app.core.integrations.questions import Question
 from app.repositories.integration import IntegrationRepository
 from app.services.integrations.answers import NOT_NOW, SILENT, Answers, Taken
-from app.services.integrations.clients import Endpoint, LinearClient, SlackClient, endpoint
+from app.services.integrations.clients import Endpoint, LinearClient, SlackClient, endpoint, problem
+from app.services.integrations.issues import sync_closed
 from app.services.integrations.service import EVENT, secrets_of, waits_for
 from app.utils.logger import logger
 
 
 POLL_SECONDS = 20.0
+
+SYNC_SECONDS = 300.0
 
 LOOK_BACK = '-PT5M'
 
@@ -50,12 +54,14 @@ class Link:
     Attributes:
         state: `connecting`, `listening` or `error`.
         error: What is wrong, in words for the user.
+        code: The same for a program (`clients.problem`).
         changed: Set when the user changed the connection.
     """
 
     def __init__(self) -> None:
         self.state = 'connecting'
         self.error: Optional[str] = None
+        self.code: Optional[str] = None
         self.changed = asyncio.Event()
 
 
@@ -66,12 +72,14 @@ class IntegrationRuntime:
     Attributes:
         endpoints: Services reached somewhere else than at their public
             address (tests).
-        poll_seconds: Wait between two questions to Linear.
+        poll_seconds: Wait between two looks for new comments in Linear.
+        sync_seconds: Wait between two looks at which issues are closed.
     """
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession], bus: EventBus, settings: Settings, providers: Any, agents: Any, safety: Any):
         self.endpoints: Dict[str, Endpoint] = {}
         self.poll_seconds = POLL_SECONDS
+        self.sync_seconds = SYNC_SECONDS
         self.links = {'slack': Link(), 'linear': Link()}
         self.answers = Answers(session_factory, bus, settings, providers, agents, safety, self.endpoint)
         self._sessions = session_factory
@@ -90,14 +98,14 @@ class IntegrationRuntime:
 
         return self.endpoints.get(kind) or endpoint(kind, refused)
 
-    def state(self, kind: str) -> Tuple[str, Optional[str]]:
+    def state(self, kind: str) -> Tuple[str, Optional[str], Optional[str]]:
         """
         How listening to a service goes, and what is wrong.
         """
 
         link = self.links[kind]
 
-        return link.state, link.error
+        return link.state, link.error, link.code
 
     def refresh(self, kind: str) -> None:
         """
@@ -105,18 +113,19 @@ class IntegrationRuntime:
         """
 
         link = self.links[kind]
-        link.state, link.error = 'connecting', None
+        link.state, link.error, link.code = 'connecting', None, None
         link.changed.set()
 
-    async def mark(self, kind: str, state: str, error: Optional[str] = None) -> None:
+    async def mark(self, kind: str, state: str, error: Optional[ProviderFailedError] = None) -> None:
         """
         Note how listening goes; the interface hears of a change.
         """
 
         link = self.links[kind]
+        now = (state, error.message, problem(error)) if error is not None else (state, None, None)
 
-        if (link.state, link.error) != (state, error):
-            link.state, link.error = state, error
+        if (link.state, link.error, link.code) != now:
+            link.state, link.error, link.code = now
             await self._bus.emit(EVENT, {'kind': kind})
 
     async def follow(self, kind: str) -> None:
@@ -173,7 +182,7 @@ class IntegrationRuntime:
             return secrets_of(row, self._settings), row.account_id, tuple(place['id'] for place in row.places)
 
     @staticmethod
-    async def until_changed(link: Link, listening: Awaitable[None]) -> Optional[str]:
+    async def until_changed(link: Link, listening: Awaitable[None]) -> Optional[ProviderFailedError]:
         """
         Listen until it ends or the user changes the connection.
 
@@ -191,7 +200,7 @@ class IntegrationRuntime:
                 job.result()
 
         except ProviderFailedError as error:
-            return error.message
+            return error
 
         finally:
             for task in (job, change):
@@ -281,10 +290,12 @@ class IntegrationRuntime:
 
     async def poll_linear(self, secrets: Dict[str, str], _account_id: str, places: Tuple[str, ...]) -> None:
         """
-        Ask Linear for new comments that mention Phantom, again and again.
+        Ask Linear for new comments that mention Phantom, again and again,
+        and now and then which of the issues made here are closed.
         """
 
         client = LinearClient(self.endpoint('linear'))
+        synced = float('-inf')
 
         while True:
             found = [linear.question(comment) for comment in await client.pages(secrets['key'], linear.MENTIONS, 'comments', teams=list(places), since=LOOK_BACK)]
@@ -292,6 +303,13 @@ class IntegrationRuntime:
 
             for question in reversed(await self.answers.unseen([question for question in found if question is not None])):
                 await self.receive(question)
+
+            if time.monotonic() - synced >= self.sync_seconds:
+                synced = time.monotonic()
+
+                async with self._sessions() as session:
+                    if await sync_closed(session, client, secrets['key'], places):
+                        await self._bus.emit(EVENT, {'kind': 'linear'})
 
             await asyncio.sleep(self.poll_seconds)
 

@@ -4,7 +4,7 @@ choosing where they may be asked, what they were asked, and Linear issues
 made from findings.
 """
 
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import Field, SecretStr
 
@@ -15,6 +15,8 @@ from app.schemas.tracker import TicketRead
 IntegrationKind = Literal['slack', 'linear']
 
 IntegrationState = Literal['not_connected', 'paused', 'needs_places', 'needs_model', 'connecting', 'listening', 'error']
+
+IntegrationErrorCode = Literal['token_rejected', 'missing_scope', 'network', 'rate_limited', 'other']
 
 QuestionState = Literal['answering', 'answered', 'refused', 'failed']
 
@@ -63,14 +65,17 @@ class IntegrationUpdate(Schema):
     What to change; a field that is left out stays as it is.
 
     `place_ids` replaces the list of channels or teams Phantom answers in.
-    `link_base_url` is where the people who read the answers can open this
+    `default_place_id` is the one offered first, for Linear the team new
+    issues go to; it must be among the allowed ones and is cleared with
+    its place. `link_base_url` is where the people who read the answers can open this
     Phantom; without it answers carry no links.
     """
 
-    place_ids:     Optional[List[str]] = Field(default=None, max_length=100)
-    provider_id:   Optional[int] = None
-    paused:        Optional[bool] = None
-    link_base_url: Optional[str] = Field(default=None, max_length=300)
+    place_ids:        Optional[List[str]] = Field(default=None, max_length=100)
+    default_place_id: Optional[str] = Field(default=None, max_length=64)
+    provider_id:      Optional[int] = None
+    paused:           Optional[bool] = None
+    link_base_url:    Optional[str] = Field(default=None, max_length=300)
 
 
 class IntegrationRead(ReadSchema):
@@ -81,7 +86,9 @@ class IntegrationRead(ReadSchema):
     - `not_connected`: nothing is stored, nothing is sent.
     - `needs_places`, `needs_model`: connected, but it answers nobody yet.
     - `connecting`, `listening`, `error`: `error` says what is wrong and
-      Phantom keeps trying.
+      Phantom keeps trying. `error_code` is the same for a program:
+      `token_rejected` needs new tokens, `missing_scope` a change of the
+      app, the others may pass by themselves.
     """
 
     kind:             IntegrationKind
@@ -92,9 +99,11 @@ class IntegrationRead(ReadSchema):
     acts_as:          Optional[str] = None
     token_hint:       Optional[str] = None
     places:           List[IntegrationPlace] = Field(default_factory=list)
+    default_place_id: Optional[str] = None
     provider_id:      Optional[int] = None
     link_base_url:    Optional[str] = None
     error:            Optional[str] = None
+    error_code:       Optional[IntegrationErrorCode] = None
     connected_at:     Optional[UTCDateTime] = None
     last_question_at: Optional[UTCDateTime] = None
 
@@ -104,8 +113,32 @@ class IntegrationTest(ReadSchema):
     Whether the service accepts the stored credentials now.
     """
 
-    ok:      bool
-    message: str
+    ok:         bool
+    message:    str
+    error_code: Optional[IntegrationErrorCode] = None
+
+
+class IntegrationSetup(ReadSchema):
+    """
+    What the user creates at the service before connecting.
+
+    - `create_url`: where.
+    - `manifest`: for Slack, the app manifest (JSON) to paste there. It
+      holds the scopes, the event, the command and Socket Mode.
+    - `scopes`: what the bot token, or the Linear key, must allow.
+    - `app_token_scope`: for Slack, the scope of the app-level token, which
+      a manifest cannot create.
+    - `command`: Slack's slash command.
+    - `priorities`: for Linear, the priority an issue gets by severity.
+    """
+
+    kind:            IntegrationKind
+    create_url:      str
+    scopes:          List[str]
+    manifest:        Optional[str] = None
+    app_token_scope: Optional[str] = None
+    command:         Optional[str] = None
+    priorities:      Dict[str, int] = Field(default_factory=dict)
 
 
 class IntegrationQuestionRead(ReadSchema):

@@ -16,6 +16,7 @@ from app.schemas.integration import (
     IntegrationPlace,
     IntegrationQuestionRead,
     IntegrationRead,
+    IntegrationSetup,
     IntegrationTest,
     IntegrationUpdate,
     LinearConnect,
@@ -112,6 +113,16 @@ async def test_integration(kind: IntegrationKind, integrations: Integrations) ->
     """
 
     return await integrations.test(kind)
+
+
+@router.get('/{kind}/setup', response_model=IntegrationSetup)
+async def integration_setup(kind: IntegrationKind, integrations: Integrations) -> IntegrationSetup:
+    """
+    What to create at the service before connecting: for Slack a ready app
+    manifest, for Linear the permissions of the key. Works unconnected.
+    """
+
+    return integrations.setup(kind)
 
 
 @router.get('/{kind}/places', response_model=List[IntegrationPlace])

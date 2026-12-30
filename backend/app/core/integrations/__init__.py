@@ -7,4 +7,5 @@ Slack and Linear as pure logic (`docs/design/integrations.md`).
 | `outgoing` | What may leave: masked, without images and link targets |
 | `slack` | Reading Socket Mode envelopes, writing Slack messages |
 | `linear` | GraphQL requests, reading comments, writing replies |
+| `setup` | What the user creates at each service |
 """

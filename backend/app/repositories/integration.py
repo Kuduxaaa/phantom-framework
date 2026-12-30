@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Sequence
 
 from sqlalchemy import delete, func, select
 
+from app.core.integrations.linear import workspace_of
 from app.models import FindingTicket
 from app.models.integration import Integration, IntegrationQuestion
 from app.repositories.base import BaseRepository
@@ -25,6 +26,21 @@ class IntegrationRepository(BaseRepository[Integration]):
         """
 
         return (await self.session.execute(select(Integration).where(Integration.kind == kind))).scalar_one_or_none()
+
+
+class LinearTicketRepository(BaseRepository[FindingTicket]):
+    """
+    The Linear issues made from findings.
+    """
+
+    model = FindingTicket
+
+    async def newest(self, limit: int) -> List[FindingTicket]:
+        """
+        The issues made last.
+        """
+
+        return await self.all(select(FindingTicket).where(FindingTicket.tracker_kind == 'linear').order_by(FindingTicket.id.desc()).limit(limit))
 
 
 class IntegrationQuestionRepository(BaseRepository[IntegrationQuestion]):
@@ -117,9 +133,9 @@ class IntegrationQuestionRepository(BaseRepository[IntegrationQuestion]):
         enough: another Linear workspace can have the same one.
         """
 
-        workspace, found, _ = url.partition('/issue/')
+        workspace = workspace_of(url)
 
-        if not found:
+        if not workspace:
             return None
 
         query = select(FindingTicket.finding_id).where(

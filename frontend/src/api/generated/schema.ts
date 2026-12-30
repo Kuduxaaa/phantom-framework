@@ -2378,20 +2378,34 @@ export interface IntegrationRead {
   acts_as?: string | null
   token_hint?: string | null
   places?: IntegrationPlace[]
+  default_place_id?: string | null
   provider_id?: number | null
   link_base_url?: string | null
   error?: string | null
+  error_code?: 'token_rejected' | 'missing_scope' | 'network' | 'rate_limited' | 'other' | null
   connected_at?: string | null
   last_question_at?: string | null
+}
+
+export interface IntegrationSetup {
+  kind: 'slack' | 'linear'
+  create_url: string
+  scopes: string[]
+  manifest?: string | null
+  app_token_scope?: string | null
+  command?: string | null
+  priorities?: Record<string, number>
 }
 
 export interface IntegrationTest {
   ok: boolean
   message: string
+  error_code?: 'token_rejected' | 'missing_scope' | 'network' | 'rate_limited' | 'other' | null
 }
 
 export interface IntegrationUpdate {
   place_ids?: string[] | null
+  default_place_id?: string | null
   provider_id?: number | null
   paused?: boolean | null
   link_base_url?: string | null

@@ -30,6 +30,7 @@ class Integration(BaseModel):
     token_hint = Column(String(8), nullable=False)
 
     places = Column(JSON, nullable=False, default=list)
+    default_place_id = Column(String(64), nullable=True)
     provider_id = Column(Integer, ForeignKey('ai_providers.id', ondelete='SET NULL'), nullable=True)
     paused = Column(Boolean, nullable=False, default=False, server_default=false())
     link_base_url = Column(String(300), nullable=True)

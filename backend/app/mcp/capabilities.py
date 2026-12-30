@@ -1150,6 +1150,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'PATCH /integrations/{kind}',
             'DELETE /integrations/{kind}',
             'POST /integrations/{kind}/test',
+            'GET /integrations/{kind}/setup',
             'GET /integrations/{kind}/places',
             'GET /integrations/{kind}/questions',
             'GET /integrations/linear/issues/draft',

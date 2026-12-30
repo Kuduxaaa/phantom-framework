@@ -53,6 +53,31 @@ SLACK_CAUSES = {
 }
 
 
+PROBLEMS = {'auth': 'token_rejected', 'missing_scope': 'missing_scope', 'unavailable': 'network', 'rate_limit': 'rate_limited'}
+
+
+def problem(error: ProviderFailedError) -> str:
+    """
+    What kind of failure it was, for a program.
+    """
+
+    return PROBLEMS.get(error.code, 'other')
+
+
+def slack_code(cause: str) -> str:
+    """
+    The error code of what Slack answered.
+    """
+
+    if cause == 'missing_scope':
+        return 'missing_scope'
+
+    if cause in ('ratelimited', 'rate_limited'):
+        return 'rate_limit'
+
+    return 'auth' if cause == 'account_inactive' or 'auth' in cause or 'token' in cause else 'bad_request'
+
+
 @dataclass(frozen=True)
 class Endpoint:
     """
@@ -185,7 +210,7 @@ class SlackClient(Client):
             cause = str(data.get('error') or 'unknown_error')[:60]
             needed = f' ({str(data["needed"])[:80]})' if cause == 'missing_scope' and data.get('needed') else ''
 
-            raise ProviderFailedError(f'{SLACK_CAUSES.get(cause, f"Slack answered {cause} to {method}")}{needed}', code='auth' if 'auth' in cause or 'token' in cause else 'bad_request')
+            raise ProviderFailedError(f'{SLACK_CAUSES.get(cause, f"Slack answered {cause} to {method}")}{needed}', code=slack_code(cause))
 
         return data
 
@@ -273,6 +298,9 @@ class LinearClient(Client):
 
             if code == 'AUTHENTICATION_ERROR':
                 raise ProviderFailedError('Linear refused the key', code='auth')
+
+            if code == 'FORBIDDEN':
+                raise ProviderFailedError('The Linear key lacks a permission', code='missing_scope')
 
             if code == 'RATELIMITED':
                 raise ProviderFailedError('Linear asks Phantom to slow down', code='rate_limit')

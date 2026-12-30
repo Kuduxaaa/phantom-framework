@@ -3,7 +3,9 @@ Linear issues made from findings: drafted, reviewed by the user, then
 created and kept as a ticket of the finding.
 """
 
-from typing import Optional
+from typing import Optional, Sequence
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utc_now
 from app.core.exceptions import InvalidValueError, NotFoundError, ProviderFailedError
@@ -14,15 +16,50 @@ from app.core.trackers import ticket_body
 from app.models import Finding
 from app.models.integration import Integration
 from app.models.tracker import FindingTicket
+from app.repositories.integration import LinearTicketRepository
 from app.schemas.integration import LinearIssueCreate, LinearIssueDraft
 from app.schemas.tracker import TicketRead
-from app.services.integrations.service import IntegrationService, secrets_of
+from app.services.integrations.clients import LinearClient
+from app.services.integrations.service import IntegrationService, allows, secrets_of
 from app.services.trackers import TrackerService, severity_of
 
+
+SYNCED = 100
 
 MAX_TITLE = 250
 
 MAX_BODY = 60_000
+
+
+async def sync_closed(session: AsyncSession, client: LinearClient, key: str, teams: Sequence[str]) -> bool:
+    """
+    Read whether the issues made last are done or cancelled in Linear. An
+    issue that moved to another team, or is gone, keeps its last state.
+
+    Returns:
+        Whether any of them changed.
+    """
+
+    tickets = await LinearTicketRepository(session).newest(SYNCED)
+    numbers = sorted({linear.issue_number(ticket.key) for ticket in tickets} - {0})
+
+    if not numbers:
+        return False
+
+    await session.commit()
+    closed = linear.closed_issues(await client.pages(key, linear.ISSUES, 'issues', teams=list(teams), numbers=numbers))
+    changed = False
+
+    for ticket in tickets:
+        now = closed.get((linear.workspace_of(ticket.url), ticket.key))
+
+        if now is not None:
+            changed = changed or ticket.closed != now
+            ticket.closed, ticket.synced_at = now, utc_now()
+
+    await session.commit()
+
+    return changed
 
 
 class LinearIssues:
@@ -53,7 +90,7 @@ class LinearIssues:
 
         row = await self.integrations.row('linear')
 
-        if not any(place['id'] == team_id for place in row.places):
+        if not allows(row, team_id):
             raise InvalidValueError('Allow this Linear team in the integration first', details={'field': 'team_id'})
 
         return row

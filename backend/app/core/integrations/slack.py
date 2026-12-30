@@ -12,9 +12,11 @@ from app.core.integrations.questions import MAX_QUESTION, Question
 
 COMMAND = '/phantom'
 
+MENTION_EVENT = 'app_mention'
+
 SECTION_LIMIT = 3_000
 
-USAGE = 'Ask with `/phantom ask <question>`. Only you see the answer.'
+USAGE = f'Ask with `{COMMAND} ask <question>`. Only you see the answer.'
 
 LOOKING = 'Phantom is looking. Only you will see the answer.'
 
@@ -62,7 +64,7 @@ def mention(payload: Dict[str, Any], team_id: str) -> Optional[Question]:
 
     event = payload.get('event')
 
-    if not isinstance(event, dict) or event.get('type') != 'app_mention' or event.get('bot_id') or event.get('subtype'):
+    if not isinstance(event, dict) or event.get('type') != MENTION_EVENT or event.get('bot_id') or event.get('subtype'):
         return None
 
     asker, channel, stamp, event_id = (words(value) for value in (event.get('user'), event.get('channel'), event.get('ts'), payload.get('event_id')))
