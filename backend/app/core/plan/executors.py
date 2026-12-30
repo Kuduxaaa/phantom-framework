@@ -26,7 +26,7 @@ from app.core.access.judge import judge
 from app.core.plan.dispatcher import Executor, StepResult
 from app.core.plan.graph import Objective, Outcome
 from app.core.plan.paths import SEVERITY_ORDER
-from app.core.scanners import headers, sqli
+from app.core.scanners import headers, nosqli, sqli, xpathi
 
 
 class MissingInput(LookupError):
@@ -250,29 +250,52 @@ def detector_probe(decide: Decide, *, evidence_dir: Path) -> Executor:
     return execute
 
 
-def sqli_error_probe(
+ErrorEngine = Callable[[str], Optional[str]]
+"""An error-based injection oracle: given a response body, the backend engine
+an error in it names (``MySQL``, ``MongoDB``, an XPath processor, …), or None
+when no error surfaces. Phantom's `sqli`, `nosqli` and `xpathi` scanners each
+expose one as ``error_engine``."""
+
+
+def error_oracle_probe(
+    engine:       ErrorEngine,
     responses:    Dict[str, Dict],
     *,
+    family:       str,
     evidence_dir: Path,
+    severity:     str = 'high',
 ) -> Executor:
     """
-    An executor that confirms error-based SQL injection.
+    The general binding for Phantom's error-based injection oracles.
 
-    For each objective it reads the response a database-breaking probe drew
-    (a value that closes a quote) and asks Phantom's real SQL-error oracle
-    (`app.core.scanners.sqli.error_engine`) whether a database error surfaced.
-    When one does — the body names MySQL, PostgreSQL, SQLite, Oracle or the
-    like — the input is reaching the query and the objective is a high
-    finding, with the engine and the matched response written to the
-    workspace as its evidence. A response with no error is a clean
-    no-finding, and an objective with no response in the map raises
-    `MissingInput`, so the dispatcher blocks it as untested rather than
-    recording a clean result for a probe this executor never ran.
+    Several injection classes are confirmed the same way: a probe that breaks
+    the backend's syntax (a value that closes a quote, an unbalanced operator)
+    draws a backend error into the response, and a real oracle reads the body
+    for the error signature. SQL, NoSQL and XPath injection each have such an
+    oracle (`app.core.scanners.{sqli,nosqli,xpathi}.error_engine`), all with
+    one shape — ``(body) -> engine name or None`` — so one binding serves the
+    whole family: the concrete `sqli_error_probe`, `nosqli_error_probe` and
+    `xpathi_error_probe` are thin closures over this.
+
+    For each objective it reads the response the breaking probe drew and asks
+    the injected oracle whether a backend error surfaced. When one does, the
+    input is reaching the interpreter and the objective is a finding at the
+    given severity, with the engine and the matched response written to the
+    workspace as its evidence. A response with no error is a clean no-finding,
+    and an objective with no response in the map raises `MissingInput`, so the
+    dispatcher blocks it as untested rather than recording a clean result for a
+    probe this executor never ran.
 
     Args:
+        engine: The real error oracle to run over each body — one of the
+            scanners' ``error_engine`` functions.
         responses: Each objective id mapped to the probe's response —
             ``{'url', 'body'}`` — captured inside scope.
+        family: The injection class this oracle confirms (``'sql'``,
+            ``'nosql'``, ``'xpath'``), recorded in the evidence.
         evidence_dir: The workspace directory the verdicts are written to.
+        severity: The severity a confirmed error carries; defaults to
+            ``'high'``, as reaching a backend interpreter does.
 
     Returns:
         An executor for `drive` (or, wrapped, for `drive_async`).
@@ -286,21 +309,100 @@ def sqli_error_probe(
         if response is None:
             raise MissingInput(f'no response captured for objective {objective.id!r}')
 
-        engine = sqli.error_engine(response.get('body', ''))
+        named = engine(response.get('body', ''))
 
-        if not engine:
+        if not named:
             return StepResult(outcome=Outcome.NO_FINDING)
 
         path = evidence_dir / f'{objective.id}.json'
         path.write_text(json.dumps({
             'url':    response.get('url', objective.id),
-            'engine': engine,
+            'engine': named,
+            'family': family,
             'oracle': 'error-based',
         }, indent=2), encoding='utf-8')
 
-        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
 
     return execute
+
+
+def sqli_error_probe(
+    responses:    Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms error-based SQL injection.
+
+    The body names MySQL, PostgreSQL, SQLite, Oracle or the like when a
+    quote-closing probe reaches the query. A concrete binding of
+    `error_oracle_probe` over Phantom's real SQL-error oracle
+    (`app.core.scanners.sqli.error_engine`); see that function for the full
+    contract.
+
+    Args:
+        responses: Each objective id mapped to the probe's response —
+            ``{'url', 'body'}`` — captured inside scope.
+        evidence_dir: The workspace directory the verdicts are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return error_oracle_probe(sqli.error_engine, responses, family='sql', evidence_dir=evidence_dir)
+
+
+def nosqli_error_probe(
+    responses:    Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms error-based NoSQL injection.
+
+    The body names MongoDB, a BSON parser or the like when an unbalanced
+    operator reaches the datastore. A concrete binding of `error_oracle_probe`
+    over Phantom's real NoSQL-error oracle
+    (`app.core.scanners.nosqli.error_engine`); see that function for the full
+    contract.
+
+    Args:
+        responses: Each objective id mapped to the probe's response —
+            ``{'url', 'body'}`` — captured inside scope.
+        evidence_dir: The workspace directory the verdicts are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return error_oracle_probe(nosqli.error_engine, responses, family='nosql', evidence_dir=evidence_dir)
+
+
+def xpathi_error_probe(
+    responses:    Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms error-based XPath / XQuery injection.
+
+    The body names an XPath processor (libxml2, MSXML, a Saxon or Xalan
+    engine) when a broken location step reaches the query. A concrete binding
+    of `error_oracle_probe` over Phantom's real XPath-error oracle
+    (`app.core.scanners.xpathi.error_engine`); see that function for the full
+    contract.
+
+    Args:
+        responses: Each objective id mapped to the probe's response —
+            ``{'url', 'body'}`` — captured inside scope.
+        evidence_dir: The workspace directory the verdicts are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return error_oracle_probe(xpathi.error_engine, responses, family='xpath', evidence_dir=evidence_dir)
 
 
 @dataclass(frozen=True)

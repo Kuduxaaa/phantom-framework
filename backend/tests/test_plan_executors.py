@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, sqli_error_probe, threaded
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, sqli_error_probe, threaded, xpathi_error_probe
 from app.core.scanners import ssti
 
 
@@ -213,6 +213,63 @@ def test_the_dispatcher_confirms_error_based_sqli_with_the_real_oracle(tmp_path:
     # The clean response is no finding, with nothing written.
     assert by_id['search'].outcome.value == 'no-finding'
     assert not (tmp_path / 'search.json').exists()
+
+
+def test_the_dispatcher_confirms_error_based_nosqli_with_the_real_oracle(tmp_path: Path) -> None:
+    # The same error-oracle binding, widened to NoSQL: a broken operator draws a
+    # real MongoDB error, and the real nosqli oracle decides it.
+    responses = {
+        'filter': {'url': 'https://api.test/users',
+                   'body': '{"error":"MongoError: unknown operator $gt in match stage"}'},
+        'clean':  {'url': 'https://api.test/search', 'body': '{"results":[]}'},
+    }
+
+    plan = Plan([obj('filter'), obj('clean')])
+    result = drive(plan, nosqli_error_probe(responses, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['filter'].outcome.value == 'finding' and by_id['filter'].severity == 'high'
+    verdict = json.loads(Path(by_id['filter'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['engine'] == 'MongoDB' and verdict['family'] == 'nosql' and verdict['oracle'] == 'error-based'
+    assert by_id['clean'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'clean.json').exists()
+
+
+def test_the_dispatcher_confirms_error_based_xpathi_with_the_real_oracle(tmp_path: Path) -> None:
+    # And widened to XPath: a broken location step draws a real libxml XPath
+    # error, decided by the real xpathi oracle through the shared binding.
+    responses = {
+        'lookup': {'url': 'https://app.test/find',
+                   'body': "<b>Warning</b>: SimpleXMLElement::xpath(): Invalid predicate in /q"},
+        'inert':  {'url': 'https://app.test/list', 'body': '<ul><li>item</li></ul>'},
+    }
+
+    plan = Plan([obj('lookup'), obj('inert')])
+    result = drive(plan, xpathi_error_probe(responses, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['lookup'].outcome.value == 'finding' and by_id['lookup'].severity == 'high'
+    verdict = json.loads(Path(by_id['lookup'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['engine'] == 'libxml' and verdict['family'] == 'xpath' and verdict['oracle'] == 'error-based'
+    assert by_id['inert'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'inert.json').exists()
+
+
+def test_an_error_oracle_objective_with_no_response_is_blocked_not_clean(tmp_path: Path) -> None:
+    # The MissingInput contract holds through the shared binding: an objective
+    # with no captured response is a coverage gap, not tested-and-clean.
+    responses = {'seen': {'url': 'https://api.test/x', 'body': '{"results":[]}'}}
+    plan = Plan([obj('seen'), obj('unseen')])
+    result = drive(plan, nosqli_error_probe(responses, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['seen'].outcome.value == 'no-finding'
+    assert by_id['unseen'].status.value == 'blocked'
+    assert by_id['unseen'].outcome is None
+    assert 'no response' in (by_id['unseen'].blocked_reason or '')
+    assert result.progress.blocked == 1
 
 
 def test_detector_probe_wires_the_real_ssti_oracle_through_the_dispatcher(tmp_path: Path) -> None:
