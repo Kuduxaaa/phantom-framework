@@ -26,7 +26,7 @@ from app.core.access.judge import judge
 from app.core.plan.dispatcher import Executor, StepResult
 from app.core.plan.graph import Objective, Outcome
 from app.core.plan.paths import SEVERITY_ORDER
-from app.core.scanners import headers, nosqli, phpi, sqli, ssti, traversal, xpathi
+from app.core.scanners import headers, nosqli, phpi, sqli, ssrf, ssti, traversal, xpathi
 
 
 class MissingInput(LookupError):
@@ -561,6 +561,36 @@ def traversal_probe(
     """
 
     return baseline_verdict_probe(traversal.verdict, captures, family='traversal', severity='high', evidence_dir=evidence_dir)
+
+
+def ssrf_probe(
+    captures:     Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms server-side request forgery to cloud metadata.
+
+    The probe response carries a cloud-metadata listing (an IMDS marker such as
+    ``ami-id`` or ``instance-id``) the baseline did not, which means the server
+    fetched the metadata address on the attacker's behalf. A concrete binding
+    of `baseline_verdict_probe` over Phantom's real SSRF metadata oracle
+    (`app.core.scanners.ssrf.metadata_verdict`) at ``high`` — reaching the
+    instance metadata service is the path to its credentials. See
+    `baseline_verdict_probe` for the full contract.
+
+    Args:
+        captures: Each objective id mapped to its pair — ``{'url', 'baseline',
+            'response'}`` — where ``response`` is the answer to a parameter
+            pointed at the metadata address and ``baseline`` the answer to a
+            benign URL, captured inside scope.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    return baseline_verdict_probe(ssrf.metadata_verdict, captures, family='ssrf', severity='high', evidence_dir=evidence_dir)
 
 
 @dataclass(frozen=True)

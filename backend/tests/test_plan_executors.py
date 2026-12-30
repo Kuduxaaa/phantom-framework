@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, phpi_probe, sqli_error_probe, ssti_probe, threaded, traversal_probe, xpathi_error_probe
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, nosqli_error_probe, phpi_probe, sqli_error_probe, ssrf_probe, ssti_probe, threaded, traversal_probe, xpathi_error_probe
 from app.core.scanners import phpi, ssti
 
 
@@ -370,6 +370,29 @@ def test_traversal_probe_confirms_path_traversal_with_the_real_oracle(tmp_path: 
     verdict = json.loads(Path(by_id['read'].evidence_path).read_text(encoding='utf-8'))
     assert verdict['verdict'] == 'unix' and verdict['family'] == 'traversal'
     assert by_id['safe'].outcome.value == 'no-finding'
+
+
+def test_ssrf_probe_confirms_metadata_fetch_with_the_real_oracle(tmp_path: Path) -> None:
+    # The baseline-diff binding carrying the real SSRF metadata oracle: the
+    # probe answer discloses an IMDS listing absent from the baseline -> high.
+    captures = {
+        'fetch': {'url': 'https://app.test/preview?url=http://169.254.169.254/latest/meta-data/',
+                  'baseline': {'status_code': 200, 'body': '<html>preview unavailable</html>'},
+                  'response': {'status_code': 200, 'body': 'ami-id\ninstance-id\nlocal-ipv4'}},
+        'benign': {'url': 'https://app.test/preview?url=https://example.com',
+                   'baseline': {'status_code': 200, 'body': '<html>preview unavailable</html>'},
+                   'response': {'status_code': 200, 'body': '<html>Example Domain</html>'}},
+    }
+
+    plan = Plan([obj('fetch'), obj('benign')])
+    result = drive(plan, ssrf_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['fetch'].outcome.value == 'finding' and by_id['fetch'].severity == 'high'
+    verdict = json.loads(Path(by_id['fetch'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['family'] == 'ssrf' and verdict['oracle'] == 'baseline-diff' and verdict['verdict'] in ('ami-id', 'instance-id', 'local-ipv4')
+    assert by_id['benign'].outcome.value == 'no-finding'
 
 
 def test_a_baseline_verdict_objective_with_no_capture_is_blocked_not_clean(tmp_path: Path) -> None:
