@@ -9,7 +9,7 @@ import json
 
 from pathlib import Path
 
-from app.core.plan import Objective, Plan, Prereqs, access_probe, drive, header_scan
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, drive, header_scan
 
 
 def obj(key: str, **prereqs) -> Objective:
@@ -97,3 +97,45 @@ def test_the_dispatcher_proves_idor_with_the_real_access_judge(tmp_path: Path) -
     # The scoped endpoint is clean under the same real judge.
     assert by_id['scoped'].outcome.value == 'no-finding'
     assert not (tmp_path / 'scoped.json').exists()
+
+
+def test_the_dispatcher_drives_an_llm_agent_through_the_adapter() -> None:
+    # a -> b: a proves a credential the agent carries into b. The "agent" here
+    # is a stand-in loop; the point is the adapter hands it the brief and folds
+    # its verdict back so the chain advances.
+    plan = Plan([
+        obj('recon'),
+        obj('exploit', required_fact_ids=('creds',)),
+    ])
+    # the producer must declare the fact it hands forward
+    plan.objectives[0].produces_fact_ids = ('creds',)
+
+    seen = []
+
+    def run(brief: AgentBrief):
+        seen.append((brief.objective, dict(brief.won_state)))
+        if brief.objective == 'recon':
+            return StepResult(outcome=Outcome.FINDING, evidence_path='/workspace/recon.json', severity='medium',
+                              facts=(('creds', '/workspace/creds.json'),))
+        return StepResult(outcome=Outcome.FINDING, evidence_path='/workspace/exploit.json', severity='high')
+
+    result = drive(plan, agent_executor(run), max_active=1)
+
+    assert result.progress.state == 'won'
+    assert [o.outcome.value for o in plan.objectives] == ['finding', 'finding']
+    # The agent was briefed on each objective, and the won state carried the credential into b.
+    assert seen[0][0] == 'recon'
+    assert seen[1] == ('exploit', {'creds': '/workspace/creds.json'})
+
+
+def test_an_agent_that_gets_nowhere_is_a_no_finding_not_a_stall() -> None:
+    plan = Plan([obj('a'), obj('b')])
+
+    def run(brief: AgentBrief):
+        return None  # the agent could not make progress
+
+    result = drive(plan, agent_executor(run), max_active=2)
+
+    assert set(result.dispatched) == {'a', 'b'}
+    assert result.progress.state == 'done'  # completed, nothing proven
+    assert all(o.outcome.value == 'no-finding' for o in plan.objectives)
