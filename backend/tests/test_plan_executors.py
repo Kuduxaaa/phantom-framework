@@ -620,6 +620,50 @@ def test_an_answers_verdict_with_a_missing_baseline_blocks_not_a_false_finding(t
     assert result.progress.blocked == 2
 
 
+def test_a_cmdi_probe_with_a_failed_response_blocks_not_a_clean_no_finding(tmp_path: Path) -> None:
+    # A command-injection probe that never reached the target (status 0) carries
+    # no body for the marker to echo in, so the oracle reads clean. That is an
+    # untested gap, not a proven-safe result: block it rather than record a
+    # no-finding for a probe that did not run.
+    captures = {
+        'failed': {'url': 'https://app.test/ping', 'marker': 'CMDi0001',
+                   'response': {'status_code': 0, 'body': ''}},
+        # A real 200 with no marker is a genuine clean result, not a gap.
+        'clean':  {'url': 'https://app.test/lookup', 'marker': 'CMDi0002',
+                   'response': {'status_code': 200, 'body': 'no such host'}},
+    }
+    plan = Plan([obj('failed'), obj('clean')])
+    result = drive(plan, cmdi_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['failed'].status.value == 'blocked'
+    assert by_id['failed'].outcome is None
+    assert 'missing or failed' in (by_id['failed'].blocked_reason or '')
+    assert by_id['clean'].outcome.value == 'no-finding'
+    assert result.progress.blocked == 1
+
+
+def test_a_redirect_probe_with_a_failed_response_blocks_not_a_clean_no_finding(tmp_path: Path) -> None:
+    # An open-redirect probe whose request never landed (status 0) cannot show a
+    # redirect, so the oracle reads clean. A failed probe is an untested gap, not
+    # a proven-safe result: block it. A real non-redirect (200) stays clean.
+    captures = {
+        'failed': {'base_url': 'https://app.test/go?next=x',
+                   'response': {'status_code': 0, 'headers': {}, 'url': 'https://app.test/go'}},
+        'clean':  {'base_url': 'https://app.test/go?next=y',
+                   'response': {'status_code': 200, 'headers': {}, 'url': 'https://app.test/go'}},
+    }
+    plan = Plan([obj('failed'), obj('clean')])
+    result = drive(plan, redirect_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['failed'].status.value == 'blocked'
+    assert by_id['failed'].outcome is None
+    assert 'missing or failed' in (by_id['failed'].blocked_reason or '')
+    assert by_id['clean'].outcome.value == 'no-finding'
+    assert result.progress.blocked == 1
+
+
 def test_an_objective_with_no_input_is_blocked_not_a_clean_no_finding(tmp_path: Path) -> None:
     # header_scan has a target for 'seen' but none for 'unseen'. The untested
     # objective must block as a coverage gap, not read as tested-and-clean.

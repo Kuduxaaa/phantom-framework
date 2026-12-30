@@ -728,7 +728,15 @@ def cmdi_probe(
         if capture is None:
             raise MissingInput(f'no capture for objective {objective.id!r}')
 
-        marker = cmdi.verdict(capture.get('response', {}), capture.get('marker', ''))
+        response = capture.get('response', {})
+
+        if not _responded(response):
+            raise MissingInput(
+                f'response for objective {objective.id!r} is missing or failed; '
+                'a marker-echo oracle needs a real response to read'
+            )
+
+        marker = cmdi.verdict(response, capture.get('marker', ''))
 
         if not marker:
             return StepResult(outcome=Outcome.NO_FINDING)
@@ -782,8 +790,15 @@ def redirect_probe(
             raise MissingInput(f'no capture for objective {objective.id!r}')
 
         base_url = capture.get('base_url', objective.id)
+        response = capture.get('response', {})
 
-        if not redirect.verdict(base_url, capture.get('response', {})):
+        if not _responded(response):
+            raise MissingInput(
+                f'response for objective {objective.id!r} is missing or failed; '
+                'an open-redirect oracle needs a real response to read'
+            )
+
+        if not redirect.verdict(base_url, response):
             return StepResult(outcome=Outcome.NO_FINDING)
 
         path = evidence_dir / f'{objective.id}.json'
