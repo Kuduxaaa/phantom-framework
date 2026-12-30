@@ -554,6 +554,72 @@ def test_a_baseline_verdict_objective_with_no_capture_is_blocked_not_clean(tmp_p
     assert result.progress.blocked == 1
 
 
+def test_a_baseline_verdict_with_a_missing_baseline_blocks_not_a_false_finding(tmp_path: Path) -> None:
+    # The real danger of a baseline-diff: with no baseline the oracle compares
+    # the marker-bearing probe against an empty body, so an always-present
+    # marker would read as a confirmed critical. A missing or failed baseline
+    # must block the objective as untested, never complete as a finding.
+    captures = {
+        # The probe carries the SSTI product, but there is no baseline to diff
+        # against: this is a coverage gap, not a proven RCE.
+        'nobaseline': {'url': 'https://app.test/greet',
+                       'response': {'status_code': 200, 'body': f'<p>{ssti.PRODUCT}</p>'}},
+        # The baseline request never landed (status 0): same gap, not a finding.
+        'failed': {'url': 'https://app.test/greet2',
+                   'baseline': {'status_code': 0, 'body': ''},
+                   'response': {'status_code': 200, 'body': f'<p>{ssti.PRODUCT}</p>'}},
+    }
+    plan = Plan([obj('nobaseline'), obj('failed')])
+    result = drive(plan, ssti_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    for key in ('nobaseline', 'failed'):
+        assert by_id[key].status.value == 'blocked'
+        assert by_id[key].outcome is None  # emphatically not a critical finding
+        assert 'missing or failed' in (by_id[key].blocked_reason or '')
+    assert not (tmp_path / 'nobaseline.json').exists()
+    assert result.progress.blocked == 2
+    assert result.progress.state == 'stuck'
+
+
+def test_an_xxe_probe_with_a_missing_baseline_blocks_not_a_false_finding(tmp_path: Path) -> None:
+    # Same guard through the XXE binding: the expanded marker shows in the probe
+    # but there is no baseline to prove it was absent before, so it blocks.
+    captures = {
+        'nobaseline': {'url': 'https://app.test/import', 'marker': 'pxoob-7f3a2b',
+                       'response': {'status_code': 200, 'body': '<ok>pxoob-7f3a2b</ok>'}},
+    }
+    plan = Plan([obj('nobaseline')])
+    result = drive(plan, xxe_probe(captures, evidence_dir=tmp_path), max_active=1)
+
+    o = plan.objectives[0]
+    assert o.status.value == 'blocked' and o.outcome is None
+    assert 'missing or failed' in (o.blocked_reason or '')
+    assert result.progress.blocked == 1
+
+
+def test_an_answers_verdict_with_a_missing_baseline_blocks_not_a_false_finding(tmp_path: Path) -> None:
+    # And through the answers-map binding: a database error in an answer with no
+    # baseline (or no usable answer) is an untested gap, not a proven finding.
+    captures = {
+        'nobaseline': {'url': 'https://shop.test/login', 'value': '1',
+                       'answers': {'break': {'status_code': 200,
+                                             'body': "You have an error in your SQL syntax near ''1"}}},
+        'noanswers': {'url': 'https://shop.test/search', 'value': '1',
+                      'baseline': {'status_code': 200, 'body': 'ok'},
+                      'answers': {'break': {'status_code': 0, 'body': ''}}},
+    }
+    plan = Plan([obj('nobaseline'), obj('noanswers')])
+    result = drive(plan, sqli_probe(captures, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    for key in ('nobaseline', 'noanswers'):
+        assert by_id[key].status.value == 'blocked'
+        assert by_id[key].outcome is None
+        assert 'missing or failed' in (by_id[key].blocked_reason or '')
+    assert result.progress.blocked == 2
+
+
 def test_an_objective_with_no_input_is_blocked_not_a_clean_no_finding(tmp_path: Path) -> None:
     # header_scan has a target for 'seen' but none for 'unseen'. The untested
     # objective must block as a coverage gap, not read as tested-and-clean.

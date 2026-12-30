@@ -17,6 +17,7 @@ turns it into a verdict with a real finding.
 
 import json
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
@@ -59,6 +60,26 @@ def _worst(issues: List[Dict]) -> str:
 
     rank = {name: index for index, name in enumerate(SEVERITY_ORDER)}
     return max((issue.get('severity', 'info') for issue in issues), key=lambda name: rank.get(name, 0))
+
+
+def _responded(response: object) -> bool:
+    """
+    Whether a captured response is usable for a differential comparison.
+
+    A differential oracle confirms by finding in the probe response what the
+    baseline did not; it is only meaningful when *both* sides are a real
+    answer. A missing or failed side — no mapping, an empty mapping, or a
+    status of 0 or None (no response reached) — makes the diff a lie: an empty
+    baseline carries no marker, so an always-present marker in the probe would
+    read as a confirmed hit against nothing. A comparing executor treats such a
+    side as an untested gap (`MissingInput`), not a clean result, rather than
+    letting it become a false finding.
+    """
+
+    if not isinstance(response, Mapping) or not response:
+        return False
+
+    return response.get('status_code', response.get('status')) not in (0, None)
 
 
 def header_scan(
@@ -208,8 +229,9 @@ def detector_probe(decide: Decide, *, evidence_dir: Path) -> Executor:
     `header_scan`, `access_probe` and `sqli_error_probe` each wrap one real
     detector; this is the one contract for the rest of the family — XSS
     reflection, SSTI, path traversal, command / NoSQL / XPath injection, open
-    redirect, XXE — so the whole attack surface reaches the autonomous loop
-    without a new dispatcher binding per bug class. The caller supplies
+    redirect, XXE — so the whole attack surface is bound for the autonomous
+    loop without a new dispatcher binding per bug class, once a runtime caller
+    captures the inputs and drives the plan (none does yet). The caller supplies
     `decide`, which runs the real scanner verdict (`app.core.scanners.*`) over
     the objective's captured inputs and returns the severity and evidence on a
     confirmed hit, or None on a clean result. A hit completes the objective as
@@ -467,7 +489,16 @@ def baseline_verdict_probe(
         if capture is None:
             raise MissingInput(f'no capture for objective {objective.id!r}')
 
-        evidence = verdict(capture.get('baseline', {}), capture.get('response', {}))
+        baseline = capture.get('baseline', {})
+        response = capture.get('response', {})
+
+        if not _responded(baseline) or not _responded(response):
+            raise MissingInput(
+                f'baseline/probe pair for objective {objective.id!r} is missing or failed; '
+                'a differential verdict needs both sides answered'
+            )
+
+        evidence = verdict(baseline, response)
 
         if not evidence:
             return StepResult(outcome=Outcome.NO_FINDING)
@@ -635,7 +666,16 @@ def xxe_probe(
         if capture is None:
             raise MissingInput(f'no capture for objective {objective.id!r}')
 
-        marker = xxe.verdict(capture.get('baseline', {}), capture.get('response', {}), capture.get('marker', ''))
+        baseline = capture.get('baseline', {})
+        response = capture.get('response', {})
+
+        if not _responded(baseline) or not _responded(response):
+            raise MissingInput(
+                f'baseline/probe pair for objective {objective.id!r} is missing or failed; '
+                'an entity-expansion diff needs both sides answered'
+            )
+
+        marker = xxe.verdict(baseline, response, capture.get('marker', ''))
 
         if not marker:
             return StepResult(outcome=Outcome.NO_FINDING)
@@ -822,7 +862,16 @@ def answers_verdict_probe(
         if capture is None:
             raise MissingInput(f'no capture for objective {objective.id!r}')
 
-        confirmed = verdict(capture.get('baseline', {}), capture.get('answers', {}), capture.get('value', ''))
+        baseline = capture.get('baseline', {})
+        answers  = capture.get('answers', {})
+
+        if not _responded(baseline) or not isinstance(answers, Mapping) or not any(_responded(answer) for answer in answers.values()):
+            raise MissingInput(
+                f'baseline/answers for objective {objective.id!r} are missing or failed; '
+                'a differential verdict needs the baseline and at least one answer'
+            )
+
+        confirmed = verdict(baseline, answers, capture.get('value', ''))
 
         if not confirmed:
             return StepResult(outcome=Outcome.NO_FINDING)
