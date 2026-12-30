@@ -14,6 +14,7 @@
  */
 
 import { formFields } from './httpFormat'
+import { inlineSpans } from './inlineSecrets'
 
 export interface SecretSpan {
   start: number
@@ -201,7 +202,8 @@ function multipartSpans(text: string, spans: SecretSpan[]): void {
 }
 
 /**
- * Find credential spans in a block of text: header values, cookie values,
+ * Find credential spans in a block of text: header values, cookie values
+ * (both also where a header is quoted inside a line, `./inlineSecrets`),
  * query and form parameters, JSON string fields and known token formats.
  * Overlapping spans are merged.
  */
@@ -241,6 +243,10 @@ export function findSecrets(text: string): SecretSpan[] {
     }
 
     offset += rawLine.length + 1
+  }
+
+  for (const { start, end, kind } of inlineSpans(text)) {
+    push(spans, start, end, kind)
   }
 
   for (const match of text.matchAll(QUERY_PARAM)) {

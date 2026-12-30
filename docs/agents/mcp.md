@@ -456,6 +456,13 @@ the interface):
   the interface's masking (`frontend/src/utils/secrets.ts`), shared through
   common test vectors. JSON bodies are redacted field by field and
   re-serialised. Non-UTF-8 bodies are scanned byte by byte.
+  A header that starts its line is masked whatever its value. One quoted
+  inside a line (`see Authorization: Bearer …`, `curl -H 'X-Api-Key: …'`),
+  and a bare `Bearer` or `Basic` credential, is masked when the value looks
+  like a credential: it has a digit, an equals sign or a long unbroken run
+  of letters, or mixed case after a scheme. Prose such as `Bearer
+  authentication is missing` stays, and so does a password of plain words
+  in the middle of a sentence.
 - `mode: "reveal"`: data is returned as stored.
 - `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,
   `repeater_tab_get`, `repeater_send`, `repeater_send_get`,

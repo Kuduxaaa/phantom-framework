@@ -19,7 +19,8 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   (`docs/agents/mcp.md`), read-only resources, and resource change notifications
   for 2026-07-28 clients (`docs/agents/mcp-realtime.md`).
 - **Server-side redaction** (`app/core/redaction`) mirroring the
-  interface's masking, with shared test vectors. MCP results are redacted
+  interface's masking, with shared test vectors, also for a header quoted
+  inside a line. MCP results are redacted
   by a user-only policy (`GET/PUT /api/v1/settings/redaction`), with an
   optional per-call `reveal_secrets` the user can allow.
 - **Generated parity matrix** (`python -m scripts.parity`), checked by
