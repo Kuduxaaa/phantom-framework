@@ -21,7 +21,7 @@ from app.core.exceptions import InvalidValueError
 from app.core.intruder.captured import captured_values, mask_captured
 from app.core.redaction import placeholder, redact_data, redact_headers, redact_message_body, redact_text, redact_url
 from app.mcp.disclosure import Disclosure
-from app.mcp.restore import PLACEHOLDER
+from app.core.redaction.restore import PLACEHOLDER
 from app.mcp.tools.flow_views import clipped_body
 
 

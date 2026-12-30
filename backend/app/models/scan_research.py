@@ -52,7 +52,7 @@ class ScanHypothesis(BaseModel):
     reason = Column(Text, nullable=True)
     question = Column(Text, nullable=True)
     answer = Column(Text, nullable=True)
-    finding_id = Column(Integer, ForeignKey('findings.id', ondelete='SET NULL'), nullable=True)
+    finding_id = Column(Integer, ForeignKey('findings.id', ondelete='SET NULL'), nullable=True, index=True)
 
     __table_args__ = (
         Index('ix_scan_hypothesis_scan', 'scan_id', 'id'),
@@ -77,11 +77,11 @@ class ScanResearchStep(BaseModel):
     __tablename__ = 'scan_research_steps'
 
     scan_id = Column(Integer, ForeignKey('scans.id', ondelete='CASCADE'), nullable=False)
-    hypothesis_id = Column(Integer, ForeignKey('scan_hypotheses.id', ondelete='CASCADE'), nullable=True)
+    hypothesis_id = Column(Integer, ForeignKey('scan_hypotheses.id', ondelete='CASCADE'), nullable=True, index=True)
     kind = Column(String(12), nullable=False)
     why = Column(Text, nullable=False)
     outcome = Column(Text, nullable=True)
-    flow_id = Column(Integer, ForeignKey('proxy_flows.id', ondelete='SET NULL'), nullable=True)
+    flow_id = Column(Integer, ForeignKey('proxy_flows.id', ondelete='SET NULL'), nullable=True, index=True)
 
     __table_args__ = (
         Index('ix_scan_research_step_scan', 'scan_id', 'id'),

@@ -19,17 +19,19 @@ one of the workspace's targets asks the same way (operation `host`,
 the agent's later requests to it go on without asking.
 """
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, List, Optional
+from datetime import datetime, timedelta
+from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.agents.context import current_principal, in_agent_call
-from app.core.exceptions import ApprovalRequiredError, ConflictError, InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, ScopeViolationError
+from app.core.agents.context import current_principal
+from app.core.clock import utc_now
+from app.core.exceptions import ApprovalRequiredError, ConflictError, InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.models.testing_approval import TestingApproval
 from app.schemas.agent_approval import AgentApprovalRead, ApprovalMode
 from app.services.base import BaseService
+from app.services.guards import user_only
 from app.services.notifications import notify
 from app.services.setting_service import SettingService
 
@@ -52,10 +54,6 @@ USE_WITHIN = timedelta(hours=1)
 EVENT = 'agent_approval.updated'
 
 
-def now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 async def stored_mode(session: AsyncSession, default: str) -> str:
     """
     The saved mode, or the installation default; anything unknown reads
@@ -65,6 +63,33 @@ async def stored_mode(session: AsyncSession, default: str) -> str:
     value = await SettingService(session, None).get(SETTING, default)
 
     return value if value in ('ask', 'allowed') else 'ask'
+
+
+async def spend(session: AsyncSession, same: Tuple[Any, ...], moment: datetime) -> bool:
+    """
+    Use up the oldest usable approval of an operation. One conditional
+    update decides it, so of two calls that arrive together only one gets
+    through on a single approval.
+
+    Args:
+        session: Database session.
+        same: Conditions naming the agent, operation and host.
+        moment: Now.
+
+    Returns:
+        Whether there was one to use.
+    """
+
+    oldest = select(TestingApproval.id).where(*same, TestingApproval.status == 'approved', TestingApproval.decided_at >= moment - USE_WITHIN).order_by(TestingApproval.id).limit(1)
+    spent = await session.execute(
+        update(TestingApproval)
+        .where(TestingApproval.id == oldest.scalar_subquery(), TestingApproval.status == 'approved')
+        .values(status='used', used_at=moment)
+        .execution_options(synchronize_session=False)
+    )
+    await session.commit()
+
+    return bool(spent.rowcount)
 
 
 async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, default: str, operation: str, host: Optional[str], detail: Optional[str] = None) -> None:
@@ -84,7 +109,7 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
         return
 
     host = (host or '').lower()[:255]
-    moment = now()
+    moment = utc_now()
 
     async with session_factory() as session:
         if await stored_mode(session, default) == 'allowed':
@@ -97,14 +122,7 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
             detail = detail[:300]
             same = (*same, TestingApproval.detail == detail)
 
-        approved = (await session.execute(
-            select(TestingApproval).where(*same, TestingApproval.status == 'approved', TestingApproval.decided_at >= moment - USE_WITHIN).order_by(TestingApproval.id).limit(1)
-        )).scalar_one_or_none()
-
-        if approved is not None:
-            approved.status, approved.used_at = 'used', moment
-            await session.commit()
-
+        if await spend(session, same, moment):
             return
 
         if principal.prompted:
@@ -141,18 +159,6 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
         )
 
 
-def user_only(action: str) -> None:
-    """
-    Refuse an agent call.
-
-    Raises:
-        PermissionDeniedError: The call comes from an agent.
-    """
-
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
-
-
 class AgentApprovalService(BaseService):
     """
     The user's side: the mode and the requests.
@@ -180,7 +186,7 @@ class AgentApprovalService(BaseService):
         Mark lapsed pending requests expired.
         """
 
-        await self.session.execute(update(TestingApproval).where(TestingApproval.status == 'pending', TestingApproval.expires_at <= now()).values(status='expired'))
+        await self.session.execute(update(TestingApproval).where(TestingApproval.status == 'pending', TestingApproval.expires_at <= utc_now()).values(status='expired'))
         await self.session.commit()
 
     async def list(self, status: Optional[str] = None, limit: int = 100) -> List[AgentApprovalRead]:
@@ -229,7 +235,7 @@ class AgentApprovalService(BaseService):
         if row.status != 'pending':
             raise InvalidStateError(f'This request is {row.status}', details={'status': row.status})
 
-        row.status, row.decided_at = ('approved' if approve else 'denied'), now()
+        row.status, row.decided_at = ('approved' if approve else 'denied'), utc_now()
 
         await self.session.commit()
 

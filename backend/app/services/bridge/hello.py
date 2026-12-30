@@ -13,12 +13,12 @@ from typing import Optional
 from app.core.agents.permissions import Action, GrantSet
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import PROTOCOL_VERSIONS, SERVER_CAPABILITIES
+from app.core.clock import utc_now
 from app.core.exceptions import PermissionDeniedError, UnsupportedProtocolError
 from app.repositories import AgentTokenRepository
 from app.schemas.bridge import Hello, HelloRead
 from app.services.agents.access import AGENT_EVENT
 from app.services.agents.auth_service import AgentAuthService
-from app.services.agents.status import utc_now
 from app.services.bridge.access import is_user
 from app.services.bridge.authorization import BridgeWithdrawal
 

@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from app.core.agents.egress import DEFAULT_PORTS, EgressRule, check_url, local_host_allowed
 from app.core.exceptions import EgressRefusedError, InvalidValueError
-from app.mcp.guards import is_loopback
+from app.core.workstation import is_loopback
 
 
 @dataclass(frozen=True)

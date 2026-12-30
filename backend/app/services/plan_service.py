@@ -14,9 +14,10 @@ its evidence; revoking a fact blocks, transitively, every objective that
 depended on it and kept no other route.
 """
 
-from typing import List, Optional
+from typing import Awaitable, Callable, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.events import EventBus
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, NotFoundError
@@ -31,6 +32,7 @@ from app.core.plan import (
     invalidate_fact,
     assess,
     attack_paths,
+    best_reach,
     capacity,
     composite_severity,
     coverage,
@@ -42,6 +44,7 @@ from app.core.plan import (
     validate,
 )
 from app.core.plan import killchain, playbooks
+from app.core.plan.bridge import StaticSink, objectives_from_sinks
 from app.core.plan.playbooks import Playbook
 from app.models import OperationPlan, PlanFact, PlanObjective
 from app.repositories import OperationPlanRepository
@@ -51,6 +54,7 @@ from app.schemas.plan import (
     AttackPathsRead,
     BlockerRead,
     CapacityRead,
+    ChainReachRead,
     CoverageRead,
     ProgressRead,
     DispatchRead,
@@ -66,6 +70,7 @@ from app.schemas.plan import (
     PlaybookCommit,
     PlaybookRead,
     PlanRead,
+    SinkCommit,
 )
 from app.services.base import BaseService
 
@@ -146,6 +151,7 @@ class PlanService(BaseService):
         plan = await self._load(plan_id)
 
         chains = attack_paths(self._core(plan))
+        reached = best_reach(chains)
 
         return AttackPathsRead(
             plan_id = plan.id,
@@ -158,6 +164,10 @@ class PlanService(BaseService):
                 )
                 for chain in chains
             ],
+            reach = ChainReachRead(
+                tactics = reached.tactics, first = reached.first, last = reached.last, span = reached.span,
+                from_entry = reached.from_entry, reaches_impact = reached.reaches_impact, complete = reached.complete,
+            ) if reached else None,
         )
 
     async def coverage(self, plan_id: int) -> CoverageRead:
@@ -271,6 +281,34 @@ class PlanService(BaseService):
 
         return await self.create(PlanCommit(objectives=specs, goal=data.goal, conversation_id=data.conversation_id, target_id=data.target_id))
 
+    async def from_sinks(self, data: SinkCommit) -> PlanRead:
+        """
+        Commit a new plan that confirms static-analysis sinks dynamically — the
+        SAST↔DAST bridge. Each sink that names an endpoint becomes an objective
+        to prove that weakness on the running application.
+
+        Raises:
+            InvalidValueError: If no sink names an endpoint to confirm against,
+                so there is nothing to commit.
+        """
+
+        sinks = [
+            StaticSink(
+                title=sink.title, cwe=sink.cwe, file=sink.file, line=sink.line,
+                affected_url=sink.affected_url, affected_parameter=sink.affected_parameter, severity=sink.severity,
+            )
+            for sink in data.sinks
+        ]
+
+        objectives = objectives_from_sinks(sinks)
+
+        if not objectives:
+            raise InvalidValueError('No sink names an endpoint to confirm against', details={'field': 'sinks'})
+
+        specs = [ObjectiveSpec(**objective) for objective in objectives]
+
+        return await self.create(PlanCommit(objectives=specs, goal=data.goal, conversation_id=data.conversation_id, target_id=data.target_id))
+
     def _playbook_read(self, playbook: Playbook) -> PlaybookRead:
         seen: List[str] = []
 
@@ -313,13 +351,13 @@ class PlanService(BaseService):
 
         self.session.add(plan)
 
-        await self.session.flush()
+        await self._write(self.session.flush)
 
         plan = await self._load(plan.id)
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -384,13 +422,13 @@ class PlanService(BaseService):
 
         plan.revision += 1
 
-        await self.session.flush()
+        await self._write(self.session.flush)
 
         plan = await self._load(plan.id)
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -425,7 +463,7 @@ class PlanService(BaseService):
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -461,7 +499,7 @@ class PlanService(BaseService):
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         plan = await self._load(plan.id)
@@ -511,7 +549,7 @@ class PlanService(BaseService):
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -554,7 +592,7 @@ class PlanService(BaseService):
 
         self._reconcile(plan)
 
-        await self.commit()
+        await self._write(self.session.commit)
         await self._announce(plan)
 
         return self._read(await self._load(plan.id))
@@ -580,6 +618,23 @@ class PlanService(BaseService):
     def _guard_revision(self, plan: OperationPlan, expected: Optional[int]) -> None:
         if expected is not None and expected != plan.revision:
             raise ConflictError(f'The plan has moved on; its revision is {plan.revision}', details={'revision': plan.revision})
+
+    async def _write(self, store: Callable[[], Awaitable[None]]) -> None:
+        """
+        Flush or commit a change to a plan.
+
+        Raises:
+            ConflictError: Another change was stored after this one read
+                the plan.
+        """
+
+        try:
+            await store()
+
+        except StaleDataError as error:
+            await self.session.rollback()
+
+            raise ConflictError('The plan was changed at the same moment; read it again') from error
 
     def _guard_unchanged(self, row: PlanObjective, spec: ObjectiveSpec) -> None:
         spec_values = {

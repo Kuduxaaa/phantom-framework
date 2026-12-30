@@ -10,9 +10,7 @@ from typing import AsyncIterator, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import EventBus
-from app.core.exceptions import ConflictError, NotFoundError
-from app.core.redaction import export_decision
-from app.core.redaction.policy import EXPORT_SETTING
+from app.core.exceptions import NotFoundError
 from app.core.websocket.limits import EXPORT_PAGE, PREVIEW_BYTES
 from app.models import FlowKind, ProxyFlow
 from app.repositories import FrameFilter, WsFrameRepository
@@ -154,15 +152,7 @@ class WsFrameService(BaseService):
 
         await self.session_flow(flow_id)
 
-        decision = export_decision((await self.settings.redaction()).export.mode, reveal)
-
-        if decision == 'ask':
-            raise ConflictError(
-                'Choose whether this export includes secrets',
-                details = {'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'},
-            )
-
-        redact = decision == 'redact'
+        redact = await self.settings.export_redacts(reveal)
         cursor = replace(criteria, after_seq=0, limit=EXPORT_PAGE)
 
         async def chunks() -> AsyncIterator[str]:

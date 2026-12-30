@@ -14,6 +14,7 @@ from app.core.events import InMemoryEventBus
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, NotFoundError
 from app.database import Base, build_engine
 from app.schemas.plan import (
+    DispatchRequest,
     FactRecord,
     FactRevoke,
     ObjectiveSpec,
@@ -215,3 +216,33 @@ async def test_a_missing_plan_or_objective_is_not_found(service: PlanService) ->
 
     with pytest.raises(NotFoundError):
         await service.update_objective(plan.id, 'ghost', ObjectiveUpdate(status='active', expected_revision=plan.revision))
+
+
+async def test_dispatches_made_at_the_same_moment_hand_out_an_objective_once(service: PlanService, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Two agents read the same revision and both dispatch: the second is
+    refused by the database, although both named the right one.
+    """
+
+    plan = await service.create(PlanCommit(objectives=[spec('recon')]))
+    load = service._load
+
+    async with AsyncSession(service.session.bind, expire_on_commit=False) as session:
+        other = PlanService(session, InMemoryEventBus())
+
+        async def overtaken(plan_id: int):
+            monkeypatch.setattr(service, '_load', load)
+            read = await load(plan_id)
+            await service.session.commit()
+            await other.dispatch(plan_id, DispatchRequest(expected_revision=1))
+
+            return read
+
+        monkeypatch.setattr(service, '_load', overtaken)
+
+        with pytest.raises(ConflictError):
+            await service.dispatch(plan.id, DispatchRequest(expected_revision=1))
+
+    stored = await service.get(plan.id)
+
+    assert stored.revision == 2 and by_key(stored)['recon'].status.value == 'active'

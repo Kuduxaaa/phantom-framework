@@ -14,7 +14,7 @@ is executed, not that anything was run against the host.
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from app.core.scanners.reflection import probe_points
+from app.core.scanners.reflection import place, probe_points
 
 
 SENTINEL = 'PHANTOMPHP'
@@ -39,12 +39,7 @@ EXPRESSIONS: Tuple[Tuple[str, str], ...] = (
 
 
 def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
-    encoded = quote(value, safe='')
-
-    return {
-        'url':  point['url'].replace(SENTINEL, encoded),
-        'body': point['body'].replace(SENTINEL, encoded) if point.get('body') is not None else None,
-    }
+    return place(point, SENTINEL, quote(value, safe=''))
 
 
 def plan(endpoints: Any, forms: Any, base_url: str, limit: int, form_defaults: Any = None) -> List[Dict[str, Any]]:

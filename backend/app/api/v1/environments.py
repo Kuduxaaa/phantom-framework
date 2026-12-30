@@ -37,16 +37,10 @@ workers = APIRouter(prefix='/workers')
 
 def remote(container: ContainerDep) -> RemoteScans:
     """
-    The worker protocol's runtime, made once per container.
+    The worker protocol's runtime.
     """
 
-    existing = getattr(container, 'remote_scans', None)
-
-    if existing is None:
-        existing = RemoteScans(container.session_factory, container.bus, container.runner)
-        container.remote_scans = existing
-
-    return existing
+    return container.remote_scans
 
 
 Remote = Annotated[RemoteScans, Depends(remote)]

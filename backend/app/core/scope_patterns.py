@@ -117,7 +117,7 @@ def normalize_host(host: str) -> str:
         return _ascii(value)
 
 
-def _valid_name(name: str) -> bool:
+def valid_name(name: str) -> bool:
     """
     Whether every label of a DNS name is valid. A name cannot end in a
     number: clients read one that does as an IPv4 address.
@@ -192,20 +192,20 @@ def normalize_scope_pattern(pattern: str) -> str:
     if raw.startswith('*.'):
         suffix = normalize_host(raw[2:])
 
-        if '*' in suffix or not _valid_name(suffix) or _is_ip(suffix):
+        if '*' in suffix or not valid_name(suffix) or is_ip(suffix):
             raise ValueError(f'Invalid wildcard {pattern!r}: use "*.example.com"')
 
         return f'*.{suffix}'
 
     host = normalize_host(raw)
 
-    if _is_ip(host):
+    if is_ip(host):
         return host
 
     if '*' in host:
         raise ValueError(f'Invalid pattern {pattern!r}: a wildcard is only allowed as a leading "*."')
 
-    if not _valid_name(host):
+    if not valid_name(host):
         raise ValueError(f'Invalid host {pattern!r}: give a host name, "*.domain", an IP or a CIDR range, without scheme or path')
 
     return host
@@ -231,7 +231,7 @@ def is_valid_scope_pattern(pattern: str) -> bool:
     return True
 
 
-def _is_ip(value: str) -> bool:
+def is_ip(value: str) -> bool:
     """
     Whether a value is an IP literal.
 

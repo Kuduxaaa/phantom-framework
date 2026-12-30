@@ -8,7 +8,7 @@ from pydantic import Field
 
 from app.core.annotations.limits import MAX_BATCH_IDS, MAX_TAGS_PER_ANNOTATION
 from app.core.exceptions import InvalidValueError
-from app.mcp.restore import PLACEHOLDER
+from app.core.redaction.restore import PLACEHOLDER
 from app.models import AnnotationKind, TagColor
 
 

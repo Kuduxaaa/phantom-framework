@@ -26,7 +26,7 @@ from difflib import SequenceMatcher
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote, quote_plus, urlsplit, urlunsplit
 
-from app.core.scanners.reflection import probe_points
+from app.core.scanners.reflection import place, probe_points
 
 
 JSON_HEADERS = {'Content-Type': 'application/json'}
@@ -122,12 +122,7 @@ def probes(value: str) -> List[Dict[str, str]]:
 
 
 def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
-    encoded = quote_plus(value)
-
-    return {
-        'url':  point['url'].replace(SENTINEL, encoded),
-        'body': point['body'].replace(SENTINEL, encoded) if point.get('body') is not None else None,
-    }
+    return place(point, SENTINEL, quote_plus(value))
 
 
 def _path_url(base_url: str, template: str, value: str) -> str:

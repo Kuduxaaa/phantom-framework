@@ -59,7 +59,7 @@ class LoginRecipe(Schema):
     user has run it (None never refreshes on its own).
     """
 
-    steps:           List[LoginStep] = Field(default_factory=list, min_length=1, max_length=10)
+    steps:           List[LoginStep] = Field(min_length=1, max_length=10)
     apply:           List[LoginApply] = Field(default_factory=list, max_length=20)
     refresh_minutes: Optional[int] = Field(default=None, ge=5, le=1440)
 

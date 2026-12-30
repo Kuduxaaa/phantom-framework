@@ -13,6 +13,7 @@ from typing import Dict, List, Optional, Sequence
 
 from app.core.agents.context import current_principal
 from app.core.agents.permissions import Action, Resource
+from app.core.clock import as_utc, utc_now
 from app.core.notes.links import distinct_links
 from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData, ReportDocument, document_from, without_exchanges
 from app.core.reports.guidance import written
@@ -24,10 +25,9 @@ from app.models import FileAttachment, Finding, ProxyFlow, Report, ReportSection
 from app.repositories.file_attachment import FileAttachmentRepository
 from app.schemas.reports import SectionRead
 from app.services.notes.link_service import NoteLinkService
-from app.services.notes.views import as_utc
 from app.services.reports.access import ReportAccess
 from app.services.reports.exchanges import exchange_text
-from app.services.reports.views import section_read, utcnow
+from app.services.reports.views import section_read
 from app.services.workspace_service import WorkspaceService
 
 
@@ -191,7 +191,7 @@ class ReportResolver(ReportAccess):
             sections     = resolved,
             labels       = await self.labels(texts),
             scope        = {'target_domain': workspace.target_domain, **(workspace.scope_rules or {} if workspace.scope_enabled else {})},
-            generated_at = utcnow().isoformat(timespec='seconds'),
+            generated_at = utc_now().isoformat(timespec='seconds'),
         )
 
     @staticmethod

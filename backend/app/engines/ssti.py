@@ -15,6 +15,7 @@ import asyncio
 
 from typing import Any, Dict
 
+from app.core.scanners.reflection import defaults_map
 from app.core.scanners.ssti import EXPRESSIONS, plan, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
@@ -38,7 +39,7 @@ class SstiEngine(Engine):
     name = 'ssti'
     title = 'Template injection'
     description = 'Sends each parameter the crawl found an arithmetic expression in common template syntaxes and reports where the answer shows the evaluated result, a sign the input reaches a server-rendered template.'
-    consumes = ('endpoints', 'forms')
+    consumes = ('endpoints', 'forms', 'form_defaults')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -51,7 +52,7 @@ class SstiEngine(Engine):
             Parameters checked and template injections found.
         """
 
-        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS)
+        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, defaults_map(context.consume('form_defaults')))
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)

@@ -64,7 +64,7 @@ MCP или Agent Bridge либо разрешить Phantom обращаться
 - Права и рабочего пространства агентов: `app/core/agents/`, применяются в сервисах
   через `require(...)`; тесты в `test_agent_permissions.py` и наборах
   `test_*_isolation.py` по модулям.
-- Ограничение запросов агентов: `app/mcp/guards.py`; тесты в
+- Ограничение запросов агентов: `app/core/workstation.py`; тесты в
   `test_mcp_capture.py`, `test_flow_delete.py`, `test_mcp_intruder.py`.
 - Маскирование: `app/core/redaction/`; тесты в `test_redaction*.py` и
   `test_mcp_redaction.py`.

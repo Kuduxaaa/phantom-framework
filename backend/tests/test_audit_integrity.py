@@ -14,7 +14,7 @@ from sqlalchemy import text
 
 from app.core.audit_chain import row_digest
 from app.models import AgentAudit
-from app.repositories.agent_audit import AgentAuditRepository
+from app.services.agents.audit_seals import AuditSeals
 from tests.agent_support import bearer, issue_token
 from tests.notes_support import run_sql
 
@@ -104,7 +104,7 @@ def test_retention_removes_whole_blocks_and_what_remains_verifies(client: TestCl
 
     async def prune() -> int:
         async with client.app.state.container.session_factory() as session:
-            deleted = await AgentAuditRepository(session).prune(1_000, datetime.now(timezone.utc) - timedelta(days=90))
+            deleted = await AuditSeals(session).prune(1_000, datetime.now(timezone.utc) - timedelta(days=90))
             await session.commit()
 
             return deleted

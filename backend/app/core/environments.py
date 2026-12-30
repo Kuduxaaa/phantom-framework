@@ -11,7 +11,6 @@ scope and engagement rules.
 """
 
 import hashlib
-import hmac
 import ipaddress
 import secrets
 
@@ -34,10 +33,6 @@ def new_token() -> str:
 
 def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode('utf-8')).hexdigest()
-
-
-def same_token(token: str, stored_hash: str) -> bool:
-    return hmac.compare_digest(token_hash(token), stored_hash)
 
 
 def parse_networks(values: Iterable[str]) -> List[str]:

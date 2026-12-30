@@ -16,7 +16,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from app.core.scanners.reflection import probe_points
+from app.core.scanners.reflection import place, probe_points
 
 
 SENTINEL = 'PHANTOMTRAVERSAL'
@@ -41,15 +41,10 @@ SIGNS: Tuple[Tuple[re.Pattern, str], ...] = (
 
 
 def _fill(point: Dict[str, Any], payload: str) -> Dict[str, Any]:
-    encoded = payload if '%' in payload else quote(payload, safe='')
-
-    return {
-        'url':  point['url'].replace(SENTINEL, encoded),
-        'body': point['body'].replace(SENTINEL, encoded) if point.get('body') is not None else None,
-    }
+    return place(point, SENTINEL, payload if '%' in payload else quote(payload, safe=''))
 
 
-def plan(endpoints: Any, forms: Any, base_url: str, limit: int) -> List[Dict[str, Any]]:
+def plan(endpoints: Any, forms: Any, base_url: str, limit: int, form_defaults: Any = None) -> List[Dict[str, Any]]:
     """
     One test per parameter the crawl found, each carrying a traversal value
     under every payload variant.
@@ -59,13 +54,14 @@ def plan(endpoints: Any, forms: Any, base_url: str, limit: int) -> List[Dict[str
         forms: Form inventory entries `{method, path, inputs}`.
         base_url: Address the scan starts from, for host and scheme.
         limit: Most parameters to test.
+        form_defaults: `(method, path)` to a form's fixed control values.
 
     Returns:
         `{method, parameter, affected_url, requests}`, where requests is
         `{label: {url, body}}`, one per payload variant.
     """
 
-    points = probe_points(endpoints, forms, base_url, SENTINEL)[:limit]
+    points = probe_points(endpoints, forms, base_url, SENTINEL, form_defaults)[:limit]
     out: List[Dict[str, Any]] = []
 
     for point in points:

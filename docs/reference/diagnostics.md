@@ -15,7 +15,7 @@ paste into a bug report.
 | File storage | A small file written to the storage root and removed | ok, failing when it cannot be written |
 | Disk space | Free and total space on the storage disk | ok, warning under 1 GiB or 5% free |
 | Scan workers | Workers alive against those configured, scans queued and running | ok, failing when a worker stopped |
-| Background tasks | The Agent Bridge sweeper and the task that removes a deleted workspace's files | ok, failing when one stopped |
+| Background tasks | The Agent Bridge sweeper and every background job: token revocations, testing suspensions, webhooks, workflows, audit seals, dated scope entries, schedules and retention | ok, failing while one is stopped or waits to start again |
 | Proxy listener | Whether the proxy listens, and its last error | ok, off when stopped on purpose, failing on an error |
 
 The overall state is the worst check; a stopped proxy does not count.
@@ -29,7 +29,8 @@ stays a plain liveness probe for the launcher and Docker.
 ## Metrics
 
 `GET /api/v1/system/metrics` serves Prometheus metrics: build, uptime,
-scan workers and queue, whether the proxy listens, open findings by
+scan workers and queue, background jobs alive and how often each was
+started again, whether the proxy listens, open findings by
 severity, webhook deliveries by status and audit rows waiting for their
 seal. Totals only, nothing about hosts or content. When an
 [access token](./access.md) is set, the endpoint asks for it like the

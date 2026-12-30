@@ -65,6 +65,32 @@ Executor = Callable[[Objective, Dict[str, str]], StepResult]
 AsyncExecutor = Callable[[Objective, Dict[str, str]], Awaitable[StepResult]]
 
 
+def threaded(execute: Executor) -> AsyncExecutor:
+    """
+    Run a synchronous executor off the event loop, so `drive_async` gives it
+    real parallelism.
+
+    The real tools are blocking: a scanner waits on the network, the access
+    judge on captured responses, an agent loop on a model. Awaited directly
+    they would each hold the event loop and run one after another despite the
+    concurrency ceiling. Wrapped here, each runs in a worker thread, so while
+    one waits the others make progress — genuine overlap for the I/O-bound and
+    blocking work that fills an engagement, up to `max_active` at once.
+
+    Args:
+        execute: The synchronous executor to adapt — a real-tool binding such
+            as `header_scan`, `access_probe` or `agent_executor`.
+
+    Returns:
+        An async executor for `drive_async` that runs ``execute`` in a thread.
+    """
+
+    async def run(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        return await asyncio.to_thread(execute, objective, inputs)
+
+    return run
+
+
 @dataclass
 class DriveResult:
     """
@@ -102,6 +128,24 @@ def _apply(plan: Plan, objective: Objective, result: StepResult) -> None:
     for fact_id, evidence_path in result.facts:
         if fact_id in declared and evidence_path:
             plan.facts.append(Fact(id=fact_id, producer_id=objective.id, evidence_path=evidence_path))
+
+
+def _block(objective: Objective, error: BaseException) -> None:
+    """
+    Block an objective the executor could not complete — it had no input to
+    run on, or it raised while running — recording why.
+
+    An objective that cannot be tested must not read as a clean no-finding, and
+    one executor's error must not abandon the run: it is left blocked (an open,
+    non-final status) with the reason, so the finish gate reports the plan
+    stuck rather than done, and the other work in flight is still observed.
+    """
+
+    objective.status = Status.BLOCKED
+    objective.blocked_reason = f'executor: {error}'
+    objective.outcome = None
+    objective.severity = None
+    objective.evidence_path = None
 
 
 def drive(
@@ -156,8 +200,14 @@ def drive(
 
             objective = index[key]
             objective.status = Status.ACTIVE
-            result = execute(objective, resolved_inputs(plan, objective))
-            _apply(plan, objective, result)
+
+            try:
+                result = execute(objective, resolved_inputs(plan, objective))
+            except Exception as error:  # noqa: BLE001 — a bad executor blocks its objective, not the run
+                _block(objective, error)
+            else:
+                _apply(plan, objective, result)
+
             dispatched.append(key)
 
         if was_stopped:
@@ -225,6 +275,11 @@ async def drive_async(
 
         for task in done:
             objective = index[in_flight.pop(task)]
-            _apply(plan, objective, task.result())
+            error = task.exception()
+
+            if error is not None:
+                _block(objective, error)
+            else:
+                _apply(plan, objective, task.result())
 
     return DriveResult(ticks=rounds, dispatched=dispatched, stopped=was_stopped, progress=assess(plan))

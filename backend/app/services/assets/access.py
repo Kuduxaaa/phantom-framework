@@ -70,12 +70,17 @@ def encode_cursor(value: Any, last_id: int) -> str:
     return base64.urlsafe_b64encode(json.dumps([value, last_id]).encode('utf-8')).decode('ascii')
 
 
-def decode_cursor(cursor: Optional[str]) -> Optional[Tuple[Any, int]]:
+def decode_cursor(cursor: Optional[str], kind: type = datetime) -> Optional[Tuple[Any, int]]:
     """
     The (sort value, id) pair of a cursor, or None.
 
+    Args:
+        cursor: Cursor of a previous page.
+        kind: What the page is sorted by: a time, a text or a number.
+
     Raises:
-        InvalidValueError: The cursor was not made by this API.
+        InvalidValueError: The cursor was not made by this API, or for
+            another sort.
     """
 
     if not cursor:
@@ -87,9 +92,12 @@ def decode_cursor(cursor: Optional[str]) -> Optional[Tuple[Any, int]]:
         if isinstance(value, dict):
             value = datetime.fromisoformat(value['t'])
 
+        if not isinstance(value, kind):
+            raise TypeError(f'{kind.__name__} expected')
+
         return value, int(last_id)
 
-    except (ValueError, TypeError, KeyError) as error:
+    except (ValueError, TypeError, KeyError, OverflowError) as error:
         raise InvalidValueError('Invalid cursor', details={'field': 'cursor'}) from error
 
 

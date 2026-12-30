@@ -1,0 +1,360 @@
+"""
+Real-tool executor bindings for the dispatcher.
+
+The dispatcher (`app.core.plan.dispatcher`) drives a plan but runs nothing
+itself: it hands each ready objective to an *executor*. This module provides
+executors that run an actual Phantom detector and fold its result back into
+the plan, so the control loop is demonstrably driving real tools, not a
+stand-in. The pure graph and dispatch modules do not import this one — the
+dependency on the scanners lives here, at the binding layer, by design.
+
+An executor built here looks up the evidence an objective needs from a
+caller-supplied map (the target, headers or captures that recon and the proxy
+gathered for it) and returns a `StepResult`. The caller is still the one that
+has gathered that evidence inside the engagement's scope; this layer only
+turns it into a verdict with a real finding.
+"""
+
+import json
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Tuple
+
+from app.core.access.content import Answer, read_content
+from app.core.access.judge import judge
+from app.core.plan.dispatcher import Executor, StepResult
+from app.core.plan.graph import Objective, Outcome
+from app.core.plan.paths import SEVERITY_ORDER
+from app.core.scanners import headers, sqli
+
+
+class MissingInput(LookupError):
+    """
+    Raised by an executor that has no captured input for an objective.
+
+    The dispatcher blocks the objective as untested rather than letting it
+    complete as a clean no-finding it never actually checked — so a coverage
+    gap reads as a gap, not as tested-and-safe.
+    """
+
+
+def _worst(issues: List[Dict]) -> str:
+    """
+    The severity to carry for a set of issues: the highest any of them reaches.
+    """
+
+    rank = {name: index for index, name in enumerate(SEVERITY_ORDER)}
+    return max((issue.get('severity', 'info') for issue in issues), key=lambda name: rank.get(name, 0))
+
+
+def header_scan(
+    targets:      Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that assesses the security headers a target declared.
+
+    For each objective it runs Phantom's real header detector
+    (`app.core.scanners.headers.assess`) on that objective's response, writes
+    the issues it finds to the engagement workspace as the objective's
+    evidence, and returns a finding carrying the worst issue's severity, or a
+    clean no-finding when the headers hold up. An objective with no target in
+    the map raises `MissingInput`, so the dispatcher blocks it as untested
+    rather than recording a clean result for work this executor never ran.
+
+    Args:
+        targets: Each objective id mapped to its response — ``{'url', 'headers',
+            'set_cookies'}`` — as recon and the proxy captured it.
+        evidence_dir: The workspace directory the issue files are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        target = targets.get(objective.id)
+
+        if target is None:
+            raise MissingInput(f'no target captured for objective {objective.id!r}')
+
+        issues = headers.assess(
+            target.get('url', ''),
+            target.get('headers', {}),
+            target.get('set_cookies'),
+        )
+
+        if not issues:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps(issues, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=_worst(issues))
+
+    return execute
+
+
+def _answer(response: Dict) -> Answer:
+    """
+    A captured response — ``{'status', 'headers', 'body'}`` — as an `Answer`.
+    """
+
+    body = response.get('body', b'')
+    body = body if isinstance(body, bytes) else str(body).encode('utf-8')
+
+    return Answer(
+        status  = response.get('status'),
+        headers = list((response.get('headers') or {}).items()),
+        body    = body,
+        size    = len(body),
+    )
+
+
+def access_probe(
+    cases:        Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that proves broken object-level authorization (IDOR / BOLA)
+    across two identities.
+
+    For each objective it replays the resource as a second identity and asks
+    Phantom's real access judge (`app.core.access.judge.judge`) whether that
+    identity received the owner's own data. When it did — the judge returns
+    ``same`` and the owner's answer held personal data — the objective is a
+    high finding, with the judge's verdict written to the workspace as its
+    evidence; when the second identity got its own or was refused, it is a
+    clean no-finding. An objective with no case in the map raises
+    `MissingInput`, so the dispatcher blocks it as untested rather than
+    recording a clean result for a comparison this executor never ran.
+
+    Args:
+        cases: Each objective id mapped to a case — ``{'resource', 'owner',
+            'other'}`` — where ``owner`` and ``other`` are the captured
+            responses (``{'status', 'headers', 'body'}``) the owner and a
+            second identity got for the same resource.
+        evidence_dir: The workspace directory the verdicts are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        case = cases.get(objective.id)
+
+        if case is None:
+            raise MissingInput(f'no case captured for objective {objective.id!r}')
+
+        owner_answer = _answer(case['owner'])
+        owner        = read_content(owner_answer)
+        other_answer = _answer(case['other'])
+        other        = read_content(other_answer)
+
+        verdict = judge(owner_answer, owner, other_answer, other)
+
+        exposed = verdict.verdict == 'same' and owner.personal
+
+        if not exposed:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'resource':   case.get('resource', objective.id),
+            'verdict':    verdict.verdict,
+            'reason':     verdict.reason,
+            'similarity': verdict.similarity,
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+
+    return execute
+
+
+DetectorHit = Tuple[str, Dict]
+"""A confirmed detection: ``(severity, evidence)`` — the severity the finding
+carries and the evidence dict written to the workspace."""
+
+Decide = Callable[[Objective, Dict[str, str]], Optional[DetectorHit]]
+"""The caller's decision for one objective: run a scanner's real verdict over
+the objective's captured inputs and return a `DetectorHit` on a confirmed hit,
+or None on a clean result."""
+
+
+def detector_probe(decide: Decide, *, evidence_dir: Path) -> Executor:
+    """
+    The general seam that binds any of Phantom's pure scanner verdicts to the
+    dispatcher.
+
+    `header_scan`, `access_probe` and `sqli_error_probe` each wrap one real
+    detector; this is the one contract for the rest of the family — XSS
+    reflection, SSTI, path traversal, command / NoSQL / XPath injection, open
+    redirect, XXE — so the whole attack surface reaches the autonomous loop
+    without a new dispatcher binding per bug class. The caller supplies
+    `decide`, which runs the real scanner verdict (`app.core.scanners.*`) over
+    the objective's captured inputs and returns the severity and evidence on a
+    confirmed hit, or None on a clean result. A hit completes the objective as
+    a finding with its evidence written to the workspace; a None is a clean
+    no-finding — so the dispatcher never stalls and never decides a bug class
+    itself; the real detector does.
+
+    `decide` returns None only for a clean result it actually checked. When it
+    has no input to run the detector on, it must raise (`MissingInput` is the
+    natural choice), so the dispatcher blocks the objective as untested rather
+    than letting a coverage gap read as clean — the same contract the bundled
+    executors follow.
+
+    Args:
+        decide: The per-objective verdict, closing over the captured inputs and
+            the scanner function to run; None for a checked-clean result, a
+            raise when it has nothing to check.
+        evidence_dir: The workspace directory the findings are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        hit = decide(objective, inputs)
+
+        if hit is None:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        severity, evidence = hit
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps(evidence, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity=severity)
+
+    return execute
+
+
+def sqli_error_probe(
+    responses:    Dict[str, Dict],
+    *,
+    evidence_dir: Path,
+) -> Executor:
+    """
+    An executor that confirms error-based SQL injection.
+
+    For each objective it reads the response a database-breaking probe drew
+    (a value that closes a quote) and asks Phantom's real SQL-error oracle
+    (`app.core.scanners.sqli.error_engine`) whether a database error surfaced.
+    When one does — the body names MySQL, PostgreSQL, SQLite, Oracle or the
+    like — the input is reaching the query and the objective is a high
+    finding, with the engine and the matched response written to the
+    workspace as its evidence. A response with no error is a clean
+    no-finding, and an objective with no response in the map raises
+    `MissingInput`, so the dispatcher blocks it as untested rather than
+    recording a clean result for a probe this executor never ran.
+
+    Args:
+        responses: Each objective id mapped to the probe's response —
+            ``{'url', 'body'}`` — captured inside scope.
+        evidence_dir: The workspace directory the verdicts are written to.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        response = responses.get(objective.id)
+
+        if response is None:
+            raise MissingInput(f'no response captured for objective {objective.id!r}')
+
+        engine = sqli.error_engine(response.get('body', ''))
+
+        if not engine:
+            return StepResult(outcome=Outcome.NO_FINDING)
+
+        path = evidence_dir / f'{objective.id}.json'
+        path.write_text(json.dumps({
+            'url':    response.get('url', objective.id),
+            'engine': engine,
+            'oracle': 'error-based',
+        }, indent=2), encoding='utf-8')
+
+        return StepResult(outcome=Outcome.FINDING, evidence_path=str(path), severity='high')
+
+    return execute
+
+
+@dataclass(frozen=True)
+class AgentBrief:
+    """
+    What an LLM agent needs to pursue one objective.
+
+    The dispatcher knows the graph; the agent knows how to hack. This brief is
+    the handover between them: the objective to prove and the won state it
+    starts from. It names the plan's internal types nowhere, so an agent
+    harness can be written against it without importing the plan.
+
+    Attributes:
+        objective: The objective's stable id.
+        title: What to achieve, in a line.
+        phase: The kill-chain phase it belongs to, when tagged.
+        won_state: The facts that already hold, as fact id to evidence path —
+            a credential, token or session an earlier objective proved and
+            that this one may build on.
+    """
+
+    objective: str
+    title:     str
+    phase:     Optional[str] = None
+    won_state: Dict[str, str] = field(default_factory=dict)
+
+
+# An agent loop is handed a brief and returns what it proved, as a StepResult
+# (finding, no-finding or objective-met, with evidence, severity and any facts
+# it produced). It runs inside the engagement's scope and rules with whatever
+# tools it has; this adapter neither chooses nor runs those tools.
+AgentRun = Callable[[AgentBrief], Optional[StepResult]]
+
+
+def agent_executor(run: AgentRun) -> Executor:
+    """
+    Drive objectives with an LLM agent.
+
+    This is the seam between the dispatcher and an autonomous agent made
+    concrete: for each objective it builds an `AgentBrief` — the objective and
+    the won state it carries — hands it to the injected agent loop, and
+    returns what the agent proved for the dispatcher to fold back in. The agent
+    loop (an Autopilot turn, a provider harness) is the caller's; this adapter
+    only translates, so the plan stays free of any agent runtime and the agent
+    stays free of the plan's types.
+
+    An agent that returns nothing — it could not make progress on the
+    objective — is reported as a no-finding, so the loop moves on rather than
+    stalling. A proven outcome without evidence is still refused downstream,
+    as for any executor: the agent must bring its proof.
+
+    Args:
+        run: The agent loop; given a brief, it returns the StepResult it
+            proved, or None when it got nowhere.
+
+    Returns:
+        An executor for `drive` (or, wrapped, for `drive_async`).
+    """
+
+    def execute(objective: Objective, inputs: Dict[str, str]) -> StepResult:
+        brief = AgentBrief(
+            objective = objective.id,
+            title     = objective.title,
+            phase     = objective.phase,
+            won_state = dict(inputs),
+        )
+
+        return run(brief) or StepResult(outcome=Outcome.NO_FINDING)
+
+    return execute

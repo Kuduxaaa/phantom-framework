@@ -31,7 +31,8 @@ class BufferedBody:
         data: Body bytes read so far, transfer framing removed.
         complete: True when the whole body was read; False when it exceeds
             the body limit and the rest is still on the wire.
-        remaining: Unread bytes of a Content-Length body.
+        remaining: Unread bytes of a Content-Length body, or of the chunk
+            an incomplete chunked body was cut in.
         trailers: Raw trailer lines of a complete chunked body.
     """
 

@@ -188,6 +188,7 @@ class FindingRepository(BaseRepository[Finding]):
         affected_url:       Optional[str],
         affected_parameter: Optional[str],
         any_parameter:      bool = False,
+        prefer_open:        bool = False,
     ) -> Optional[Finding]:
         """
         Find an existing finding of the same weakness at the same place,
@@ -203,6 +204,8 @@ class FindingRepository(BaseRepository[Finding]):
             any_parameter: Whether the parameter is left out. Signatures
                 stop at their first match, so which parameter of a page
                 they name depends on timing and must not change the count.
+            prefer_open: Return an open finding before a closed one, else
+                simply the oldest.
 
         Returns:
             Existing equivalent finding or None.
@@ -216,6 +219,9 @@ class FindingRepository(BaseRepository[Finding]):
 
         if not any_parameter:
             query = query.where(Finding.affected_parameter == affected_parameter)
+
+        if prefer_open:
+            query = query.order_by(Finding.status.in_(CLOSED))
 
         result = await self.session.execute(query.order_by(Finding.id))
 

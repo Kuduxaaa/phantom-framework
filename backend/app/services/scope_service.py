@@ -22,6 +22,7 @@ from sqlalchemy import select
 
 from app.core.agents.context import current_principal, in_agent_call, require
 from app.core.agents.permissions import Action, Resource
+from app.core.background import every
 from app.core.engagement import rules_from
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.scope_entries import effective_rules, entry_from, same_rules
@@ -237,6 +238,4 @@ async def follow_scope_dates(session_factory: Any, bus: Any) -> None:
     once before serving (`apply_scope_dates`), so this waits first.
     """
 
-    while True:
-        await asyncio.sleep(CHECK_SECONDS)
-        await apply_scope_dates(session_factory, bus)
+    await every(CHECK_SECONDS, lambda: apply_scope_dates(session_factory, bus), 'Dated scope entries could not be applied')

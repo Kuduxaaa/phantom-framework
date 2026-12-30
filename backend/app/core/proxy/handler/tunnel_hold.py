@@ -26,6 +26,7 @@ from app.core.proxy.framing import (
 from app.core.proxy.handler.bodies import buffer_body, send_body
 from app.core.proxy.handler.capture_hooks import CaptureMixin
 from app.core.proxy.handler.base import SCOPE_REFUSAL
+from app.core.proxy.handler.upload import Send
 from app.core.proxy.intercept import BLOCKED, DROPPED, Action, InterceptPlan, ReleaseReason, RequestMessage, ResponseMessage
 from app.core.proxy.upstream import UpstreamConnection
 
@@ -58,9 +59,10 @@ class TunnelHoldMixin(CaptureMixin):
         exchange:         CapturedExchange,
         plan:             InterceptPlan,
         expects_continue: bool,
-    ) -> Optional[Tuple[str, Headers]]:
+    ) -> Optional[Tuple[str, Headers, Send]]:
         """
-        Hold a tunnelled request, then send it (edited or not) upstream.
+        Hold a tunnelled request, then send its head (edited or not)
+        upstream.
 
         A request announcing `Expect: 100-continue` is answered with
         `100 Continue` by the proxy so its body can be held too; the Expect
@@ -78,7 +80,8 @@ class TunnelHoldMixin(CaptureMixin):
             expects_continue: The client waits for 100 before its body.
 
         Returns:
-            Method and headers that were sent, or None when dropped.
+            Method and headers that were sent, and what sends the body; or
+            None when dropped.
         """
 
         headers = list(exchange.request_headers)
@@ -128,10 +131,7 @@ class TunnelHoldMixin(CaptureMixin):
             upstream.writer.writelines(headers_raw)
             upstream.writer.write(b'\r\n')
 
-            await send_body(client_reader, upstream.writer, buffered, None, exchange.request.feed)
-            await upstream.writer.drain()
-
-            return message.method, headers
+            return message.method, headers, lambda writer, tap: send_body(client_reader, writer, buffered, None, tap)
 
         edited = decision.message
         replacement = edited.body if buffered.complete else None
@@ -142,10 +142,7 @@ class TunnelHoldMixin(CaptureMixin):
 
         upstream.writer.write(encode_head(f'{exchange.method} {origin_form(edited.url)} {version}', sent_headers))
 
-        await send_body(client_reader, upstream.writer, buffered, replacement, exchange.request.feed)
-        await upstream.writer.drain()
-
-        return exchange.method, sent_headers
+        return exchange.method, sent_headers, lambda writer, tap: send_body(client_reader, writer, buffered, replacement, tap)
 
     async def _forward_held_response(
         self,

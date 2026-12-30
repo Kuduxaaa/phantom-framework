@@ -4,7 +4,7 @@ Finding use cases: manual recording, triage and engine-produced findings.
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
 
@@ -21,6 +21,7 @@ from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Sev
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
 from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate, RiskAcceptance
 from app.services.base import BaseService
+from app.services.finding_history import history_rows, release_duplicates
 from app.services.target_service import TargetService
 
 
@@ -96,50 +97,6 @@ def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
         raise InvalidValueError(str(error), details={'field': 'cvss_vector'}) from error
 
     return {'cvss_vector': vector, 'cvss_version': version, 'cvss_source': source, 'cvss_score': f'{value:.1f}'}
-
-
-TRACKED = (('status', 'status'), ('severity', 'severity'), ('cvss', 'cvss_vector'), ('rationale', 'severity_rationale'), ('assignee', 'assignee'), ('confidence', 'confidence'), ('due', 'remediation_due'))
-
-
-def shown(value: Any) -> Optional[str]:
-    if value is None:
-        return None
-
-    return str(getattr(value, 'value', value))[:500]
-
-
-def cvss_text(vector: Optional[str], score: Optional[str]) -> Optional[str]:
-    if vector is None and score is None:
-        return None
-
-    return f'{score or "?"} {vector or ""}'.strip()
-
-
-def history_rows(finding: Finding, changes: Dict[str, Any], asked: Optional[Set[str]] = None) -> List[FindingEvent]:
-    """
-    The history rows of applying `changes` to `finding`, before it is
-    changed: one per tracked field whose value really changes. A due date
-    that is not in `asked` was set by Phantom, not by whoever saved.
-    """
-
-    actor = 'agent' if in_agent_call() else 'user'
-    rows: List[FindingEvent] = []
-
-    for field, column in TRACKED:
-        if column not in changes and not (field == 'cvss' and 'cvss_score' in changes):
-            continue
-
-        if field == 'cvss':
-            before = cvss_text(finding.cvss_vector, finding.cvss_score)
-            after = cvss_text(changes.get('cvss_vector', finding.cvss_vector), changes.get('cvss_score', finding.cvss_score))
-        else:
-            before, after = shown(getattr(finding, column)), shown(changes[column])
-
-        if before != after:
-            automatic = field == 'due' and asked is not None and column not in asked
-            rows.append(FindingEvent(finding_id=finding.id, field=field, before=before, after=after, actor='phantom' if automatic else actor))
-
-    return rows
 
 
 def scope_values(workspace: Optional[Workspace], url: Optional[str]) -> Dict[str, Any]:
@@ -296,18 +253,10 @@ class FindingService(BaseService):
         elif agent and 'severity' in changes and finding.cvss_vector and finding.cvss_score:
             changes['severity'] = rated(finding.cvss_score, changes['severity'])
 
-        if changes.get('status') == FindingStatus.REPORTED and finding.reported_at is None:
-            changes['reported_at'] = datetime.now(timezone.utc)
-
         if 'assignee' in changes:
             changes['assignee'] = changes['assignee'] or None
 
-        if changes.get('status') in STARTS_CLOCK and finding.remediation_due is None and 'remediation_due' not in changes:
-            due = due_for(changes.get('severity') or finding.severity, date.today())
-
-            if due is not None:
-                changes['remediation_due'] = due
-
+        changes.update(self.status_dates(finding, changes))
         self.session.add_all(history_rows(finding, changes, asked=payload.model_fields_set))
         await self.findings.update(finding, changes)
         await self.commit()
@@ -316,6 +265,34 @@ class FindingService(BaseService):
         await self.announce('finding.updated', result.model_dump(mode='json'))
 
         return result
+
+    @staticmethod
+    def status_dates(finding: Finding, changes: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        The dates a change of status sets: when it was reported, and when
+        its fix is due once it is known to be real. Dates already set, or
+        set by the same change, stay.
+
+        Args:
+            finding: The finding before the change.
+            changes: The columns about to change.
+
+        Returns:
+            Columns to change as well.
+        """
+
+        dates: Dict[str, Any] = {}
+
+        if changes.get('status') == FindingStatus.REPORTED and finding.reported_at is None:
+            dates['reported_at'] = datetime.now(timezone.utc)
+
+        if changes.get('status') in STARTS_CLOCK and finding.remediation_due is None and 'remediation_due' not in changes:
+            due = due_for(changes.get('severity') or finding.severity, date.today())
+
+            if due is not None:
+                dates['remediation_due'] = due
+
+        return dates
 
     async def accept_risk(self, finding_id: int, payload: RiskAcceptance) -> FindingRead:
         """
@@ -412,7 +389,6 @@ class FindingService(BaseService):
             raise InvalidValueError('Give a status, a severity or an assignee', details={'field': 'status'})
 
         rows = [await self.get(finding_id) for finding_id in dict.fromkeys(payload.ids)]
-        now = datetime.now(timezone.utc)
 
         for finding in rows:
             changes: Dict[str, Any] = {}
@@ -420,16 +396,14 @@ class FindingService(BaseService):
             if payload.status is not None:
                 changes['status'] = payload.status
 
-                if payload.status == FindingStatus.REPORTED and finding.reported_at is None:
-                    changes['reported_at'] = now
-
             if payload.severity is not None:
                 changes['severity'] = payload.severity
 
             if assigning:
                 changes['assignee'] = payload.assignee or None
 
-            self.session.add_all(history_rows(finding, changes))
+            changes.update(self.status_dates(finding, changes))
+            self.session.add_all(history_rows(finding, changes, asked=payload.model_fields_set))
             await self.findings.update(finding, changes)
 
         await self.commit()
@@ -442,7 +416,7 @@ class FindingService(BaseService):
     async def delete(self, finding_id: int) -> None:
         """
         Delete a finding with its annotation and file attachments, in one
-        transaction.
+        transaction. Findings merged into it stay a group of their own.
 
         Args:
             finding_id: Finding primary key.
@@ -452,10 +426,14 @@ class FindingService(BaseService):
 
         await AnnotationRepository(self.session).forget(AnnotationKind.FINDING, [finding.id])
         await FileAttachmentRepository(self.session).drop_objects('finding', [finding.id])
+        released = await release_duplicates(self.session, finding)
         await self.findings.delete(finding)
         await self.commit()
 
         await self.announce('finding.deleted', {'id': finding_id})
+
+        for released_id in released:
+            await self.announce_updated(released_id)
 
     @staticmethod
     def _has_reflection(evidence: Optional[Dict[str, Any]]) -> bool:
@@ -582,10 +560,11 @@ class FindingService(BaseService):
             re-confirmed, or seen but already dismissed.
         """
 
+        title = normal_title(values['title'])[:500]
         duplicate = await self.findings.find_duplicate(
             target_id    = target_id,
             signature_id = signature_id,
-            title        = values['title'],
+            title        = title,
             affected_url = values.get('affected_url'),
         )
 
@@ -628,7 +607,7 @@ class FindingService(BaseService):
         finding = await self.findings.create({
             **values,
             **scope_values(await current_workspace(self.session), values.get('affected_url')),
-            'title':        normal_title(values['title'])[:500],
+            'title':        title,
             'cwe_id':       weakness,
             'source':       'scan',
             'app_version':  settings.VERSION,

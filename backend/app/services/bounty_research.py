@@ -16,7 +16,7 @@ from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.models import BountyPolicySnapshot, BountyProgram, BountyProgramView
 from app.schemas.bounty_research import PolicyVersion, ProgramViewCreate, ProgramViewRead, ProgramViewUpdate
 from app.services.base import BaseService
-from app.services.bounty_access import user_only
+from app.services.guards import user_only
 
 
 MAX_VIEWS = 50

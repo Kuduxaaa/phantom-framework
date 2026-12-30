@@ -6,6 +6,7 @@ the user's say, and scans that go on without a model.
 """
 
 import asyncio
+import gzip
 import json
 import time
 
@@ -21,8 +22,10 @@ from app.core.agents.context import agent_call
 from app.core.exceptions import PermissionDeniedError
 from app.core.oob import Interaction
 from app.core.research.functions import parsed, specs
+from app.models import ProxyFlow
 from app.runtime.research.work import lower_of
 from app.schemas.scan_research import ResearchModelIn
+from app.services.scan_research import EXCERPT, body_excerpt
 from app.services.scan_research_model import choose
 from tests.provider_support import BRIDGE, ScriptedAdapter, create_provider, install, set_grants, wait_for
 from tests.scan_lab import Lab, serving
@@ -2758,3 +2761,36 @@ def test_a_proof_between_two_accounts_says_who_sent_what(client: TestClient, lab
 
     assert row['state'] == 'confirmed', row['reason']
     assert [(row['proof'][name]['account'], row['proof'][name]['account_name']) for name in ('request', 'control')] == [(ben, 'Ben'), (ann, 'Ann')]
+
+
+def test_a_step_shows_the_start_of_what_was_sent_and_answered(client: TestClient) -> None:
+    """
+    The user reads the exchange behind a step; its credentials stay
+    masked, also one the cut falls in.
+    """
+
+    secret = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
+    page = 'x ' * 990 + f'"{secret}" and the rest'
+    flow = ProxyFlow(
+        method = 'POST', scheme = 'https', host = 'shop.test', port = 443, path = '/pay', status_code = 200,
+        request_headers = [['Content-Type', 'application/json']], request_body = b'{"password": "hunter2-secret", "amount": 1}',
+        response_headers = [['Content-Type', 'text/html'], ['Content-Encoding', 'gzip']], response_body = gzip.compress(page.encode()),
+    )
+    picture = ProxyFlow(method='GET', scheme='https', host='shop.test', port=443, path='/a.png', response_headers=[['Content-Type', 'image/png']], response_body=bytes(range(256)))
+    sent = body_excerpt(flow, 'request')
+    answered = body_excerpt(flow, 'response')
+
+    assert '"amount": 1' in sent and 'hunter2-secret' not in sent
+    assert answered.startswith('x x ') and len(answered) <= EXCERPT and secret[:12] not in answered
+    assert body_excerpt(picture, 'request') is None and body_excerpt(picture, 'response') is None
+
+
+def test_the_research_of_a_scan_carries_the_exchanges_of_its_steps(client: TestClient, lab: Lab) -> None:
+    site = bench(client, lab, look=[idea()])
+    site.mind.scripts['test'] = [call('test_send', method='GET', url=site.url('/invoices?id=2'), why='Read another invoice'), call('hypothesis_verdict', verdict='refuted', reason='Shown on purpose.')]
+    scan_id = site.start()
+    site.ended(scan_id)
+
+    [step] = [step for step in site.research(scan_id)['steps'] if step['kind'] == 'send']
+
+    assert step['response_status'] == 200 and step['response_excerpt'] == 'Invoice 2 of customer-2' and step['request_excerpt'] is None

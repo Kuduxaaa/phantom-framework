@@ -210,6 +210,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       english('Направление продукта', '/roadmap/product-direction'),
       english('Критерии готовности', '/roadmap/definition-of-done'),
       english('Контроль качества', '/roadmap/quality-gates'),
+      english('Развитие бэкенда', '/roadmap/backend-evolution'),
       english('Ссылки', '/roadmap/references'),
       english('M0 Целостность ядра', '/roadmap/m0-core-integrity'),
       english('M1 Прокси и HTTP', '/roadmap/m1-proxy-http-workspace'),

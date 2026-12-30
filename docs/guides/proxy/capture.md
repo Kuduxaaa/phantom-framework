@@ -103,6 +103,7 @@ age (by recording time; imported flows keep their original time, so an
 old HAR import is pruned by age at once), then count (by id), then bytes
 (by id). Flows with a bookmark, note or tag count towards the limits but
 are kept unless `include_annotated`, so a workspace can stay above a limit.
+Flows linked to a finding as evidence are always kept.
 Deleted flows lose their annotations and tag links in the same
 transaction; tags stay.
 

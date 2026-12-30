@@ -12,11 +12,12 @@ from datetime import timedelta
 from typing import Any, Dict, Optional
 
 from app.core.agents.principal import Principal
+from app.core.clock import utc_now
 from app.models import AgentAudit
 from app.repositories import AuditFilter
+from app.services.agents.audit_seals import AuditSeals
 from app.schemas.connections import AuditPage, AuditRead
 from app.services.agents.access import AgentAccess
-from app.services.agents.status import utc_now
 
 
 KEEP_ROWS = 20_000
@@ -75,7 +76,7 @@ class AuditService(AgentAccess):
             await self.count_failure(principal.agent_id, outcome != 'ok')
 
         if row.id % PRUNE_EVERY == 0:
-            await self.audit_rows.prune(KEEP_ROWS, utc_now() - timedelta(days=KEEP_DAYS))
+            await AuditSeals(self.session).prune(KEEP_ROWS, utc_now() - timedelta(days=KEEP_DAYS))
 
         await self.commit()
 

@@ -12,11 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core.events import EventBus
-from app.core.exceptions import ConflictError, InvalidValueError
+from app.core.exceptions import InvalidValueError
 from app.core.har import build_entry, entry_text, har_document, head, tail, timestamp
 from app.core.har.limits import EXPORT_PAGE, MAX_EXPORT_ENTRIES
-from app.core.redaction import export_decision
-from app.core.redaction.policy import EXPORT_SETTING
 from app.core.websocket.limits import HAR_MESSAGES_MAX, MCP_HAR_MESSAGES
 from app.models import AnnotationKind, FlowKind, ProxyFlow
 from app.repositories import AnnotationMarkRepository, FlowFilter, ProxyFlowRepository, TagRepository, WsFrameRepository, WsSessionRepository
@@ -94,13 +92,7 @@ class HarExportService(BaseService):
 
         workspace = await self.proxy.workspace.get()
         criteria = await self.proxy.resolve(criteria)
-        decision = export_decision((await self.settings.redaction()).export.mode, reveal)
-
-        if decision == 'ask':
-            raise ConflictError(
-                'Choose whether this export includes secrets',
-                details = {'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'},
-            )
+        redact = await self.settings.export_redacts(reveal)
 
         count = await self.flows.count_matching(criteria)
 
@@ -111,7 +103,7 @@ class HarExportService(BaseService):
                 details = {'limit': MAX_EXPORT_ENTRIES, 'matching': count},
             )
 
-        options = HarOptions(redact=decision == 'redact', decoded=decoded)
+        options = HarOptions(redact=redact, decoded=decoded)
         now = datetime.now(timezone.utc)
         meta = self.meta(options, now)
 

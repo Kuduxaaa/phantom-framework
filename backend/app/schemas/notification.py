@@ -4,8 +4,9 @@ In-app notifications (`docs/guides/notifications.md`).
 
 from typing import Annotated, List, Optional
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, field_validator
 
+from app.core.notifications.quiet import zone
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
 
 
@@ -46,6 +47,19 @@ class DailyWindow(Schema):
     start: Clock
     end:   Clock
     tz:    Annotated[str, StringConstraints(min_length=1, max_length=64)] = 'UTC'
+
+    @field_validator('tz')
+    @classmethod
+    def known(cls, value: str) -> str:
+        """
+        Refuse a zone that does not exist: the window would silently be
+        read in UTC.
+        """
+
+        if zone(value).key != value:
+            raise ValueError(f'Unknown time zone: {value}')
+
+        return value
 
 
 class QuietHours(Schema):

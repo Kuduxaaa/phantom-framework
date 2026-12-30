@@ -20,7 +20,6 @@ the egress guard in the service.
 """
 
 import base64
-import json
 
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
@@ -207,14 +206,6 @@ def issue_closed(kind: str, answer: Dict[str, Any]) -> bool:
         return bool(answer.get('is_mitigated')) or answer.get('active') is False
 
     return answer.get('state') == 'closed'
-
-
-def answer_text(body: Dict[str, Any]) -> str:
-    """
-    A request body as sent.
-    """
-
-    return json.dumps(body, separators=(',', ':'))
 
 
 def ticket_body(finding: Any, standards: List[Any], url: Optional[str]) -> str:

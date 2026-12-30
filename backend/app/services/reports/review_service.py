@@ -15,6 +15,7 @@ from sqlalchemy import select
 
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
+from app.core.clock import utc_now
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError
 from app.core.reports.document import checksum, document_from
 from app.core.reports.kinds import ReportStatus, can_move
@@ -35,7 +36,7 @@ from app.schemas.reports import (
 from app.services.reports.access import current_actor
 from app.services.reports.render_service import ReportRenderService, validation_read
 from app.services.reports.report_service import ReportService
-from app.services.reports.views import comment_read, snapshot_read, snapshot_summary, utcnow
+from app.services.reports.views import comment_read, snapshot_read, snapshot_summary
 
 
 class ReportReviewService(ReportRenderService):
@@ -96,7 +97,7 @@ class ReportReviewService(ReportRenderService):
 
         if payload.resolved is not None:
             changes['resolved'] = payload.resolved
-            changes['resolved_at'] = utcnow() if payload.resolved else None
+            changes['resolved_at'] = utc_now() if payload.resolved else None
 
         await self.comments.update(comment, changes)
         await self.commit()
@@ -146,7 +147,7 @@ class ReportReviewService(ReportRenderService):
             'size':        len(markdown.encode('utf-8')),
             'finding_ids': [item.id for item in document.findings],
             'actor':       current_actor(),
-            'created_at':  utcnow(),
+            'created_at':  utc_now(),
         })
 
     async def snapshot_create(self, report_id: int, payload: SnapshotCreate) -> SnapshotRead:
@@ -228,7 +229,7 @@ class ReportReviewService(ReportRenderService):
         if not can_move(current, wanted):
             raise InvalidStateError(f'A {current.value} report cannot become {wanted.value}', details={'status': current.value, 'wanted': wanted.value})
 
-        changes = {'status': wanted.value, 'actor': current_actor(), 'updated_at': utcnow()}
+        changes = {'status': wanted.value, 'actor': current_actor(), 'updated_at': utc_now()}
 
         if wanted == ReportStatus.FINAL:
             result = await self.check(report)
@@ -239,7 +240,7 @@ class ReportReviewService(ReportRenderService):
                     details = {'errors': [issue.model_dump(mode='json') for issue in validation_read(result).errors], 'confirm': 'force=true'},
                 )
 
-            changes['finalized_at'] = utcnow()
+            changes['finalized_at'] = utc_now()
             report.status = wanted.value
             await self.freeze(report, 'final', None)
 

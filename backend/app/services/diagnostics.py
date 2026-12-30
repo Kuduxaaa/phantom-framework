@@ -175,10 +175,11 @@ class DiagnosticsService:
 
     def background_check(self) -> Check:
         """
-        The Bridge sweeper is alive.
+        The Bridge sweeper and every supervised job are alive.
         """
 
         facts = {'bridge_sweeper': self.container.bridge.sweeping}
+        facts.update({job['name'].replace('-', '_'): job['alive'] for job in self.container.background.status()})
         stopped = [name for name, alive in facts.items() if not alive]
 
         if stopped:

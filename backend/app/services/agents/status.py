@@ -9,32 +9,13 @@ the next request. Three failed or refused operations in a row make it
 `degraded`. A revoked or expired token wins over everything else.
 """
 
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import datetime, timedelta
 
+from app.core.clock import aware
 from app.models import Agent, AgentToken
 
 
 DEGRADED_AFTER = 3
-
-
-def utc_now() -> datetime:
-    """
-    The current time in UTC.
-    """
-
-    return datetime.now(timezone.utc)
-
-
-def aware(value: Optional[datetime]) -> Optional[datetime]:
-    """
-    A stored time as UTC-aware (SQLite returns naive values).
-    """
-
-    if value is None or value.tzinfo is not None:
-        return value
-
-    return value.replace(tzinfo=timezone.utc)
 
 
 def token_status(token: AgentToken, now: datetime) -> str:

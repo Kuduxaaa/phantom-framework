@@ -7,7 +7,7 @@ import base64
 import binascii
 import json
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 
 from app.core.exceptions import InvalidValueError
@@ -15,22 +15,6 @@ from app.core.notes.text import excerpt
 from app.models import Note, NoteFolder, NoteRevision
 from app.repositories import NoteCursor
 from app.schemas.notes import FolderRead, NoteSummary, RevisionRead, RevisionSummary
-
-
-def utcnow() -> datetime:
-    """
-    The current time in UTC.
-    """
-
-    return datetime.now(timezone.utc)
-
-
-def as_utc(value: datetime) -> datetime:
-    """
-    A stored time as an aware UTC datetime (SQLite drops the zone).
-    """
-
-    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
 def note_summary(note: Note, head: str, link_count: int = 0) -> NoteSummary:

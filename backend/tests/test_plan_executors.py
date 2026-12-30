@@ -1,0 +1,249 @@
+"""
+The dispatcher driving a real Phantom tool end to end: the header-scan
+executor runs the real `app.core.scanners.headers` detector, so completing an
+objective produces a genuine finding with a real severity and a real evidence
+file on disk — not a stand-in.
+"""
+
+import json
+
+from pathlib import Path
+
+import pytest
+
+from app.core.plan import AgentBrief, Objective, Outcome, Plan, Prereqs, StepResult, access_probe, agent_executor, detector_probe, drive, drive_async, header_scan, sqli_error_probe, threaded
+from app.core.scanners import ssti
+
+
+def obj(key: str, **prereqs) -> Objective:
+    return Objective(id=key, title=key.title(), prereqs=Prereqs(**prereqs) if prereqs else Prereqs())
+
+
+def test_the_dispatcher_drives_the_real_header_scanner(tmp_path: Path) -> None:
+    # One target declares weak headers (a session cookie with no HttpOnly), the
+    # other is buttoned up. The real detector decides each.
+    targets = {
+        'weak': {
+            'url': 'http://shop.test/',
+            'headers': {'Content-Type': 'text/html'},
+            'set_cookies': ['sid=abc123; Path=/'],
+        },
+        'hardened': {
+            'url': 'https://shop.test/',
+            'headers': {
+                'Content-Type': 'text/html',
+                'Strict-Transport-Security': 'max-age=63072000',
+                'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'",
+                'X-Content-Type-Options': 'nosniff',
+            },
+            'set_cookies': ['sid=abc123; Path=/; Secure; HttpOnly; SameSite=Lax'],
+        },
+    }
+
+    plan = Plan([obj('weak'), obj('hardened')])
+    result = drive(plan, header_scan(targets, evidence_dir=tmp_path), max_active=2)
+
+    assert set(result.dispatched) == {'weak', 'hardened'}
+    assert result.progress.state == 'won'  # a proven finding wins the engagement
+
+    by_id = {o.id: o for o in plan.objectives}
+    # The weak target is a proven finding carrying the worst real severity.
+    assert by_id['weak'].outcome.value == 'finding'
+    assert by_id['weak'].severity == 'medium'  # cookie missing HttpOnly
+    # The hardened target survives the same real detector.
+    assert by_id['hardened'].outcome.value == 'no-finding'
+    assert by_id['hardened'].severity is None
+
+    # The evidence the loop recorded is a real file the real detector wrote.
+    evidence = Path(by_id['weak'].evidence_path)
+    assert evidence.exists()
+    issues = json.loads(evidence.read_text(encoding='utf-8'))
+    assert any(issue['key'].startswith('cookie:') and issue['severity'] == 'medium' for issue in issues)
+    assert not (tmp_path / 'hardened.json').exists()  # nothing written for a clean target
+
+    # The engagement's severity rolls up from the proven finding.
+    assert result.progress.severity == 'medium'
+
+
+def test_the_dispatcher_proves_idor_with_the_real_access_judge(tmp_path: Path) -> None:
+    owner_order = b'{"order_id": 4021, "buyer_name": "Alice Brown", "buyer_email": "alice@example.com", "shipping_address": "14 Elm St", "total": 42.50}'
+    json_headers = {'content-type': 'application/json'}
+
+    cases = {
+        # A second identity requests /orders/4021 and is served the owner's record.
+        'bola': {
+            'resource': 'GET /orders/4021',
+            'owner': {'status': 200, 'headers': json_headers, 'body': owner_order},
+            'other': {'status': 200, 'headers': json_headers, 'body': owner_order},
+        },
+        # A properly scoped endpoint: the second identity gets its own order.
+        'scoped': {
+            'resource': 'GET /orders/9988',
+            'owner': {'status': 200, 'headers': json_headers, 'body': owner_order},
+            'other': {'status': 200, 'headers': json_headers,
+                      'body': b'{"order_id": 9988, "buyer_name": "Carol Diaz", "buyer_email": "carol@example.com", "shipping_address": "2 Oak Ave", "total": 7.00}'},
+        },
+    }
+
+    plan = Plan([obj('bola'), obj('scoped')])
+    result = drive(plan, access_probe(cases, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+
+    # The cross-identity exposure is a proven high finding.
+    assert by_id['bola'].outcome.value == 'finding'
+    assert by_id['bola'].severity == 'high'
+    verdict = json.loads(Path(by_id['bola'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['verdict'] == 'same'  # the real judge decided the other identity got the owner's data
+
+    # The scoped endpoint is clean under the same real judge.
+    assert by_id['scoped'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'scoped.json').exists()
+
+
+def test_the_dispatcher_drives_an_llm_agent_through_the_adapter() -> None:
+    # a -> b: a proves a credential the agent carries into b. The "agent" here
+    # is a stand-in loop; the point is the adapter hands it the brief and folds
+    # its verdict back so the chain advances.
+    plan = Plan([
+        obj('recon'),
+        obj('exploit', required_fact_ids=('creds',)),
+    ])
+    # the producer must declare the fact it hands forward
+    plan.objectives[0].produces_fact_ids = ('creds',)
+
+    seen = []
+
+    def run(brief: AgentBrief):
+        seen.append((brief.objective, dict(brief.won_state)))
+        if brief.objective == 'recon':
+            return StepResult(outcome=Outcome.FINDING, evidence_path='/workspace/recon.json', severity='medium',
+                              facts=(('creds', '/workspace/creds.json'),))
+        return StepResult(outcome=Outcome.FINDING, evidence_path='/workspace/exploit.json', severity='high')
+
+    result = drive(plan, agent_executor(run), max_active=1)
+
+    assert result.progress.state == 'won'
+    assert [o.outcome.value for o in plan.objectives] == ['finding', 'finding']
+    # The agent was briefed on each objective, and the won state carried the credential into b.
+    assert seen[0][0] == 'recon'
+    assert seen[1] == ('exploit', {'creds': '/workspace/creds.json'})
+
+
+def test_an_agent_that_gets_nowhere_is_a_no_finding_not_a_stall() -> None:
+    plan = Plan([obj('a'), obj('b')])
+
+    def run(brief: AgentBrief):
+        return None  # the agent could not make progress
+
+    result = drive(plan, agent_executor(run), max_active=2)
+
+    assert set(result.dispatched) == {'a', 'b'}
+    assert result.progress.state == 'done'  # completed, nothing proven
+    assert all(o.outcome.value == 'no-finding' for o in plan.objectives)
+
+
+@pytest.mark.asyncio
+async def test_the_concurrent_dispatcher_drives_the_real_scanner_in_parallel(tmp_path: Path) -> None:
+    # The concurrent path end to end with a REAL tool, not a stand-in: four weak
+    # targets, the real header detector, run through drive_async + threaded so
+    # the blocking scans overlap up to the ceiling and each proves a finding.
+    targets = {
+        f't{i}': {
+            'url': 'http://shop.test/',
+            'headers': {'Content-Type': 'text/html'},
+            'set_cookies': [f'sid=v{i}; Path=/'],
+        }
+        for i in range(4)
+    }
+
+    plan = Plan([obj(key) for key in targets])
+    result = await drive_async(plan, threaded(header_scan(targets, evidence_dir=tmp_path)), max_active=3)
+
+    assert set(result.dispatched) == set(targets)
+    assert result.progress.state == 'won'
+    # Every objective is a real finding the detector decided, with a real evidence file.
+    assert all(o.outcome.value == 'finding' and o.severity == 'medium' for o in plan.objectives)
+    assert all((tmp_path / f'{key}.json').exists() for key in targets)
+    issues = json.loads((tmp_path / 't0.json').read_text(encoding='utf-8'))
+    assert any(issue['key'].startswith('cookie:') for issue in issues)
+
+
+def test_the_dispatcher_confirms_error_based_sqli_with_the_real_oracle(tmp_path: Path) -> None:
+    responses = {
+        # A quote-closing probe drew a real MySQL error into the page.
+        'login': {'url': 'https://shop.test/login',
+                  'body': "<p>You have an error in your SQL syntax; check the manual near ''1</p>"},
+        # A parameter that stayed well-behaved: no error surfaces.
+        'search': {'url': 'https://shop.test/search', 'body': '<html><body>No results for your query.</body></html>'},
+    }
+
+    plan = Plan([obj('login'), obj('search')])
+    result = drive(plan, sqli_error_probe(responses, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    # The database error is a proven high SQLi finding.
+    assert by_id['login'].outcome.value == 'finding' and by_id['login'].severity == 'high'
+    verdict = json.loads(Path(by_id['login'].evidence_path).read_text(encoding='utf-8'))
+    assert verdict['engine'] == 'MySQL' and verdict['oracle'] == 'error-based'
+    # The clean response is no finding, with nothing written.
+    assert by_id['search'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'search.json').exists()
+
+
+def test_detector_probe_wires_the_real_ssti_oracle_through_the_dispatcher(tmp_path: Path) -> None:
+    # The general seam carrying a REAL scanner verdict, not a stand-in: the SSTI
+    # oracle decides whether a parameter reached a server-rendered template, and
+    # detector_probe turns its verdict into dispatcher findings.
+    captures = {
+        # The template evaluated the expression: the product shows only in the
+        # response, not the literal-text baseline -> confirmed SSTI (RCE).
+        'inject': {'baseline': {'status_code': 200, 'body': '<p>rendered page</p>'},
+                   'response': {'status_code': 200, 'body': f'<p>{ssti.PRODUCT}</p>'}},
+        # The parameter is inert: the product never appears.
+        'inert': {'baseline': {'status_code': 200, 'body': '<p>rendered page</p>'},
+                  'response': {'status_code': 200, 'body': '<p>rendered page</p>'}},
+    }
+
+    def decide(objective, inputs):
+        capture = captures.get(objective.id)
+        if capture is None:
+            return None
+        product = ssti.verdict(capture['baseline'], capture['response'])
+        if not product:
+            return None
+        return 'critical', {'oracle': 'ssti', 'product': product, 'url': objective.id}
+
+    plan = Plan([obj('inject'), obj('inert')])
+    result = drive(plan, detector_probe(decide, evidence_dir=tmp_path), max_active=2)
+
+    assert result.progress.state == 'won'
+    by_id = {o.id: o for o in plan.objectives}
+    # The real oracle confirmed template injection: a critical finding with evidence.
+    assert by_id['inject'].outcome.value == 'finding' and by_id['inject'].severity == 'critical'
+    assert json.loads(Path(by_id['inject'].evidence_path).read_text(encoding='utf-8'))['product'] == ssti.PRODUCT
+    # The inert parameter is a clean no-finding.
+    assert by_id['inert'].outcome.value == 'no-finding'
+    assert not (tmp_path / 'inert.json').exists()
+
+
+def test_an_objective_with_no_input_is_blocked_not_a_clean_no_finding(tmp_path: Path) -> None:
+    # header_scan has a target for 'seen' but none for 'unseen'. The untested
+    # objective must block as a coverage gap, not read as tested-and-clean.
+    targets = {'seen': {'url': 'http://shop.test/', 'headers': {'Content-Type': 'text/html'},
+                        'set_cookies': ['sid=a; Path=/']}}
+    plan = Plan([obj('seen'), obj('unseen')])
+    result = drive(plan, header_scan(targets, evidence_dir=tmp_path), max_active=2)
+
+    by_id = {o.id: o for o in plan.objectives}
+    assert by_id['seen'].outcome.value == 'finding'
+    # The untested objective is blocked, not a silent clean no-finding.
+    assert by_id['unseen'].status.value == 'blocked'
+    assert by_id['unseen'].outcome is None
+    assert 'no target' in (by_id['unseen'].blocked_reason or '')
+    # A blocked objective keeps the plan from reading done, and its reason surfaces.
+    assert result.progress.state == 'stuck'
+    assert result.progress.blocked == 1
+    assert any(b.objective == 'unseen' and 'no target' in b.reason for b in result.progress.blockers)

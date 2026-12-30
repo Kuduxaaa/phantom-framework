@@ -13,6 +13,7 @@ from typing import Dict
 
 from app.core.agents.context import in_agent_call, require
 from app.core.agents.permissions import Action, Resource
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidStateError, PermissionDeniedError
 from app.core.files import extension, name_key, stem
 from app.models import ResearchFile
@@ -21,7 +22,6 @@ from app.services.files.access import actor_identity
 from app.services.files.documents import NoteDocuments
 from app.services.notes.folder_service import TREE_LOCK
 from app.services.notes.note_service import NoteService
-from app.services.notes.views import utcnow
 
 
 def numbered(name: str, number: int) -> str:
@@ -64,7 +64,7 @@ class FileLifecycle(NoteDocuments):
 
         self.touch(file)
 
-        file.trashed_at = utcnow()
+        file.trashed_at = utc_now()
 
         await self.session.flush()
         await self.commit()
@@ -185,4 +185,4 @@ class FileLifecycle(NoteDocuments):
         file.version = file.version + 1
         file.actor = actor
         file.agent_id = agent_id
-        file.updated_at = utcnow()
+        file.updated_at = utc_now()

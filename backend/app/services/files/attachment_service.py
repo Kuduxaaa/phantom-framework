@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Tuple
 from app.config import settings
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidStateError, NotFoundError, PermissionDeniedError
 from app.core.reports.kinds import ReportStatus
 from app.models import FileAttachment, ResearchFile
@@ -22,7 +23,6 @@ from app.repositories import FileAttachmentRepository, FindingRepository, Report
 from app.schemas.files import AttachmentCreate, AttachmentRead, AttachmentUpdate
 from app.services.files.access import FileAccess, actor_identity
 from app.services.files.views import state_of
-from app.services.notes.views import utcnow
 
 
 EVENT = 'attachment.updated'
@@ -209,7 +209,7 @@ class FileAttachmentService(FileAccess):
         await self.unlocked(payload.kind, payload.object_id)
 
         actor, agent_id = actor_identity()
-        now = utcnow()
+        now = utc_now()
         row = await self.attachments.find(file.id, payload.kind, payload.object_id)
         created = row is None
 
@@ -280,7 +280,7 @@ class FileAttachmentService(FileAccess):
         if 'note' in payload.model_fields_set:
             row.note = payload.note or None
 
-        row.updated_at = utcnow()
+        row.updated_at = utc_now()
 
         await self.commit()
 

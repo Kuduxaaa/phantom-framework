@@ -17,7 +17,7 @@ import secrets
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from app.core.scanners.reflection import probe_points
+from app.core.scanners.reflection import place, probe_points
 
 
 SENTINEL = 'PHANTOMCMDI'
@@ -117,12 +117,7 @@ def build(point: Dict[str, Any], value: str) -> Dict[str, Any]:
 
 
 def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
-    encoded = quote(value, safe='')
-
-    return {
-        'url':  point['url'].replace(SENTINEL, encoded),
-        'body': point['body'].replace(SENTINEL, encoded) if point.get('body') is not None else None,
-    }
+    return place(point, SENTINEL, quote(value, safe=''))
 
 
 def plan(endpoints: Any, forms: Any, base_url: str, limit: int, spelled: str, form_defaults: Any = None) -> List[Dict[str, Any]]:

@@ -14,7 +14,6 @@ shapes, and each is put back together:
   address changes data, so it is written down and never requested.
 """
 
-import json
 import re
 
 from dataclasses import dataclass, field
@@ -640,21 +639,3 @@ def read_script(text: str, script: str, page: str, bases: Tuple[str, ...] = (), 
         found.map = urljoin(script, named.group(1))
 
     return found
-
-
-def map_sources(body: str) -> List[str]:
-    """
-    The original code a source map carries, without installed packages.
-    """
-
-    try:
-        data = json.loads(body)
-        names = data.get('sources') or []
-        texts = data.get('sourcesContent') or []
-    except (ValueError, AttributeError, RecursionError):
-        return []
-
-    if not isinstance(names, list) or not isinstance(texts, list):
-        return []
-
-    return [text for name, text in zip(names, texts) if isinstance(text, str) and 'node_modules' not in str(name)]

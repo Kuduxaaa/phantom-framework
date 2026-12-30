@@ -80,15 +80,15 @@ class Run:
         self.lock = asyncio.Lock()
 
     async def main(self) -> None:
-        async with self.runtime.sessions() as session:
-            run = await session.get(AutopilotRun, self.id)
-
-            if run is None or run.status not in (AutopilotStatus.RUNNING.value, AutopilotStatus.PAUSED.value):
-                return
-
-            target_id, scan_id = run.target_id, run.scan_id
-
         try:
+            async with self.runtime.sessions() as session:
+                run = await session.get(AutopilotRun, self.id)
+
+                if run is None or run.status not in (AutopilotStatus.RUNNING.value, AutopilotStatus.PAUSED.value):
+                    return
+
+                target_id, scan_id = run.target_id, run.scan_id
+
             goal = await self.watch_scan(scan_id)
             findings = await self.verify(scan_id)
             await self.build_report(target_id, scan_id, goal, findings)

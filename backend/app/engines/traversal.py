@@ -14,6 +14,7 @@ import asyncio
 
 from typing import Any, Dict
 
+from app.core.scanners.reflection import defaults_map
 from app.core.scanners.traversal import PAYLOADS, plan, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
@@ -37,7 +38,7 @@ class TraversalEngine(Engine):
     name = 'traversal'
     title = 'Path traversal'
     description = 'Sends each parameter the crawl found a value that climbs out of the served directory to a known system file and reports where the answer discloses it.'
-    consumes = ('endpoints', 'forms')
+    consumes = ('endpoints', 'forms', 'form_defaults')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -50,7 +51,7 @@ class TraversalEngine(Engine):
             Parameters checked and files disclosed.
         """
 
-        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS)
+        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, MAX_PARAMETERS, defaults_map(context.consume('form_defaults')))
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)

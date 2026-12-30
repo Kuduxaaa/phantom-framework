@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from app.models import FlowSource
 from tests.annotations_support import annotate, count_rows, seed_flows, tag, scoped_workspace, workspace_url
 from tests.capture_support import days_ago, prune, stored_flows
+from tests.reports_support import finding, target
 
 
 def annotated_workspace(client: TestClient) -> list:
@@ -88,3 +89,21 @@ def test_stats_describe_the_stored_history(client: TestClient) -> None:
     assert stats['by_source'] == {'proxy': 1, 'replay': 1, 'import': 1}
     assert stats['oldest_at'] < stats['newest_at']
     assert stats['skipped_by_filter'] == 0 and stats['skipped_by_reason'] == {}
+
+
+def test_evidence_of_a_finding_is_never_pruned(client: TestClient) -> None:
+    """
+    A flow linked to a finding outlives every limit, also when annotated
+    flows may go.
+    """
+
+    ids = annotated_workspace(client)
+    host = target(client, 'app.a.test')
+    proven = finding(client, host['id'], title='IDOR')
+
+    assert client.post(f'{workspace_url()}/findings/{proven["id"]}/requests', json={'flow_id': ids[1]}).status_code in (200, 201)
+
+    prune(client, limits={'max_flows': 1, 'include_annotated': True})
+
+    assert ids[1] in [flow.id for flow in stored_flows(client)]
+    assert len(client.get(f'{workspace_url()}/findings/{proven["id"]}/requests').json()) == 1

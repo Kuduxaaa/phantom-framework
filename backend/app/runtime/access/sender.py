@@ -23,7 +23,7 @@ from app.core.exceptions import EngagementRefusedError, PermissionDeniedError, S
 from app.runtime.safety import EngagementHaltedError
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.models import ProxyFlow
-from app.mcp.guards import refuse_workstation_control
+from app.core.workstation import refuse_workstation_control
 from app.runtime.intruder.checks import normalized
 from app.schemas.proxy import ReplayRequest
 from app.services.proxy_service import ProxyService

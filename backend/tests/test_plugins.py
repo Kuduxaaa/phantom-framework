@@ -69,6 +69,9 @@ def test_a_plugin_runs_only_after_the_user_grants_its_permissions(client: TestCl
     (manifest(), {'../escape.py': b'x'}, 'leaves the package'),
     (manifest(), {'run.sh': b'#!/bin/sh'}, 'only Python, text and data files'),
     (manifest(), {'.hidden.py': b''}, 'hidden'),
+    (manifest(id='sample\n'), None, 'lowercase'),
+    (manifest(), {'data.txt': b'', 'data.txt/more.txt': b''}, 'both a file and a folder'),
+    (manifest(), {'Data.txt': b'', 'data.txt': b''}, 'letter case'),
 ])
 def test_unsafe_or_inconsistent_packages_are_refused(client: TestClient, spec: dict, extra: dict, reason: str) -> None:
     """

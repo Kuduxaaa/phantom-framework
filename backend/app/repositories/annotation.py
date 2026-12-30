@@ -193,21 +193,3 @@ class AnnotationRepository(BaseRepository[Annotation]):
         )
 
         return int(result.rowcount or 0)
-
-    async def forget_kind(self, kind: AnnotationKind) -> int:
-        """
-        Delete every annotation of one kind in a workspace, e.g. when its whole
-        history is cleared.
-
-        Args:
-            kind: Object kind.
-
-        Returns:
-            Number of deleted annotations.
-        """
-
-        result = await self.session.execute(
-            delete(Annotation).where(Annotation.object_kind == kind)
-        )
-
-        return int(result.rowcount or 0)

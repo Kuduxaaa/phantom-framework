@@ -36,13 +36,14 @@ from app.core.agents.permissions import GrantSet
 from app.core.agents.presets import matching_preset
 from app.core.bridge.plan import PLAN_DESCRIPTION, PLAN_FUNCTION, PLAN_SCHEMA
 from app.core.bridge.protocol import Delivery, MessageType
+from app.core.clock import utc_now
 from app.core.events import Event, EventBus
 from app.core.exceptions import InvalidStateError
 from app.models import AgentMessage
 from app.repositories import AgentTokenRepository, AiProviderRepository, ConversationRepository
 from app.runtime.agents import AgentRuntime
 from app.runtime.provider_state import ProviderState, TurnHandle
-from app.services.agents.status import token_status, utc_now
+from app.services.agents.status import token_status
 from app.services.providers.access import PROVIDER_EVENT
 from app.services.providers.turns.bridge_ops import TurnBridge
 from app.services.providers.turns.calls import CallContext, TurnStopped, offered_map, run_call

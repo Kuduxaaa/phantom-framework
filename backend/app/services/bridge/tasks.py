@@ -15,11 +15,11 @@ from app.core.agents.principal import Principal
 from app.core.bridge.protocol import MAX_PAGE, EventType
 from app.core.bridge.refs import stored_refs
 from app.core.bridge.tasks import TaskState
+from app.core.clock import aware, utc_now
 from app.core.exceptions import InvalidValueError, PermissionDeniedError
 from app.models import AgentTask
 from app.repositories import TaskFilter
 from app.schemas.bridge import TaskCreate, TaskRead
-from app.services.agents.status import aware, utc_now
 from app.services.bridge.access import is_user
 from app.services.bridge.task_base import RELEASED, TaskBase
 from app.services.bridge.views import approval_read

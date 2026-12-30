@@ -17,10 +17,10 @@ from app.core.agents.permissions import Action
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import AGENT_TYPES, MAX_PAGE, USER_TYPES, Delivery, EventType
 from app.core.bridge.refs import stored_refs
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
 from app.models import AgentConversation, AgentMessage
 from app.schemas.bridge import MessageCreate, MessagePage, MessageRead
-from app.services.agents.status import utc_now
 from app.services.bridge.access import BridgeAccess, is_user, sender_key
 from app.services.bridge.views import message_read
 

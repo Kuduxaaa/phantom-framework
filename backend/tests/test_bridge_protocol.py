@@ -105,6 +105,7 @@ def test_agent_conversations_and_user_only_changes(client: TestClient) -> None:
     items = client.get(f'{BRIDGE}/conversations', params={}).json()['items']
     found = client.get(f'{BRIDGE}/conversations', params={'search': 'login'}).json()['items']
 
+    assert client.get(f'{BRIDGE}/conversations', params={'search': 'log_n'}).json()['items'] == []
     assert items[0]['id'] == user_made['id'] and [item['id'] for item in found] == [user_made['id']]
 
     first_page = client.get(f'{BRIDGE}/conversations', params={'limit': 1}).json()

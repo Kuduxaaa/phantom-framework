@@ -22,7 +22,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote_plus, urlsplit
 
-from app.core.scanners.reflection import probe_points
+from app.core.scanners.reflection import place, probe_points
 from app.core.scanners.sqli import _clean, _similar, GAP, SAME
 
 
@@ -56,12 +56,7 @@ def error_engine(body: str) -> Optional[str]:
 
 
 def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
-    encoded = quote_plus(value)
-
-    return {
-        'url':  point['url'].replace(SENTINEL, encoded),
-        'body': point['body'].replace(SENTINEL, encoded) if point.get('body') is not None else None,
-    }
+    return place(point, SENTINEL, quote_plus(value))
 
 
 def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int, form_defaults: Any = None) -> List[Dict[str, Any]]:

@@ -92,7 +92,7 @@ Requirement of every capability (generated from the registry):
 | `bridge.execute` | `ui_open`, `ui_highlight`, `ui_select`, `ui_navigate`, plus the read grant of what they show ([Interface control](ui-control.md)) |
 
 `testing.execute` adds to, never replaces, the existing guards: scope
-checks, the workstation-control guard (`app/mcp/guards.py`), the Intruder
+checks, the workstation-control guard (`app/core/workstation.py`), the Intruder
 agent policy and quotas.
 
 ## Hard rules no grant can override

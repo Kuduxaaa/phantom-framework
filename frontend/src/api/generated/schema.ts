@@ -477,6 +477,7 @@ export interface AttackPathLink {
 export interface AttackPathsRead {
   plan_id: number
   paths?: AttackPath[]
+  reach?: ChainReachRead | null
 }
 
 export interface AttackRead {
@@ -966,6 +967,16 @@ export interface CertificateResult {
   certificates: CertificateRead[]
   skipped: PortSkip[]
   created: number
+}
+
+export interface ChainReachRead {
+  tactics?: string[]
+  first?: string | null
+  last?: string | null
+  span?: number
+  from_entry?: boolean
+  reaches_impact?: boolean
+  complete?: boolean
 }
 
 export interface CheckRead {
@@ -2628,7 +2639,7 @@ export interface LoginRead {
 }
 
 export interface LoginRecipe {
-  steps?: LoginStep[]
+  steps: LoginStep[]
   apply?: LoginApply[]
   refresh_minutes?: number | null
 }
@@ -4664,6 +4675,23 @@ export interface SignatureUpdate {
 
 export interface SignatureValidate {
   template: string
+}
+
+export interface SinkCommit {
+  sinks: SinkSpec[]
+  goal?: string | null
+  conversation_id?: number | null
+  target_id?: number | null
+}
+
+export interface SinkSpec {
+  title: string
+  cwe: string
+  file: string
+  line: number
+  affected_url?: string | null
+  affected_parameter?: string | null
+  severity?: 'info' | 'low' | 'medium' | 'high' | 'critical'
 }
 
 export interface SitePage {

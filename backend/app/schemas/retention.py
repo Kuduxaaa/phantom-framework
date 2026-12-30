@@ -24,7 +24,8 @@ class RetentionLimits(Schema):
 
     A limit left out (None) does not apply. Annotated flows (bookmark,
     note or tag) count towards the limits but are kept unless
-    `include_annotated` is true.
+    `include_annotated` is true; flows linked to a finding as evidence are
+    always kept.
 
     Attributes:
         max_flows: Flows kept; the oldest go first.

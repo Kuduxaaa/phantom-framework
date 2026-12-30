@@ -38,6 +38,7 @@ from app.core.bounty.hackerone import HackerOneProvider
 from app.core.bounty.manual import ManualProvider
 from app.core.bounty.scope_map import entries_of
 from app.core.bounty.types import FACTS, REFUSALS, BountyProvider, ProviderError, ProviderScope
+from app.core.clock import utc_now
 from app.core.config_key import config_fernet
 from app.core.engagement import rules_from
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
@@ -49,10 +50,10 @@ from app.schemas.workspace import WorkspaceUpdate
 from app.services.notifications import notify
 from app.services.pictures import has_picture_column, program_picture
 from app.services.base import BaseService
-from app.services.bounty_access import user_only
 from app.services.bounty_authorization import suspend_testing
 from app.services.bounty_runs import RunRecorder
 from app.services.bounty_research import record_policy, record_scope
+from app.services.guards import user_only
 from app.services.scope_service import MAX_ENTRIES, ScopeService
 from app.services.workspace_service import WorkspaceService
 
@@ -66,10 +67,6 @@ PLATFORMS = {'hackerone': PlatformType.HACKERONE, 'bugcrowd': PlatformType.BUGCR
 
 def parse_day(value: Any) -> Optional[date]:
     return date.fromisoformat(value) if isinstance(value, str) and value else None
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def checksum(items: List[Dict[str, Any]]) -> str:
@@ -93,6 +90,16 @@ SORTS = {
 }
 
 FLAGS = ('triage_active', 'fast_payments', 'safe_harbor', 'open_scope')
+
+
+def named_like(search: str) -> Any:
+    """
+    Programs whose name or handle holds the text as written.
+    """
+
+    text = search.strip().lower()
+
+    return func.lower(BountyProgram.name).contains(text, autoescape=True) | func.lower(BountyProgram.handle).contains(text, autoescape=True)
 
 
 def moment(value: Any) -> Optional[datetime]:
@@ -182,7 +189,7 @@ class BountyService(BaseService):
             result = await action(provider)
         except ProviderError as error:
             if error.code in REFUSALS:
-                account.status, account.status_message, account.checked_at = error.code, str(error)[:300], now()
+                account.status, account.status_message, account.checked_at = error.code, str(error)[:300], utc_now()
                 await self.commit()
                 await self.withdraw_account(account)
 
@@ -217,7 +224,7 @@ class BountyService(BaseService):
             username   = identity.username,
             secret     = self.fernet().encrypt(payload.token.encode()).decode(),
             status     = 'connected',
-            checked_at = now(),
+            checked_at = utc_now(),
         )
         self.session.add(row)
         await self.commit()
@@ -244,7 +251,7 @@ class BountyService(BaseService):
                 await provider.close()
 
             row.secret = self.fernet().encrypt(payload.token.encode()).decode()
-            row.status, row.status_message, row.checked_at = 'connected', None, now()
+            row.status, row.status_message, row.checked_at = 'connected', None, utc_now()
 
         await self.commit()
 
@@ -266,7 +273,7 @@ class BountyService(BaseService):
             row.status = error.details.get('code', 'unavailable') if error.details.get('code') in ('auth_failed', 'forbidden') else 'unavailable'
             row.status_message = str(error)[:300]
 
-        row.checked_at = now()
+        row.checked_at = utc_now()
         await self.commit()
 
         return await self.read(row)
@@ -368,7 +375,7 @@ class BountyService(BaseService):
             values = {
                 'provider_id': program.provider_id, 'name': program.name[:200], 'url': program.url[:500], 'visibility': program.visibility,
                 'submissions': program.submissions, 'offers_bounties': program.offers_bounties, 'currency': program.currency,
-                'raw': program.raw, 'listed': True, 'fetched_at': now(), 'started_at': moment(program.started_at),
+                'raw': program.raw, 'listed': True, 'fetched_at': utc_now(), 'started_at': moment(program.started_at),
                 **{name: program.facts.get(name) for name in FACTS},
             }
 
@@ -397,7 +404,7 @@ class BountyService(BaseService):
                 unlisted += 1
                 withdrawn.append((row, f'{row.name} is no longer listed for the {account.provider} account {account.label}.'))
 
-        account.synced_at = now()
+        account.synced_at = utc_now()
         account.status, account.status_message = 'connected', None
         await self.commit()
         await self.announce(EVENT, {'action': 'synced', 'account_id': account.id})
@@ -471,8 +478,7 @@ class BountyService(BaseService):
         conditions = []
 
         if search:
-            pattern = f'%{search.strip().lower()}%'
-            conditions.append(func.lower(BountyProgram.name).like(pattern) | func.lower(BountyProgram.handle).like(pattern))
+            conditions.append(named_like(search))
 
         if submissions:
             conditions.append(BountyProgram.submissions == submissions)
@@ -506,7 +512,7 @@ class BountyService(BaseService):
             conditions.append(BountyProgram.asset_types.like(f'%,{asset_type.upper()},%'))
 
         if changed_days:
-            conditions.append(BountyProgram.scope_changed_at >= now() - timedelta(days=changed_days))
+            conditions.append(BountyProgram.scope_changed_at >= utc_now() - timedelta(days=changed_days))
 
         if review is not None:
             awaiting = (
@@ -550,8 +556,7 @@ class BountyService(BaseService):
         query = select(BountyProgram)
 
         if search:
-            pattern = f'%{search.strip().lower()}%'
-            query = query.where(func.lower(BountyProgram.name).like(pattern) | func.lower(BountyProgram.handle).like(pattern))
+            query = query.where(named_like(search))
 
         if submissions:
             query = query.where(BountyProgram.submissions == submissions)
@@ -645,7 +650,7 @@ class BountyService(BaseService):
 
         program.policy = details.policy
         program.submissions, program.visibility = details.submissions, details.visibility
-        program.scope_fetched_at = now()
+        program.scope_fetched_at = utc_now()
 
         await record_policy(self.session, program, details.policy)
 
@@ -668,7 +673,7 @@ class BountyService(BaseService):
         record_scope(program, records, changed=previous is not None)
 
         diff = scope_diff(previous.items, records) if previous is not None else None
-        snapshot = BountyScopeSnapshot(program_id=program.id, items=records, checksum=checksum(records), diff=diff, widened=bool(diff and diff['widened']), fetched_at=now())
+        snapshot = BountyScopeSnapshot(program_id=program.id, items=records, checksum=checksum(records), diff=diff, widened=bool(diff and diff['widened']), fetched_at=utc_now())
         self.session.add(snapshot)
         await self.session.flush()
 
@@ -721,7 +726,7 @@ class BountyService(BaseService):
         await self.session.flush()
         await ScopeService(self.session, self.bus).apply(workspace, [*kept, *fresh])
 
-        snapshot.adopted_at = now()
+        snapshot.adopted_at = utc_now()
 
     async def inbox(self) -> List[InboxItem]:
         """
@@ -762,7 +767,7 @@ class BountyService(BaseService):
         rows = (await self.session.execute(select(BountyScopeSnapshot).where(BountyScopeSnapshot.id.in_(snapshot_ids), BountyScopeSnapshot.seen_at.is_(None)))).scalars().all()
 
         for row in rows:
-            row.seen_at = now()
+            row.seen_at = utc_now()
 
         await self.commit()
         await self.announce(EVENT, {'action': 'inbox_seen', 'count': len(rows)})

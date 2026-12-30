@@ -5,13 +5,17 @@ names are never told to outside services, and an issue becomes one
 finding.
 """
 
+import asyncio
 import json
 import time
 
 import httpx
+import pytest
 
 from fastapi.testclient import TestClient
 
+from app.runtime import recon
+from app.runtime.recon import CHUNK, MAX_BYTES, record_text
 from app.services.assets.resolve import Discovery
 from tests.agent_support import issue_token
 from tests.annotations_support import workspace_url
@@ -142,3 +146,44 @@ def test_scope_emergency_stop_and_grants(client: TestClient) -> None:
     learned = call(client, tester, 'recon_get', run_id=run['id'], sections=['subdomains'], limit=1)
 
     assert list(learned['result']) == ['subdomains'] and len(learned['result']['subdomains']['names']) == 1 and learned['result']['subdomains']['total'] == 2
+
+
+def test_a_public_record_is_read_no_further_than_its_limit() -> None:
+    """
+    A service that keeps sending is stopped at the limit, not after the
+    whole answer is in memory.
+    """
+
+    sent = 0
+
+    async def endless():
+        nonlocal sent
+
+        while True:
+            sent += CHUNK
+            yield b'x' * CHUNK
+
+    async def read() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, content=endless()))) as client:
+            async with client.stream('GET', 'https://archive.test/') as response:
+                await record_text(response)
+
+    with pytest.raises(ValueError, match='sent more than 20 MiB'):
+        asyncio.run(read())
+
+    assert sent <= MAX_BYTES + 2 * CHUNK
+
+
+def test_a_run_that_cannot_start_ends_as_failed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    client.patch('/api/v1/workspace', json={'name': 'Lab', 'target_domain': 'lab.com'})
+    quiet(client)
+
+    def broken(_host: str) -> str:
+        raise RuntimeError('no list of public suffixes')
+
+    monkeypatch.setattr(recon, 'registrable_domain', broken)
+
+    base = f'{workspace_url()}/recon'
+    run = finished(client, base, client.post(base, json={'host': 'lab.com', 'active': False}).json()['id'])
+
+    assert run['status'] == 'failed' and 'public suffixes' in run['error']

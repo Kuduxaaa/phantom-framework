@@ -19,11 +19,11 @@ from typing import Any, Dict, List
 from app.agents.providers import preset_of
 from app.core.agents.presets import READ_ONLY
 from app.core.agents.tokens import LOOKUP_ALPHABET, issue
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidValueError
 from app.models import Agent, AgentAudit, AgentToken, AiProvider
 from app.schemas.providers import ProviderCreate, ProviderRead, ProviderUpdate
 from app.services.agents import AGENT_EVENT, refuse_agents
-from app.services.agents.status import utc_now
 from app.services.bridge.authorization import BridgeWithdrawal
 from app.services.providers.access import PROVIDER_EVENT, ProviderAccess
 from app.services.providers.secrets import hint

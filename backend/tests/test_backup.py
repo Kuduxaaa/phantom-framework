@@ -25,7 +25,7 @@ def installation(root: Path) -> Locations:
     an upload in progress, a configuration key and a CA.
     """
 
-    where = Locations(database=root / 'phantom.db', files=root / 'files', config_key=root / 'config.key', ca=root / 'ca')
+    where = Locations(database=root / 'phantom.db', files=root / 'files', config_key=root / 'config.key', ca=root / 'ca', plugins=root / 'plugins')
     root.mkdir(parents=True, exist_ok=True)
 
     with closing(sqlite3.connect(where.database)) as connection, connection:
@@ -41,6 +41,8 @@ def installation(root: Path) -> Locations:
     where.config_key.write_bytes(b'key-material')
     where.ca.mkdir()
     (where.ca / 'ca.pem').write_text('CERT')
+    (where.plugins / 'sample' / '1.0.0').mkdir(parents=True)
+    (where.plugins / 'sample' / '1.0.0' / 'plugin.py').write_text('x = 1')
 
     return where
 
@@ -68,7 +70,7 @@ def test_round_trip_restores_everything_but_uploads_in_progress(tmp_path: Path) 
     assert 'files/tmp/upload' not in manifest.members and 'files/v1/objects/ab/abcd' in manifest.members
     assert verify(archive).revision == 'a7c3e9f1d2b4'
 
-    target = Locations(database=tmp_path / 'new' / 'phantom.db', files=tmp_path / 'new' / 'files', config_key=tmp_path / 'new' / 'config.key', ca=tmp_path / 'new' / 'ca')
+    target = Locations(database=tmp_path / 'new' / 'phantom.db', files=tmp_path / 'new' / 'files', config_key=tmp_path / 'new' / 'config.key', ca=tmp_path / 'new' / 'ca', plugins=tmp_path / 'new' / 'plugins')
     restored, moved = restore_backup(archive, target)
 
     with closing(sqlite3.connect(target.database)) as connection, connection:
@@ -92,7 +94,7 @@ def test_existing_data_is_refused_then_moved_aside(tmp_path: Path) -> None:
 
     _manifest, moved = restore_backup(archive, target, replace=True)
 
-    assert {path.name.split('.before-restore-')[0] for path in moved} == {'phantom.db', 'files', 'config.key'}
+    assert {path.name.split('.before-restore-')[0] for path in moved} == {'phantom.db', 'files', 'config.key', 'plugins'}
     assert all(path.exists() for path in moved)
     assert (target.ca / 'ca.pem').exists()
 
@@ -122,7 +124,7 @@ def test_altered_incomplete_and_unsafe_archives_are_refused(tmp_path: Path) -> N
     for change in (tamper, drop, escape):
         broken = tmp_path / f'{change.__name__}.tar.gz'
         rewrite(archive, broken, change)
-        target = Locations(database=tmp_path / change.__name__ / 'phantom.db', files=tmp_path / change.__name__ / 'files', config_key=tmp_path / change.__name__ / 'config.key', ca=tmp_path / change.__name__ / 'ca')
+        target = Locations(database=tmp_path / change.__name__ / 'phantom.db', files=tmp_path / change.__name__ / 'files', config_key=tmp_path / change.__name__ / 'config.key', ca=tmp_path / change.__name__ / 'ca', plugins=tmp_path / change.__name__ / 'plugins')
 
         with pytest.raises(InvalidValueError):
             restore_backup(broken, target)
@@ -140,3 +142,36 @@ def test_backups_cover_sqlite_only(tmp_path: Path) -> None:
 
     with pytest.raises(InvalidStateError):
         create_backup(installation(tmp_path / 'old'), tmp_path / 'old' / 'phantom.db', '0.2.0', None)
+
+
+def test_plugins_and_awkward_paths_survive_a_round_trip(tmp_path: Path) -> None:
+    source, target = installation(tmp_path / '100% of #1'), tmp_path / 'new'
+    archive = tmp_path / 'backup.tar.gz'
+    create_backup(source, archive, '0.2.0', None)
+    restore_backup(archive, Locations(database=target / 'phantom.db', files=target / 'files', config_key=target / 'config.key', ca=target / 'ca', plugins=target / 'plugins'))
+
+    assert (target / 'plugins' / 'sample' / '1.0.0' / 'plugin.py').read_text() == 'x = 1'
+
+
+def test_a_damaged_file_is_refused_with_a_reason(tmp_path: Path) -> None:
+    archive = tmp_path / 'backup.tar.gz'
+    create_backup(installation(tmp_path / 'old'), archive, '0.2.0', None)
+    whole = archive.read_bytes()
+
+    def list_manifest(member, data):
+        return member, (b'[]' if member.name == 'manifest.json' else data)
+
+    def odd_member(member, data):
+        return member, (json.dumps({**json.loads(data), 'members': {'files/x': 'no'}}).encode() if member.name == 'manifest.json' else data)
+
+    broken = {'cut': whole[:len(whole) // 2], 'flipped': whole[:200] + bytes([whole[200] ^ 255]) + whole[201:], 'text': b'not a backup', 'empty': b''}
+
+    for name, data in broken.items():
+        (tmp_path / name).write_bytes(data)
+
+    for change in (list_manifest, odd_member):
+        rewrite(archive, tmp_path / change.__name__, change)
+
+    for name in (*broken, 'list_manifest', 'odd_member', 'missing'):
+        with pytest.raises(InvalidValueError):
+            verify(tmp_path / name)

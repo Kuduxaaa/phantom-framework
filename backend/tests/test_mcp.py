@@ -14,10 +14,15 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
+import pytest
+
 from fastapi.testclient import TestClient
 from mcp import Client
+from sqlalchemy import select
 
 from app.config import Settings
+from app.models.agent import AgentAudit
+from app.services.finding_service import FindingService
 from tests.agent_support import bearer, default_token
 from tests.test_api import VALID_TEMPLATE
 from tests.test_proxy_intercept import EchoServer, browse, echo, pool, wait_until  # noqa: F401
@@ -42,7 +47,7 @@ EXPECTED_TOOLS = {
     'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_duplicates', 'finding_request_link', 'finding_delete',
     'engine_list', 'scan_list', 'scan_start', 'scan_get', 'scan_logs', 'scan_research', 'scan_steer', 'scan_pause', 'scan_resume', 'scan_cancel', 'scan_delete',
     'autopilot_start', 'autopilot_list', 'autopilot_get', 'autopilot_redirect', 'autopilot_pause', 'autopilot_resume', 'autopilot_stop', 'autopilot_delete',
-    'plan_playbooks', 'plan_from_playbook', 'plan_commit', 'plan_replan', 'plan_list', 'plan_get', 'plan_frontier', 'plan_dispatch', 'plan_attack_paths', 'plan_capacity', 'plan_progress', 'plan_coverage', 'plan_advance', 'plan_record_fact', 'plan_revoke_fact',
+    'plan_playbooks', 'plan_from_playbook', 'plan_from_sinks', 'plan_commit', 'plan_replan', 'plan_list', 'plan_get', 'plan_frontier', 'plan_dispatch', 'plan_attack_paths', 'plan_capacity', 'plan_progress', 'plan_coverage', 'plan_advance', 'plan_record_fact', 'plan_revoke_fact',
     'sandbox_tool', 'sandbox_run', 'sandbox_reset',
     'signature_list', 'signature_get', 'signature_validate', 'signature_create',
     'signature_update', 'signature_set_active', 'signature_delete',
@@ -586,3 +591,26 @@ def test_scan_started_through_mcp_runs_and_reports(client: TestClient, workspace
     assert tool_error(client, 'scan_cancel', scan_id=scan['id'])['code'] == 'invalid_state'
     assert tool(client, 'scan_delete', scan_id=scan['id']) == {'deleted': scan['id']}
     assert tool(client, 'scan_list') == []
+
+
+def test_a_call_that_fails_unexpectedly_is_still_audited(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    The audit trail holds every call, also the ones that hit a number the
+    database cannot hold or a fault in Phantom itself.
+    """
+
+    assert tool_error(client, 'finding_get', finding_id=10 ** 30)['code'] == 'invalid_value'
+
+    async def broken(*_args, **_kwargs):
+        raise RuntimeError('a fault')
+
+    monkeypatch.setattr(FindingService, 'get', broken)
+    answer = rpc(client, 'tools/call', {'name': 'finding_get', 'arguments': {'finding_id': 1}})
+
+    assert answer.json()['result']['isError'] and 'a fault' not in answer.text
+
+    async def codes() -> list:
+        async with client.app.state.container.session_factory() as session:
+            return list((await session.execute(select(AgentAudit.error_code).where(AgentAudit.operation == 'finding_get').order_by(AgentAudit.id))).scalars())
+
+    assert client.portal.call(codes) == ['invalid_value', 'internal_error']

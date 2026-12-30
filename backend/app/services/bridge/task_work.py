@@ -18,9 +18,9 @@ from app.core.agents.permissions import Action
 from app.core.agents.principal import Principal
 from app.core.bridge.refs import Ref, stored_refs
 from app.core.bridge.tasks import TaskState
+from app.core.clock import utc_now
 from app.core.exceptions import ConflictError, InvalidStateError
 from app.schemas.bridge import TaskClaimed, TaskError, TaskRead
-from app.services.agents.status import utc_now
 from app.services.bridge.task_base import RELEASED, TaskBase
 
 

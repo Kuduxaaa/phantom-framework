@@ -14,7 +14,7 @@ from typing import Optional
 from app.core.proxy.capture import CapturedExchange, Headers
 from app.core.proxy.constants import BUFFER_SIZE
 from app.core.proxy.framing import BufferedBody, Framing, chunk, content_length, header_has
-from app.core.proxy.handler.wire import read_trailers, relay_chunked, relay_length
+from app.core.proxy.handler.wire import Tap, read_chunk_end, read_chunk_size, read_trailers, relay_chunked, relay_length
 
 
 async def buffer_body(reader: asyncio.StreamReader, headers: Headers, framing: Framing, limit: int) -> BufferedBody:
@@ -39,19 +39,21 @@ async def buffer_body(reader: asyncio.StreamReader, headers: Headers, framing: F
         data = bytearray()
 
         while True:
-            size_line = await reader.readline()
-            chunk_size = int(size_line.split(b';', 1)[0].strip(), 16)
+            _line, chunk_size = await read_chunk_size(reader)
 
             if chunk_size == 0:
                 trailers = await read_trailers(reader)
 
                 return BufferedBody('chunked', bytes(data), trailers=trailers)
 
-            block = await reader.readexactly(chunk_size + 2)
-            data.extend(block[:-2])
+            if len(data) + chunk_size > limit:
+                part = await reader.readexactly(limit - len(data))
+                data.extend(part)
 
-            if len(data) > limit:
-                return BufferedBody('chunked', bytes(data), complete=False)
+                return BufferedBody('chunked', bytes(data), complete=False, remaining=chunk_size - len(part))
+
+            data.extend(await reader.readexactly(chunk_size))
+            await read_chunk_end(reader)
 
     if framing == 'length':
         length = content_length(headers)
@@ -110,7 +112,12 @@ async def send_body(
 
     if buffered.framing == 'chunked':
         if not buffered.complete:
-            return await relay_chunked(reader, writer, tap)
+            writer.write(b'%x\r\n' % buffered.remaining)
+            await relay_length(reader, writer, buffered.remaining, tap)
+            writer.write(await read_chunk_end(reader))
+            await relay_chunked(reader, writer, tap)
+
+            return True
 
         writer.write(b'0\r\n')
         writer.writelines(buffered.trailers)
@@ -132,6 +139,7 @@ async def send_body(
 
             tap(block)
             writer.write(block)
+            await writer.drain()
 
         return False
 
@@ -158,7 +166,9 @@ async def relay_body(
     """
 
     if header_has(headers, 'transfer-encoding', 'chunked'):
-        return await relay_chunked(reader, writer, exchange.response.feed)
+        await relay_chunked(reader, writer, exchange.response.feed)
+
+        return True
 
     length = content_length(headers, default=-1)
 
@@ -175,13 +185,14 @@ async def relay_body(
 
         exchange.response.feed(block)
         writer.write(block)
+        await writer.drain()
 
 
 async def relay_request_body(
-    reader:   asyncio.StreamReader,
-    writer:   asyncio.StreamWriter,
-    headers:  Headers,
-    exchange: CapturedExchange,
+    reader:  asyncio.StreamReader,
+    writer:  asyncio.StreamWriter,
+    headers: Headers,
+    tap:     Tap,
 ) -> None:
     """
     Relay a request body framed by chunked encoding or Content-Length.
@@ -193,14 +204,13 @@ async def relay_request_body(
         reader: Decrypted client stream.
         writer: Upstream writer.
         headers: Request headers.
-        exchange: Exchange receiving a copy of the body.
+        tap: Callback receiving the body bytes.
     """
 
     if header_has(headers, 'transfer-encoding', 'chunked'):
-        await relay_chunked(reader, writer, exchange.request.feed)
+        await relay_chunked(reader, writer, tap)
         await writer.drain()
 
         return
 
-    await relay_length(reader, writer, content_length(headers), exchange.request.feed)
-    await writer.drain()
+    await relay_length(reader, writer, content_length(headers), tap)

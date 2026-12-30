@@ -70,6 +70,7 @@ def test_an_agent_reads_the_attack_path(client: TestClient, workspace: dict) -> 
 
     paths = tool(client, 'plan_attack_paths', plan_id=pid)
     assert [link['objective'] for link in paths['paths'][0]['links']] == ['sqli', 'idor']
+    assert 'reach' in paths  # the deepest path's kill-chain reach travels with the tool result
 
 
 def test_an_agent_reads_parallel_capacity(client: TestClient, workspace: dict) -> None:

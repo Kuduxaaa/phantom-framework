@@ -17,6 +17,7 @@ from sqlalchemy import delete, select
 
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
+from app.core.clock import aware
 from app.core.exceptions import NotFoundError
 from app.models import ReportSection
 from app.models.report_revision import ReportSectionRevision
@@ -29,10 +30,6 @@ from app.services.reports.report_service import ReportService
 BURST = timedelta(minutes=10)
 
 KEEP = 50
-
-
-def aware(moment: datetime) -> datetime:
-    return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
 
 
 class ReportRevisionService(ReportService):

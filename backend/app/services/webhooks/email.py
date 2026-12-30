@@ -17,7 +17,7 @@ import smtplib
 import ssl
 
 from email.message import EmailMessage
-from typing import Any, Dict, FrozenSet, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit
 
 from app.core.agents.egress import EgressRule, check_address, literal_address
@@ -74,7 +74,7 @@ def message(sender: str, recipients: List[str], body: Dict[str, Any]) -> EmailMe
     """
 
     mail = EmailMessage()
-    mail['Subject'] = headline(body)[:200]
+    mail['Subject'] = ' '.join(headline(body).split())[:200]
     mail['From'] = sender
     mail['To'] = ', '.join(recipients)
     mail['X-Phantom-Event'] = str(body.get('type') or '')
@@ -141,14 +141,3 @@ async def send_email(url: str, mode: str, port_rule: EgressRule, username: Optio
         return f'{type(error).__name__}: {error}'[:300]
 
     return None
-
-
-def refused_rule(mode: str, host: Optional[str], port: Optional[int], refused_ports: FrozenSet[int]) -> EgressRule:
-    """
-    The egress rule of an approved SMTP server.
-    """
-
-    if mode == 'local':
-        return EgressRule('local', host, port, refused_ports)
-
-    return EgressRule('remote', refused_ports=refused_ports)

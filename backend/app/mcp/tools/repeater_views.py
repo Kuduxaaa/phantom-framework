@@ -19,7 +19,7 @@ from app.core.exceptions import InvalidValueError
 from app.core.redaction import redact_body, redact_text, redact_url
 from app.core.repeater.draft import Draft, RequestError, outgoing
 from app.mcp.disclosure import Disclosure
-from app.mcp.restore import PLACEHOLDER, refuse_moved_credentials
+from app.core.redaction.restore import PLACEHOLDER, refuse_moved_credentials
 
 
 def split_raw(raw: str) -> Tuple[str, str, str]:
@@ -214,7 +214,7 @@ def keeps_stored(edited: str, stored: str) -> bool:
 def refuse_moved_draft(stored: str, source: Optional[str], edited: str, destination: Optional[str]) -> None:
     """
     Refuse a change that points a draft's stored credentials at another
-    host (`app.mcp.restore.refuse_moved_credentials`).
+    host (`app.core.redaction.restore.refuse_moved_credentials`).
 
     Args:
         stored: The draft, or the flow request, as stored.

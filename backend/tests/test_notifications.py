@@ -88,7 +88,11 @@ def test_quiet_hours_hold_notifications(client: TestClient, workspace: dict) -> 
     assert [(row['id'], row['count']) for row in client.get('/api/v1/notifications').json()] == [(before, 1)]
     assert client.get('/api/v1/notifications/unread-count').json()['unread'] == 1
 
+    client.post('/api/v1/notifications/read', json={})
     client.put('/api/v1/notifications/quiet', json={})
+
+    assert client.get('/api/v1/notifications/unread-count').json()['unread'] == 1
+
     raise_notice(client, 'shown')
 
     assert len(client.get('/api/v1/notifications').json()) == 3

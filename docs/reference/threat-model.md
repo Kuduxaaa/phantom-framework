@@ -63,7 +63,7 @@ control.
 - Agent grants: `app/core/agents/`, enforced in services
   through `require(...)`; tests in `test_agent_permissions.py` and the
   per-module `test_*_isolation.py` suites.
-- Agent request guard: `app/mcp/guards.py`; tests in
+- Agent request guard: `app/core/workstation.py`; tests in
   `test_mcp_capture.py`, `test_flow_delete.py`, `test_mcp_intruder.py`.
 - Redaction: `app/core/redaction/`; tests in `test_redaction*.py` and
   `test_mcp_redaction.py`.

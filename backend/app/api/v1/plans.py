@@ -15,7 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import Plans
-from app.schemas.plan import AttackPathsRead, CapacityRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead, ProgressRead
+from app.schemas.plan import AttackPathsRead, CapacityRead, CoverageRead, DispatchRead, DispatchRequest, FactRecord, FactRevoke, FrontierRead, ObjectiveUpdate, PlanCommit, PlaybookCommit, PlaybookRead, PlanRead, ProgressRead, SinkCommit
 
 
 router = APIRouter(prefix='/operation-plans', tags=['plans'])
@@ -59,6 +59,17 @@ async def create_from_playbook(payload: PlaybookCommit, plans: Plans) -> PlanRea
     """
 
     return await plans.from_playbook(payload)
+
+
+@router.post('/from-sinks', response_model=PlanRead, status_code=status.HTTP_201_CREATED)
+async def create_from_sinks(payload: SinkCommit, plans: Plans) -> PlanRead:
+    """
+    Commit a new plan that confirms static-analysis sinks dynamically — the
+    SAST↔DAST bridge. Each sink that names an endpoint becomes an objective to
+    prove that weakness on the running application, in its kill-chain phase.
+    """
+
+    return await plans.from_sinks(payload)
 
 
 @router.get('/{plan_id}', response_model=PlanRead)

@@ -19,11 +19,11 @@ from typing import Optional
 from app.core.agents.permissions import Action
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import MAX_CONTENT, Delivery, EventType, MessageType
+from app.core.clock import utc_now
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError
 from app.models import AgentConversation, AgentMessage
 from app.runtime.bridge_hub import Ephemeral
 from app.schemas.bridge import DeltaRead, MessageRead
-from app.services.agents.status import utc_now
 from app.services.bridge.access import sender_key
 from app.services.bridge.messages import MessageService
 

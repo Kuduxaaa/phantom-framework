@@ -4,9 +4,11 @@ offered h2 too, and every stream is captured as its own HTTP/2
 exchange; requests carry their body, responses stream with their
 trailers; intercept holds and edits HTTP/2 requests and responses; a
 client that keeps to HTTP/1.1 still works with an HTTP/2 server; with
-HTTP/2 off, tunnels stay HTTP/1.1.
+HTTP/2 off, tunnels stay HTTP/1.1. A stream that is given up does not
+starve the others.
 """
 
+import asyncio
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -19,6 +21,8 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.core.proxy.certs import CertManager
+from app.core.proxy.h2.endpoint import H2Endpoint
+from app.runtime.intercept import InterceptRuntime
 from tests.capture_support import start_proxy, stored_flows
 from tests.h2_support import H2Server, h2_server
 from tests.test_proxy_intercept import held, start, wait_until
@@ -145,3 +149,70 @@ def test_http2_can_be_turned_off(client: TestClient, workspace: dict, settings: 
 
 def test_agents_cannot_change_protocols(client: TestClient) -> None:
     assert client.put('/api/v1/proxy/protocols', json={'http2': False}, headers={'Authorization': 'Bearer phm_pat_x'}).status_code == 403
+
+
+def test_refused_uploads_do_not_starve_the_connection(client: TestClient, workspace: dict, settings: Settings, server: H2Server, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    An upload strict scope refuses is not read; what arrived of it is
+    returned to the window all streams of the connection share.
+    """
+
+    async def refuses(_self, _host, _port, url=None) -> bool:
+        return '/out' in (url or '')
+
+    monkeypatch.setattr(InterceptRuntime, 'refuses', refuses)
+    trust(client, server)
+    start_proxy(client)
+
+    with browser(settings) as tab:
+        refused = [tab.post(f'{server.url}/out', content=b'r' * 12_000, timeout=5).status_code for _ in range(8)]
+        accepted = tab.post(f'{server.url}/in', content=b'a' * 50_000, timeout=5)
+
+    assert refused == [403] * 8 and accepted.status_code == 200
+
+
+async def test_an_http2_stream_given_up_leaves_the_others_their_window() -> None:
+    """
+    What a stream had received but nobody read counts against the whole
+    connection until it is returned.
+    """
+
+    accepted: asyncio.Queue = asyncio.Queue()
+    listener = await asyncio.start_server(lambda reader, writer: accepted.put_nowait((reader, writer)), '127.0.0.1', 0)
+    near = H2Endpoint(*await asyncio.open_connection('127.0.0.1', listener.sockets[0].getsockname()[1]), client_side=True)
+    far = H2Endpoint(*await accepted.get(), client_side=False)
+
+    await asyncio.gather(near.start(), far.start())
+
+    async def answer() -> None:
+        while True:
+            stream = await far.incoming.get()
+
+            if stream is None:
+                return
+
+            await far.send_headers(stream.id, [(b':status', b'200')])
+
+            try:
+                await far.send_data(stream.id, b'd' * 60_000, end=True)
+
+            except ConnectionError:
+                pass
+
+    serving = asyncio.ensure_future(answer())
+    head = [(b':method', b'GET'), (b':scheme', b'https'), (b':authority', b'a.test'), (b':path', b'/')]
+
+    try:
+        for _ in range(4):
+            given_up = await near.open_request(head, end=True)
+
+            while given_up.held < 60_000:
+                await asyncio.wait_for(given_up.events.get(), 5)
+
+            await near.reset(given_up)
+
+    finally:
+        serving.cancel()
+        await near.close()
+        await far.close()
+        listener.close()

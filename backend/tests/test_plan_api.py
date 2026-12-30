@@ -120,6 +120,34 @@ def test_attack_paths_compose_the_chain(client: TestClient, workspace: dict) -> 
     assert chain['links'][1]['via_facts'] == ['creds']
     assert chain['links'][1]['severity'] == 'high'
     assert chain['severity'] == 'high'  # worst link; only two tactics, so no cross-tactic bump
+    # These two links name no tactic, so the deepest reach is empty, not complete.
+    assert body['reach']['complete'] is False and body['reach']['span'] == 0
+
+
+def test_attack_paths_report_a_complete_kill_chain_reach(client: TestClient, workspace: dict) -> None:
+    plan_id = client.post(BASE, json={'objectives': [
+        {'key': 'foothold', 'title': 'Foothold', 'phase': 'initial-access', 'produces_fact_ids': ['shell']},
+        {'key': 'exec', 'title': 'Run code', 'phase': 'execution', 'prereqs': {'required_fact_ids': ['shell']}, 'produces_fact_ids': ['root']},
+        {'key': 'impact', 'title': 'Encrypt the data', 'phase': 'impact', 'prereqs': {'required_fact_ids': ['root']}},
+    ]}).json()['id']
+
+    steps = [
+        ('foothold', 'shell', '/workspace/foothold.json'),
+        ('exec', 'root', '/workspace/exec.json'),
+        ('impact', None, '/workspace/impact.json'),
+    ]
+    rev = 1
+    for key, fact, evidence in steps:
+        client.put(f'{BASE}/{plan_id}/objectives/{key}', json={'status': 'active', 'expected_revision': rev}).raise_for_status(); rev += 1
+        client.put(f'{BASE}/{plan_id}/objectives/{key}', json={'status': 'completed', 'outcome': 'finding', 'severity': 'high', 'evidence_path': evidence, 'expected_revision': rev}).raise_for_status(); rev += 1
+        if fact:
+            client.post(f'{BASE}/{plan_id}/facts', json={'fact_key': fact, 'producer_key': key, 'evidence_path': f'/workspace/{fact}.json', 'expected_revision': rev}).raise_for_status(); rev += 1
+
+    reach = client.get(f'{BASE}/{plan_id}/attack-paths').json()['reach']
+    assert reach['complete'] is True  # entry through to impact — a demonstrated end-to-end attack
+    assert reach['from_entry'] and reach['reaches_impact']
+    assert reach['first'] == 'Initial access' and reach['last'] == 'Impact'
+    assert reach['tactics'] == ['Initial access', 'Execution', 'Impact']
 
 
 def test_progress_is_the_finish_gate(client: TestClient, workspace: dict) -> None:
@@ -224,6 +252,33 @@ def test_a_plan_is_committed_from_a_playbook(client: TestClient, workspace: dict
 
 def test_an_unknown_playbook_is_a_404(client: TestClient, workspace: dict) -> None:
     assert client.post(f'{BASE}/from-playbook', json={'playbook': 'nope'}).status_code == 404
+
+
+def test_a_plan_is_committed_from_static_sinks(client: TestClient, workspace: dict) -> None:
+    created = client.post(f'{BASE}/from-sinks', json={'goal': 'Confirm the SAST hits', 'sinks': [
+        {'title': 'SQL injection in source code', 'cwe': 'CWE-89', 'file': 'app/views/orders.py', 'line': 42,
+         'affected_url': 'https://shop.test/orders', 'affected_parameter': 'id', 'severity': 'high'},
+        # No endpoint: skipped, not committed.
+        {'title': 'Command injection in source code', 'cwe': 'CWE-78', 'file': 'app/jobs/run.py', 'line': 9, 'severity': 'high'},
+    ]})
+    assert created.status_code == 201
+
+    plan = created.json()
+    assert plan['goal'] == 'Confirm the SAST hits'
+    # Only the routed sink became an objective; it is ready at once and produces the code-line fact.
+    assert len(plan['objectives']) == 1
+    objective = plan['objectives'][0]
+    assert objective['phase'] == 'execution'
+    assert objective['produces_fact_ids'] == ['sink:app/views/orders.py:42']
+    assert plan['ready'] == [objective['key']]
+
+
+def test_sinks_with_no_endpoint_are_refused(client: TestClient, workspace: dict) -> None:
+    # Nothing to confirm against → 422, no empty plan committed.
+    refused = client.post(f'{BASE}/from-sinks', json={'sinks': [
+        {'title': 'Command injection', 'cwe': 'CWE-78', 'file': 'app/jobs/run.py', 'line': 9},
+    ]})
+    assert refused.status_code == 422
 
 
 def test_kill_chain_coverage(client: TestClient, workspace: dict) -> None:

@@ -8,11 +8,9 @@ logged and tried again next time. Newly observed assets raise one
 notification (`docs/guides/notifications.md`).
 """
 
-import asyncio
-
 from typing import Any
 
-
+from app.core.background import every
 from app.services.assets.sync_service import AssetSyncService
 from app.services.notifications import notify
 from app.utils.logger import logger
@@ -38,15 +36,9 @@ async def sync_all(session_factory: Any, bus: Any) -> bool:
     return True
 
 
-async def follow_asset_sync(session_factory: Any, bus: Any, settings: Any) -> None:
+async def follow_asset_sync(session_factory: Any, bus: Any, minutes: int) -> None:
     """
-    Sync the inventory on the configured interval.
+    Sync the inventory every so many minutes.
     """
 
-    while True:
-        minutes = int(getattr(settings, 'ASSET_SYNC_MINUTES', 0) or 0)
-
-        await asyncio.sleep(max(minutes, 1) * 60)
-
-        if minutes > 0:
-            await sync_all(session_factory, bus)
+    await every(minutes * 60, lambda: sync_all(session_factory, bus), 'Scheduled asset sync failed')

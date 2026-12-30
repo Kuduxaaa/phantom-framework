@@ -18,12 +18,12 @@ At most `CONCURRENT` runs execute at once, each step within
 
 import asyncio
 
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidStateError, NotFoundError, PhantomError
 from app.core.workflows import NODES, problems
 from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
@@ -45,12 +45,8 @@ RETRY_DELAY = 1.0
 DONE = ('succeeded', 'failed', 'cancelled')
 
 
-def now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 def line(level: str, message: str, step: Optional[str] = None) -> Dict[str, Any]:
-    return {'at': now().isoformat(), 'level': level, 'step': step, 'message': message[:500]}
+    return {'at': utc_now().isoformat(), 'level': level, 'step': step, 'message': message[:500]}
 
 
 class WorkflowEngine:
@@ -61,7 +57,8 @@ class WorkflowEngine:
     def __init__(self, container: Any):
         self.container = container
         self.limit = asyncio.Semaphore(CONCURRENT)
-        self.tasks: Set[asyncio.Task] = set()
+        self.tasks: Dict[int, asyncio.Task] = {}
+        self.withdrawn: Set[asyncio.Task] = set()
         self.retry_delay = RETRY_DELAY
 
     async def start(self, workflow_id: int, trigger: str = 'manual', key: Optional[str] = None, dry_run: bool = False) -> Tuple[WorkflowRun, bool]:
@@ -97,7 +94,7 @@ class WorkflowEngine:
 
             run = WorkflowRun(
                 workflow_id = workflow_id, version = workflow.version, trigger = trigger, trigger_key = key,
-                dry_run = dry_run, status = 'queued', state = {}, log = [line('info', f'Queued ({trigger}{", dry run" if dry_run else ""})')], created_at = now(),
+                dry_run = dry_run, status = 'queued', state = {}, log = [line('info', f'Queued ({trigger}{", dry run" if dry_run else ""})')], created_at = utc_now(),
             )
             session.add(run)
 
@@ -118,9 +115,33 @@ class WorkflowEngine:
         return run, True
 
     def submit(self, run_id: int) -> None:
-        task = asyncio.get_running_loop().create_task(self.execute(run_id))
-        self.tasks.add(task)
-        task.add_done_callback(self.tasks.discard)
+        """
+        Execute a run in the background, after its previous execution has
+        ended: a cancelled run may be resumed while its last step is still
+        finishing, and no step may run twice.
+        """
+
+        task = asyncio.get_running_loop().create_task(self.execute(run_id, self.tasks.get(run_id)))
+        self.tasks[run_id] = task
+        task.add_done_callback(lambda done: self.forget(run_id, done))
+
+    def forget(self, run_id: int, task: asyncio.Task) -> None:
+        """
+        Drop an execution that has ended.
+        """
+
+        self.withdrawn.discard(task)
+
+        if self.tasks.get(run_id) is task:
+            del self.tasks[run_id]
+
+    def stopped(self) -> bool:
+        """
+        Whether the run of the current execution was cancelled, even if it
+        has been resumed since.
+        """
+
+        return asyncio.current_task() in self.withdrawn
 
     async def announce(self, run: WorkflowRun) -> None:
         await self.container.bus.emit(EVENT, {'id': run.id, 'workflow_id': run.workflow_id, 'status': run.status})
@@ -140,7 +161,7 @@ class WorkflowEngine:
             run.state = dict(state)
             run.log = (list(run.log or []) + entries)[-MAX_LOG:]
 
-            if run.status == 'cancelled':
+            if run.status == 'cancelled' or self.stopped():
                 await session.commit()
 
                 return None
@@ -155,7 +176,14 @@ class WorkflowEngine:
 
         return run
 
-    async def execute(self, run_id: int) -> None:
+    async def execute(self, run_id: int, previous: Optional[asyncio.Task] = None) -> None:
+        """
+        Execute a run once its previous execution, if any, has ended.
+        """
+
+        if previous is not None and not previous.done():
+            await asyncio.wait({previous})
+
         async with self.limit:
             try:
                 await self.steps(run_id)
@@ -170,13 +198,13 @@ class WorkflowEngine:
                     run = await session.get(WorkflowRun, run_id)
                     state = dict(run.state or {}) if run else {}
 
-                await self.save(run_id, state, [line('error', f'Stopped: {error}')], status='failed', error=str(error)[:500], finished_at=now())
+                await self.save(run_id, state, [line('error', f'Stopped: {error}')], status='failed', error=str(error)[:500], finished_at=utc_now())
 
     async def steps(self, run_id: int) -> None:
         async with self.container.session_factory() as session:
             run = await session.get(WorkflowRun, run_id)
 
-            if run is None or run.status != 'queued':
+            if run is None or run.status != 'queued' or self.stopped():
                 return
 
             workflow = await session.get(ResearchWorkflow, run.workflow_id)
@@ -185,23 +213,23 @@ class WorkflowEngine:
             trigger, dry_run = run.trigger, run.dry_run
 
         if workflow is None or version is None:
-            await self.save(run_id, state, [line('error', 'The workflow or its version no longer exists')], status='failed', error='missing workflow', finished_at=now())
+            await self.save(run_id, state, [line('error', 'The workflow or its version no longer exists')], status='failed', error='missing workflow', finished_at=utc_now())
 
             return
 
         if not workflow.enabled and not dry_run:
-            await self.save(run_id, state, [line('error', 'The workflow was disabled before this run executed')], status='failed', error='disabled', finished_at=now())
+            await self.save(run_id, state, [line('error', 'The workflow was disabled before this run executed')], status='failed', error='disabled', finished_at=utc_now())
 
             return
 
         found = problems(version.steps, version.triggers)
 
         if found:
-            await self.save(run_id, state, [line('error', 'The definition no longer checks: ' + found[0]['message'])], status='failed', error='invalid definition', finished_at=now())
+            await self.save(run_id, state, [line('error', 'The definition no longer checks: ' + found[0]['message'])], status='failed', error='invalid definition', finished_at=utc_now())
 
             return
 
-        if await self.save(run_id, state, [line('info', 'Running')], status='running', started_at=now()) is None:
+        if await self.save(run_id, state, [line('info', 'Running')], status='running', started_at=utc_now()) is None:
             return
 
         outputs: Dict[str, Dict[str, Any]] = {ident: (item.get('outputs') or {}) for ident, item in state.items() if item.get('status') == 'succeeded'}
@@ -216,7 +244,7 @@ class WorkflowEngine:
 
             if spec.attended and trigger != 'manual':
                 state[ident] = {**current, 'status': 'failed', 'error': 'needs you present'}
-                await self.save(run_id, state, [line('error', f'{spec.title} needs you present and was refused for a {trigger} run', ident)], status='failed', error=f'{ident}: refused for a {trigger} run', finished_at=now())
+                await self.save(run_id, state, [line('error', f'{spec.title} needs you present and was refused for a {trigger} run', ident)], status='failed', error=f'{ident}: refused for a {trigger} run', finished_at=utc_now())
 
                 return
 
@@ -251,11 +279,17 @@ class WorkflowEngine:
 
                     if attempt == allowed:
                         state[ident] = {'status': 'failed', 'attempts': attempts, 'error': message[:500]}
-                        await self.save(run_id, state, entries, status='failed', error=f'{ident}: {message}'[:500], finished_at=now())
+                        await self.save(run_id, state, entries, status='failed', error=f'{ident}: {message}'[:500], finished_at=utc_now())
 
                         return
 
                     await asyncio.sleep(self.retry_delay)
+
+                    if self.stopped():
+                        await self.save(run_id, state, entries)
+
+                        return
+
                     continue
 
                 outputs[ident] = produced
@@ -266,7 +300,7 @@ class WorkflowEngine:
             if await self.save(run_id, state, entries) is None:
                 return
 
-        await self.save(run_id, state, [line('info', 'Finished')], status='succeeded', finished_at=now())
+        await self.save(run_id, state, [line('info', 'Finished')], status='succeeded', finished_at=utc_now())
 
     async def approve(self, run_id: int) -> WorkflowRun:
         """
@@ -317,7 +351,12 @@ class WorkflowEngine:
             if run.status in DONE:
                 raise InvalidStateError(f'This run is {run.status}', details={'status': run.status})
 
-            run.status, run.finished_at = 'cancelled', now()
+            running = self.tasks.get(run_id)
+
+            if running is not None:
+                self.withdrawn.add(running)
+
+            run.status, run.finished_at = 'cancelled', utc_now()
             run.log = (list(run.log or []) + [line('warning', 'Cancelled by you')])[-MAX_LOG:]
             await session.commit()
             await session.refresh(run)
@@ -359,7 +398,7 @@ class WorkflowEngine:
         the state it last saved and can be resumed.
         """
 
-        pending = [task for task in self.tasks if not task.done()]
+        pending = [task for task in self.tasks.values() if not task.done()]
 
         if pending:
             _, pending = await asyncio.wait(pending, timeout=within)

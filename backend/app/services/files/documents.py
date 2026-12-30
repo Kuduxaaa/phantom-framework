@@ -13,6 +13,7 @@ from typing import Optional, Sequence, Tuple
 
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
+from app.core.clock import utc_now
 from app.core.exceptions import InvalidValueError
 from app.core.files import name_key, stem
 from app.core.notes.limits import MAX_BODY_BYTES, MAX_NOTES_PER_WORKSPACE, MAX_TITLE_CHARS
@@ -23,7 +24,6 @@ from app.services.files.placement import FilePlacement
 from app.services.files.views import sha256_text
 from app.services.notes.content import NoteContent
 from app.services.notes.folder_service import TREE_LOCK
-from app.services.notes.views import utcnow
 
 
 def title_of(name: str) -> str:
@@ -90,7 +90,7 @@ class NoteDocuments(FilePlacement):
 
         content = self.content
         actor, agent_id = actor_identity()
-        now = utcnow()
+        now = utc_now()
 
         if await content.notes.count_all() >= MAX_NOTES_PER_WORKSPACE:
             raise InvalidValueError(f'A workspace may keep at most {MAX_NOTES_PER_WORKSPACE:,} notes', details={'limit': MAX_NOTES_PER_WORKSPACE})
@@ -163,7 +163,7 @@ class NoteDocuments(FilePlacement):
         note = await self.note_of(file, Action.UPDATE)
         content = self.content
         actor, _agent_id = actor_identity()
-        now = utcnow()
+        now = utc_now()
 
         note.actor = actor
         note.updated_at = now
@@ -191,7 +191,7 @@ class NoteDocuments(FilePlacement):
 
         note = await self.note_of(file, Action.UPDATE)
         content = self.content
-        now = utcnow()
+        now = utc_now()
 
         if trashed is not None:
             file.trashed_at = now if trashed else None

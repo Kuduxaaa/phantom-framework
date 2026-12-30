@@ -62,11 +62,15 @@ class Stream:
         id: Stream id.
         events: Queue of stream items.
         ended: The peer finished sending on it.
+        held: Window its data took and that was not given back yet. It
+            belongs to the whole connection, so a stream that is given up
+            must return it or the others run dry.
     """
 
     id:     int
     events: asyncio.Queue = field(default_factory=asyncio.Queue)
     ended:  bool = False
+    held:   int = 0
 
 
 class H2Endpoint:
@@ -194,21 +198,24 @@ class H2Endpoint:
         self._conn.end_stream(stream_id)
         await self.flush()
 
-    async def reset(self, stream_id: int, code: int = ErrorCodes.CANCEL) -> None:
+    async def reset(self, stream: Stream, code: int = ErrorCodes.CANCEL) -> None:
         """
-        Reset a stream, ignoring one that is already closed.
+        Give up a stream, also one that is already closed, and return the
+        window of the data nobody will read any more.
         """
+
+        self.streams.pop(stream.id, None)
 
         try:
-            self._conn.reset_stream(stream_id, error_code=code)
-            await self.flush()
+            self._conn.reset_stream(stream.id, error_code=code)
 
-        except (StreamClosedError, ProtocolError):
+        except ProtocolError:
             pass
 
-        self.streams.pop(stream_id, None)
+        await self.acknowledge(stream, stream.held)
+        await self.flush()
 
-    async def acknowledge(self, stream_id: int, size: int) -> None:
+    async def acknowledge(self, stream: Stream, size: int) -> None:
         """
         Give the peer back window for data that was passed on.
         """
@@ -216,11 +223,13 @@ class H2Endpoint:
         if size <= 0:
             return
 
+        stream.held -= size
+
         try:
-            self._conn.acknowledge_received_data(size, stream_id)
+            self._conn.acknowledge_received_data(size, stream.id)
             await self.flush()
 
-        except (StreamClosedError, ProtocolError):
+        except ProtocolError:
             pass
 
     async def close(self) -> None:
@@ -347,7 +356,11 @@ class H2Endpoint:
             stream = self._stream(event.stream_id)
 
             if stream is not None:
+                stream.held += event.flow_controlled_length
                 stream.events.put_nowait(('data', (event.data, event.flow_controlled_length)))
+
+            else:
+                self._conn.acknowledge_received_data(event.flow_controlled_length, event.stream_id)
 
         elif isinstance(event, StreamEnded):
             stream = self._stream(event.stream_id)

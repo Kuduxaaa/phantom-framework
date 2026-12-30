@@ -30,8 +30,8 @@ from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile, matching_cookies, parse_cookie_header
 from app.core.sign_out import signs_out
 from app.engines.http import address_key
-from app.mcp.guards import refuse_workstation_control
-from app.mcp.restore import refuse_placeholders
+from app.core.workstation import refuse_workstation_control
+from app.core.redaction.restore import refuse_placeholders
 from app.schemas.proxy import FlowDetail, ReplayRequest
 from app.services.proxy_service import ProxyService
 from app.services.session_profile_service import SessionProfileService

@@ -8,14 +8,13 @@ detached, as when a scan is deleted by hand. Queued, running and paused
 scans are never touched. Changing the policy is the user's decision.
 """
 
-import asyncio
-
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
 
 from app.core.agents.context import in_agent_call
+from app.core.background import every
 from app.core.exceptions import PermissionDeniedError
 from app.models import Scan, ScanStatus
 from app.repositories import AppSettingRepository
@@ -108,13 +107,10 @@ async def follow_scan_retention(session_factory: Any, bus: Any) -> None:
     Apply the retention policy every few hours.
     """
 
-    while True:
-        await asyncio.sleep(EVERY.total_seconds())
+    async def apply() -> None:
+        removed = await prune(session_factory, bus)
 
-        try:
-            removed = await prune(session_factory, bus)
+        if removed:
+            logger.info('Scan retention removed %s finished scans', removed)
 
-            if removed:
-                logger.info('Scan retention removed %s finished scans', removed)
-        except Exception:
-            logger.exception('Scan retention failed')
+    await every(EVERY.total_seconds(), apply, 'Scan retention failed')

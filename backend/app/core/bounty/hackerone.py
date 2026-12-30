@@ -115,9 +115,14 @@ class HackerOneProvider:
                 raise ProviderError('unavailable', f'HackerOne answered {response.status_code}', response.status_code)
 
             try:
-                return response.json()
+                data = response.json()
             except ValueError as error:
                 raise ProviderError('bad_response', 'HackerOne answered with something that is not JSON') from error
+
+            if not isinstance(data, dict):
+                raise ProviderError('api_changed', 'HackerOne answered with something Phantom does not read; its API may have changed')
+
+            return data
 
         raise ProviderError('rate_limited', 'HackerOne is rate limiting this account; try again later', 429)
 

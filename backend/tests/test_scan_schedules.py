@@ -10,10 +10,13 @@ import time
 
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from app.models import Scan, ScanStatus
-from app.services.scan_schedules import run_due
+from app.models.scan_schedule import ScanSchedule
+from app.services.scan_schedules import ScanScheduleService, run_due
 from tests.agent_support import issue_token
 from tests.annotations_support import target, workspace_url
 
@@ -89,3 +92,47 @@ def test_agents_cannot_schedule(client: TestClient, workspace: dict) -> None:
     response = client.post(f'{workspace_url()}/scan-schedules', json={'target_id': host['id'], 'every_hours': 1}, headers={'Authorization': f'Bearer {token}'})
 
     assert response.status_code in (401, 403)
+
+
+def test_a_schedule_with_outdated_settings_does_not_stop_the_others(client: TestClient, workspace: dict) -> None:
+    """
+    Settings an older version saved that no longer validate are named on
+    that schedule; the next one runs.
+    """
+
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/scan-schedules'
+    body = {'target_id': host['id'], 'url': 'http://127.0.0.1:9/', 'config': {'engines': ['crawler'], 'crawl': {'depth': 0, 'max_pages': 1}, 'http': {'timeout': 1}}, 'every_hours': 6, 'first_in_minutes': 0}
+    outdated, fine = [client.post(base, json=body).json()['id'] for _ in range(2)]
+
+    async def damage() -> None:
+        async with client.app.state.container.session_factory() as session:
+            (await session.get(ScanSchedule, outdated)).config = {'engines': ['crawler'], 'renamed_option': True}
+            await session.commit()
+
+    client.portal.call(damage)
+
+    assert due(client) == 2
+
+    rows = {row['id']: row for row in client.get(base).json()}
+
+    assert rows[outdated]['last_outcome'] == 'refused' and 'renamed_option' in rows[outdated]['last_message']
+    assert rows[fine]['last_outcome'] == 'started'
+    assert due(client) == 0
+
+    finish(client, workspace, rows[fine]['last_scan_id'])
+
+
+def test_an_unexpected_error_waits_for_the_next_interval(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/scan-schedules'
+    client.post(base, json={'target_id': host['id'], 'every_hours': 6, 'first_in_minutes': 0})
+
+    async def fail(*_args) -> None:
+        raise RuntimeError('unexpected')
+
+    monkeypatch.setattr(ScanScheduleService, 'create', fail)
+
+    assert due(client) == 1
+    assert client.get(base).json()[0]['last_outcome'] == 'refused'
+    assert due(client) == 0

@@ -12,6 +12,7 @@ from aiohttp import WSMsgType
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.runtime.ws_writer import WsWriter
 from tests.capture_support import put_capture, start_proxy
 from tests.test_proxy_intercept import wait_until
 from tests.websocket_support import API, count_frames, count_sessions, echo_server, frames_url, proxy_url, run_client
@@ -322,3 +323,30 @@ def test_session_cleared_while_open_stops_recording(client: TestClient, workspac
     flow = session_flow(client)
 
     assert flow['path'] == '/next' and count_frames(client, flow['id']) == 4
+
+
+def test_stopping_lets_a_write_in_progress_finish() -> None:
+    """
+    Cancelling the writer in the middle of a write would lose the frames
+    it had already taken.
+    """
+
+    async def stop_while_writing() -> list:
+        writer = WsWriter(None, None, None)
+        begun, steps = asyncio.Event(), []
+
+        async def flush(final: bool = False) -> None:
+            steps.append('begun')
+            begun.set()
+            await asyncio.sleep(0.05)
+            steps.append('written')
+
+        writer.flush = flush
+        writer.start()
+        writer.wake()
+        await begun.wait()
+        await writer.close()
+
+        return steps
+
+    assert asyncio.run(stop_while_writing()) == ['begun', 'written', 'begun', 'written']

@@ -15,6 +15,7 @@ from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import select
 
+from app.core.background import every
 from app.core.exceptions import PhantomError
 from app.core.events import Event
 from app.models.research_workflow import ResearchWorkflow
@@ -88,20 +89,9 @@ async def follow_workflows(container: Any) -> None:
     Watch schedules and events until cancelled.
     """
 
-    async def schedules() -> None:
-        while True:
-            try:
-                await tick(container)
-
-            except asyncio.CancelledError:
-                raise
-
-            except Exception:
-                logger.warning('Workflow schedules could not be checked', exc_info=True)
-
-            await asyncio.sleep(TICK_SECONDS)
-
-    clock = asyncio.get_running_loop().create_task(schedules())
+    clock = asyncio.get_running_loop().create_task(
+        every(TICK_SECONDS, lambda: tick(container), 'Workflow schedules could not be checked', at_once=True)
+    )
     subscription = container.bus.subscribe()
 
     try:
