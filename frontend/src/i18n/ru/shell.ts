@@ -21,6 +21,7 @@ const shell: ShellMessages = {
     targets:    'Цели',
     scans:      'Сканирования',
     autopilot:  'Автопилот',
+    plans:      'Планы',
     assets:     'Активы',
     recon:      'Разведка',
     browser:    'Браузер',

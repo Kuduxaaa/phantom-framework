@@ -229,6 +229,7 @@ export type ViewKey =
   | 'programs'
   | 'scans'
   | 'autopilot'
+  | 'plans'
   | 'signatures'
   | 'skills'
   | 'files'

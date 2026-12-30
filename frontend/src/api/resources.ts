@@ -9,6 +9,7 @@ import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecre
 import type { ExecutiveSummary } from './executiveTypes'
 import type { FindingTicket, TicketDraft, Tracker, TrackerInput } from './trackerTypes'
 import type { Integration, IntegrationKind, IntegrationPlace, IntegrationQuestion, IntegrationSetup, IntegrationTest, IntegrationUpdate, LinearConnect, LinearIssueCreate, LinearIssueDraft, SlackConnect } from './integrationTypes'
+import type { AttackPaths, Plan, PlanFrontier, PlanProgress } from './planTypes'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
 import { API_BASE, fetchBlob, http } from './http'
@@ -886,6 +887,14 @@ export const trackersApi = {
   draft: (findingId: number, trackerId: number) => http.get<TicketDraft>(`/findings/${findingId}/tickets/draft`, { tracker_id: trackerId }),
   createTicket: (findingId: number, draft: TicketDraft) => http.post<FindingTicket>(`/findings/${findingId}/tickets`, draft),
   sync: (findingId: number, ticketId: number) => http.post<FindingTicket>(`/findings/${findingId}/tickets/${ticketId}/sync`),
+}
+
+export const plansApi = {
+  list: () => http.get<Plan[]>('/operation-plans'),
+  get: (id: number) => http.get<Plan>(`/operation-plans/${id}`),
+  frontier: (id: number) => http.get<PlanFrontier>(`/operation-plans/${id}/frontier`),
+  progress: (id: number) => http.get<PlanProgress>(`/operation-plans/${id}/progress`),
+  attackPaths: (id: number) => http.get<AttackPaths>(`/operation-plans/${id}/attack-paths`),
 }
 
 export const integrationsApi = {

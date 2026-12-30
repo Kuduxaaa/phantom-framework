@@ -21,6 +21,7 @@ import files from './files'
 import time from './time'
 import workspace from './workspace'
 import welcome from './welcome'
+import plans from './plans'
 import workflows from './workflows'
 
 const ru: Messages = {
@@ -41,6 +42,7 @@ const ru: Messages = {
   time,
   workspace,
   welcome,
+  plans,
   workflows,
 }
 
